@@ -58,7 +58,7 @@ details.more{margin:8px 0;border:1px dashed #334155;border-radius:12px;padding:6
 <header><button class="b" data-a="home" style="margin:0">🏠</button><h1>⚡ استوديو المحتوى السريع</h1><button class="b" data-a="hist" style="margin:0" title="سجل النسخ">🕘</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<div id="ver" style="text-align:center;margin:14px 0 90px;font-size:12px;color:var(--muted)"><span id="verTxt">نسخة v85</span> · <a href="#" id="verBtn" style="color:#38bdf8">🔄 تحديث التطبيق</a><div id="verNew" style="display:none;margin-top:8px"></div></div>
+<div id="ver" style="text-align:center;margin:14px 0 90px;font-size:12px;color:var(--muted)"><span id="verTxt">نسخة v86</span> · <a href="#" id="verBtn" style="color:#38bdf8">🔄 تحديث التطبيق</a><div id="verNew" style="display:none;margin-top:8px"></div></div>
 <script src="core.js"></script>
 <script src="fieldtools.js"></script>
 <script src="ideas-lib.js"></script>
@@ -190,7 +190,7 @@ const bKey=()=>(p().pName||'').trim()||'_';
 const assets=()=>{const a=ASSETS.get()[bKey()]||{};return {logo:!!a.logo,refs:a.refs||[]}};
 const setAssets=v=>{const m=ASSETS.get();m[bKey()]=v;ASSETS.set(m)};
 const aId=k=>'a:'+bKey()+':'+k;
-const cMode=()=>p().cMode||'ai';
+const cMode=()=>'ai';
 const useAs=()=>{const a=assets(),P=p();return {logo:a.logo&&P.useLogo&&cMode()==='ai',refs:P.useRefs?a.refs:[]}};
 const attachTxt=()=>{const u=useAs();return (u.logo?'\nThe client\'s LOGO is attached as an image: integrate it into the slide design as a professional brand lockup, not as a pasted sticker. Keep the logo artwork itself unchanged (do not redraw, recolor, distort, crop or translate it), but build the design around it: put it inside the header system aligned with the title bar (same height band, same margin and corner radius as the title bar), on a clean badge or container that uses the brand colors and matches the design style; if the logo has a solid background, make the container the same color so there is no visible rectangle; if its background is plain and easy to remove, knock it out so it sits directly on the design. Same position, size and spacing on every slide. Never cover the text or the faces, and never let it float on the photo with a mismatched box.':'')+(u.refs.length?'\nReference photo(s) of the client\'s real product/place are attached: keep the product/place look faithful to them (shape, colors, packaging, label).':'')};
 async function attachFiles(all){const a0=assets(),u=all?{logo:a0.logo,refs:a0.refs}:useAs(),ks=(u.logo?['logo']:[]).concat(u.refs),out=[];for(const k of ks){const b=await IMG.get(aId(k));if(b)out.push(new File([b],(k==='logo'?'logo':'ref-'+(out.length))+'.'+(/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':'jpg'),{type:b.type||'image/jpeg'}))}return out}
@@ -219,8 +219,8 @@ const lumOf=c=>{const n=parseInt(c.slice(1),16);return(0.299*(n>>16&255)+0.587*(
 const loadImg=b=>new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{ok(im);setTimeout(()=>URL.revokeObjectURL(u),4000)};im.onerror=()=>no(new Error('الصورة مش مقروءة'));im.src=u});
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 const wrapT=(c,t,max)=>{const ws=String(t).split(/\s+/).filter(Boolean),ls=[];let cur='';for(const w of ws){const tt=cur?cur+' '+w:w;if(c.measureText(tt).width>max&&cur){ls.push(cur);cur=w}else cur=tt}if(cur)ls.push(cur);return ls};
-const fk=s=>s.fin?s.id+':f':s.id;
-const slideBlob=async s=>(s.fin&&await IMG.get(s.id+':f'))||await IMG.get(s.id);
+const fk=s=>s.fin&&cMode()!=='ai'?s.id+':f':s.id;
+const slideBlob=async s=>(s.fin&&cMode()!=='ai'&&await IMG.get(s.id+':f'))||await IMG.get(s.id);
 const parseLay=t=>{const m=String(t||'').match(/LAYOUT\s*[:：]?\s*([^\n]*)/i),s=m?m[1]:String(t||'');if(!/x\s*=/.test(s))return null;const g=k=>{const r=s.match(new RegExp('\\b'+k+'\\s*=\\s*([^\\s,;]+)','i'));return r?r[1].replace(/[<>]/g,''):''},n=k=>{const v=parseFloat(g(k));return isNaN(v)?null:v},o={x:n('x'),y:n('y'),w:n('w'),h:n('h'),align:(g('align')||'right').toLowerCase(),color:hexOf(g('color')),panel:(g('panel')||'none').toLowerCase(),logo:(g('logo')||'tr').toLowerCase()};if([o.x,o.y,o.w,o.h].some(v=>v==null)||o.w<10||o.h<6)return null;o.x=Math.max(0,Math.min(90,o.x));o.y=Math.max(0,Math.min(92,o.y));o.w=Math.min(100-o.x,o.w);o.h=Math.min(100-o.y,o.h);return o};
 const knock=(im)=>{const k=Math.min(1,700/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),t=document.createElement('canvas');t.width=w;t.height=h;const c=t.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0,w,h);const d=c.getImageData(0,0,w,h),a=d.data,b=[a[0],a[1],a[2]],ok=q=>Math.abs(a[q]-b[0])+Math.abs(a[q+1]-b[1])+Math.abs(a[q+2]-b[2])<70,seen=new Uint8Array(w*h),st=[];for(let x=0;x<w;x++){st.push(x,(h-1)*w+x)}for(let y=0;y<h;y++){st.push(y*w,y*w+w-1)}while(st.length){const p0=st.pop();if(seen[p0])continue;seen[p0]=1;if(!ok(p0*4))continue;a[p0*4+3]=0;const x=p0%w,y=(p0/w)|0;if(x>0)st.push(p0-1);if(x<w-1)st.push(p0+1);if(y>0)st.push(p0-w);if(y<h-1)st.push(p0+w)}c.putImageData(d,0,0);return t};
 async function composeLay(i,L){const P=p(),s=P.slides[i],pb=await IMG.get(s.id);try{await document.fonts.load('800 60px Cairo')}catch(e){}
@@ -582,10 +582,8 @@ function t3(){const P=p(),sl=P.slides;let ch=false;sl.forEach(s=>{if(!s.id){sid(
  <label class="l">الكلام على الصورة</label>${sel('cText',CTEXT,P.cText)}
  ${btns('car','انسخ أمر الكاروسيل')}${outBox('cPaste','📥 الرد',['car','🖼️ حوّله لسلايدات'])}</div>
  ${sl.length?`<div class="c"><h3>🖼️ السلايدات (${sl.filter(s=>s.done).length}/${sl.length})</h3>${P.cIdent?`<div class="m">🎨 الهوية: ${esc(P.cIdent)}</div>`:''}
- <details class="more"><summary>⚙️ إعدادات التصميم</summary><label class="l">طريقة التصميم</label>${sel('cMode',[['ai','🤖 الذكاء يصمم كل حاجة (نص ولوجو)'],['mix','🤝 الذكاء يصمم ويكتب، والاستوديو يحط اللوجو الأصلي'],['compose','🎞️ الاستوديو يكتب النص واللوجو (عربي مضمون)']],P.cMode||'compose')}
- ${(P.cMode||'ai')==='mix'?`<div class="m">🤝 الذكاء يصمم السلايد ويكتب النص من غير لوجو، وأنت ترفع الصورة، والاستوديو يحط لوجو العميل الأصلي في الركن تلقائيًا. راجع النص العربي في كل صورة قبل النشر.</div>`:(P.cMode||'ai')==='compose'?`<div class="m">🎞️ الذكاء يصمّم الصورة من غير كتابة ولا لوجو. ارفعها على السلايد، والاستوديو يبني شريط البراند بالعنوان والنص واللوجو مدموجين في التصميم، ويختار المكان الأهدى لوحده. اطلب الصور واحدة واحدة.</div>
- <label class="l">لون الهوية</label><input type="color" data-f="compCol" value="${brandCol()}" style="height:44px;width:100%">`:''}</details>
- <div class="m">لكل سلايد: «🎨 اطلب الصورة» يفتح الذكاء ومعاه الأمر واللوجو، وبعدين «🖼️ ارفع الصورة».</div>
+ 
+ <div class="m">اضغط «🎨 اطلب الصورة» والذكاء يصمم السلايد كامل بالنص واللوجو. لما تعجبك، ارفعها بـ«🖼️ ارفع الصورة» علشان تتجمع في المنشور وتنشره مرة واحدة.</div>
  <details class="more"><summary>⋯ أوامر لكل السلايدات مرة واحدة</summary><div class="chips"><button class="b s" data-a="carAll!" data-k="full">📤 ابعت كل الأوامر</button><button class="b s" data-a="carAll" data-k="full">📋 انسخ كل الأوامر</button><button class="b s" data-a="carAll" data-k="text">📋 كل النصوص</button><button class="b s" data-a="carH">✅ افحص النصوص</button></div></details>
  ${sl.map((s,i)=>`<div class="sl${s.done?' dn':''}"><div class="st"><b>سلايد ${i+1}${s.redo?' <span class="tag" style="background:#7c2d12">⚠️ يتعاد</span>':''}</b><button class="b s r" data-a="sDel" data-i="${i}" style="margin:0">🗑️</button></div>
  <label class="l">النص</label><textarea data-sl="${i}:text" data-nt rows="2">${esc(s.text)}</textarea>
@@ -834,7 +832,7 @@ window.addEventListener('hs-store',e=>{if(e.detail==='content')render()});
 (()=>{const q=new URLSearchParams(location.search).get('tab');if(q!==null&&+q>=0&&+q<TABS.length){p().step=+q;history.replaceState(null,'',location.pathname)}})();
 st.snap('عند الفتح');render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-(()=>{const BUILD=85,b=document.getElementById('verBtn'),n=document.getElementById('verNew');
+(()=>{const BUILD=86,b=document.getElementById('verBtn'),n=document.getElementById('verNew');
  const refresh=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>!/fonts/.test(k)).map(k=>caches.delete(k)))}catch(x){}location.reload()};
  b&&b.addEventListener('click',e=>{e.preventDefault();b.textContent='⏳ بحدّث…';refresh()});
  fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/hisham-studio-v(\d+)/);if(m&&+m[1]>BUILD){n.style.display='block';n.innerHTML='<button class="b g" style="width:100%">🆕 فيه تحديث جديد (v'+m[1]+') — اضغط هنا</button>';n.firstChild.addEventListener('click',refresh)}else if(m){document.getElementById('verTxt').textContent='نسخة v'+BUILD+' ✓ آخر نسخة'}}).catch(()=>{})})();
