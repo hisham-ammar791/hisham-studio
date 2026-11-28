@@ -57,7 +57,7 @@ input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}
 <header><button class="b" data-a="home" style="margin:0">🏠</button><h1>⚡ استوديو المحتوى السريع</h1><button class="b" data-a="hist" style="margin:0" title="سجل النسخ">🕘</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<div id="ver" style="text-align:center;margin:14px 0 90px;font-size:12px;color:var(--muted)"><span id="verTxt">نسخة v81</span> · <a href="#" id="verBtn" style="color:#38bdf8">🔄 تحديث التطبيق</a><div id="verNew" style="display:none;margin-top:8px"></div></div>
+<div id="ver" style="text-align:center;margin:14px 0 90px;font-size:12px;color:var(--muted)"><span id="verTxt">نسخة v82</span> · <a href="#" id="verBtn" style="color:#38bdf8">🔄 تحديث التطبيق</a><div id="verNew" style="display:none;margin-top:8px"></div></div>
 <script src="core.js"></script>
 <script src="fieldtools.js"></script>
 <script src="ideas-lib.js"></script>
@@ -698,7 +698,7 @@ const icsEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/
 
 document.addEventListener('input',e=>{const t=e.target,P=p();if(!t.dataset)return;
  if(t.dataset.f&&t.tagName!=='SELECT'&&t.type!=='date'&&t.type!=='time'){P[t.dataset.f]=t.type==='number'?(+t.value||0):t.value;st.save();return}
- if(t.dataset.sl){const [i,f]=t.dataset.sl.split(':'),s=P.slides[+i];if(s){s[f]=t.value;st.save()}return}
+ if(t.dataset.sl){const [i,f]=t.dataset.sl.split(':'),s=P.slides[+i];if(s){s[f]=t.value;st.save();if(f==='text'&&s.pic&&cMode()!=='ai'){clearTimeout(window._rc);window._rc=setTimeout(async()=>{try{await composeSave(+i);const im=document.querySelector('img[data-th="'+s.id+':f"]')||document.querySelector('img[data-th="'+s.id+'"]');if(im){im.dataset.th=s.id+':f';const b=await IMG.get(s.id+':f');if(b){const u=URL.createObjectURL(b);im.src=u}}}catch(x){}},1500)}}return}
  if(t.dataset.pl){const [i,f]=t.dataset.pl.split(':'),r=P.plan[+i];if(r){r[f]=t.value;st.save()}return}
  if(t.dataset.rp!==undefined){const l=REP.get(),r=l[+t.dataset.rp];if(r){r.text=t.value;REP.set(l)}return}
  if(t.dataset.v){const v=VARS.get();v[t.dataset.v]=t.value;VARS.set(v);return}
@@ -827,7 +827,7 @@ window.addEventListener('hs-store',e=>{if(e.detail==='content')render()});
 (()=>{const q=new URLSearchParams(location.search).get('tab');if(q!==null&&+q>=0&&+q<TABS.length){p().step=+q;history.replaceState(null,'',location.pathname)}})();
 st.snap('عند الفتح');render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-(()=>{const BUILD=81,b=document.getElementById('verBtn'),n=document.getElementById('verNew');
+(()=>{const BUILD=82,b=document.getElementById('verBtn'),n=document.getElementById('verNew');
  const refresh=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>!/fonts/.test(k)).map(k=>caches.delete(k)))}catch(x){}location.reload()};
  b&&b.addEventListener('click',e=>{e.preventDefault();b.textContent='⏳ بحدّث…';refresh()});
  fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/hisham-studio-v(\d+)/);if(m&&+m[1]>BUILD){n.style.display='block';n.innerHTML='<button class="b g" style="width:100%">🆕 فيه تحديث جديد (v'+m[1]+') — اضغط هنا</button>';n.firstChild.addEventListener('click',refresh)}else if(m){document.getElementById('verTxt').textContent='نسخة v'+BUILD+' ✓ آخر نسخة'}}).catch(()=>{})})();
