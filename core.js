@@ -569,11 +569,12 @@ C.wrapPR=function(PR,getP){const sv=PR.shotP,si=PR.imgP,se=PR.shotEn;
  if(si)PR.imgP=i=>C.fitImage(si(i),getP().aspect);
  if(se)PR.shotEn=i=>se(i).replace(/Google Flow/g,C.targetName())};
 /* 🎬 انسخ وافتح التطبيق + انسخ كل اللقطات */
-C.VURL={flow:'https://labs.google/fx/tools/flow',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
+C.VURL={flow:'https://flow.google.com/',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
 let _PR=null,_getP=null;const _wrap=C.wrapPR;C.wrapPR=function(PR,getP){_wrap(PR,getP);_PR=PR;_getP=getP};
-C.openTarget=function(){const u=C.VURL[C.target().v];if(!u)return;let w=null;try{w=window.open(u,'_blank')}catch(e){}
- if(w)return;let o=document.getElementById('goTgt');if(o)o.remove();o=document.createElement('div');o.id='goTgt';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000a;display:flex;align-items:flex-end';
- o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff;text-align:center"><b>الأمر اتنسخ ✓</b><a href="${u}" target="_blank" rel="noopener" style="display:block;margin:12px 0;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">🎬 افتح ${esc(C.targetName())}</a><button class="b" style="width:100%">إغلاق</button></div>`;
+C.FLOWAPP='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.apps.labs.whisk;S.browser_fallback_url='+encodeURIComponent('https://flow.google.com/')+';end';
+C.openTarget=function(){const v=C.target().v,u=C.VURL[v];if(!u)return;const app=v==='flow'&&/Android/i.test(navigator.userAgent);let w=null;
+ if(!app){try{w=window.open(u,'_blank')}catch(e){}if(w)return}let o=document.getElementById('goTgt');if(o)o.remove();o=document.createElement('div');o.id='goTgt';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000a;display:flex;align-items:flex-end';
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff;text-align:center"><b>الأمر اتنسخ ✓</b>${app?`<a href="${C.FLOWAPP}" style="display:block;margin:12px 0 6px;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">📱 افتح تطبيق Flow</a><a href="${u}" target="_blank" rel="noopener" style="display:block;margin:0 0 12px;padding:10px;border-radius:12px;border:1px solid #334155;color:#fff;text-decoration:none">🌐 أو افتح موقع Flow</a>`:`<a href="${u}" target="_blank" rel="noopener" style="display:block;margin:12px 0;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">🎬 افتح ${esc(C.targetName())}</a>`}<button class="b" style="width:100%">إغلاق</button></div>`;
  o.addEventListener('click',e=>{if(e.target===o||e.target.tagName==='BUTTON'||e.target.tagName==='A')setTimeout(()=>o.remove(),50)});document.body.appendChild(o)};
 C.flowShotBtn=function(i,wide){if(!C.VURL[C.target().v])return '';return `<button class="b g" data-fo="${i}"${wide?' style="width:100%"':''}>🎬 انسخ وافتح ${esc(C.targetName())}</button>`};
 C.flowAllBtn=function(){return `<button class="b" data-fa="1">📋 انسخ كل اللقطات مرقّمة</button>`};
