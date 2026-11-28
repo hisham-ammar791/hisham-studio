@@ -568,6 +568,20 @@ C.wrapPR=function(PR,getP){const sv=PR.shotP,si=PR.imgP,se=PR.shotEn;
  if(sv)PR.shotP=i=>C.fitVideo(sv(i),getP().shots[i]);
  if(si)PR.imgP=i=>C.fitImage(si(i),getP().aspect);
  if(se)PR.shotEn=i=>se(i).replace(/Google Flow/g,C.targetName())};
+/* 🎬 انسخ وافتح التطبيق + انسخ كل اللقطات */
+C.VURL={flow:'https://labs.google/fx/tools/flow',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
+let _PR=null,_getP=null;const _wrap=C.wrapPR;C.wrapPR=function(PR,getP){_wrap(PR,getP);_PR=PR;_getP=getP};
+C.openTarget=function(){const u=C.VURL[C.target().v];if(!u)return;let w=null;try{w=window.open(u,'_blank')}catch(e){}
+ if(w)return;let o=document.getElementById('goTgt');if(o)o.remove();o=document.createElement('div');o.id='goTgt';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000a;display:flex;align-items:flex-end';
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff;text-align:center"><b>الأمر اتنسخ ✓</b><a href="${u}" target="_blank" rel="noopener" style="display:block;margin:12px 0;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">🎬 افتح ${esc(C.targetName())}</a><button class="b" style="width:100%">إغلاق</button></div>`;
+ o.addEventListener('click',e=>{if(e.target===o||e.target.tagName==='BUTTON'||e.target.tagName==='A')setTimeout(()=>o.remove(),50)});document.body.appendChild(o)};
+C.flowShotBtn=function(i,wide){if(!C.VURL[C.target().v])return '';return `<button class="b g" data-fo="${i}"${wide?' style="width:100%"':''}>🎬 انسخ وافتح ${esc(C.targetName())}</button>`};
+C.flowAllBtn=function(){return `<button class="b" data-fa="1">📋 انسخ كل اللقطات مرقّمة</button>`};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fo],[data-fa]');if(!b||!_PR||!_PR.shotP)return;
+ if(b.dataset.fo!==undefined){const i=+b.dataset.fo;await C.copyEn(_PR.shotP(i),'اتنسخ أمر لقطة '+(i+1)+' ✓ الصقه في '+C.targetName());C.openTarget();return}
+ const sh=(_getP()||{}).shots||[];if(!sh.length){C.toast('لسه مفيش لقطات');return}
+ const t=sh.map((s,i)=>`===== SHOT ${i+1} / ${sh.length} (${s.dur||''}s)${s.done?' ✓ done':''} =====\n`+_PR.shotP(i)).join('\n\n');
+ await C.copyEn(t,'اتنسخت '+sh.length+' لقطة بالإنجليزي ✓')});
 /* شريط فحص الستوري بورد + اختيار التطبيق */
 C.boardBar=function(P){const sh=P.shots||[];if(!sh.length)return '';const T=sh.reduce((a,s)=>a+(+s.dur||0),0),want=+P.sec||0,max=C.vt()[2];
  const miss=[],long=[];sh.forEach((s,i)=>{const n=[];if(!(s.desc||'').trim())n.push('المشهد');if(!(s.cam||'').trim())n.push('الكاميرا');if(!(s.light||'').trim())n.push('الإضاءة');if(n.length)miss.push((i+1)+' ('+n.join('، ')+')');if((+s.dur||0)>max)long.push(i+1)});
