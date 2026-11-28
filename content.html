@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="محتوى سريع">
 <title>استوديو المحتوى السريع</title>
 <style>
-@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-weight:200 900;font-display:swap}
 :root{--bg:#090d16;--card:#131c2e;--panel:#1e293b;--accent:#10b981;--blue:#3b82f6;--warn:#f59e0b;--text:#f8fafc;--muted:#94a3b8;--border:#334155}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding-bottom:90px}
@@ -57,7 +57,7 @@ input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}
 <header><button class="b" data-a="home" style="margin:0">🏠</button><h1>⚡ استوديو المحتوى السريع</h1><button class="b" data-a="hist" style="margin:0" title="سجل النسخ">🕘</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<div id="ver" style="text-align:center;margin:14px 0 90px;font-size:12px;color:var(--muted)"><span id="verTxt">نسخة v74</span> · <a href="#" id="verBtn" style="color:#38bdf8">🔄 تحديث التطبيق</a><div id="verNew" style="display:none;margin-top:8px"></div></div>
+<div id="ver" style="text-align:center;margin:14px 0 90px;font-size:12px;color:var(--muted)"><span id="verTxt">نسخة v75</span> · <a href="#" id="verBtn" style="color:#38bdf8">🔄 تحديث التطبيق</a><div id="verNew" style="display:none;margin-top:8px"></div></div>
 <script src="core.js"></script>
 <script src="fieldtools.js"></script>
 <script src="ideas-lib.js"></script>
@@ -202,7 +202,9 @@ const fullPrompt=(s,nl,i)=>{if(cMode()==='compose'){const n=p().slides.length,im
  return (nl?'':'Generate this image now. Do not reply with questions, confirmations, summaries or plans; just create the image.\n\n')+(img||'Clean modern social media carousel slide, aspect ratio '+p().cAspect)+(id?'\nBrand visual identity (apply to the graphic design only: headline bars, text, shapes, frames; keep it identical in every slide). Do NOT force brand colors onto people\'s clothing or the natural scene; characters wear natural, consistent clothes: '+id:'')+attachTxt()+(tx?'\n\nWrite this exact Arabic text on the image, large and highly legible, in correct Arabic script (right-to-left, properly connected letters, no missing or extra letters), strong contrast with the background and comfortable margins. Keep the line breaks. Do not add any other words. If you cannot write the Arabic perfectly inside the generated image, generate the image and then add the exact Arabic text yourself as a clean design layer on top:\n"'+tx+'"':'')};
 /* مُركّب التصميم: الاستوديو نفسه بيركّب العنوان واللوجو على الصورة بتصميم ثابت ودقيق */
 const hexOf=t=>{const m=String(t||'').match(/#[0-9a-fA-F]{6}/);return m?m[0]:''};
-const brandCol=()=>p().compCol||hexOf(p().cIdent)||hexOf(p().identity)||'#0f766e';
+const CWORDS=[['برتقال','#D45F03'],['أخضر','#0f766e'],['اخضر','#0f766e'],['أزرق','#1d4ed8'],['ازرق','#1d4ed8'],['أحمر','#c62828'],['احمر','#c62828'],['بنفسج','#6d28d9'],['وردي','#db2777'],['ذهبي','#b8860b'],['تركواز','#0e9aa7'],['أصفر','#e0a800'],['اصفر','#e0a800']];
+const satOf=c=>{const n=parseInt(c.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx?(mx-mn)/mx:0};
+const brandCol=()=>{const P=p();if(P.compCol)return P.compCol;const t=(P.cIdent||'')+' '+(P.identity||''),hs=(t.match(/#[0-9a-fA-F]{6}/g)||[]).filter(x=>lumOf(x)>.12&&lumOf(x)<.85&&satOf(x)>.35);if(hs.length)return hs[0];for(const [w,c] of CWORDS)if(t.includes(w))return c;return '#0f766e'};
 const lumOf=c=>{const n=parseInt(c.slice(1),16);return(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
 const loadImg=b=>new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{ok(im);setTimeout(()=>URL.revokeObjectURL(u),4000)};im.onerror=()=>no(new Error('الصورة مش مقروءة'));im.src=u});
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
@@ -214,18 +216,18 @@ async function composeSlide(i){const P=p(),s=P.slides[i],n=P.slides.length,pb=aw
  const [aw,ah]=String(P.cAspect||'4:5').split(':').map(Number),W=1080,H=Math.round(W*ah/aw),cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{willReadFrequently:true});c.direction='rtl';
  const ph=await loadImg(pb),sc=Math.max(W/ph.width,H/ph.height),pw=ph.width*sc,pH=ph.height*sc;c.drawImage(ph,(W-pw)/2,(H-pH)/2,pw,pH);
  const g=c.createLinearGradient(0,0,0,H*.42);g.addColorStop(0,'rgba(255,255,255,.97)');g.addColorStop(.6,'rgba(255,255,255,.88)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H*.42);
- const col=brandCol(),M=48,lines=String(s.text||'').split('\n').map(x=>x.trim()).filter(Boolean),title=lines[0]||'',sub=lines.slice(1).join(' ');
+ const col=brandCol(),M=48,lines=String(s.text||'').split('\n').map(x=>x.trim()).filter(Boolean),title=(lines[0]||'').replace(/^[0-9٠-٩]+\s*[.)\-–:]\s*/,''),sub=lines.slice(1).join(' ');
  let lg=null,lbg='#ffffff';const lb=(assets().logo&&P.useLogo!==false)?await IMG.get(aId('logo')):null;
  if(lb){lg=await loadImg(lb);const t=document.createElement('canvas');t.width=lg.width;t.height=lg.height;const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(lg,0,0);const pts=[[0,0],[t.width-1,0],[0,t.height-1],[t.width-1,t.height-1]].map(([x,y])=>tc.getImageData(x,y,1,1).data),a0=pts[0];if(pts.every(d=>d[3]>200&&Math.abs(d[0]-a0[0])+Math.abs(d[1]-a0[1])+Math.abs(d[2]-a0[2])<60))lbg='rgb('+a0[0]+','+a0[1]+','+a0[2]+')'}
  const gap=18,tpad=34;let Hb=132,fs=66,tl=[title],Lw=lg?Hb:0;const fitW=()=>W-2*M-(lg?Lw+gap:0)-2*tpad;
- c.font='700 '+fs+'px Cairo';while(fs>46&&c.measureText(title).width>fitW()){fs-=2;c.font='700 '+fs+'px Cairo'}
- if(c.measureText(title).width>fitW()){Hb=196;Lw=lg?Hb:0;fs=58;c.font='700 '+fs+'px Cairo';tl=wrapT(c,title,fitW());while((tl.length>2||tl.some(l=>c.measureText(l).width>fitW()))&&fs>34){fs-=2;c.font='700 '+fs+'px Cairo';tl=wrapT(c,title,fitW())}tl=tl.slice(0,2)}
+ c.font='800 '+fs+'px Cairo';while(fs>46&&c.measureText(title).width>fitW()){fs-=2;c.font='800 '+fs+'px Cairo'}
+ if(c.measureText(title).width>fitW()){Hb=196;Lw=lg?Hb:0;fs=58;c.font='800 '+fs+'px Cairo';tl=wrapT(c,title,fitW());while((tl.length>2||tl.some(l=>c.measureText(l).width>fitW()))&&fs>34){fs-=2;c.font='800 '+fs+'px Cairo';tl=wrapT(c,title,fitW())}tl=tl.slice(0,2)}
  const y0=M+8,bw=W-2*M-(lg?Lw+gap:0);
  c.save();c.shadowColor='rgba(0,0,0,.22)';c.shadowBlur=22;c.shadowOffsetY=8;rr(c,M,y0,bw,Hb,30);c.fillStyle=col;c.fill();if(lg){rr(c,W-M-Lw,y0,Lw,Hb,30);c.fillStyle=lbg;c.fill()}c.restore();
  if(lg){const lx=W-M-Lw,pad=Math.round(Lw*.07),k=Math.min((Lw-2*pad)/lg.width,(Hb-2*pad)/lg.height),dw=lg.width*k,dh=lg.height*k;c.save();rr(c,lx,y0,Lw,Hb,30);c.clip();c.drawImage(lg,lx+(Lw-dw)/2,y0+(Hb-dh)/2,dw,dh);c.restore()}
- c.fillStyle=lumOf(col)>.62?'#111111':'#ffffff';c.textAlign='center';c.textBaseline='middle';c.font='700 '+fs+'px Cairo';const lh=fs*1.28,ty=y0+Hb/2-(tl.length-1)*lh/2;tl.forEach((l,k)=>c.fillText(l,M+bw/2,ty+k*lh));
+ c.fillStyle=lumOf(col)>.62?'#111111':'#ffffff';c.textAlign='center';c.textBaseline='middle';c.font='800 '+fs+'px Cairo';const lh=fs*1.28,ty=y0+Hb/2-(tl.length-1)*lh/2;tl.forEach((l,k)=>c.fillText(l,M+bw/2,ty+k*lh));
  let y=y0+Hb+34;
- if(sub){c.font='700 46px Cairo';const sl=wrapT(c,sub,W-2*M-30).slice(0,3);c.save();c.fillStyle='#1b1b1b';c.shadowColor='rgba(255,255,255,.95)';c.shadowBlur=10;c.textBaseline='top';sl.forEach((l,k)=>c.fillText(l,W/2,y+k*72));c.restore();y+=sl.length*72;rr(c,W/2-120,y+6,240,10,5);c.fillStyle=col;c.fill()}
+ if(sub){c.font='700 46px Cairo';let mw=W-2*M-90,sl=wrapT(c,sub,mw);const n0=sl.length;if(n0>1)for(let w=mw-30;w>mw*.45;w-=30){const t=wrapT(c,sub,w);if(t.length>n0)break;sl=t}sl=sl.slice(0,3);const ph2=sl.length*70+44;c.save();c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=18;c.shadowOffsetY=6;rr(c,M,y,W-2*M,ph2,26);c.fillStyle='rgba(255,255,255,.96)';c.fill();c.restore();c.save();rr(c,M,y,W-2*M,ph2,26);c.clip();c.fillStyle=col;c.fillRect(W-M-14,y,14,ph2);c.restore();c.fillStyle='#1a1a1a';c.textBaseline='middle';sl.forEach((l,k)=>c.fillText(l,W/2-6,y+22+35+k*70));y+=ph2}
  const pm=(String(P.cCap||'')+' '+String(P.offer||'')).match(/(?:\+?20)?0?1[0-9]{9}/);
  if(i===n-1&&pm){const h2=112,y2=H-M-h2;c.save();c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=22;c.shadowOffsetY=8;rr(c,M,y2,W-2*M,h2,30);c.fillStyle=col;c.fill();c.restore();c.fillStyle=lumOf(col)>.62?'#111111':'#ffffff';c.font='700 56px Cairo';c.textBaseline='middle';c.textAlign='center';c.fillText('للحجز والاستفسار: '+pm[0],W/2,y2+h2/2)}
  return await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))}
@@ -754,7 +756,7 @@ window.addEventListener('hs-store',e=>{if(e.detail==='content')render()});
 (()=>{const q=new URLSearchParams(location.search).get('tab');if(q!==null&&+q>=0&&+q<TABS.length){p().step=+q;history.replaceState(null,'',location.pathname)}})();
 st.snap('عند الفتح');render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-(()=>{const BUILD=74,b=document.getElementById('verBtn'),n=document.getElementById('verNew');
+(()=>{const BUILD=75,b=document.getElementById('verBtn'),n=document.getElementById('verNew');
  const refresh=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>!/fonts/.test(k)).map(k=>caches.delete(k)))}catch(x){}location.reload()};
  b&&b.addEventListener('click',e=>{e.preventDefault();b.textContent='⏳ بحدّث…';refresh()});
  fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/hisham-studio-v(\d+)/);if(m&&+m[1]>BUILD){n.style.display='block';n.innerHTML='<button class="b g" style="width:100%">🆕 فيه تحديث جديد (v'+m[1]+') — اضغط هنا</button>';n.firstChild.addEventListener('click',refresh)}else if(m){document.getElementById('verTxt').textContent='نسخة v'+BUILD+' ✓ آخر نسخة'}}).catch(()=>{})})();
