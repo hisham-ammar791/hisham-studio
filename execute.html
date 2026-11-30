@@ -21,6 +21,10 @@ input[type=file]{display:none}
 .media{width:100%;max-width:240px;aspect-ratio:9/16;object-fit:cover;background:#000;border-radius:10px;display:block;margin:8px auto}
 .muted{color:#aab4cc;font-size:.85rem}.warn{color:#ffcf6b}.ok{color:#6fe0bd}
 audio{width:100%;margin-top:6px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:8px}
+.lib div{background:#0e1320;border-radius:8px;padding:6px;font-size:.75rem;word-break:break-all}
+.lib img,.lib video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+.lib audio{width:100%}
 .check{display:flex;gap:8px;align-items:center}.check input{width:auto}
 </style>
 </head>
@@ -49,6 +53,13 @@ audio{width:100%;margin-top:6px}
 <input id="key" type="password" autocomplete="off">
 </section>
 
+<section class="card">
+<h2>📚 مكتبتي</h2>
+<div class="muted">صور وفيديوهات وأصوات وموسيقى تحتفظ بيها على جهازك وتستخدمها في أي لقطة أو حلقة أو إعلان.</div>
+<label class="btn">➕ ارفع ملفات<input type="file" id="libUp" accept="image/*,video/*,audio/*" multiple></label>
+<label>موسيقى الحلقة (من المكتبة)</label><select id="music"></select>
+<div id="lib" class="lib"></div>
+</section>
 <section id="shots"></section>
 
 <section class="card">
@@ -68,6 +79,9 @@ const STORE='vss-project';
 let P={title:'',script:'',approved:false,shots:[],voice:'رجل',tone:'ساخرة خفيفة'};
 const files={};          // blobs: avatar, m<id> media upload, a<id> audio
 let db=null, recorder=null;
+let LIB=[];try{LIB=JSON.parse(localStorage.getItem('vss-lib'))||[]}catch(e){}
+const saveLib=()=>{try{localStorage.setItem('vss-lib',JSON.stringify(LIB))}catch(e){}};
+const libKind=t=>t.startsWith('image')?'صورة':t.startsWith('video')?'فيديو':'صوت';
 
 /* ---------- storage ---------- */
 function save(){try{localStorage.setItem(STORE,JSON.stringify(P))}catch(e){}}
@@ -104,6 +118,7 @@ const syncScript=()=>{P.script=P.shots.map(s=>[s.n,s.q,s.s].join(' | ')).join('\
 function chosen(s){
  if(s.host&&files.avatar&&!files['m'+s.id])return{kind:'avatar',blob:files.avatar};
  if(files['m'+s.id])return{kind:'upload',blob:files['m'+s.id]};
+ if(s.lib&&files['L'+s.lib])return{kind:'library',blob:files['L'+s.lib]};
  if(s.results[s.pick])return Object.assign({kind:'pexels'},s.results[s.pick]);
  return null;
 }
@@ -196,16 +211,22 @@ function render(){
   const bar=el('div',{});
   if(m&&m.kind==='pexels'&&s.results.length>1){
    const b=el('button',{textContent:'🔄 بدّل'});b.onclick=()=>{s.pick=(s.pick+1)%s.results.length;save();render()};bar.append(b)}
-  bar.append(fileBtn('📁 ارفع صورة/فيديو','image/*,video/*',f=>{putFile('m'+s.id,f);render()}));
+  bar.append(fileBtn('📁 ارفع صورة/فيديو','image/*,video/*',f=>{putFile('m'+s.id,f);addLib(f,false);render()}));
+  if(LIB.length){const pick=el('select',{style:'width:auto;margin:6px 4px 0 0'});
+   pick.append(el('option',{value:'',textContent:'📚 من المكتبة'}),...LIB.map(x=>el('option',{value:x.id,textContent:`${libKind(x.type)}: ${x.name}`})));
+   pick.onchange=()=>{const x=LIB.find(y=>y.id===pick.value);if(!x)return;
+    if(x.type.startsWith('audio'))setAudio(s,files['L'+x.id]);else{delFile('m'+s.id);s.lib=x.id;save();render()}};
+   bar.append(pick)}
   if(files['m'+s.id]){const b=el('button',{textContent:'حذف المرفوع'});b.onclick=()=>{delFile('m'+s.id);render()};bar.append(b)}
   const rec=el('button',{textContent:`🎙 سجّل التعليق (${P.voice}، ${P.tone})`});rec.onclick=()=>record(s,rec);
-  bar.append(rec,fileBtn('🔊 ارفع صوت','audio/*',f=>setAudio(s,f)));
+  bar.append(rec,fileBtn('🔊 ارفع صوت','audio/*',f=>{addLib(f,false);setAudio(s,f)}));
   c.append(bar);
   if(files['a'+s.id])c.append(el('audio',{controls:true,src:blobURL(files['a'+s.id])}));
   const move=d=>{const j=i+d;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];unapprove();syncScript();save();render()};
   const up=el('button',{textContent:'⬆',disabled:i===0}),down=el('button',{textContent:'⬇',disabled:i===P.shots.length-1});
   up.onclick=()=>move(-1);down.onclick=()=>move(1);c.append(up,down);
   box.append(c)});
+ renderLib();
  $('avatarView').hidden=!files.avatar;if(files.avatar)$('avatarView').src=blobURL(files.avatar);
  const total=Math.round(P.shots.reduce((a,s)=>a+duration(s),0));
  $('state').textContent=P.shots.length?`${P.shots.length} لقطة، حوالي ${total} ثانية. ${P.approved?'معتمد ✅':'في انتظار موافقتك'}${total>180?' — أطول من حد الشورتس (3 دقائق)':''}`:'قسّم الاسكريبت أولاً.';
@@ -213,6 +234,20 @@ function render(){
  $('run').disabled=!P.approved;$('export').disabled=!P.approved;
 }
 
+/* ---------- library ---------- */
+function addLib(f,show=true){const id=uid();putFile('L'+id,f);LIB.push({id,name:f.name||'ملف',type:f.type||'application/octet-stream'});saveLib();if(show)render()}
+function renderLib(){
+ const box=$('lib');box.textContent='';
+ LIB.filter(x=>files['L'+x.id]).forEach(x=>{
+  const b=files['L'+x.id],u=blobURL(b);
+  const v=x.type.startsWith('image')?el('img',{src:u}):x.type.startsWith('video')?el('video',{src:u,muted:true,preload:'metadata'}):el('audio',{controls:true,src:u});
+  const del=el('button',{textContent:'🗑'});del.onclick=()=>{if(!confirm('تمسح الملف من المكتبة؟'))return;
+   delFile('L'+x.id);LIB=LIB.filter(y=>y.id!==x.id);P.shots.forEach(s=>{if(s.lib===x.id)delete s.lib});if(P.music===x.id)P.music='';saveLib();save();render()};
+  box.append(el('div',{},v,el('div',{textContent:x.name}),del))});
+ const mus=$('music'),aud=LIB.filter(x=>x.type.startsWith('audio')&&files['L'+x.id]);mus.textContent='';
+ mus.append(el('option',{value:'',textContent:aud.length?'بدون موسيقى':'ارفع ملف صوت للمكتبة أولاً'}),...aud.map(x=>el('option',{value:x.id,textContent:x.name})));
+ mus.value=P.music||'';
+}
 /* ---------- export ---------- */
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
 function crc32(u){let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(~c)>>>0}
@@ -245,7 +280,7 @@ async function exportZip(){
   $('msg').textContent=`تجهيز لقطة ${i+1} من ${P.shots.length}…`;
   table.push(`${no} | ${duration(s)} ث | ${s.n} | على الشاشة: ${s.s||'-'}`);
   if(!m)missing.push(`${no}: لا توجد صورة/فيديو. برومبت مقترح: vertical 9:16 illustration, ${s.q||s.n}, consistent style, no text`);
-  else if(m.blob){entries.push([`media/${no}.${ext(m.blob)}`,m.blob]);sources.push(`${no}: ملف من المستخدم (${m.kind==='avatar'?'أفتار الراوية':'مرفوع'})`)}
+  else if(m.blob){entries.push([`media/${no}.${ext(m.blob)}`,m.blob]);sources.push(`${no}: ملف من المستخدم (${m.kind==='library'?'من المكتبة':'مرفوع'})`)}
   else{
    sources.push(`${no}: Pexels — ${m.by||''} — ${m.page} — Pexels License`);
    try{const r=await fetch(m.url);if(!r.ok)throw 0;entries.push([`media/${no}.${m.type==='video'?'mp4':'jpg'}`,await r.blob()])}
@@ -258,6 +293,7 @@ async function exportZip(){
   ['shot-list.txt',`${P.title}\n9:16 — 1080x1920\nالتعليق: صوت ${P.voice} بنبرة ${P.tone}، بدون ظهور للراوي\n\n${table.join('\n')}\n`],
   ['sources.txt',sources.join('\n')+'\n'],['missing.txt',missing.join('\n')||'لا يوجد نواقص'],
   ['project.json',JSON.stringify(P,null,2)]);
+ if(P.music&&files['L'+P.music]){const mb=files['L'+P.music],nm=(LIB.find(x=>x.id===P.music)||{}).name||'';entries.push([`music/${nm.replace(/[\\/:*?"<>|]/g,'')||'music.mp3'}`,mb])}
  const a=el('a',{href:URL.createObjectURL(await zip(entries)),download:(P.title.replace(/[\\/:*?"<>|]/g,'')||'episode')+'.zip'});
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  $('export').disabled=false;
@@ -268,6 +304,8 @@ async function exportZip(){
 $('split').onclick=split;
 $('approve').onclick=()=>{P.approved=true;save();render();$('msg').textContent='تم الاعتماد. اضغط «نفّذ».'};
 $('run').onclick=run;
+$('libUp').onchange=e=>{[...e.target.files].forEach(f=>addLib(f,false));e.target.value='';render();$('msg').textContent='اتحفظ في المكتبة ✅'};
+$('music').onchange=()=>{P.music=$('music').value;save()};
 ['voice','tone'].forEach(k=>$(k).onchange=()=>{P[k]=$(k).value;save();render()});
 if(new URLSearchParams(location.search).get('from')==='ad'){$('back').href='ad.html';$('kind').textContent='تنفيذ الإعلان';document.title='تنفيذ الإعلان'}$('export').onclick=exportZip;
 $('title').oninput=()=>{P.title=$('title').value;save();saved()};
