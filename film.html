@@ -70,6 +70,7 @@ const PR={
 ideas(){return `أنت فريق: ${CORE.TEAM.film}. اقترح 5 أفكار أصلية غير متوقعة${p().idea.trim()?' حوالين: '+p().idea.trim():''}. لكل فكرة: عنوان، وجملة الهوك (أول 3 ثواني)، والصراع، والتحول، والنهاية المفاجئة، في 4 أسطر. وفي الآخر رشّح الأقوى في سطر.\n\n${base()}`},
 write(){const P=p();if(!P.idea.trim()){alert('اكتب الفكرة الأول');return ''}
  return `أنت فريق: ${CORE.TEAM.film}. اكتب سيناريو كامل للفكرة دي:\n${P.idea.trim()}\n\nالشروط: هوك قوي في أول 3 ثواني (بصري + سمعي)، صراع واضح، تصاعد، ذروة، ونهاية مفاجئة أو مؤثرة. تفاعل طبيعي بين الشخصيات: المستمع بيتفاعل، ومفيش شخصية واخدة كل الكلام والحركة. الحوار قليل ومحدد ويتقال بصوت عالي. الكتابة الظاهرة على الشاشة بين [نص الشاشة: ...]. المؤثرات بين [صوت: ...].\nالناتج: مشاهد مرقمة، لكل مشهد: المكان والوقت، ثم الحدث، ثم الحوار. بدون شرح.\n\n${base()}`},
+director(){const P=p();if(!P.script.trim()){alert('الصق السيناريو الأول');return ''}return CORE.directorPrompt('سيناريو '+CORE.pick(FORMS,P.form)[1],CORE.pick(FORMS,P.form)[1]+' — النوع: '+G()[1],L()[1]+(S()[2]?'، '+S()[2]:''),P.script.trim())},
 team(){const P=p();if(!P.script.trim()){alert('الصق السيناريو الأول');return ''}return CORE.teamReview('سيناريو '+CORE.pick(FORMS,P.form)[1],CORE.TEAM.film,P.script.trim()+'\n\n'+memTxt()+castTxt())},
 epSum(){const P=p();if(!P.script.trim()){alert('الصق السيناريو الأول');return ''}return `لخّص الحلقة دي في 3 أسطر للاستمرارية: أهم الأحداث، وأي تغيير في الشخصيات أو العلاقات، وأي نكتة أو جملة متكررة ظهرت. بدون مقدمات.\n"""\n${P.script.trim()}\n"""`},
 ctx(){const P=p();return `الشكل البصري: ${visName()} (${visRules()}).\n${castTxt()}${P.place.trim()?'المكان: '+P.place.trim()+'\n':''}المقاس: ${P.aspect}. المدة: ${P.sec} ثانية.\n`},
@@ -133,7 +134,7 @@ function s0(){const P=p(),ep=P.form==='episode';return `<div class="c"><h3>🎬 
  ${CORE.adv('<label class="l">البصمة الكتابية</label>'+sel('voice',CORE.VOICES,P.voice)+(P.voice==='custom'?'<label class="l">عينة نص بتحبه</label><textarea data-f="customVoice" rows="3">'+esc(P.customVoice)+'</textarea>':''),P.voice!==DEF.voice)}
  ${pair('ideas','اقترح 5 أفكار')}${pair('write','أمر كتابة السيناريو')}</div>
  <div class="c"><h3>📝 السيناريو</h3><div class="m">الصق رد الذكاء أو سيناريو جاهز من عندك.</div><textarea data-f="script" rows="9">${esc(P.script)}</textarea>
- ${pair('team','راجع بالفريق')}${ep?pair('epSum','أمر ملخص الحلقة للذاكرة')+`<textarea data-f="epSum" rows="2" placeholder="الصق الملخص هنا">${esc(P.epSum)}</textarea><button class="b" data-a="addEp">💾 احفظ الحلقة في ذاكرة المسلسل</button>`:''}</div>`}
+ ${pair('director','🎬 المخرج المحترف: لمسة أخيرة + اسكريبت التنفيذ')}${pair('team','راجع بالفريق')}${ep?pair('epSum','أمر ملخص الحلقة للذاكرة')+`<textarea data-f="epSum" rows="2" placeholder="الصق الملخص هنا">${esc(P.epSum)}</textarea><button class="b" data-a="addEp">💾 احفظ الحلقة في ذاكرة المسلسل</button>`:''}</div>`}
 function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);return `<div class="c"><h3>✂️ تقسيم السيناريو للقطات</h3>
  <label class="l">عدد الأجزاء</label>${sel('parts',[['auto','تلقائي ('+n+')'],['1','بدون تقسيم'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['8','8']],String(P.parts))}
  ${Array.from({length:n},(_,k)=>{const [a,b]=CORE.partRange(P.sec,n,k);return pair('shots:'+k,n>1?`الجزء ${k+1}/${n} (${a}–${b} ث)`:'أمر تقسيم السيناريو لقطات')}).join('')}

@@ -89,6 +89,7 @@ let db=null, recorder=null;
 let LIB=[];try{LIB=JSON.parse(localStorage.getItem('vss-lib'))||[]}catch(e){}
 const saveLib=()=>{try{localStorage.setItem('vss-lib',JSON.stringify(LIB))}catch(e){}};
 const SITES=[['pexels','Pexels','https://www.pexels.com/search/{q}/'],['pixabay','Pixabay','https://pixabay.com/images/search/{q}/'],['wiki','Wikimedia Commons','https://commons.wikimedia.org/w/index.php?search={q}&ns6=1'],['unsplash','Unsplash','https://unsplash.com/s/photos/{q}'],['archive','Internet Archive','https://archive.org/search?query={q}']];
+const isDraw=s=>/^\s*draw\s*:/i.test(s.q||'');const drawTxt=s=>(s.q||'').replace(/^\s*draw\s*:\s*/i,'').trim();
 const libKind=t=>t.startsWith('image')?'صورة':t.startsWith('video')?'فيديو':'صوت';
 
 /* ---------- storage ---------- */
@@ -104,7 +105,7 @@ function loadFiles(){return new Promise(res=>{if(!db)return res();
 
 /* ---------- script ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function parse(text){return text.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+function parse(text){return text.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('```')).map(l=>{
  const [n='',q='',s='']=l.split('|').map(x=>x.trim());return{n,q,s}})}
 const estimate=t=>Math.max(2,Math.round(t.split(/\s+/).filter(Boolean).length/2.3*10)/10);
 const duration=s=>s.audioDur||estimate(s.n);
@@ -150,7 +151,7 @@ async function search(s){
 }
 async function run(){
  if(!P.approved)return;
- const list=P.shots.filter(s=>s.q&&!chosen(s));
+ const list=P.shots.filter(s=>s.q&&!isDraw(s)&&!chosen(s));
  if(!list.length){$('msg').textContent='كل اللقطات جاهزة، نزّل الملف مباشرة.';return}
  if(!$('key').value.trim()){$('msg').textContent=`${list.length} لقطة تحتاج بحث: اكتب مفتاح Pexels، أو ارفع صورها بنفسك ونزّل الملف مباشرة (المفتاح مش ضروري).`;return}
  $('run').disabled=true;let err='';
@@ -215,14 +216,14 @@ function render(){
    if(isVideo){view.controls=true;view.muted=true;view.playsInline=true;view.preload='none';if(m.thumb)view.poster=m.thumb}
    c.append(view);
    if(m.page)c.append(el('a',{href:m.page,target:'_blank',rel:'noopener',className:'muted',textContent:`المصدر: Pexels — ${m.by||''}`}));
-  }else c.append(el('div',{className:'warn',textContent:s.host?'ارفع صورة الأفتار من الإعدادات.':'لا توجد صورة أو فيديو بعد.'}));
+  }else c.append(el('div',{className:'warn',textContent:isDraw(s)?'🎨 اللقطة دي محتاجة رسمة أو توليد: '+drawTxt(s):'لا توجد صورة أو فيديو بعد.'}));
   const bar=el('div',{});
   if(m&&m.kind==='pexels'&&s.results.length>1){
    const b=el('button',{textContent:'🔄 بدّل'});b.onclick=()=>{s.pick=(s.pick+1)%s.results.length;save();render()};bar.append(b)}
   bar.append(fileBtn('📁 ارفع صورة/فيديو','image/*,video/*',f=>{putFile('m'+s.id,f);addLib(f,false);render()}));
   const web=el('select',{style:'width:auto;margin:6px 4px 0 0'});
   web.append(el('option',{value:'',textContent:'🔎 ابحث في موقع'}),...SITES.map(x=>el('option',{value:x[0],textContent:x[1]})));
-  web.onchange=()=>{const x=SITES.find(y=>y[0]===web.value);web.value='';if(x)window.open(x[2].replace('{q}',encodeURIComponent(s.q||s.n)),'_blank','noopener')};
+  web.onchange=()=>{const x=SITES.find(y=>y[0]===web.value);web.value='';if(x)window.open(x[2].replace('{q}',encodeURIComponent((isDraw(s)?drawTxt(s):s.q)||s.n)),'_blank','noopener')};
   bar.append(web);
   if(LIB.length){const pick=el('select',{style:'width:auto;margin:6px 4px 0 0'});
    pick.append(el('option',{value:'',textContent:'📚 من المكتبة'}),...LIB.map(x=>el('option',{value:x.id,textContent:`${libKind(x.type)}: ${x.name}`})));
@@ -291,7 +292,7 @@ async function exportZip(){
   const s=P.shots[i],no=String(i+1).padStart(2,'0'),m=chosen(s);
   $('msg').textContent=`تجهيز لقطة ${i+1} من ${P.shots.length}…`;
   table.push(`${no} | ${duration(s)} ث | ${s.n} | على الشاشة: ${s.s||'-'}`);
-  if(!m)missing.push(`${no}: لا توجد صورة/فيديو. برومبت مقترح: vertical 9:16 illustration, ${s.q||s.n}, consistent style, no text`);
+  if(!m)missing.push(`${no}: ${isDraw(s)?'تحتاج رسمة/توليد':'لا توجد صورة/فيديو'}. برومبت مقترح: vertical 9:16 illustration, ${isDraw(s)?drawTxt(s):(s.q||s.n)}, consistent style, no text`);
   else if(m.blob){entries.push([`media/${no}.${ext(m.blob)}`,m.blob]);sources.push(`${no}: ملف من المستخدم (${m.kind==='library'?'من المكتبة':'مرفوع'})`)}
   else{
    sources.push(`${no}: Pexels — ${m.by||''} — ${m.page} — Pexels License`);
