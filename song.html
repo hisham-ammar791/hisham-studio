@@ -96,6 +96,17 @@ ${(P.lyrics||'').trim()||'(لسه مكتوبتش، اعتمد على الفكر�
 الخطوة 2: اكتب الرؤية الأولية بالترتيب ده، بدون خيارات متعددة:
 (أ) الفكرة المحورية في جملتين. (ب) العالم البصري: الألوان والإضاءة والمكان وملمس الصورة. (ج) رمز بصري متكرر يربط الكليب. (د) هوك بصري في أول 3 ثواني. (هـ) خريطة الكليب على أقسام الأغنية: كل مقطع وكورس وجسر، إيه اللي بيحصل بصرياً وإزاي بيتصاعد. (و) توازن الأداء والقصة. (ز) لقطة الختام. (ح) 3 أخطاء إخراجية لازم نتجنبها في الكليب ده.
 اكتب بحيث تنفع كتمهيد لتقسيم اللقطات. ${CORE.WRITING}`},
+bgImage(){const P=p();if(!(P.lyrics||P.idea).trim()){alert('اكتب فكرة الأغنية أو الصق الكلمات الأول');return ''}
+ return `أنت مخرج فني محترف. اختار صورة واحدة ثابتة تكون خلفية لفيديو كلمات الأغنية دي، وتعبّر عن روحها من غير ما تشرح الكلمات حرفياً.
+الأغنية: ${P.title?'«'+P.title+'»، ':''}النوع: ${G()[1]} (${G()[2]}). الشكل البصري: ${visName()} (${visRules()}). المقاس: ${P.aspect}.
+${P.vision&&P.vision.trim()?'رؤية المخرج (التزم بها):\n'+P.vision.trim()+'\n':''}الفكرة: ${(P.idea||'').trim()||'(من الكلمات)'}
+الكلمات:
+"""
+${(P.lyrics||'').trim()||'(لسه مكتوبتش، اعتمد على الفكرة)'}
+"""
+
+ارجع بالترتيب ده، بدون خيارات متعددة:
+(1) سبب اختيارك للصورة في سطرين. (2) أمر توليد الصورة بالإنجليزي، مفصل (الموضوع، المكان، الإضاءة، الألوان، الملمس، زاوية الكاميرا)، داخل بلوك كود واحد، بدون أي نص مكتوب داخل الصورة. (3) مكان ظهور الكلمات على الصورة ولونها وحجمها بحيث تتقري بوضوح، ومنطقة آمنة فاضية في الصورة ليها. (4) حركة خفيفة جداً مقترحة للصورة طول الأغنية (زوم بطيء أو جزيئات أو إضاءة). ${CORE.WRITING}`},
 teamClip(){const P=p();return CORE.teamReview('فكرة كليب',CORE.TEAM.song,`${PR.ctx()}النوع: ${CLIPS.find(c=>c[0]===P.clip)[1]}\nالكلمات:\n${P.lyrics.trim()||P.idea.trim()}`)},
 teamBoard(){const P=p();if(!P.shots.length){alert('مفيش لقطات');return ''}return CORE.teamReview('ستوري بورد كليب',CORE.TEAM.song,PR.ctx()+P.shots.map((s,i)=>`لقطة ${i+1} | ${s.dur}ث | ${s.lyric||'بدون'}\nالمشهد: ${s.desc}\nالكاميرا: ${s.cam}\nالحركة: ${s.move}\nالإضاءة: ${s.light}`).join('\n\n'))},
 shotP(i){const P=p(),s=P.shots[i],LK=lookAt(i),F=s.frame&&CORE.castFrames(P).find(f=>f.id===s.frame);return `${LK?'👗 تغيير مقصود في الشكل أو الملامح أو اللبس (لازم يظهر بوضوح): '+LK+'. كل الباقي في الشخصيات ثابت زي ما هو.\n':''}${F?'مرجع الكادر المرفق: «'+F.name+'» (التزم بأماكن الشخصيات والمكان فيه)\n':''}لقطة ${i+1} من ${P.shots.length} — المدة ${s.dur} ثانية — المقاس ${P.aspect}\nالشكل البصري: ${visName()} — ${visRules()}\n${singerLine()}المشهد: ${s.desc}\nالكاميرا: ${s.cam}\nالحركة: ${s.move}\nالإضاءة: ${s.light}\n${s.lyric?'الكلمات المغناة في اللقطة: '+s.lyric+'\n':''}${i>0?'استمر من نفس الشخصية والمكان والإضاءة اللي في اللقطة السابقة بالظبط.\n':''}ممنوع: أي نصوص أو علامات مائية أو تغيير في شكل الشخصية.`},
@@ -164,7 +175,7 @@ function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts),lyric=P.clip==='lyric';
  :`<label class="l">عدد الأجزاء (للأغاني الطويلة)</label>${sel('parts',[['auto','تلقائي ('+n+')'],['1','بدون تقسيم'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6']],String(P.parts))}
    ${Array.from({length:n},(_,k)=>{const [a,b]=CORE.partRange(P.sec,n,k);return pair('shots:'+k,n>1?`الجزء ${k+1}/${n} (${a}–${b} ث)`:'أمر تقسيم الكليب لقطات')}).join('')}
    <div class="m">${n>1?'الصق الجزء 1 في الذكاء الاصطناعي، وانقل رده لخطوة ③، وبعدها الجزء اللي بعده في نفس الشات وكمّل بزر «➕ كمّل».':'الصق الأمر، وانقل الرد لخطوة ③.'}</div>`}
- ${pair('vision','🎬 المخرج العالمي: الرؤية الأولية للكليب')}<label class="l">رؤية المخرج (الصق الرد هنا، وبتدخل في أمر اللقطات)</label><textarea data-f="vision" rows="5">${esc(P.vision||'')}</textarea>${pair('teamClip','راجع فكرة الكليب بالفريق')}</div>`+CORE.musicCard(P)}
+ ${pair('vision','🎬 المخرج العالمي: الرؤية الأولية للكليب')}${pair('bgImage','🖼️ المخرج: صورة خلفية ثابتة للأغنية')}<label class="l">رؤية المخرج (الصق الرد هنا، وبتدخل في أمر اللقطات)</label><textarea data-f="vision" rows="5">${esc(P.vision||'')}</textarea>${pair('teamClip','راجع فكرة الكليب بالفريق')}</div>`+CORE.musicCard(P)}
 function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"><div class="hd"><b>لقطة ${i+1}</b><span class="tag">${s.dur}ث</span><button class="b" data-a="up" data-i="${i}" style="margin:0">⬆️</button><button class="b" data-a="dn" data-i="${i}" style="margin:0">⬇️</button><button class="b r" data-a="del" data-i="${i}" style="margin:0">🗑️</button></div>
  <div class="row"><div><label class="l">المدة</label><input type="number" data-si="${i}" data-sf="dur" value="${esc(s.dur)}"></div><div style="flex:3"><label class="l">الكلمات</label><input data-si="${i}" data-sf="lyric" value="${esc(s.lyric)}"></div></div>
  <label class="l">المشهد</label><textarea rows="3" data-si="${i}" data-sf="desc">${esc(s.desc)}</textarea>
