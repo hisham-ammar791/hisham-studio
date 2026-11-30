@@ -59,6 +59,11 @@ audio{width:100%;margin-top:6px}
 <h2>📚 مكتبتي</h2>
 <div class="muted">صور وفيديوهات وأصوات وموسيقى تحتفظ بيها على جهازك وتستخدمها في أي لقطة أو حلقة أو إعلان.</div>
 <label class="btn">➕ ارفع ملفات<input type="file" id="libUp" accept="image/*,video/*,audio/*" multiple></label>
+<div class="muted" style="margin-top:10px"><b>🧭 بحث عميق بمتصفح الذكاء الاصطناعي:</b> انسخ الأمر، ابعته لمساعد بيتصفح الإنترنت (زي Claude في Chrome). هو بيدوّر في مواقع الصور ويسمّي الملفات برقم اللقطة، وبعدين ترفعها هنا مرة واحدة فتتوزع لوحدها.</div>
+<button id="deepCopy">📋 انسخ أمر البحث العميق</button><button id="deepShare">📤</button>
+<label class="btn">📥 ارفع صور الحلقة (توزيع تلقائي)<input type="file" id="bulkUp" accept="image/*,video/*" multiple></label>
+<label>مصادر الصور وتراخيصها (الصق قائمة المساعد هنا، بتنزل في ملف المصادر)</label>
+<textarea id="srcNotes" rows="3" placeholder="03-a.jpg | رابط الصفحة | الموقع | الترخيص"></textarea>
 <label>موسيقى الحلقة (من المكتبة)</label><select id="music"></select>
 <div id="lib" class="lib"></div>
 </section>
@@ -83,6 +88,7 @@ const files={};          // blobs: avatar, m<id> media upload, a<id> audio
 let db=null, recorder=null;
 let LIB=[];try{LIB=JSON.parse(localStorage.getItem('vss-lib'))||[]}catch(e){}
 const saveLib=()=>{try{localStorage.setItem('vss-lib',JSON.stringify(LIB))}catch(e){}};
+const SITES=[['pexels','Pexels','https://www.pexels.com/search/{q}/'],['pixabay','Pixabay','https://pixabay.com/images/search/{q}/'],['wiki','Wikimedia Commons','https://commons.wikimedia.org/w/index.php?search={q}&ns6=1'],['unsplash','Unsplash','https://unsplash.com/s/photos/{q}'],['archive','Internet Archive','https://archive.org/search?query={q}']];
 const libKind=t=>t.startsWith('image')?'صورة':t.startsWith('video')?'فيديو':'صوت';
 
 /* ---------- storage ---------- */
@@ -214,6 +220,10 @@ function render(){
   if(m&&m.kind==='pexels'&&s.results.length>1){
    const b=el('button',{textContent:'🔄 بدّل'});b.onclick=()=>{s.pick=(s.pick+1)%s.results.length;save();render()};bar.append(b)}
   bar.append(fileBtn('📁 ارفع صورة/فيديو','image/*,video/*',f=>{putFile('m'+s.id,f);addLib(f,false);render()}));
+  const web=el('select',{style:'width:auto;margin:6px 4px 0 0'});
+  web.append(el('option',{value:'',textContent:'🔎 ابحث في موقع'}),...SITES.map(x=>el('option',{value:x[0],textContent:x[1]})));
+  web.onchange=()=>{const x=SITES.find(y=>y[0]===web.value);web.value='';if(x)window.open(x[2].replace('{q}',encodeURIComponent(s.q||s.n)),'_blank','noopener')};
+  bar.append(web);
   if(LIB.length){const pick=el('select',{style:'width:auto;margin:6px 4px 0 0'});
    pick.append(el('option',{value:'',textContent:'📚 من المكتبة'}),...LIB.map(x=>el('option',{value:x.id,textContent:`${libKind(x.type)}: ${x.name}`})));
    pick.onchange=()=>{const x=LIB.find(y=>y.id===pick.value);if(!x)return;
@@ -293,7 +303,7 @@ async function exportZip(){
  }
  entries.push(['subtitles.srt','﻿'+srt('n')],['screen-text.srt','﻿'+srt('s')],
   ['shot-list.txt',`${P.title}\n9:16 — 1080x1920\nالتعليق: صوت ${P.voice} بنبرة ${P.tone}، بدون ظهور للراوي\n\n${table.join('\n')}\n`],
-  ['sources.txt',sources.join('\n')+'\n'],['missing.txt',missing.join('\n')||'لا يوجد نواقص'],
+  ['sources.txt',sources.join('\n')+'\n'+(P.srcNotes?'\nمصادر الصور من البحث:\n'+P.srcNotes+'\n':'')],['missing.txt',missing.join('\n')||'لا يوجد نواقص'],
   ['project.json',JSON.stringify(P,null,2)]);
  if(P.music&&files['L'+P.music]){const mb=files['L'+P.music],nm=(LIB.find(x=>x.id===P.music)||{}).name||'';entries.push([`music/${nm.replace(/[\\/:*?"<>|]/g,'')||'music.mp3'}`,mb])}
  const a=el('a',{href:URL.createObjectURL(await zip(entries)),download:(P.title.replace(/[\\/:*?"<>|]/g,'')||'episode')+'.zip'});
@@ -306,6 +316,26 @@ async function exportZip(){
 $('split').onclick=split;
 $('approve').onclick=()=>{P.approved=true;save();render();$('msg').textContent='تم الاعتماد. اضغط «نفّذ».'};
 $('run').onclick=run;
+function deepPrompt(){
+ const rows=P.shots.map((s,i)=>`${String(i+1).padStart(2,'0')}. ${s.n}${s.q?` | keywords: ${s.q}`:''}${s.s?` | on-screen text: ${s.s}`:''}`);
+ return `You are a visual researcher for a vertical 9:16 video${P.title?` titled "${P.title}"`:''}. Use the browser to search ALL relevant free image and video sites for each shot below: Pexels, Pixabay, Unsplash, Wikimedia Commons, Internet Archive, NASA, Library of Congress, Smithsonian Open Access, Europeana, plus a general web search on the topic.
+For each shot find 2-3 of the best images (or short videos). Prefer portrait orientation, high resolution, and media that really shows what the narration says. Check the license of each one: free use only, note if attribution is required. Skip watermarked, paid, or unclear-license media.
+Download each file and name it exactly NN-a.jpg, NN-b.jpg, ... where NN is the shot number (01, 02, ...). If you cannot download a file, give its direct link instead.
+At the end give one list, one line per file: file name | page URL | site | license | attribution.
+
+Shots:
+${rows.join('\n')}`}
+$('deepCopy').onclick=async()=>{if(!P.shots.length){$('msg').textContent='قسّم الاسكريبت الأول.';return}
+ try{await navigator.clipboard.writeText(deepPrompt());$('msg').textContent='اتنسخ ✅ ابعته لمساعد بيتصفح الإنترنت.'}catch(e){prompt('انسخ الأمر:',deepPrompt())}};
+$('deepShare').onclick=()=>{if(!P.shots.length)return;if(navigator.share)navigator.share({text:deepPrompt()}).catch(()=>{});else $('deepCopy').onclick()};
+$('bulkUp').onchange=e=>{let n=0,k=0;
+ [...e.target.files].forEach(f=>{
+  if(!f.type){const t=/\.(mp4|mov|webm)$/i.test(f.name)?'video/mp4':/\.png$/i.test(f.name)?'image/png':/\.webp$/i.test(f.name)?'image/webp':/\.(jpe?g)$/i.test(f.name)?'image/jpeg':'';if(t){const nf=new Blob([f],{type:t});nf.name=f.name;f=nf}}
+  const m=/^(\d{1,3})[-_. ]/.exec(f.name),id=uid();putFile('L'+id,f);LIB.push({id,name:f.name||'ملف',type:f.type||'application/octet-stream'});k++;
+  const s=m&&P.shots[+m[1]-1];if(s&&!s.lib&&!files['m'+s.id]){s.lib=id;n++}});
+ saveLib();save();e.target.value='';render();
+ $('msg').textContent=`اترفع ${k} ملف: ${n} اتوزّع على لقطاته، والباقي في المكتبة.`};
+$('srcNotes').oninput=()=>{P.srcNotes=$('srcNotes').value;save()};
 function kwPrompt(){const rows=P.handoff||[];
  return `You are a documentary/ad video researcher. For each shot below, return ONE line in this exact format, same order, no numbering, no extra text:
 Arabic narration exactly as given | 2-4 English stock-footage search keywords (concrete, visual, filmable, vertical-friendly) | very short Arabic on-screen text (max 5 words, or leave empty)
@@ -337,7 +367,7 @@ $('reset').onclick=()=>{if(!confirm('تمسح المشروع الحالي؟ (ا�
    $('script').value=h.rows.map(r=>`${r.n} |  | `).join('\n');P.title=h.title||'';split();
    $('msg').textContent=`وصلت ${h.rows.length} لقطة من الاستوديو. ناقص كلمات البحث بالإنجليزي.`}
   localStorage.removeItem('vss-handoff')}catch(e){}
- P.voice=P.voice||'رجل';P.tone=P.tone||'ساخرة خفيفة';$('voice').value=P.voice;$('tone').value=P.tone;
+ $('srcNotes').value=P.srcNotes||'';P.voice=P.voice||'رجل';P.tone=P.tone||'ساخرة خفيفة';$('voice').value=P.voice;$('tone').value=P.tone;
  $('title').value=P.title;$('script').value=P.script;$('kwBox').hidden=!(P.handoff&&P.handoff.length);render();
  let d=null;try{d=localStorage.getItem('vss-draft')}catch(e){}
  if(d!==null&&d!==P.script){$('script').value=d;$('script').oninput()}
