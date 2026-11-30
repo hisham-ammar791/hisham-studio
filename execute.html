@@ -26,7 +26,7 @@ audio{width:100%;margin-top:6px}
 </head>
 <body>
 <main>
-<h1><a href="doc.html" style="text-decoration:none" title="رجوع للبرامج والوثائقي">↩</a> 🎬 تنفيذ الوثائقي</h1>
+<h1><a id="back" href="doc.html" style="text-decoration:none" title="رجوع">↩</a> 🎬 <span id="kind">تنفيذ الوثائقي</span></h1>
 <div class="muted">اسكريبت ← موافقتك ← تنفيذ ← ملف جاهز للمونتاج (بالطول 9:16)</div>
 
 <section class="card">
@@ -40,7 +40,10 @@ audio{width:100%;margin-top:6px}
 
 <section class="card">
 <h2>٢. الإعدادات</h2>
-<div class="muted">الراوي: صوت رجل مميز بنبرة ساخرة، بدون ظهور.</div>
+<label>صوت الراوي (بدون ظهور)</label>
+<select id="voice"><option>رجل</option><option>ست</option><option>شاب</option><option>بنت</option><option>رجل كبير (صوت عميق)</option><option>طفل</option></select>
+<label>النبرة</label>
+<select id="tone"><option>ساخرة خفيفة</option><option>حماسية</option><option>هادئة ودافئة</option><option>جادة وموثوقة</option><option>غامضة ومشوقة</option><option>كوميدية</option><option>ودودة زي صاحبك</option><option>إعلانية سريعة</option></select>
 <img id="avatarView" class="media" alt="" hidden>
 <label>مفتاح Pexels (مجاني من pexels.com/api) — يُحفظ على جهازك فقط</label>
 <input id="key" type="password" autocomplete="off">
@@ -62,7 +65,7 @@ audio{width:100%;margin-top:6px}
 "use strict";
 const $=id=>document.getElementById(id);
 const STORE='vss-project';
-let P={title:'',script:'',approved:false,shots:[]};
+let P={title:'',script:'',approved:false,shots:[],voice:'رجل',tone:'ساخرة خفيفة'};
 const files={};          // blobs: avatar, m<id> media upload, a<id> audio
 let db=null, recorder=null;
 
@@ -195,7 +198,7 @@ function render(){
    const b=el('button',{textContent:'🔄 بدّل'});b.onclick=()=>{s.pick=(s.pick+1)%s.results.length;save();render()};bar.append(b)}
   bar.append(fileBtn('📁 ارفع صورة/فيديو','image/*,video/*',f=>{putFile('m'+s.id,f);render()}));
   if(files['m'+s.id]){const b=el('button',{textContent:'حذف المرفوع'});b.onclick=()=>{delFile('m'+s.id);render()};bar.append(b)}
-  const rec=el('button',{textContent:'🎙 سجّل التعليق (صوت ساخر)'});rec.onclick=()=>record(s,rec);
+  const rec=el('button',{textContent:`🎙 سجّل التعليق (${P.voice}، ${P.tone})`});rec.onclick=()=>record(s,rec);
   bar.append(rec,fileBtn('🔊 ارفع صوت','audio/*',f=>setAudio(s,f)));
   c.append(bar);
   if(files['a'+s.id])c.append(el('audio',{controls:true,src:blobURL(files['a'+s.id])}));
@@ -252,7 +255,7 @@ async function exportZip(){
   else missing.push(`${no}: لا يوجد تعليق صوتي (المدة في الترجمة تقديرية)`);
  }
  entries.push(['subtitles.srt','﻿'+srt('n')],['screen-text.srt','﻿'+srt('s')],
-  ['shot-list.txt',`${P.title}\n9:16 — 1080x1920\nالتعليق: صوت رجل مميز بنبرة ساخرة خفيفة، بدون ظهور للراوي\n\n${table.join('\n')}\n`],
+  ['shot-list.txt',`${P.title}\n9:16 — 1080x1920\nالتعليق: صوت ${P.voice} بنبرة ${P.tone}، بدون ظهور للراوي\n\n${table.join('\n')}\n`],
   ['sources.txt',sources.join('\n')+'\n'],['missing.txt',missing.join('\n')||'لا يوجد نواقص'],
   ['project.json',JSON.stringify(P,null,2)]);
  const a=el('a',{href:URL.createObjectURL(await zip(entries)),download:(P.title.replace(/[\\/:*?"<>|]/g,'')||'episode')+'.zip'});
@@ -264,7 +267,9 @@ async function exportZip(){
 /* ---------- init ---------- */
 $('split').onclick=split;
 $('approve').onclick=()=>{P.approved=true;save();render();$('msg').textContent='تم الاعتماد. اضغط «نفّذ».'};
-$('run').onclick=run;$('export').onclick=exportZip;
+$('run').onclick=run;
+['voice','tone'].forEach(k=>$(k).onchange=()=>{P[k]=$(k).value;save();render()});
+if(new URLSearchParams(location.search).get('from')==='ad'){$('back').href='ad.html';$('kind').textContent='تنفيذ الإعلان';document.title='تنفيذ الإعلان'}$('export').onclick=exportZip;
 $('title').oninput=()=>{P.title=$('title').value;save();saved()};
 const saved=()=>{$('msg').textContent='💾 محفوظ تلقائياً'};
 $('script').oninput=()=>{try{localStorage.setItem('vss-draft',$('script').value);saved()}catch(e){$('msg').textContent='⚠ تعذر الحفظ'}if($('script').value!==P.script){$('approve').disabled=true;$('run').disabled=true;$('export').disabled=true;
@@ -272,11 +277,12 @@ $('script').oninput=()=>{try{localStorage.setItem('vss-draft',$('script').value)
 
 $('key').onchange=()=>{try{localStorage.setItem('vss-key',$('key').value.trim())}catch(e){}};
 $('reset').onclick=()=>{if(!confirm('تمسح المشروع الحالي؟ (الأفتار والمفتاح باقيين)'))return;
- P.shots.forEach(s=>{delFile('m'+s.id);delFile('a'+s.id)});P={title:'',script:'',approved:false,shots:[]};
+ P.shots.forEach(s=>{delFile('m'+s.id);delFile('a'+s.id)});P=Object.assign(P,{title:'',script:'',approved:false,shots:[]});
  $('title').value='';$('script').value='';try{localStorage.removeItem('vss-draft')}catch(e){}save();render()};
 (async()=>{
  try{P=JSON.parse(localStorage.getItem(STORE))||P;$('key').value=localStorage.getItem('vss-key')||''}catch(e){}
  db=await openDB();await loadFiles();
+ P.voice=P.voice||'رجل';P.tone=P.tone||'ساخرة خفيفة';$('voice').value=P.voice;$('tone').value=P.tone;
  $('title').value=P.title;$('script').value=P.script;render();
  let d=null;try{d=localStorage.getItem('vss-draft')}catch(e){}
  if(d!==null&&d!==P.script){$('script').value=d;$('script').oninput()}
