@@ -39,6 +39,8 @@ audio{width:100%;margin-top:6px}
 <label>كل سطر = لقطة، بهذا الشكل:<br><b>التعليق | كلمات بحث بالإنجليزية | النص على الشاشة</b></label>
 <textarea id="script" rows="8" placeholder="عمرك سألت ليه العروسة بتقف على شمال العريس؟ | wedding couple | ليه على الشمال؟"></textarea>
 <button class="primary" id="split">قسّم إلى لقطات</button>
+<div id="kwBox" hidden><div class="muted">كلمات البحث لازم تبقى إنجليزي: انسخ الأمر، ابعته لتطبيق الذكاء، والصق الرد مكان النص فوق، واضغط «قسّم».</div>
+<button id="kwCopy">📋 انسخ أمر كلمات البحث</button><button id="kwShare">📤</button></div>
 <button id="reset">مشروع جديد</button>
 </section>
 
@@ -304,6 +306,14 @@ async function exportZip(){
 $('split').onclick=split;
 $('approve').onclick=()=>{P.approved=true;save();render();$('msg').textContent='تم الاعتماد. اضغط «نفّذ».'};
 $('run').onclick=run;
+function kwPrompt(){const rows=P.handoff||[];
+ return `You are a documentary/ad video researcher. For each shot below, return ONE line in this exact format, same order, no numbering, no extra text:
+Arabic narration exactly as given | 2-4 English stock-footage search keywords (concrete, visual, filmable, vertical-friendly) | very short Arabic on-screen text (max 5 words, or leave empty)
+
+Shots:
+${rows.map((r,i)=>`${i+1}. Narration: ${r.n}${r.desc?`\n   Scene: ${r.desc}`:''}`).join('\n')}`}
+$('kwCopy').onclick=async()=>{try{await navigator.clipboard.writeText(kwPrompt());$('msg').textContent='اتنسخ ✅ الصق الرد مكان النص واضغط «قسّم».'}catch(e){prompt('انسخ الأمر:',kwPrompt())}};
+$('kwShare').onclick=()=>{if(navigator.share)navigator.share({text:kwPrompt()}).catch(()=>{});else $('kwCopy').onclick()};
 $('libUp').onchange=e=>{[...e.target.files].forEach(f=>addLib(f,false));e.target.value='';render();$('msg').textContent='اتحفظ في المكتبة ✅'};
 $('music').onchange=()=>{P.music=$('music').value;save()};
 ['voice','tone'].forEach(k=>$(k).onchange=()=>{P[k]=$(k).value;save();render()});
@@ -320,8 +330,15 @@ $('reset').onclick=()=>{if(!confirm('تمسح المشروع الحالي؟ (ا�
 (async()=>{
  try{P=JSON.parse(localStorage.getItem(STORE))||P;$('key').value=localStorage.getItem('vss-key')||''}catch(e){}
  db=await openDB();await loadFiles();
+ try{const h=JSON.parse(localStorage.getItem('vss-handoff'));
+  if(h&&h.rows&&h.rows.length&&(!P.shots.length&&!P.script||confirm('توصل لقطات جديدة من الاستوديو. تستبدل المشروع الحالي؟'))){
+   P.shots.forEach(s=>{delFile('m'+s.id);delFile('a'+s.id)});
+   Object.assign(P,{title:h.title||'',script:'',approved:false,shots:[],handoff:h.rows});
+   $('script').value=h.rows.map(r=>`${r.n} |  | `).join('\n');P.title=h.title||'';split();
+   $('msg').textContent=`وصلت ${h.rows.length} لقطة من الاستوديو. ناقص كلمات البحث بالإنجليزي.`}
+  localStorage.removeItem('vss-handoff')}catch(e){}
  P.voice=P.voice||'رجل';P.tone=P.tone||'ساخرة خفيفة';$('voice').value=P.voice;$('tone').value=P.tone;
- $('title').value=P.title;$('script').value=P.script;render();
+ $('title').value=P.title;$('script').value=P.script;$('kwBox').hidden=!(P.handoff&&P.handoff.length);render();
  let d=null;try{d=localStorage.getItem('vss-draft')}catch(e){}
  if(d!==null&&d!==P.script){$('script').value=d;$('script').oninput()}
 })();
