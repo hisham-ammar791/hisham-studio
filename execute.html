@@ -319,7 +319,7 @@ $('run').onclick=run;
 function deepPrompt(){
  const rows=P.shots.map((s,i)=>`${String(i+1).padStart(2,'0')}. ${s.n}${s.q?` | keywords: ${s.q}`:''}${s.s?` | on-screen text: ${s.s}`:''}`);
  return `You are a visual researcher for a vertical 9:16 video${P.title?` titled "${P.title}"`:''}. Use the browser to search ALL relevant free image and video sites for each shot below: Pexels, Pixabay, Unsplash, Wikimedia Commons, Internet Archive, NASA, Library of Congress, Smithsonian Open Access, Europeana, plus a general web search on the topic.
-For each shot find 2-3 of the best images (or short videos). Prefer portrait orientation, high resolution, and media that really shows what the narration says. Check the license of each one: free use only, note if attribution is required. Skip watermarked, paid, or unclear-license media.
+For each shot find 2-3 of the best images (or short videos). Prefer portrait orientation, high resolution, and media that really shows what the narration says. Use ONLY openly licensed media that allows commercial use and modification: public domain, CC0, CC BY, CC BY-SA, or the free licenses of Pexels, Pixabay and Unsplash. Never use NonCommercial (NC) or NoDerivatives (ND) licenses, copyrighted, watermarked, paid, or unclear-license media. Open the license on each page to confirm it, and write exactly what it says, including whether attribution is required.
 Download each file and name it exactly NN-a.jpg, NN-b.jpg, ... where NN is the shot number (01, 02, ...). If you cannot download a file, give its direct link instead.
 At the end give one list, one line per file: file name | page URL | site | license | attribution.
 
