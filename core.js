@@ -620,11 +620,53 @@ C.ITARGETS=[['any','أي مولّد صور'],['gemini','Nano Banana (Gemini)'],[
 C.target=()=>{try{return Object.assign({v:'flow',i:'any'},JSON.parse(localStorage.getItem(TK)||'{}'))}catch(e){return {v:'flow',i:'any'}}};
 C.setTarget=(k,v)=>{const t=C.target();t[k]=v;try{localStorage.setItem(TK,JSON.stringify(t))}catch(e){}};
 C.vt=()=>C.VTARGETS.find(x=>x[0]===C.target().v)||C.VTARGETS[0];
-C.targetName=()=>C.vt()[1].replace(/ \(.*/,'');
+C.targetName=()=>C.vt()[1].replace(/ \(.*/,'').replace(/^⭐ /,'');
+/* ➕ منصات فيديو مخصصة بأي عدد: الأمر بيتظبط على خصائص كل منصة */
+const UK='hs_vplats';
+C.myPlats=()=>{try{return JSON.parse(localStorage.getItem(UK)||'[]')}catch(e){return []}};
+const savePlats=l=>{try{localStorage.setItem(UK,JSON.stringify(l))}catch(e){}};
+C.allV=()=>C.VTARGETS.slice(0,-1).concat(C.myPlats().map(u=>[u.id,'⭐ '+u.name,+u.max||10,u]),[C.VTARGETS[C.VTARGETS.length-1]]);
+C.vt=()=>C.allV().find(x=>x[0]===C.target().v)||C.VTARGETS[0];
+C.vPlat=()=>C.vt()[3]||null;
+C.vArabic=()=>{const u=C.vPlat();return !!(u&&u.lang==='ar')};
+C.platBox=function(editId){let o=document.getElementById('platBox');if(o)o.remove();o=document.createElement('div');o.id='platBox';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
+ const l=C.myPlats(),x=editId?Object.assign({},l.find(u=>u.id===editId)||{}):null;
+ const yn=(k,lb,v)=>`<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" data-pk="${k}" ${v?'checked':''} style="width:22px;height:22px">${lb}</label>`;
+ const form=x?`<div class="shot" style="border-color:#10b981"><b>${x.id?'تعديل':'منصة جديدة'}</b>
+  <label class="l">الاسم</label><input data-pv="name" value="${esc(x.name||'')}" placeholder="مثال: Runway / Hailuo / Pika / Seedance">
+  <label class="l">الرابط (اختياري)</label><input data-pv="url" value="${esc(x.url||'')}" placeholder="https://..." style="direction:ltr">
+  <div class="row"><div><label class="l">أقصى مدة للقطة (ث)</label><input type="number" data-pv="max" value="${esc(x.max||10)}"></div><div><label class="l">لغة الأمر</label><select data-pv="lang"><option value="en"${x.lang!=='ar'?' selected':''}>إنجليزي</option><option value="ar"${x.lang==='ar'?' selected':''}>عربي</option></select></div></div>
+  ${yn('start','بتقبل صورة بداية (أول إطار)',x.start!==false)}${yn('end','بتقبل صورة نهاية (آخر إطار)',x.end)}
+  <label class="l">عدد صور المراجع اللي بتقبلها مع الأمر (0 لو مفيش)</label><input type="number" data-pv="refs" value="${esc(x.refs||0)}">
+  ${yn('audio','بتقبل ملف صوت (مزامنة شفايف أو صوت الشخصية)',x.audio)}
+  <label class="l">الممنوعات</label><select data-pv="neg"><option value="line"${(x.neg||'line')==='line'?' selected':''}>جوه الأمر</option><option value="field"${x.neg==='field'?' selected':''}>في خانة Negative prompt منفصلة</option></select>
+  <label class="l">ملاحظات عن أسلوب الأمر في المنصة دي (بتتحط في آخر كل أمر)</label><textarea data-pv="notes" rows="3" placeholder="مثال: أمر قصير أقل من 80 كلمة، اوصف حركة الكاميرا في أول جملة">${esc(x.notes||'')}</textarea>
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="b g" data-pa="save" style="flex:2">💾 حفظ</button><button class="b" data-pa="cancel" style="flex:1">إلغاء</button></div></div>`:'';
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:12px;color:#fff"><b>🎯 منصات الفيديو بتاعتك</b><div class="m" style="margin:4px 0">ضيف أي منصة. أمر كل لقطة بيتظبط على مدتها ولغتها وصورها وصوتها. الخصائص دي أنت اللي بتحددها من تجربتك أو من صفحة المنصة.</div>
+ ${form}${l.map(u=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:6px 0"><div style="flex:1;font-size:14px"><b>${esc(u.name)}</b><div class="m">${u.max||10}ث • ${u.lang==='ar'?'عربي':'إنجليزي'}${u.start!==false?' • بداية':''}${u.end?' • نهاية':''}${+u.refs?' • '+u.refs+' مرجع':''}${u.audio?' • صوت':''}</div></div><button class="b" data-pa="use:${u.id}" style="margin:0">🎯 استخدم</button><button class="b" data-pa="edit:${u.id}" style="margin:0">✏️</button><button class="b r" data-pa="del:${u.id}" style="margin:0">🗑️</button></div>`).join('')||(x?'':'<div class="m">لسه مفيش منصات مضافة.</div>')}
+ ${x?'':'<button class="b g" data-pa="new" style="width:100%">➕ منصة جديدة</button>'}<button class="b" data-pa="x" style="width:100%;margin-top:8px">إغلاق</button></div>`;
+ document.body.appendChild(o);
+ o.onclick=e=>{const b=e.target.closest('[data-pa]');if(e.target===o){o.remove();return}if(!b)return;const [a,id]=b.dataset.pa.split(':');
+  if(a==='x'){o.remove();return}if(a==='new'){C.platBox('_new');return}if(a==='cancel'){C.platBox();return}if(a==='edit'){C.platBox(id);return}
+  if(a==='del'){if(!confirm('تمسح المنصة دي؟'))return;savePlats(C.myPlats().filter(u=>u.id!==id));if(C.target().v===id)C.setTarget('v','flow');C.platBox();C._rerender&&C._rerender();return}
+  if(a==='use'){C.setTarget('v',id);o.remove();C.toast('🎯 الأوامر هتتظبط على المنصة دي');C._rerender&&C._rerender();return}
+  if(a==='save'){o.querySelectorAll('[data-pv]').forEach(el=>x[el.dataset.pv]=el.value);o.querySelectorAll('[data-pk]').forEach(el=>x[el.dataset.pk]=el.checked);x.max=Math.max(1,+x.max||10);x.refs=Math.max(0,+x.refs||0);
+   if(!(x.name||'').trim()){alert('اكتب اسم المنصة');return}const L=C.myPlats();if(!x.id){x.id='u'+Date.now();L.push(x)}else{const k=L.findIndex(u=>u.id===x.id);if(k>=0)L[k]=x;else L.push(x)}savePlats(L);C.setTarget('v',x.id);C.toast('اتحفظت ✓ وبقت المنصة المختارة');C.platBox();C._rerender&&C._rerender()}}};
+/* ملفات حزمة الفيديو حسب المنصة: صورة البداية، والنهاية، والمراجع، وعينات الصوت */
+C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[],notes=[];const im=s&&(s.img||C.frameImg(s.frame));
+ if(!u){if(im)out.push(C.dataFile(im,'start-shot'+(i+1)));return {files:out,notes}}
+ if(u.start!==false&&im){out.push(C.dataFile(im,'start-shot'+(i+1)));notes.push('START FRAME: the first attached image is the exact first frame.')}
+ const nx=sh[i+1],ne=nx&&(nx.img||C.frameImg(nx.frame));if(u.end&&ne){out.push(C.dataFile(ne,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it.')}
+ const rc=C.shotCast(P,s),refs=[...rc.chars.filter(c=>c.img).map(c=>[c.img,c.name]),...rc.places.filter(x=>x.img).map(x=>[x.img,x.name])].slice(0,+u.refs||0);
+ if(refs.length){refs.forEach(r=>out.push(C.dataFile(r[0],'ref-'+r[1])));notes.push('REFERENCES: the remaining attached images are the approved master references for: '+refs.map(r=>r[1]).join(', ')+'. Keep each identical.')}
+ if(u.audio){for(const c of rc.chars){const v=await C.idb.get('voice:'+c.id);if(v&&v.blob){out.push(new File([v.blob],'voice-'+c.name+'.'+((v.name||'').split('.').pop()||'mp3'),{type:v.type||'audio/mpeg'}));notes.push('VOICE: the attached audio "voice-'+c.name+'" is the voice of '+c.name+'; use it for this character and sync the lips.')}}}
+ return {files:out,notes}};
+
 const NEG=/^ممنوع:\s*/m;
 function splitNeg(t){const m=t.match(/^ممنوع:[^\n]*$/m);if(!m)return [t,''];return [t.replace(m[0]+'\n','').replace(m[0],''),m[0].replace(NEG,'')]}
 /* أمر الفيديو */
-C.fitVideo=function(t,s){const v=C.target().v;
+C.fitVideo=function(t,s){const v=C.target().v,u=C.vPlat();
+ if(u){let a=t,n='';if(u.neg==='field'){[a,n]=splitNeg(t)}const mx=+u.max||10;return a+(s&&+s.dur>mx?'\nالمدة القصوى في المنصة دي '+mx+' ثانية: اختصر الحركة لتناسبها.':'')+((u.notes||'').trim()?'\n'+u.notes.trim():'')+(n?'\n\nNegative prompt: '+n:'')}
  if(v==='kling'){const [a,n]=splitNeg(t);return a+(n?'\n\nNegative prompt: '+n:'')}
  if(v==='higgs')return t+'\nالكاميرا بتتحرك بالحركة المكتوبة فوق، والأمر بيوصف اللي بيحصل أثناءها.';
  if(v==='grok')return t+'\nحركة واحدة واضحة. اوصف الصوت والمؤثرات والجو مع الحركة. حافظ تمامًا على شكل الشخصيات ولبسهم والمكان زي صورة البداية.';
@@ -647,22 +689,22 @@ C.shotCast=function(P,s){const txt=[s.desc,s.lyric,s.start,s.act,s.end].join(' '
 C.refNote=function(P,s){const r=C.shotCast(P,s),n=[...r.chars.filter(c=>c.img).map(c=>'«'+c.name+'»'),...r.places.filter(x=>x.img).map(x=>'«'+x.name+'» (المكان)')];
  return n.length?'المراجع المرفقة (بالترتيب) هي الصور الرئيسية المعتمدة لـ: '+n.join('، ')+'. كل شخصية لازم تطلع مطابقة لمرجعها بالظبط: الوجه ونسبه، العينين، الأنف، لون البشرة، الشعر، الجسم، الملابس والإكسسوارات. والمكان مطابق لمرجعه.\n':''};
 C.refFiles=function(P,s){const r=C.shotCast(P,s);return [...r.chars.filter(c=>c.img).map(c=>C.dataFile(c.img,'ref-'+c.name)),...r.places.filter(x=>x.img).map(x=>C.dataFile(x.img,'place-'+x.name))]};
-C.sendPkg=async function(txt,files){C.toast('⏳ بترجم وبجهّز الحزمة…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش',3000);return C.sendFiles(r.text,files)};
+C.sendPkg=async function(txt,files,video){if(video&&C.vArabic())return C.sendFiles(txt,files);C.toast('⏳ بترجم وبجهّز الحزمة…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش',3000);return C.sendFiles(r.text,files)};
 /* 🎬 انسخ وافتح التطبيق + انسخ كل اللقطات */
 C.VURL={flow:'https://flow.google.com/',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
 let _PR=null,_getP=null;const _wrap=C.wrapPR;C.wrapPR=function(PR,getP){_wrap(PR,getP);_PR=PR;_getP=getP};
 C.FLOWAPP='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.apps.labs.whisk;S.browser_fallback_url='+encodeURIComponent('https://flow.google.com/')+';end';
-C.openTarget=function(){const v=C.VURL[C.target().v]?C.target().v:'flow',u=C.VURL[v];const app=v==='flow'&&/Android/i.test(navigator.userAgent);let w=null;
+C.openTarget=function(){const u0=C.vPlat();if(u0){if(u0.url)try{window.open(u0.url,'_blank')}catch(e){}return}const v=C.VURL[C.target().v]?C.target().v:'flow',u=C.VURL[v];const app=v==='flow'&&/Android/i.test(navigator.userAgent);let w=null;
  if(!app){try{w=window.open(u,'_blank')}catch(e){}if(w)return}let o=document.getElementById('goTgt');if(o)o.remove();o=document.createElement('div');o.id='goTgt';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000a;display:flex;align-items:flex-end';
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff;text-align:center"><b>الأمر اتنسخ ✓</b>${app?`<a href="${C.FLOWAPP}" style="display:block;margin:12px 0 6px;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">📱 افتح تطبيق Flow</a><a href="${u}" target="_blank" rel="noopener" style="display:block;margin:0 0 12px;padding:10px;border-radius:12px;border:1px solid #334155;color:#fff;text-decoration:none">🌐 أو افتح موقع Flow</a>`:`<a href="${u}" target="_blank" rel="noopener" style="display:block;margin:12px 0;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">🎬 افتح ${v==='flow'?'Flow':esc(C.targetName())}</a>`}<button class="b" style="width:100%">إغلاق</button></div>`;
  o.addEventListener('click',e=>{if(e.target===o||e.target.tagName==='BUTTON'||e.target.tagName==='A')setTimeout(()=>o.remove(),50)});document.body.appendChild(o)};
-C.flowShotBtn=function(i,wide){const n=C.VURL[C.target().v]?C.targetName():'Flow';return `<button class="b g" data-fo="${i}" style="width:100%;margin-top:6px">🎬 انسخ وافتح ${esc(n)}</button>`};
+C.flowShotBtn=function(i,wide){const n=(C.VURL[C.target().v]||C.vPlat())?C.targetName():'Flow';return `<button class="b g" data-fo="${i}" style="width:100%;margin-top:6px">🎬 انسخ وافتح ${esc(n)}</button>`};
 C.flowAllBtn=function(){return `<button class="b" data-fa="1">📋 انسخ كل اللقطات مرقّمة</button>`};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fo],[data-fa]');if(!b||!_PR||!_PR.shotP)return;
- if(b.dataset.fo!==undefined){const i=+b.dataset.fo;await C.copyEn(_PR.shotP(i),'اتنسخ أمر لقطة '+(i+1)+' ✓ الصقه في '+C.targetName());C.openTarget();return}
+ if(b.dataset.fo!==undefined){const i=+b.dataset.fo;await (C.vArabic()?C.copy:C.copyEn)(_PR.shotP(i),'اتنسخ أمر لقطة '+(i+1)+' ✓ الصقه في '+C.targetName());C.openTarget();return}
  const sh=(_getP()||{}).shots||[];if(!sh.length){C.toast('لسه مفيش لقطات');return}
  const t=sh.map((s,i)=>`===== SHOT ${i+1} / ${sh.length} (${s.dur||''}s)${s.done?' ✓ done':''} =====\n`+_PR.shotP(i)).join('\n\n');
- await C.copyEn(t,'اتنسخت '+sh.length+' لقطة بالإنجليزي ✓')});
+ await (C.vArabic()?C.copy:C.copyEn)(t,'اتنسخت '+sh.length+' لقطة ✓')});
 /* شريط فحص الستوري بورد + اختيار التطبيق */
 C.boardBar=function(P){const sh=P.shots||[];if(!sh.length)return '';const T=sh.reduce((a,s)=>a+(+s.dur||0),0),want=+P.sec||0,max=C.vt()[2];
  const miss=[],long=[];sh.forEach((s,i)=>{const n=[];if(!(s.desc||'').trim())n.push('المشهد');if(!(s.cam||'').trim())n.push('الكاميرا');if(!(s.light||'').trim())n.push('الإضاءة');if(n.length)miss.push((i+1)+' ('+n.join('، ')+')');if((+s.dur||0)>max)long.push(i+1)});
@@ -671,7 +713,8 @@ C.boardBar=function(P){const sh=P.shots||[];if(!sh.length)return '';const T=sh.r
  return `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>⏱️ ${T} ث${want?' من '+want:''}</span><span style="color:${col}">${want?(T<want?'ناقص '+(want-T)+' ث':T>want?'زيادة '+(T-want)+' ث':'مظبوط ✓'):''}</span></div>
  <div style="height:8px;background:#1e293b;border-radius:6px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${pc}%;background:${col}"></div></div>
  ${miss.length?`<div class="m" style="color:#fcd34d;margin-top:4px">⚠️ لقطات ناقصة: ${miss.slice(0,8).join(' • ')}${miss.length>8?' …':''}</div>`:''}${long.length?`<div class="m" style="color:#fca5a5;margin-top:4px">✂️ لقطات أطول من ${max} ث (حد ${esc(C.targetName())}): ${long.join('، ')}</div>`:''}
- ${C.targetHint()?`<div class="m" style="margin-top:4px">💡 ${esc(C.targetHint())}</div>`:''}<div class="row" style="margin-top:6px"><div><label class="l">🎯 تطبيق الفيديو</label>${sel('v',C.VTARGETS)}</div><div><label class="l">🖼️ تطبيق الصور</label>${sel('i',C.ITARGETS)}</div></div></div>`};
+ ${C.targetHint()?`<div class="m" style="margin-top:4px">💡 ${esc(C.targetHint())}</div>`:''}<div class="row" style="margin-top:6px"><div><label class="l">🎯 تطبيق الفيديو <button class="b" data-plats="1" style="margin:0;padding:2px 8px;font-size:12px">⚙️ منصاتي</button></label>${sel('v',C.allV())}</div><div><label class="l">🖼️ تطبيق الصور</label>${sel('i',C.ITARGETS)}</div></div></div>`};
+document.addEventListener('click',e=>{if(e.target.closest('[data-plats]')){e.preventDefault();C.platBox()}});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.tg;if(!k)return;C.setTarget(k,e.target.value);C.toast('🎯 الأوامر هتتظبط على '+e.target.selectedOptions[0].text);C._rerender&&C._rerender()});
 /* السيناريو كامل */
 C.fullScript=function(P,title){const L=[];const n=(P.wname||title||'عمل').trim();L.push('# '+n,'');

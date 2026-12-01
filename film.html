@@ -92,7 +92,19 @@ ${s.start?'STARTING POSE: '+s.start+'\n':''}ACTION: ${s.act||s.move}
 ${s.act&&s.move&&s.move!==s.act?'MOVEMENT: '+s.move+'\n':''}${s.sec2?'SECONDARY ACTION: '+s.sec2+'\n':''}${s.end?'ENDING POSE: '+s.end+'\n':''}${s.env?'ENVIRONMENT: '+s.env+'\n':''}${s.lyric?'الحوار: '+s.lyric+' (حركة الفم مطابقة للكلام، والمستمع بيتفاعل بشكل طبيعي)\n':'بدون كلام.\n'}AUDIO: ${s.sfx?s.sfx+'. ':''}كل شخصية بصوتها الثابت المكتوب فوق بدون تغيير.
 ${i>0?'استمر من نفس الشخصيات والملابس والمكان والإضاءة اللي في آخر كادر من اللقطة السابقة.\n':''}RULES: حافظ على هوية الشخصيات ونسب الوجه والملابس والمكان زي صورة البداية. اتبع تكوين صورة البداية. حرّك الأفعال المكتوبة بس. ما تعيدش تصميم أي حاجة.
 ممنوع: نصوص، علامات مائية، تغيير شكل أو ملابس أي شخصية، شخصيات زيادة، أيدي مشوهة.`},
-check(i){return `أنت مشرف جودة وراكور في فيلم عالمي. هرفق لك صورة/كادر اللقطة ${i+1}. قارنها بالوصف ده وبشكل الشخصيات الثابت، وافحص بعمق: الشخصيات والملامح والملابس، العدد، المكان، الوضع والنظرة، الأيدي والأصابع، الخلفية، الإضاءة، والأسلوب البصري. ارجع بحكم واحد قاطع: «مقبولة» أو «أعد التوليد»، وسبب في سطر، وتعليمة تعديل واحدة جاهزة للصق في المولّد. بدون خيارات.\n\nالوصف:\n"""\n${PR.shotP(i)}\n"""`},
+check(i){const P=p(),nx=P.shots[i+1];return `أنت مشرف جودة وراكور في فيلم عالمي. هرفق لك الفيديو أو آخر كادر من اللقطة ${i+1}${P.shots[i].img?' ومعاه صورة البداية المعتمدة':''}. قارنهم بالمواصفات دي وبملف هوية الشخصيات.
+قيّم بالأوزان دي ومن 10 لكل بند: ثبات هوية الشخصية (25%)، الالتزام بصورة البداية والتكوين (20%)، جودة الحركة وتنفيذ المطلوب بس (15%)، الإضاءة والتكوين (15%)، الاستمرارية مع اللقطة اللي قبلها${nx?' واللي بعدها':''} (الملابس، الإكسسوارات، اتجاه النظر، محور الحركة، اتجاه الضوء) (15%)، الصوت والمزامنة لو موجودين (10%).
+ارجع بالشكل ده بالظبط:
+الحكم: ✅ اعتمد / 🔁 أعد التوليد
+الدرجة: من 100
+الأخطاء: كل خطأ في سطر: نوعه (هوية / تكوين / حركة / إضاءة / استمرارية / صوت / تشوه) + مكانه بالظبط
+الإصلاح: تعليمة واحدة تصلّح الجزء الغلط بس (من غير ما تغيّر الباقي)، جاهزة للصق في المولّد.
+قاعدة: ما تعتمدش لقطة لمجرد إنها حلوة. لازم تكون صح دراميًا ومطابقة للهوية ومناسبة لما قبلها وما بعدها. خطأ صغير = إصلاح جزئي، مش إعادة كل حاجة.
+
+المواصفات:
+"""
+${PR.shotP(i)}
+"""${nx?'\n\nبداية اللقطة اللي بعدها: '+(nx.start||nx.desc||''):''}`},
 shotEn(i){return `ترجم أمر توليد الفيديو ده للإنجليزي بصيغة أمر احترافي لـ Google Flow، مع الحفاظ على كل التفاصيل، واترك الحوار المنطوق بلغته الأصلية بين علامتي تنصيص. ارجع بالأمر فقط:\n"""\n${PR.shotP(i)}\n"""`}
 };
 
@@ -160,7 +172,7 @@ function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"
  ${CORE.castFrames(P).length?`<label class="l">🖼️ مرجع الكادر</label><select data-si="${i}" data-sf="frame"><option value="">—</option>${CORE.castFrames(P).map(f=>`<option value="${f.id}"${f.id===s.frame?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}${s.img?`<img src="${s.img}" alt="">`:(s.frame&&CORE.frameImg(s.frame)?`<img src="${CORE.frameImg(s.frame)}" alt="" style="opacity:.8">`:'')}
  <div><label class="b" style="display:inline-block">🖼️ ${s.img?'غيّر':'ارفع'} صورة البداية<input type="file" accept="image/*" data-img="${i}" hidden></label>
  <button class="b${s.done?' on':''}" data-a="done" data-i="${i}">✓ ${s.done?'اتنفذت':'تمت'}</button></div>
- ${imgBadge(i)}<div class="pair">${imgNeed(i).n?`<button class="b g" data-a="kfSend" data-i="${i}">📤 اطلب الكي فريم (مع المراجع)</button>`:''}<button class="b ${imgNeed(i).n?'':'g'}" data-a="pkgSend" data-i="${i}">🎬 ابعت حزمة اللقطة${(s.img||CORE.frameImg(s.frame))?' + صورة البداية':''}</button></div><label class="l">صورة البداية</label><select data-si="${i}" data-sf="imgMode"><option value="">تلقائي</option><option value="new"${s.imgMode==='new'?' selected':''}>صورة جديدة</option><option value="last"${s.imgMode==='last'?' selected':''}>آخر كادر من اللي قبلها</option></select>${pair('imgP:'+i,'أمر صورة البداية (إنجليزي)')}${pair('shotP:'+i,'أمر الفيديو (إنجليزي)')}${CORE.flowShotBtn(i)}${pair('check:'+i,'افحص الكادر (ارفق الصورة في التطبيق)')}<button class="b" data-a="shotAr" data-i="${i}">🇪🇬 نسخة عربي</button><button class="b" data-a="lesson" data-i="${i}">📚 سجّل غلطة</button></div>`}
+ ${imgBadge(i)}<div class="pair">${imgNeed(i).n?`<button class="b g" data-a="kfSend" data-i="${i}">📤 اطلب الكي فريم (مع المراجع)</button>`:''}<button class="b ${imgNeed(i).n?'':'g'}" data-a="pkgSend" data-i="${i}">🎬 ابعت حزمة اللقطة${(s.img||CORE.frameImg(s.frame))?' + صورة البداية':''}</button></div><label class="l">صورة البداية</label><select data-si="${i}" data-sf="imgMode"><option value="">تلقائي</option><option value="new"${s.imgMode==='new'?' selected':''}>صورة جديدة</option><option value="last"${s.imgMode==='last'?' selected':''}>آخر كادر من اللي قبلها</option></select>${pair('imgP:'+i,'أمر صورة البداية (إنجليزي)')}${pair('shotP:'+i,'أمر الفيديو (إنجليزي)')}${CORE.flowShotBtn(i)}${pair('check:'+i,'✅ افحص اللقطة قبل الاعتماد (ارفق الفيديو أو آخر كادر)')}<button class="b" data-a="shotAr" data-i="${i}">🇪🇬 نسخة عربي</button><button class="b" data-a="lesson" data-i="${i}">📚 سجّل غلطة</button></div>`}
 function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
  if(P.sendMode&&P.shots.length){const i=Math.min(P.sendIdx,P.shots.length-1),s=P.shots[i];
   return `<div class="c"><div class="hd"><b>▶ وضع الإرسال لـ ${esc(CORE.targetName())}: لقطة ${i+1} من ${P.shots.length}</b><button class="b" data-a="exitSend" style="margin:0">خروج</button></div>
@@ -209,7 +221,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='exitSend'){P.sendMode=false;st.save();render();return}
  if(a==='nextSend'){if(P.shots[P.sendIdx])P.shots[P.sendIdx].done=true;if(P.sendIdx<P.shots.length-1)P.sendIdx++;else{P.sendMode=false;toast('خلصت كل اللقطات 🎉')}st.save();render();return}
  if(a==='kfSend'){const s=P.shots[i],fr=s.frame&&CORE.frameImg(s.frame);CORE.sendPkg(PR.imgP(i),[...CORE.refFiles(P,s),fr&&CORE.dataFile(fr,'frame')]);return}
- if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);CORE.sendPkg(PR.shotP(i),[im&&CORE.dataFile(im,'start-shot'+(i+1))]);return}
+ if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);const v=await CORE.videoFiles(P,i);CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),v.files,true);return}
  if(a==='shareImg'){const s=P.shots[i],im=s&&(s.img||CORE.frameImg(s.frame));if(im)CORE.shareImage(im,'shot'+(i+1)+'.jpg');else toast('مفيش صورة');return}
  if(a==='done'){P.shots[i].done=!P.shots[i].done;st.save();render();return}
  if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);P.shots.splice(i,1);st.save();render()}return}
