@@ -122,7 +122,7 @@ const ANGLES=[['front','من الأمام'],['q34','ثلاثة أرباع'],['si
 C.DIALECTS=DIALECTS;C.ANGLES=ANGLES;
 function load(){try{return Object.assign({chars:[],places:[],props:[],frames:[]},JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){return {chars:[],places:[],props:[],frames:[]}}}
 C.lib=load();
-C.restoreBig(LK).then(raw=>{if(!raw)return;try{C.lib=Object.assign({chars:[],places:[],props:[],frames:[]},JSON.parse(raw));C._castR&&C._castR()}catch(e){}});
+const ready=C.restoreBig(LK).then(raw=>{if(!raw)return;try{C.lib=Object.assign({chars:[],places:[],props:[],frames:[]},JSON.parse(raw));C._castR&&C._castR()}catch(e){}});
 C.libSave=function(){C.persist(LK,JSON.stringify(C.lib));return true};
 C.libImport=async function(force){const o=await C.oldStudio();let n=0;
  (o.chars||[]).forEach(c=>{if(c.vo||!c.name)return;if(C.lib.chars.some(x=>x.oid===c.id||x.name===c.name))return;C.lib.chars.push({id:'c'+Date.now()+n,oid:c.id,name:c.name,look:c.ar||'',voice:c.voiceAr||'',dialect:'',tone:c.toneAr||'',img:c.img||''});n++});
@@ -130,6 +130,27 @@ C.libImport=async function(force){const o=await C.oldStudio();let n=0;
  (o.props||[]).forEach(p=>{if(!p.name||C.lib.props.some(x=>x.name===p.name))return;C.lib.props.push({id:'r'+Date.now()+n,name:p.name,desc:p.ar||'',img:p.img||''});n++});
  if(n)C.libSave();if(force)C.toast(n?'اتنقل '+n+' من الاستوديو القديم ✓':'مفيش جديد في الاستوديو القديم');return n};
 if(!C.lib.chars.length&&!C.lib.places.length&&!localStorage.getItem('hs_lib_imp')){try{localStorage.setItem('hs_lib_imp','1')}catch(e){}C.libImport(false).then(n=>{if(n&&C._castR)C._castR()})}
+/* ⭐ شخصيات محفوظة: عمو فهيم ودكتور إتش + كل مكتبة الاستوديو القديم */
+const SAVED=[
+ {id:'saved_fahim',rx:/فهيم/,name:'عمو فهيم',look:'رجل مصري مسن بصديري تقليدي ونظارة',voice:'صوت رجل مصري مسن (نحو 70 سنة)، خشن دافئ قليلًا، درجة منخفضة إلى متوسطة، إيقاع متمهل ويزداد حماسًا في الكوميديا، لهجة قاهرية شعبية',voiceEn:'elderly Egyptian man (about 70), slightly raspy and warm, low-to-medium pitch, unhurried pace that gets more animated in comedy, Cairo street accent',dialect:'eg',tone:'نبرة مصرية فضولية ومتحمسة'},
+ {id:'saved_drh',rx:/[إا]تش|dr\.?\s*\/?\s*h\b|^(دكتور|د\.?)(\s*هشام)?$|الصيدلي/i,name:'دكتور إتش',look:'صيدلي شاب بالبالطو الأبيض ونظارة',voice:'صوت رجل مصري (نحو 40 سنة)، واضح ودافئ، درجة متوسطة، إيقاع هادئ وساخر بخفة، لهجة قاهرية مثقفة',voiceEn:'Egyptian man in his forties, clear and warm, medium pitch, calm lightly sarcastic pace, educated Cairo accent',dialect:'eg',tone:'نبرة ذكية دافئة وساخرة بخفة'}];
+const blobData=async b=>{try{return await C.shrinkImg(b,720)}catch(e){return ''}};
+const oldImgs=id=>new Promise(r=>{try{const q=indexedDB.open('studio_charimg');q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(e){}};q.onerror=()=>r([]);q.onsuccess=()=>{const d=q.result;try{const g=d.transaction('imgs').objectStore('imgs').get(id);g.onsuccess=()=>{d.close();r(g.result||[])};g.onerror=()=>{d.close();r([])}}catch(e){d.close();r([])}}}catch(e){r([])}});
+C.savedImport=async function(){await ready;
+ let old=[];try{old=JSON.parse(localStorage.getItem('studio_charlib_v1')||'[]')}catch(e){}
+ const cur=(await C.oldStudio()).chars||[];
+ const src=old.concat(cur).filter(o=>o&&o.name&&!o.vo);
+ const todo=SAVED.map(d=>({d,o:src.find(o=>d.rx.test(o.name.trim()))}));
+ src.forEach(o=>{if(!SAVED.some(d=>d.rx.test(o.name.trim()))&&old.includes(o))todo.push({o})});
+ for(const {d,o} of todo){const name=d?d.name:o.name.trim();
+  let c=C.lib.chars.find(x=>d?(x.id===d.id||d.rx.test((x.name||'').trim())):(x.name||'').trim()===name);
+  if(!c){c={id:d?d.id:'saved_'+(o.lib||o.id||Date.now()),name};C.lib.chars.push(c)}
+  c.saved=true;
+  const v=o?{look:o.ar,voice:o.voiceAr,voiceEn:o.voice,tone:o.toneAr}:{};
+  ['look','voice','voiceEn','dialect','tone'].forEach(k=>{if(!c[k])c[k]=v[k]||(d&&d[k])||''});
+  if(!c.img&&o){const a=o.lib?await oldImgs(o.lib):[];c.img=(a[0]&&a[0].blob?await blobData(a[0].blob):'')||o.img||''}}
+ C.libSave();C._castR&&C._castR();return todo.length};
+if(!localStorage.getItem('hs_saved_v1'))C.savedImport().then(()=>{try{localStorage.setItem('hs_saved_v1','1')}catch(e){}});
 C.shrinkImg=(file,max)=>new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,(max||640)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.78))};im.onerror=()=>r('');im.src=u});
 const T={chars:['👤 الشخصيات','شخصية'],places:['📍 الأماكن','مكان'],props:['🧰 الأدوات والإكسسوارات','أداة'],frames:['🖼️ مراجع الكادر','مرجع كادر']};
 const get=(t,id)=>(C.lib[t]||[]).find(x=>x.id===id);
@@ -150,7 +171,7 @@ C.frameImg=id=>(get('frames',id)||{}).img||'';
 C.castCard=function(P){const s=C.selOf(P);
  const row=(t,x)=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed var(--border);padding:6px 0"><input type="checkbox" data-cc="${t}:${x.id}" ${s[t].includes(x.id)?'checked':''} style="width:22px;height:22px">${x.img?`<img src="${x.img}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div style="width:44px;height:44px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">'+T[t][0].split(' ')[0]+'</div>'}<div style="flex:1;min-width:0;font-size:14px"><b>${esc(x.name||'بدون اسم')}</b><div class="m" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t==='chars'?[x.voice&&'🗣️ '+x.voice,x.dialect&&dn(x.dialect),x.hasAudio&&'🎙️',(x.refs&&Object.values(x.refs).filter(Boolean).length)?'🖼️ '+(1+Object.values(x.refs).filter(Boolean).length)+' مرجع':''].filter(Boolean).join(' • ')||C.charLook(x):(t==='places'||t==='props')?x.desc:(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join('، '))}</div></div><button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button></div>`;
  return `<div class="c"><h3 id="castCard">👥 الشخصيات والأماكن والأدوات والكادرات</h3><div class="m">علّم اللي في العمل ده. المكتبة مشتركة بين كل الاستوديوهات.</div>
- ${['chars','places','props','frames'].map(t=>`<details ${s[t].length||!C.lib[t].length?'open':''} style="margin-top:8px"><summary style="font-weight:700">${T[t][0]} (${s[t].length}/${C.lib[t].length})</summary>${C.lib[t].map(x=>row(t,x)).join('')}<button class="b" data-ca="add:${t}">➕ ${T[t][1]} ${t==='chars'||t==='props'?'جديدة':'جديد'}</button></details>`).join('')}
+ ${['chars','places','props','frames'].map(t=>`<details ${s[t].length||!C.lib[t].length?'open':''} style="margin-top:8px"><summary style="font-weight:700">${T[t][0]} (${s[t].length}/${C.lib[t].length})</summary>${t==='chars'?`<div style="font-weight:700;margin-top:6px">⭐ شخصيات محفوظة</div>${C.lib[t].filter(x=>x.saved).map(x=>row(t,x)).join('')}<button class="b" data-ca="saved">🔄 هات الشخصيات المحفوظة</button><div style="font-weight:700;margin-top:6px">👤 شخصيات تانية</div>`:''}${C.lib[t].filter(x=>t!=='chars'||!x.saved).map(x=>row(t,x)).join('')}<button class="b" data-ca="add:${t}">➕ ${T[t][1]} ${t==='chars'||t==='props'?'جديدة':'جديد'}</button></details>`).join('')}
  <button class="b" data-ca="import">⬇️ هات من الاستوديو القديم</button></div>`};
 /* ملف الهوية (Character Bible) وملف المكان (Location Bible) */
 const CB=[['name','الاسم'],['role','الوظيفة الدرامية'],['age','العمر الظاهري'],['face','شكل الوجه'],['features','الملامح'],['skin','لون البشرة'],['hair','الشعر أو غطاء الرأس'],['body','الجسم والنسب'],['costume','الملابس الأساسية'],['acc','الإكسسوارات'],['move','طريقة الحركة'],['exprs','تعبيرات الوجه'],['lock','الثوابت'],['look','الشكل المختصر'],['style','الأسلوب البصري'],['voice','الصوت'],['voiceEn','VOICE_EN'],['tone','الأداء']];
@@ -232,7 +253,7 @@ function editor(t,id){const x=id?Object.assign({},get(t,id)):{id:t[0]+Date.now()
    if(!id&&C._castP){const P=C._castP();C.selOf(P)[t].push(x.id);C._castS&&C._castS()}o.remove();C.toast('اتحفظ ✓');C._castR&&C._castR()}}}
 C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=render;
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const [a,t,id]=b.dataset.ca.split(':');
-  if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='import')C.libImport(true).then(()=>render())});
+  if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')})});
  document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.cc;if(!c)return;const [t,id]=c.split(':'),s=C.selOf(getP());s[t]=s[t].filter(x=>x!==id);if(e.target.checked)s[t].push(id);save()})};
 })();
 
