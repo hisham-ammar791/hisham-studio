@@ -337,7 +337,7 @@ function renderCompl(){const c=C();if(!c.compl)c.compl=[];const box=$("complBox"
 
 function renderComps(){const box=$("comps"),c=C();box.innerHTML="";c.comps.forEach((cp,i)=>{const d=document.createElement("div");d.className="comp";
   d.innerHTML=`<div class="row" style="justify-content:space-between"><b>منافس ${i+1}</b><button class="sm" onclick="delComp(${i})">حذف</button></div>
-  <div class="g2">${[["n","الاسم"],["l","الرابط"],["o","عروضه وأسعاره"],["a","إعلاناته الحالية"],["s","قوته"],["w","ضعفه"]].map(f=>`<div><label>${f[1]}</label><input value="${(cp[f[0]]||"").replace(/"/g,"&quot;")}" oninput="C().comps[${i}]['${f[0]}']=this.value;save()"></div>`).join("")}</div>`;box.appendChild(d)})}
+  <div class="g2">${[["n","الاسم"],["l","الرابط"],["o","عروضه وأسعاره"],["a","إعلاناته الحالية"],["s","قوته"],["w","ضعفه"],["r","شكاوى العملاء المتكررة (من مراجعات حقيقية)"],["d","تاريخ جمع البيانات"]].map(f=>`<div><label>${f[1]}</label><input value="${(cp[f[0]]||"").replace(/"/g,"&quot;")}" oninput="C().comps[${i}]['${f[0]}']=this.value;save()"></div>`).join("")}</div>`;box.appendChild(d)})}
 function addComp(){C().comps.push({});save();renderComps()}
 function delComp(i){C().comps.splice(i,1);save();renderComps()}
 
@@ -387,7 +387,7 @@ function testPrice(){const v=+$("testPrice").value,o=$("testRes");if(!v){o.inner
   o.innerHTML=`<div class="alert ${cls}">أسوأ حالة: ${(g.worst*100).toFixed(1)}% (${fmt(g.profW)}) — متوقع: ${(g.exp*100).toFixed(1)}% (${fmt(g.profE)})<br>${tip}</div>`}
 $("testPrice").oninput=testPrice;
 
-function ctx(){const c=C();const comps=c.comps.map((x,i)=>`منافس ${i+1}: ${x.n||""} | ${x.l||""} | عروض/أسعار: ${x.o||""} | إعلانات: ${x.a||""} | قوة: ${x.s||""} | ضعف: ${x.w||""}`).join("\n")||"لم تُدخل بيانات منافسين.";
+function ctx(){const c=C();const comps=c.comps.map((x,i)=>`منافس ${i+1}: ${x.n||""} | ${x.l||""} | عروض/أسعار: ${x.o||""} | إعلانات: ${x.a||""} | قوة: ${x.s||""} | ضعف: ${x.w||""} | شكاوى العملاء: ${x.r||"غير مجموعة"} | تاريخ جمع البيانات: ${x.d||"غير مذكور"}`).join("\n")||"لم تُدخل بيانات منافسين.";
   const s=SEG[c.seg];const sg=s?`\nالشريحة الصحية: ${document.querySelector('[data-k="seg"] option[value="'+c.seg+'"]').textContent} — مؤشر النجاح: ${s.kpi} — مخاوف الزبون: ${s.fears}`:"";
   return`النشاط: ${c.name||""} (${c.type||""}) — المنطقة: ${c.area||""}${sg}
 الروابط: ${c.links||""}
@@ -412,7 +412,10 @@ ${ctx()}
 4. شرائح العملاء: من يشتري ولماذا، وما الذي يمنعه.
 5. التموضع المقترح: جملة واحدة تميّز العميل.
 6. أهم 5 فرص سريعة.
-قواعد صارمة: لا تخترع أرقامًا. أي رقم بلا مصدر من البيانات أعلاه اكتب بجانبه «تقدير» أو احذفه. افصل بين ما هو مؤكد من البيانات وما هو استنتاج.`;
+قواعد صارمة: لا تخترع أرقامًا. أي رقم بلا مصدر من البيانات أعلاه اكتب بجانبه «تقدير» أو احذفه. ممنوع تقدّر مبيعات أو ميزانيات أو نتائج خاصة بمنافس. ولا تقول إن منافسًا «الأفضل» أو «الأقوى» من غير دليل في البيانات.
+صنّف كل نقطة مهمة بوسم واحد من: [حقيقة] معلومة موجودة في البيانات أعلاه، [ملاحظة] شيء ظاهر علنًا من مصدر عام، [استنتاج] تحليل منك مبني عليهم، [فرضية] تحتاج اختبار، [مجهول] معلومة غير متاحة. وبجانب كل [حقيقة] أو [ملاحظة] اكتب المصدر وتاريخه لو موجودين في البيانات، وإلا اكتب «مصدر غير مذكور». وبجانب كل [استنتاج] درجة ثقة (عالية/متوسطة/منخفضة) وسببها في كلمات.
+ولو بيانات منافس ناقصة أو قديمة (تاريخ جمعها غير مذكور) اذكر ده صراحة بدل ما تملّي الفراغ.
+اختم بأربعة أسطر: الافتراضات اللي بنيت عليها، والمجهولات، ودرجة الثقة العامة، والخطوة التالية المقترحة.`;
  else if(type==="identity")p=`أنت مصمم هوية بصرية عالمي متخصص في القطاع الصحي في مصر. صمّم دليل هوية بصرية مختصر لهذا النشاط:
 
 ${ctx()}
