@@ -66,7 +66,7 @@ const singerLine=()=>{const s=(p().singer||'').trim();return CORE.castTxt(p())+(
 const MCTX=()=>{const P=p();return `إعلان ${kindName()}${P.bName?' لـ'+P.bName:''}، ${G()[1]}، مدته ${P.sec} ثانية.\n${(P.script||P.idea||'').slice(0,1500)}`};
 const kindName=()=>CORE.pick(KINDS,p().kind)[1].replace(/^\S+\s/,'');
 const brandTxt=()=>{const P=p();return [P.bName&&'البراند/المنتج: '+P.bName,P.bCat&&'الفئة: '+P.bCat,P.bAudience&&'الجمهور: '+P.bAudience,P.bOffer&&'العرض/السعر: '+P.bOffer,P.bIdentity&&'الهوية (ألوان، نبرة، شعار): '+P.bIdentity].filter(Boolean).join('\n')};
-const RULES=()=>p().health?'\nقواعد إعلان المنتجات الصحية (إلزامي): ممنوع ادعاء علاج أو شفاء أو نتائج مضمونة، وممنوع أرقام أو دراسات غير موجودة فعلًا، وممنوع قبل/بعد مضلل، وممنوع التخويف المبالغ. اكتب «استشر الصيدلي أو الطبيب» لو المنتج دواء أو مكمل. الصدق أولًا.':'';
+const RULES=()=>p().health?'\n'+CORE.HEALTH+' ولو المنتج دواء أو مكمل اكتب «استشر الصيدلي أو الطبيب».':'';
 const STRUCT='الهيكل الإلزامي: (1) هوك في أول ثانيتين/أول سطر: لفظي + بصري + سمعي. (2) تضخيم ألم غياب المنتج بموقف حقيقي من حياة الجمهور. (3) الحل والتحول: المنتج وإزاي الحياة بتتغير. (4) بناء الثقة: دليل، تجربة، تفصيلة صادقة. (5) دعوة واضحة لإجراء واحد.';
 const base=()=>{const P=p();return `${brandTxt()}\n${CORE.castTxt(P)}فكرة/زاوية الإعلان: ${P.idea.trim()||'اقترح أقوى زاوية'}\nالمنصة: ${CORE.pick(PLATS,P.platform)[1]}\nالنوع: ${G()[1]} (${G()[2]}).\nاللغة: ${L()[2]}.\n${S()[2]?'السخرية: '+S()[2]+'.\n':''}البصمة: ${voiceTxt()}\n${CORE.hookEmoTxt(P)}${STRUCT}${RULES()}\n${CORE.WRITING}`};
 
