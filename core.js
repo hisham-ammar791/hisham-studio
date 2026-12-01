@@ -362,10 +362,12 @@ C.lessonsBox=function(){const l=C.lessons();let o=document.getElementById('lsBox
 })();
 
 /* ================= 📢 حزمة النشر ================= */
-window.CORE.pubPrompt=ctx=>`أنت مدير محتوى سوشيال ميديا عالمي. جهّز حزمة نشر للعمل ده لكل منصة: فيسبوك، إنستجرام ريلز، تيك توك، يوتيوب شورتس، ويوتيوب (فيديو كامل لو مناسب).
-لكل منصة: العنوان، وأول سطر هوك، والكابشن بطول المنصة، و5 إلى 10 هاشتاجات (عربي وإنجليزي)، وأفضل وقت نشر للجمهور المصري والعربي، ودعوة للتفاعل.
+window.CORE.TIMERULE=country=>{country=(country||'').trim()||'مصر';return `قاعدة توقيت النشر (إلزامية): بلد النشر «${country}». حدّد التوقيت بالمنطقة الزمنية الفعلية للبلد (ولو فيه أكتر من منطقة قول أنهي واحدة)، وراعي أيام العمل والإجازة الرسمية والمواسم والمناسبات في البلد ده وروتين الجمهور فيها. ممنوع تقول «أفضل وقت» كأنه حقيقة ثابتة: اقترح نافذتين أو تلاتة للاختبار (اليوم والساعة بتوقيت البلد) مع سبب كل واحدة في جملة، واكتب جنبهم «ثقة منخفضة» لحد ما يتجمع بيانات حساب الصفحة نفسها (إحصائيات المتابعين والصيغة)، وانصح بتجربة كل نافذة 3 مرات على الأقل مع تثبيت باقي العناصر قبل الحكم. ولو بيانات الصفحة موجودة قدامك استخدمها بدل التخمين.`};
+window.CORE.pubPrompt=(ctx,country)=>`أنت مدير محتوى سوشيال ميديا عالمي. جهّز حزمة نشر للعمل ده لكل منصة: فيسبوك، إنستجرام ريلز، تيك توك، يوتيوب شورتس، ويوتيوب (فيديو كامل لو مناسب).
+لكل منصة: العنوان، وأول سطر هوك، والكابشن بطول المنصة، و5 إلى 10 هاشتاجات (عربي وإنجليزي)، ونوافذ اختبار للنشر (مش «أفضل وقت» مؤكد)، ودعوة للتفاعل.
 وفي الآخر: أمر صورة مصغّرة (Thumbnail) بالإنجليزي، وجملة قصيرة تتكتب عليها (3 كلمات كحد أقصى).
 اللغة: نفس لغة العمل، بأسلوب بشري جذاب من غير كليشيهات.
+${window.CORE.TIMERULE(country)}
 ${window.CORE.WRITING}
 
 العمل:
@@ -391,9 +393,9 @@ ${b.length?'هوكات نجحت معايا قبل كده (اتعلم من أسل
  multi:ctx=>`أنت مدير محتوى عالمي. حوّل العمل ده لـ10 مخرجات منفصلة جاهزة للنشر:
 1) ريل 30 ثانية (أي لقطات وبأي ترتيب + هوك مكتوب). 2) ريل 15 ثانية مختلف. 3) تيزر 7 ثواني. 4) كاروسيل 7 شرائح (نص كل شريحة + وصف الصورة). 5) بوست فيسبوك طويل. 6) بوست قصير + سؤال للتفاعل. 7) حالة واتساب. 8) سكريبت بودكاست أو صوتي دقيقة. 9) عنوان وصف يوتيوب. 10) 3 أفكار جزء تاني.
 كل مخرج مستقل ومفهوم لوحده.\n${C.WRITING}\n\nالعمل:\n${ctx}`,
- plan:(ctx,page)=>`أنت مخطط محتوى عالمي. اعمل خطة نشر 30 يوم لصفحة «${page}» بناءً على نوع العمل ده.
+ plan:(ctx,page,country)=>`أنت مخطط محتوى عالمي. اعمل خطة نشر 30 يوم لصفحة «${page}» بناءً على نوع العمل ده.
 جدول: اليوم | نوع المنشور (ريل/كاروسيل/بوست/لايف/ستوري) | الفكرة | الهوك | الهدف (وصول/تفاعل/بيع/متابعين).
-قواعد: تنويع في الأنواع، ما يتكررش نفس النوع يومين ورا بعض، 3 أفكار «ترند» قابلة للتعديل، أفضل مواعيد النشر للجمهور المصري. وفي الآخر: أهم 5 أرقام أتابعها.\n\nمثال من شغل الصفحة:\n${ctx}`,
+قواعد: تنويع في الأنواع، ما يتكررش نفس النوع يومين ورا بعض، 3 أفكار «ترند» قابلة للتعديل. وفي الآخر: أهم 5 أرقام أتابعها.\n\n${C.TIMERULE(country)}\n\nمثال من شغل الصفحة:\n${ctx}`,
  en:ctx=>`أنت مترجم وكاتب محتوى عالمي بالإنجليزي. اعمل نسخة إنجليزية من العمل ده للجمهور العالمي: مش ترجمة حرفية. حافظ على النبرة والسخرية والتشويق، وغيّر الأمثلة والنكت المحلية لحاجات يفهمها جمهور عالمي، واكتب الحوار طبيعي زي ما الناس بتتكلم. حافظ على نفس شكل اللقطات (Shot 1 | ...) لو موجود. ارجع بالنسخة الإنجليزية كاملة، وبعدها قايمة قصيرة بالتغييرات الثقافية اللي عملتها.\n\nالعمل:\n${ctx}`
 };
 C.toolsMenu=function(o,st,render,bar){const ctx=()=>(o.ctx?o.ctx():'')||'(لسه مفيش شغل: اكتب الفكرة الأول)';
@@ -411,7 +413,7 @@ C.toolsMenu=function(o,st,render,bar){const ctx=()=>(o.ctx?o.ctx():'')||'(لسه
   if(b.dataset.x==='x'){ov.remove();return}if(b.dataset.x==='lessons'){ov.remove();C.lessonsBox();return}if(b.dataset.x==='script'){ov.remove();C.scriptBox(st.get(),'');return}if(b.dataset.x==='dup'){ov.remove();C.dupWork(o,st,render);return}if(b.dataset.x==='hookbank'){ov.remove();C.hookBank();return}
   if(b.dataset.p!==undefined){const p=o.presets[+b.dataset.p];if(!confirm('تطبّق وصفة «'+p.name+'»؟ هتغيّر الاختيارات بس (النوع والشكل والمدة…)، والكتابة بتفضل.'))return;st.snap('قبل وصفة',true);Object.assign(st.get(),JSON.parse(JSON.stringify(p.set)));st.save();ov.remove();bar();render();C.toast('🎯 اتطبقت «'+p.name+'»');return}
   let k=b.dataset.t,send=k.endsWith('!');if(send)k=k.slice(0,-1);let t;
-  if(k==='pub')t=C.pubPrompt(ctx());else if(k==='refs')t=C.refsPrompt(ctx());else if(k==='dur')t=C.durPrompt(ctx());else if(k==='plan'){const pg=(prompt('اسم الصفحة اللي هتعمل لها الخطة:',localStorage.getItem('hs_lastpage')||'')||'').trim();if(!pg)return;try{localStorage.setItem('hs_lastpage',pg)}catch(x){}t=P_.plan(ctx(),pg)}else t=P_[k](ctx());
+  if(k==='pub')t=C.pubPrompt(ctx(),(st.get().pub||{}).country);else if(k==='refs')t=C.refsPrompt(ctx());else if(k==='dur')t=C.durPrompt(ctx());else if(k==='plan'){const pg=(prompt('اسم الصفحة اللي هتعمل لها الخطة:',localStorage.getItem('hs_lastpage')||'')||'').trim();if(!pg)return;try{localStorage.setItem('hs_lastpage',pg)}catch(x){}t=P_.plan(ctx(),pg,(st.get().pub||{}).country)}else t=P_[k](ctx());
   send?C.send(t):C.copy(t,'اتنسخ ✓ الصقه في التطبيق')}};
 C.hookBank=function(){const l=C.hooks();let o=document.getElementById('hkBox');if(o)o.remove();o=document.createElement('div');o.id='hkBox';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow:auto;padding:12px;color:#fff"><b>🪝 بنك الهوكات</b><div class="m" style="margin:4px 0">احفظ هنا أي هوك نجح معاك (مشاهدات أو تفاعل عالي). أمر «اقترح 10 هوكات» بيتعلم منهم.</div>
@@ -457,19 +459,20 @@ C.pubPack=function(P,ctx){const u=pub(P),names=u.plats.map(k=>C.pick(PLATS,k)[1]
 اكتب الناتج بالشكل ده بالظبط (العلامات زي ما هي) ومن غير أي كلام تاني:
 
 === الخطة ===
-أفضل ترتيب للنشر على المنصات والفرق بين كل منصة والتانية (باليوم والساعة بتوقيت القاهرة)، وأول ساعة بعد النشر أعمل إيه (رد على التعليقات، ستوري، مشاركة في جروبات)، وإعادة النشر بعد كام يوم. 6 أسطر كحد أقصى.
+ترتيب مقترح للنشر على المنصات والفرق بين كل منصة والتانية (نوافذ اختبار باليوم والساعة بتوقيت بلد النشر، مش أوقات مؤكدة)، وأول ساعة بعد النشر أعمل إيه (رد على التعليقات، ستوري، مشاركة في جروبات)، وإعادة النشر بعد كام يوم. 6 أسطر كحد أقصى.
 
 ${names.map(n=>`=== منصة: ${n} ===
 العنوان: (لو المنصة بتدعم عنوان، وإلا اكتب بدون)
 الهوك: أول سطر يوقف التمرير
 الكابشن: الكابشن كامل بطول وطريقة المنصة دي (فقرات قصيرة جدًا، إيموجي بحساب، دعوة واحدة للتفاعل)
 الهاشتاجات: من 5 لـ12 هاشتاج مناسبة للمنصة (عربي وإنجليزي، مزيج كبير ومتوسط ومتخصص)، في سطر واحد
-أفضل وقت: اليوم والساعة بتوقيت القاهرة
+أفضل وقت: نافذتين للاختبار (اليوم والساعة بتوقيت بلد النشر) + «ثقة منخفضة»
 أول تعليق: تعليق تكتبه أنت أول ما تنشر عشان يفتح النقاش
 `).join('\n')}
 === الصورة المصغرة ===
 أمر صورة مصغّرة بالإنجليزي + جملة عربي قصيرة تتكتب عليها (3 كلمات كحد أقصى).
 
+${C.TIMERULE(u.country)}
 قواعد: اللغة نفس لغة العمل وبأسلوب بشري جذاب، بدون كليشيهات، بدون وعود مبالغ فيها، والهاشتاجات حقيقية ومستخدمة.
 ${u.trends.trim()?'\nالترندات والهاشتاجات المنتشرة دلوقتي (من بحث حي، النهارده '+today()+'). اركب المناسب منها بذكاء وطبيعية، واستخدم الهاشتاجات المنتشرة دي في الأول، ومتستخدمش اللي في التحذير:\n'+u.trends.trim().slice(0,3500)+'\n':'\nلو تقدر تبحث على النت دلوقتي، اعرف الهاشتاجات المنتشرة الأسبوع ده في '+(u.country||'مصر')+' واستخدم المناسب منها.\n'}${C.WRITING}
 
@@ -487,7 +490,7 @@ C.pubCard=function(P){const u=pub(P);
  return `<div class="c" style="border-color:#f59e0b"><h3>📢 جاهز للنشر</h3><div class="m">خطة النشر والكابشن والهاشتاجات لكل منصة، بتتحفظ مع العمل.</div>
  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${PLATS.map(([k,n])=>`<button class="b${u.plats.includes(k)?' g':''}" data-pp="${k}" style="margin:0">${n}</button>`).join('')}</div>
  <div class="shot"><b>🔥 1) اعرف الترند الأول</b><div class="m">الأمر ده لتطبيق بيدوّر على النت دلوقتي: <b>Grok</b> (الأقوى في ترندات X)، أو <b>Gemini</b>، أو <b>Perplexity</b>، أو ChatGPT بالبحث. بيرجع لك الترندات والهاشتاجات المنتشرة الأسبوع ده، والمناسبة لشغلك بس.</div>
-  <div class="row"><div><label class="l">البلد</label><input data-pu-country value="${esc(u.country||'مصر')}"></div></div>
+  <div class="row"><div><label class="l">بلد النشر (منه يتحدد توقيت الاختبار)</label><input data-pu-country value="${esc(u.country||'مصر')}"></div></div>
   <button class="b g" data-pu="trAg" style="width:100%">🤖 هات الترندات دلوقتي بالإيجنت (بحث جوجل)</button>
   <div class="pair"><button class="b bl" data-pu="tr">📋 أمر الترندات</button><button class="b" data-pu="tr!">📤</button></div>
   <textarea data-pu-tr rows="${u.trends?3:4}" placeholder="الصق رد الترندات هنا، وهيدخل في حزمة النشر لوحده">${esc(u.trends||'')}</textarea>${u.trends?'<div class="m" style="color:#86efac">✓ الترندات هتدخل في أمر حزمة النشر</div>':''}</div>
@@ -495,7 +498,7 @@ C.pubCard=function(P){const u=pub(P);
  <div class="pair"><button class="b bl" data-pu="cmd">📋 أمر حزمة النشر</button><button class="b" data-pu="cmd!">📤</button></div>
  <textarea data-pu-raw rows="${u.items.length?3:6}" placeholder="الصق رد الذكاء هنا">${esc(u.raw)}</textarea><button class="b g" data-pu="parse">✂️ حوّل لكروت نشر</button>
  ${u.plan?`<div class="shot"><b>🗓️ خطة النشر</b><div class="m" style="white-space:pre-wrap;color:#e2e8f0">${esc(u.plan)}</div><button class="b" data-pc="plan">📋</button></div>`:''}
- ${u.items.map((it,i)=>`<div class="shot${u.posted[i]?' done':''}"><div class="hd"><b>${esc(it.name)}</b>${it['أفضل وقت']?`<span class="tag">🕒 ${esc(it['أفضل وقت'])}</span>`:''}</div>
+ ${u.items.map((it,i)=>`<div class="shot${u.posted[i]?' done':''}"><div class="hd"><b>${esc(it.name)}</b>${it['أفضل وقت']?`<span class="tag">🕒 اختبار: ${esc(it['أفضل وقت'])}</span>`:''}</div>
   ${it['العنوان']?`<div class="m"><b>العنوان:</b> ${esc(it['العنوان'])}</div>`:''}
   <div style="white-space:pre-wrap;font-size:14px;margin-top:6px">${esc([it['الهوك'],it['الكابشن']].filter(Boolean).join('\n\n'))}</div>
   <div class="m" style="margin-top:6px;color:#7dd3fc;direction:rtl">${esc(it['الهاشتاجات']||'')}</div>
