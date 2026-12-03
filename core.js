@@ -205,7 +205,19 @@ ${bibleTxt(x,t==='chars'?CB:LB)}
 No text, no labels, no captions, no watermark.`};
 /* مشاركة أمر مع صور (المرجع المعتمد) */
 C.dataFile=(d,n)=>{try{const [h,b]=d.split(','),m=(h.match(/:(.*?);/)||[])[1]||'image/jpeg',u=atob(b),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);return new File([a],n+'.'+(m.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:m})}catch(e){return null}};
-C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=6000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
+/* 📦 الباكدج: لو فيه صور بيسأل «ابعت لتطبيق» ولا «جهّز لموقع» (زي toolshus) */
+C.pkgAsk=function(n){return new Promise(res=>{let o=document.getElementById('pkgAsk');if(o)o.remove();o=document.createElement('div');o.id='pkgAsk';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000b;display:flex;align-items:flex-end';
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b>📦 الباكدج جاهز: الأمر + ${n} صورة</b><div style="font-size:13px;color:#94a3b8;margin:4px 0 10px">الأمر بيبدأ بدور الفريق العالمي وفي آخره سطر الجودة.</div>
+ <button data-pk="app" style="display:block;width:100%;padding:13px;border-radius:12px;border:0;background:#10b981;color:#04130d;font-weight:700;font-family:inherit;font-size:15px">📲 ابعت لتطبيق (Gemini، ChatGPT، Flow…)</button>
+ <button data-pk="web" style="display:block;width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px">🌐 جهّز لموقع (زي toolshus): انسخ الأمر واحفظ الصور</button>
+ <button data-pk="x" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-family:inherit">إلغاء</button></div>`;
+ o.onclick=e=>{const b=e.target.closest('[data-pk]');if(!b&&e.target!==o)return;o.remove();res(b&&b.dataset.pk!=='x'?b.dataset.pk:null)};document.body.appendChild(o)})};
+/* للموقع: الأمر بيتنسخ، والصور بتتحفظ على الموبايل بالترتيب عشان ترفعها من المعرض */
+C.pkgWeb=async function(txt,files){await C.copy(txt,'اتنسخ الأمر ✓');let k=0;
+ for(const f of files){try{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=String(k+1).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);k++;await new Promise(r=>setTimeout(r,450))}catch(e){}}
+ C.toast('✓ الأمر اتنسخ و'+k+' صورة اتحفظت في التنزيلات بالترتيب. الصق الأمر في الموقع وارفع الصور.',7000);
+ const u=C.vPlat&&C.vPlat();if(u&&u.url)setTimeout(()=>{try{window.open(u.url,'_blank')}catch(e){}},1200)};
+C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=6000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt.length<=6000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
  C.toast('الموبايل ده مش بيبعت ملفات مع نص: الأمر اتنسخ، ارفق المرجع بإيدك',5000)};
 /* المحرر */
@@ -646,6 +658,8 @@ C.targetName=()=>C.vt()[1].replace(/ \(.*/,'').replace(/^⭐ /,'');
 /* ➕ منصات فيديو مخصصة بأي عدد: الأمر بيتظبط على خصائص كل منصة */
 const UK='hs_vplats';
 C.myPlats=()=>{try{return JSON.parse(localStorage.getItem(UK)||'[]')}catch(e){return []}};
+/* Toolshus متضافة جاهزة مرة واحدة (خصائصها ورابطها تتعدّل من «منصات الفيديو بتاعتك») */
+try{if(!localStorage.getItem('hs_seed_toolshus')){const L=JSON.parse(localStorage.getItem(UK)||'[]');if(!L.some(u=>/toolshus/i.test(u.name||'')))L.push({id:'toolshus',name:'Toolshus',url:'',max:10,lang:'en',start:true,end:false,refs:3,audio:false,neg:'line',notes:'Write one clear, complete prompt in English. Describe camera movement in the first sentence. Keep every character identical to the attached references.'});localStorage.setItem(UK,JSON.stringify(L));localStorage.setItem('hs_seed_toolshus','1')}}catch(e){}
 const savePlats=l=>{try{localStorage.setItem(UK,JSON.stringify(l))}catch(e){}};
 C.allV=()=>C.VTARGETS.slice(0,-1).concat(C.myPlats().map(u=>[u.id,'⭐ '+u.name,+u.max||10,u]),[C.VTARGETS[C.VTARGETS.length-1]]);
 C.vt=()=>C.allV().find(x=>x[0]===C.target().v)||C.VTARGETS[0];
