@@ -595,9 +595,9 @@ C.bindPub=function(getP,save,render,getCtx){
   const [k,i]=b.dataset.pc.split(':'),it=u.items[+i]||{};
   if(k==='done'){u.posted[i]=!u.posted[i];save();render();return}
   if(k==='post'){const txt=[it['الهوك'],it['الكابشن'],it['الهاشتاجات']].filter(Boolean).join('\n\n');C.pubShare(txt,it.name);return}
-  const t={plan:u.plan,thumb:u.thumb,all:[it['الهوك'],it['الكابشن'],it['الهاشتاجات']].filter(Boolean).join('\n\n'),cap:[it['الهوك'],it['الكابشن']].filter(Boolean).join('\n\n'),tag:it['الهاشتاجات'],ttl:it['العنوان'],fc:it['أول تعليق']}[k];if(t)C.copy(t,'اتنسخ ✓')})};
+  const t={plan:u.plan,thumb:u.thumb,all:[it['الهوك'],it['الكابشن'],it['الهاشتاجات']].filter(Boolean).join('\n\n'),cap:[it['الهوك'],it['الكابشن']].filter(Boolean).join('\n\n'),tag:it['الهاشتاجات'],ttl:it['العنوان'],fc:it['أول تعليق']}[k];if(t)(k==='thumb'||!window.HSROLE?C.copy(t,'اتنسخ ✓'):HSROLE.raw(()=>C.copy(t,'اتنسخ ✓')))})};
 /* نشر: الكابشن بيتنسخ، وقايمة المشاركة بتفتح بالفيديو (لو جاهز) عشان تختار التطبيق وتلصق */
-C.pubShare=async function(txt,name){await C.copy(txt,'اتنسخ الكابشن والهاشتاجات ✓ الصقهم في '+(name||'التطبيق'));const f=C._pubFile;
+C.pubShare=async function(txt,name){if(window.HSROLE&&!HSROLE._raw)return HSROLE.raw(()=>C.pubShare(txt,name));await C.copy(txt,'اتنسخ الكابشن والهاشتاجات ✓ الصقهم في '+(name||'التطبيق'));const f=C._pubFile;
  try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return}if(navigator.share)await navigator.share({text:txt})}catch(e){}};
 C.pubStatus=P=>{const u=P&&P.pub;if(!u||!u.items||!u.items.length)return '';const n=Object.values(u.posted||{}).filter(Boolean).length;return n+'/'+u.items.length+' منصة اتنشر'};
 })();

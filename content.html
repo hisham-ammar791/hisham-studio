@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="roles.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
 <link rel="manifest" href="manifest.webmanifest">
@@ -194,6 +195,7 @@ const cMode=()=>'ai';
 const useAs=()=>{const a=assets(),P=p();return {logo:a.logo&&P.useLogo&&cMode()==='ai',refs:P.useRefs?a.refs:[]}};
 const attachTxt=()=>{const u=useAs();return (u.logo?'\nThe client\'s LOGO is attached as an image: integrate it into the slide design as a professional brand lockup, not as a pasted sticker. Keep the logo artwork itself unchanged (do not redraw, recolor, distort, crop or translate it), but build the design around it: put it inside the header system aligned with the title bar (same height band, same margin and corner radius as the title bar), on a clean badge or container that uses the brand colors and matches the design style; if the logo has a solid background, make the container the same color so there is no visible rectangle; if its background is plain and easy to remove, knock it out so it sits directly on the design. Same position, size and spacing on every slide. Never cover the text or the faces, and never let it float on the photo with a mismatched box.':'')+(u.refs.length?'\nReference photo(s) of the client\'s real product/place are attached: keep the product/place look faithful to them (shape, colors, packaging, label).':'')};
 async function attachFiles(all){const a0=assets(),u=all?{logo:a0.logo,refs:a0.refs}:useAs(),ks=(u.logo?['logo']:[]).concat(u.refs),out=[];for(const k of ks){const b=await IMG.get(aId(k));if(b)out.push(new File([b],(k==='logo'?'logo':'ref-'+(out.length))+'.'+(/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':'jpg'),{type:b.type||'image/jpeg'}))}return out}
+const RAWC=(t,m)=>window.HSROLE?HSROLE.raw(()=>CORE.copy(t,m)):CORE.copy(t,m);
 async function sendWith(t,all){const fs=await attachFiles(all);if(!fs.length)return CORE.send(t);await CORE.copy(t,'اتنسخ الأمر ✓ (لو النص ما اتلصقش لوحده الصقه)');
  try{if(navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs,text:t.length<=6000?t:'الصق الأمر هنا (اتنسخ)'});return}}catch(x){if(x&&x.name==='AbortError')return}
  toast('الموبايل ده مش بيبعت صور مع نص؛ ارفق اللوجو والصور بإيدك في التطبيق',5000)}
@@ -730,7 +732,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a.startsWith('pr:')){const snd=a.endsWith('!'),[fn,arg]=a.slice(3).replace(/!$/,'').split(':');if(!PR[fn])return;const t=PR[fn](arg===undefined?undefined:+arg);if(!t)return;st.snap('قبل '+fn);snd?(fn==='brand'?sendWith(t,true):CORE.send(t)):CORE.copy(t,fn==='brand'&&(assets().logo||assets().refs.length)?'اتنسخ ✓ ارفق اللوجو والصور في التطبيق، أو استخدم 📤':'اتنسخ الأمر ✓ الصقه في التطبيق');return}
  if(a.startsWith('ag:')){const [fn,arg]=a.slice(3).split(':');runAg(fn,arg===undefined?undefined:+arg);return}
  if(a.startsWith('apply:')){({rev:()=>applyReview(),brand:()=>applyBrand(),ideas:parseIdeas,car:()=>parseSlides(),plan:()=>parsePlan(),reply:parseReplies})[a.slice(6)]();return}
- if(a.startsWith('cp:')){const v=P[a.slice(3)]||'';if(!v.trim()){toast('فاضي');return}CORE.copy(v,'اتنسخ ✓');return}
+ if(a.startsWith('cp:')){const v=P[a.slice(3)]||'';if(!v.trim()){toast('فاضي');return}RAWC(v,'اتنسخ ✓');return}
  if(a.startsWith('clr:')){if(!P[a.slice(4)]||confirm('تمسح الخانة دي؟')){st.snap('قبل المسح',true);P[a.slice(4)]='';st.save();render()}return}
  if(a.startsWith('toH:')){const v=P[a.slice(4)]||'';if(!v.trim()){toast('فاضي');return}P.hIn=v;qRes=null;go(6);return}
  /* الصفحة */
@@ -743,12 +745,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='impBrand'){let ad={};try{ad=JSON.parse(localStorage.getItem('hs_ad')||'{}')}catch(x){}const src=(ad.brands||[]).filter(x=>x.bName);if(!src.length){toast('مفيش براندات محفوظة في استوديو الإعلانات');return}const l=BR.get();let n=0;
   src.forEach(x=>{if(l.some(y=>y.pName===x.bName))return;l.push({pName:x.bName,niche:'custom',nicheCustom:x.bCat||'',audience:x.bAudience||'',offer:x.bOffer||'',identity:x.bIdentity||'',lang:P.lang,voice:P.voice,customVoice:'',satire:P.satire,health:!!x.health});n++});BR.set(l);toast(n?'📥 اتضاف '+n+' براند ✓':'كلهم موجودين');render();return}
  /* الأفكار */
- if(a==='lcp'){const x=LIB.get()[i];x&&CORE.copy(x.hook,'اتنسخ الهوك ✓');return}
+ if(a==='lcp'){const x=LIB.get()[i];x&&RAWC(x.hook,'اتنسخ الهوك ✓');return}
  if(a==='lbank'){const x=LIB.get()[i];x&&addBank(x.hook);return}
  if(a==='ldel'){const l=LIB.get();l.splice(i,1);LIB.set(l);const bx=document.getElementById('libList');if(bx)bx.innerHTML=libItems();return}
  if(a==='l4'||a==='lcar'||a==='lreel'){const x=LIB.get()[i];if(!x)return;const t=x.idea+(x.hook?'\nالهوك: '+x.hook:'');if(a==='l4')P.idea=t;if(a==='lcar')P.cTopic=t;if(a==='lreel')P.rTopic=t;st.save();go(a==='l4'?2:a==='lcar'?3:4);return}
  if(a==='hft'){hfT=k;render();return}
- if(a==='hfc'){CORE.copy(HF[i][1],'اتنسخ القالب ✓');return}
+ if(a==='hfc'){RAWC(HF[i][1],'اتنسخ القالب ✓');return}
  if(a==='bank'){CORE.hookBank();return}
  if(a==='ideaTo'){if(!P.idea.trim()){toast('اكتب الفكرة الأول');return}if(k==='3')P.cTopic=P.idea;else P.rTopic=P.idea;st.save();go(+k);return}
  /* الكاروسيل */
@@ -776,14 +778,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   const bl=await Promise.all(l.map(x=>slideBlob(x))),files=[];bl.forEach((b,j)=>{if(b)files.push(new File([b],'slide-'+(P.slides.indexOf(l[j])+1)+'.jpg',{type:'image/jpeg'}))});
   if(!files.length){toast('الصور مش موجودة على الجهاز ده، ارفعها تاني');return}
   const miss=P.slides.length-files.length,cap=(P.cCap||'').trim();
-  if(a==='postShare'){if(cap)await CORE.copy(cap,'اتنسخ الكابشن ✓ الصقه في المنشور');
+  if(a==='postShare'){if(cap)await RAWC(cap,'اتنسخ الكابشن ✓ الصقه في المنشور');
    try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share(cap?{files,text:cap}:{files});if(miss)toast('⚠️ '+miss+' سلايد من غير صورة',4000);return}}catch(x){if(x&&x.name==='AbortError')return}
    toast('الموبايل ده مش بيبعت صور مع بعض، هنزّلهالك',4000)}
   files.forEach((f,j)=>setTimeout(()=>{const x=document.createElement('a');x.href=URL.createObjectURL(f);x.download=f.name;x.click()},j*400));return}
  if(a==='sUp'||a==='sDn'){const j=a==='sUp'?i-1:i+1;if(j<0||j>=P.slides.length)return;[P.slides[i],P.slides[j]]=[P.slides[j],P.slides[i]];st.save();render();return}
  if(a==='sAdd'){P.slides.push({text:'',img:'',done:false});st.save();render();return}
  if(a==='carAll'||a==='carAll!'){const n=P.slides.length,t=(k==='full'&&cMode()==='compose'?'Generate the slides ONE AT A TIME, in order. In THIS reply generate ONLY Slide 1 as one clean image, then write one short line and wait for me to say "continue". On each "continue" generate the next slide only, using the previous slide as reference for the same characters, outfits and style. Design each slide as a complete branded slide, but never place text, numbers or logos inside any image; keep the bottom 35% of every image calm and low-detail for the brand band.\n\n':'')+(k==='full'&&cMode()!=='compose'?'START NOW: generate all '+n+' images in this reply, one after another. Do not ask questions, do not confirm, do not summarize or say you will do it later; the output must be the images themselves.\n\nThis is an Arabic carousel of '+n+' slides. Generate one separate image per slide, in order from Slide 1 to Slide '+n+', with the same style, colors and lighting in all of them. If you ever place several slides together in one image or sheet, arrange them from RIGHT to LEFT (Arabic reading order): Slide 1 on the far right, then Slide 2 to its left, and so on.\n\n':'')+P.slides.map((x,j)=>k==='full'?'Slide '+(j+1)+':\n'+fullPrompt(x,true,j):'سلايد '+(j+1)+'\n'+x.text).join('\n\n');a==='carAll!'?sendWith(t):CORE.copy(t,'اتنسخ ✓');return}
- if(a==='carCap'){if(!(P.cCap||'').trim()){toast('الكابشن فاضي');return}CORE.copy(P.cCap,'اتنسخ الكابشن ✓');return}
+ if(a==='carCap'){if(!(P.cCap||'').trim()){toast('الكابشن فاضي');return}RAWC(P.cCap,'اتنسخ الكابشن ✓');return}
  if(a==='carH'){P.hIn=P.slides.map(x=>x.text).join('\n')+(P.cCap?'\n\n'+P.cCap:'');qRes=null;go(6);return}
  /* الريلز */
  if(a==='rst'){P.rStyle=k;st.save();render();return}
@@ -791,7 +793,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  const r=P.plan[i];
  if(a==='pDone'&&r){r.done=!r.done;st.save();render();return}
  if(a==='pLog'&&r){pf=Object.assign(pf,{d:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:iso(new Date()),fmt:/كاروسيل/.test(r.fmt)?'car':/ستوري/.test(r.fmt)?'story':/بوست/.test(r.fmt)?'post':'reel',hook:r.hook,views:'',eng:'',saves:'',shares:'',follows:'',msgs:'',orders:''});go(8);return}
- if(a==='pOutC'&&r){CORE.copy(r.out,'اتنسخ ✓');return}
+ if(a==='pOutC'&&r){RAWC(r.out,'اتنسخ ✓');return}
  if(a==='pOutH'&&r){P.hIn=r.out;qRes=null;go(6);return}
  if(a==='pVid'&&r){sendTo(rowTxt(r),'يوم '+r.day+' - '+r.idea.slice(0,30));return}
  if(a==='fourVid'){if(!P.idea.trim()){toast('اكتب الفكرة الأول');return}sendTo(P.idea+(P.fourOut?'\n\nالصيغ المكتوبة:\n'+P.fourOut.slice(0,3000):''),P.idea.slice(0,35));return}
@@ -810,9 +812,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='quick'){if(!P.hIn.trim()){toast('الصق النص الأول');return}qRes=quickScan(P.hIn);render();return}
  /* الردود */
  if(a==='rpf'){rpF=k;render();return}
- if(a==='rpc'){const x=REP.get()[i];if(!x)return;const t=fillVars(x.text);CORE.copy(t,/\{/.test(t)?'اتنسخ ✓ (فيه خانات لسه فاضية)':'اتنسخ الرد ✓');return}
+ if(a==='rpc'){const x=REP.get()[i];if(!x)return;const t=fillVars(x.text);RAWC(t,/\{/.test(t)?'اتنسخ ✓ (فيه خانات لسه فاضية)':'اتنسخ الرد ✓');return}
  if(a==='rpw'){const x=REP.get()[i];if(!x)return;const t=fillVars(x.text),n=waNum(VARS.get()['عميل']);window.open((n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(t),'_blank');return}
- if(a==='waAll'){const l=REP.get().filter(x=>x.cat==='wa');if(!l.length){toast('مفيش ردود واتساب');return}CORE.copy(l.map(x=>'【'+x.title+'】'+(x.sc?'  الاختصار: /'+x.sc:'')+'\n'+fillVars(x.text)).join('\n\n'),'اتنسخت ردود واتساب ✓');return}
+ if(a==='waAll'){const l=REP.get().filter(x=>x.cat==='wa');if(!l.length){toast('مفيش ردود واتساب');return}RAWC(l.map(x=>'【'+x.title+'】'+(x.sc?'  الاختصار: /'+x.sc:'')+'\n'+fillVars(x.text)).join('\n\n'),'اتنسخت ردود واتساب ✓');return}
  if(a==='rpd'){if(confirm('تمسح الرد ده؟')){const l=REP.get();l.splice(i,1);REP.set(l);render()}return}
  if(a==='rpAdd'){const t=(prompt('عنوان الرد (مثال: سؤال عن العروض):')||'').trim();if(!t)return;const l=REP.get();l.unshift({cat:rpF==='all'?'custom':rpF,title:t,text:''});REP.set(l);render();setTimeout(()=>{const x=document.querySelector('[data-rp="0"]');x&&x.focus()},50);return}
  if(a==='rpReset'){if(confirm('ترجّع الردود الأصلية؟ الردود اللي ضفتها هتفضل.')){const l=REP.get().filter(x=>x.cat==='custom');REP.set(l.concat(WADEF.concat(RDEF).map(x=>({cat:x[0],title:x[1],text:x[2],sc:x[3]||''}))));render()}return}

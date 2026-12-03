@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="roles.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
 <link rel="manifest" href="manifest.webmanifest">
@@ -45,6 +46,7 @@ a.c:active{background:#162036}
  <a class="c on" href="montage.html"><div class="i">🎞️</div><b>استوديو المونتاج</b><span>ارفع لقطاتك، اكتب اللي عايزه، والفريق يعمل المونتاج والتلوين والصوت.</span><div class="st" data-st="montage"></div></a>
  <a class="c on" href="studio.html"><div class="i">🧰</div><b>الاستوديو الكامل (القديم)</b><span>الأدوات المتقدمة وشغلك القديم.</span></a>
 </div>
+<div class="c wide" style="margin-top:12px;border-color:#a78bfa" id="roleCard"></div>
 <div class="c wide" style="margin-top:12px" id="dash"><b>☁️ أعمالك على Drive</b><span>كل الأعمال المحفوظة من كل الاستوديوهات، دوّر بالاسم وافتح على طول.</span><button id="dashDrive" style="margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#1d4ed8;color:#fff;font-family:inherit">☁️ اعرض أعمالي</button><div id="dashD"></div></div>
 <div class="c wide" style="margin-top:12px" id="bkCard"><b>☁️ نسخة احتياطية على Google Drive</b><span>كل الاستوديوهات والشخصيات والأماكن والدروس في نسخة واحدة على Drive، من اللاب أو الموبايل. تقدر ترجّعها على أي جهاز.</span><div id="bkLast" style="font-size:12px;margin-top:6px"></div>
 <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" id="bkMedia" style="width:auto">ومعاها فيديوهات ومواد استوديو المونتاج (أبطأ)</label>
@@ -73,6 +75,7 @@ async function todayPost(){const el=document.getElementById('todayCard');let P={
 function agClient(){const el=document.getElementById('agClient');try{const d=JSON.parse(localStorage.getItem('agencyOS_v1')||'{}'),c=d.clients&&d.clients[d.current],n=d.clients?Object.keys(d.clients).length:0;el.textContent=c?'👤 العميل الحالي: '+(c.name||'بدون اسم')+(n>1?' • '+n+' عملاء':''):''}catch(e){el.textContent=''}}
 agClient();window.addEventListener('pageshow',agClient);
 todayPost();window.addEventListener('pageshow',todayPost);
+window.HSROLE&&HSROLE.card(document.getElementById('roleCard'));
 dash();window.addEventListener('pageshow',dash);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dash()});
 document.getElementById('dashDrive').onclick=async()=>{const box=document.getElementById('dashD');if(!(await CORE.gdConnect()))return;box.innerHTML='<div style="font-size:13px;color:#94a3b8;margin-top:6px">⏳ بجيب أعمالك…</div>';
  try{const all=await Promise.all(ST.map(([ns])=>CORE.gdList(ns).then(l=>l.map(x=>Object.assign(x,{ns})))));const l=all.flat().sort((a,b)=>b.modifiedTime.localeCompare(a.modifiedTime));
