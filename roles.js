@@ -78,6 +78,8 @@
   const q=a.ar?QAR:QEN,m=t.match(/\n+Negative prompt:[^\n]*\s*$/i);   // لو فيه سطر Negative prompt في الآخر يفضل هو الأخير
   return m?t.slice(0,m.index)+'\n'+q+t.slice(m.index):t.replace(/\s*$/,'')+'\n'+q}
  function apply(t){
+  /* 📚 أكواد المكتبة (@فهيم، @الصيدلية.بالليل): الكود يتبدل بالاسم ووصفه الكامل يتحط في آخر الأمر */
+  if(typeof t==='string'&&!HSROLE._raw&&t.indexOf('@')>=0){try{if(window.CORE&&CORE.expandCodes)t=CORE.expandCodes(t)}catch(e){}}
   if(typeof t!=='string'||HSROLE._raw||skip(t))return t;
   if(/(^|\s)--(ar|v|style|no)\s/.test(t))return t;                // أمر Midjourney: الإعدادات لازم تفضل في الآخر ومن غير مقدمة
   const a=analyze(t);if(!a)return t;

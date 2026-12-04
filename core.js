@@ -123,7 +123,8 @@ C.DIALECTS=DIALECTS;C.ANGLES=ANGLES;
 function load(){try{return Object.assign({chars:[],places:[],props:[],frames:[]},JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){return {chars:[],places:[],props:[],frames:[]}}}
 C.lib=load();
 const ready=C.restoreBig(LK).then(raw=>{if(!raw)return;try{C.lib=Object.assign({chars:[],places:[],props:[],frames:[]},JSON.parse(raw));C._castR&&C._castR()}catch(e){}});
-C.libSave=function(){C.persist(LK,JSON.stringify(C.lib));return true};
+C.libSave=function(){C.persist(LK,JSON.stringify(C.lib));try{localStorage.setItem('hs_lib_dirty','1');localStorage.setItem('hs_lib_mod',String(Date.now()))}catch(e){}return true};
+C.libReady=()=>ready;
 C.libImport=async function(force){const o=await C.oldStudio();let n=0;
  (o.chars||[]).forEach(c=>{if(c.vo||!c.name)return;if(C.lib.chars.some(x=>x.oid===c.id||x.name===c.name))return;C.lib.chars.push({id:'c'+Date.now()+n,oid:c.id,name:c.name,look:c.ar||'',voice:c.voiceAr||'',dialect:'',tone:c.toneAr||'',img:c.img||''});n++});
  (o.places||[]).forEach(p=>{if(!p.name||C.lib.places.some(x=>x.name===p.name))return;C.lib.places.push({id:'p'+Date.now()+n,name:p.name,desc:p.ar||'',img:p.img||''});n++});
@@ -154,25 +155,25 @@ if(!localStorage.getItem('hs_saved_v1'))C.savedImport().then(()=>{try{localStora
 C.shrinkImg=(file,max)=>new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,(max||640)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.78))};im.onerror=()=>r('');im.src=u});
 const T={chars:['👤 الشخصيات','شخصية'],places:['📍 الأماكن','مكان'],props:['🧰 الأدوات والإكسسوارات','أداة'],frames:['🖼️ مراجع الكادر','مرجع كادر']};
 const get=(t,id)=>(C.lib[t]||[]).find(x=>x.id===id);
-C.selOf=P=>{P.cast=P.cast||{};['chars','places','props','frames'].forEach(k=>{P.cast[k]=(P.cast[k]||[]).filter(id=>get(k,id))});return P.cast};
+C.selOf=P=>{P.cast=P.cast||{};['chars','places','props','frames'].forEach(k=>{P.cast[k]=(P.cast[k]||[]).filter(id=>get(k,id))});P.cast.ver=P.cast.ver||{};return P.cast};
 const dn=k=>C.pick(DIALECTS,k)[1];
 /* نص الأوامر */
 C.castTxt=function(P){const s=C.selOf(P),ch=s.chars.map(id=>get('chars',id)),pl=s.places.map(id=>get('places',id)),fr=s.frames.map(id=>get('frames',id)),pr=s.props.map(id=>get('props',id));let t='';
- if(ch.length)t+='الشخصيات (الشكل والصوت ثابتين في كل لقطة ومشهد، بدون أي تغيير):\n'+ch.map(c=>'- '+c.name+': '+C.charLook(c)+((c.lock||'').trim()?' | 🔒 ثوابت ممنوع تتغير: '+c.lock.trim():'')+(c.voice?' | الصوت: '+c.voice:'')+((c.voiceEn||'').trim()?' | Voice (use exactly): '+c.voiceEn.trim():'')+(c.dialect?' | اللهجة: '+dn(c.dialect):'')+(c.tone?' | الأداء: '+c.tone:'')).join('\n')+'\n';
+ if(ch.length)t+='الشخصيات (الشكل والصوت ثابتين في كل لقطة ومشهد، بدون أي تغيير):\n'+ch.map(c=>{const v=C.verOf(c,(P.cast.ver||{})[c.id]);return '- '+c.name+': '+C.charLook(c)+(v?' | 👔 النسخة في العمل ده «'+v.name+'»: '+(v.desc||'')+' (اللبس بس اللي بيتغير، الوش والملامح زي ما هي)':'')+((c.lock||'').trim()?' | 🔒 ثوابت ممنوع تتغير: '+c.lock.trim():'')+(c.voice?' | الصوت: '+c.voice:'')+((c.voiceEn||'').trim()?' | Voice (use exactly): '+c.voiceEn.trim():'')+(c.dialect?' | اللهجة: '+dn(c.dialect):'')+(c.tone?' | الأداء: '+c.tone:'')}).join('\n')+'\n';
  if(pr.length)t+='الأدوات والإكسسوارات (شكلها ثابت في كل لقطة تظهر فيها):\n'+pr.map(p=>'- '+p.name+': '+(p.desc||'')+(p.owner?' (مع '+p.owner+')':'')).join('\n')+'\n';
  if(pl.length)t+='الأماكن (ثابتة):\n'+pl.map(p=>'- '+p.name+': '+[p.desc,p.layout&&'التوزيع: '+p.layout,p.doors&&'الأبواب والنوافذ: '+p.doors,p.light&&'الإضاءة: '+p.light,p.fixed&&'ثابت: '+p.fixed,p.exits&&'الدخول والخروج: '+p.exits].filter(v=>(v||'').trim()).join(' | ')).join('\n')+'\n';
  if(fr.length)t+='مراجع الكادر (صور مرفقة، التزم بأماكن الشخصيات فيها):\n'+fr.map(f=>'- '+f.name+': '+(f.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join(' و')+((get('places',f.place)||{}).name?' في '+get('places',f.place).name:'')+(f.angle?'، زاوية '+C.pick(ANGLES,f.angle)[1]:'')+(f.note?'، '+f.note:'')).join('\n')+'\n';
  return t};
 C.castVoices=function(P){const s=C.selOf(P);return s.chars.map(id=>get('chars',id)).filter(c=>c.voice||c.voiceEn||c.dialect||c.tone).map(c=>'- '+c.name+': '+[c.voice,c.voiceEn&&'Voice (EN): '+c.voiceEn,c.dialect&&'لهجة '+dn(c.dialect),c.tone].filter(Boolean).join('، ')).join('\n')};
-C.castChars=P=>C.selOf(P).chars.map(id=>get('chars',id));C.castPlaces=P=>C.selOf(P).places.map(id=>get('places',id));
+C.castChars=P=>C.selOf(P).chars.map(id=>{const c=get('chars',id),v=C.verOf(c,(P.cast.ver||{})[id]);return v&&v.img?Object.assign({},c,{img:v.img,_ver:v}):c});C.castPlaces=P=>C.selOf(P).places.map(id=>get('places',id));
 C.castFrames=P=>C.selOf(P).frames.map(id=>get('frames',id));
 C.frameImg=id=>(get('frames',id)||{}).img||'';
 /* الكارت */
 C.castCard=function(P){const s=C.selOf(P);
- const row=(t,x)=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed var(--border);padding:6px 0"><input type="checkbox" data-cc="${t}:${x.id}" ${s[t].includes(x.id)?'checked':''} style="width:22px;height:22px">${x.img?`<img src="${x.img}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div style="width:44px;height:44px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">'+T[t][0].split(' ')[0]+'</div>'}<div style="flex:1;min-width:0;font-size:14px"><b>${esc(x.name||'بدون اسم')}</b><div class="m" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t==='chars'?[x.voice&&'🗣️ '+x.voice,x.dialect&&dn(x.dialect),x.hasAudio&&'🎙️',(x.refs&&Object.values(x.refs).filter(Boolean).length)?'🖼️ '+(1+Object.values(x.refs).filter(Boolean).length)+' مرجع':''].filter(Boolean).join(' • ')||C.charLook(x):(t==='places'||t==='props')?x.desc:(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join('، '))}</div></div>${t==='chars'?`<label class="b" style="margin:0" title="ارفع صورة من الموبايل أو الكمبيوتر">📷 ارفع<input type="file" accept="image/*" data-qimg="${x.id}" hidden></label>`:''}<button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button></div>`;
+ const row=(t,x)=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed var(--border);padding:6px 0"><input type="checkbox" data-cc="${t}:${x.id}" ${s[t].includes(x.id)?'checked':''} style="width:22px;height:22px">${x.img?`<img src="${x.img}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div style="width:44px;height:44px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">'+T[t][0].split(' ')[0]+'</div>'}<div style="flex:1;min-width:0;font-size:14px"><b>${esc(x.name||'بدون اسم')}</b><div class="m" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t==='chars'?[x.voice&&'🗣️ '+x.voice,x.dialect&&dn(x.dialect),x.hasAudio&&'🎙️',(x.refs&&Object.values(x.refs).filter(Boolean).length)?'🖼️ '+(1+Object.values(x.refs).filter(Boolean).length)+' مرجع':''].filter(Boolean).join(' • ')||C.charLook(x):(t==='places'||t==='props')?x.desc:(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join('، '))}</div></div>${t==='chars'?`<label class="b" style="margin:0" title="ارفع صورة من الموبايل أو الكمبيوتر">📷 ارفع<input type="file" accept="image/*" data-qimg="${x.id}" hidden></label>`:''}<button class="b g" data-ca="pkg:${t}:${x.id}" style="margin:0" title="باكدج: الأمر بدور الخبير + الصور + الصوت، لأي أداة">📦</button><button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button></div>${t==='chars'&&(x.vers||[]).length&&s[t].includes(x.id)?`<div style="display:flex;gap:6px;align-items:center;padding:0 0 6px 30px;font-size:13px">👔 النسخة في العمل ده<select data-cv="${x.id}" style="flex:1;padding:5px"><option value="">الأساسية</option>${x.vers.map(v=>`<option value="${v.id}"${(s.ver||{})[x.id]===v.id?' selected':''}>${esc(v.name||'')}</option>`).join('')}</select></div>`:''}`;
  return `<div class="c"><h3 id="castCard">👥 الشخصيات والأماكن والأدوات والكادرات</h3><div class="m">علّم اللي في العمل ده. المكتبة مشتركة بين كل الاستوديوهات.</div>
  ${['chars','places','props','frames'].map(t=>`<details ${t==='chars'||s[t].length||!C.lib[t].length?'open':''} style="margin-top:8px"><summary style="font-weight:700">${T[t][0]} (${s[t].length}/${C.lib[t].length})</summary>${t==='chars'?`<div style="font-weight:700;margin-top:6px">⭐ شخصيات محفوظة</div>${C.lib[t].filter(x=>x.saved).map(x=>row(t,x)).join('')}<button class="b" data-ca="saved">🔄 هات الشخصيات المحفوظة</button><div style="font-weight:700;margin-top:6px">👤 شخصيات تانية</div>`:''}${C.lib[t].filter(x=>t!=='chars'||!x.saved).map(x=>row(t,x)).join('')}<button class="b" data-ca="add:${t}">➕ ${T[t][1]} ${t==='chars'||t==='props'?'جديدة':'جديد'}</button></details>`).join('')}
- <button class="b" data-ca="import">⬇️ هات من الاستوديو القديم</button></div>`};
+ <div style="display:flex;gap:6px;flex-wrap:wrap"><a class="b bl" href="library.html" style="text-decoration:none">📚 افتح مكتبة الإنتاج كاملة</a><button class="b" data-ca="import">⬇️ هات من الاستوديو القديم</button></div><div class="m" style="margin-top:6px">💡 اكتب كود أي عنصر في أي لقطة، زي <b>${esc(C.lib.chars[0]?C.codeOf(C.lib.chars[0]):'@فهيم')}</b>، ولما تنسخ الأمر بيتحط وصفه الكامل لوحده.</div></div>`};
 /* ملف الهوية (Character Bible) وملف المكان (Location Bible) */
 const CB=[['name','الاسم'],['role','الوظيفة الدرامية'],['age','العمر الظاهري'],['face','شكل الوجه'],['features','الملامح'],['skin','لون البشرة'],['hair','الشعر أو غطاء الرأس'],['body','الجسم والنسب'],['costume','الملابس الأساسية'],['acc','الإكسسوارات'],['move','طريقة الحركة'],['exprs','تعبيرات الوجه'],['lock','الثوابت'],['look','الشكل المختصر'],['style','الأسلوب البصري'],['voice','الصوت'],['voiceEn','VOICE_EN'],['tone','الأداء']];
 const LB=[['name','الاسم'],['desc','الوصف العام'],['layout','التصميم والأثاث'],['doors','الأبواب والنوافذ'],['light','مصادر الإضاءة'],['fixed','العناصر الثابتة'],['pos','أماكن الشخصيات'],['exits','اتجاهات الدخول والخروج'],['style','الأسلوب البصري']];
@@ -198,11 +199,11 @@ ${x&&x.name?'الاسم: '+x.name+'\n':''}حدد أماكن الأشياء با�
 اكتب الناتج بالشكل ده بالظبط، كل بند في سطر، ومن غير أي كلام قبله أو بعده:
 ${bibleFmt(LB)}`;
 C.refPrompt=(t,x,k)=>{const L=t==='chars'?CREF:PREF,r=L.find(z=>z[0]===k)||L[0],master=k==='img';
- return `Create ONE image. ${r[2]}. ${t==='chars'?'Plain light grey studio background, even soft lighting, the character centered and fully visible.':'Even, natural lighting that matches the light sources described.'}
+ return C.libQual(C.libRole(t==='chars'?'char':'place')+`Create ONE image. ${r[2]}. ${t==='chars'?'Plain light grey studio background, even soft lighting, the character centered and fully visible.':'Even, natural lighting that matches the light sources described.'}
 ${master?'':(t==='chars'?'The attached image is the approved MASTER reference: this is the exact same character. Preserve face identity, facial proportions, eye shape, nose structure, skin tone, hair style, body proportions, costume and signature accessories exactly. Do not redesign anything.':'The attached image is the approved MASTER location reference: keep the same architecture, furniture layout, colors, materials, doors, windows and light sources exactly.')+'\n'}${t==='chars'?'Character':'Location'}: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,t==='chars'?CB:LB)}
-No text, no labels, no captions, no watermark.`};
+No text, no labels, no captions, no watermark.`)};
 /* مشاركة أمر مع صور (المرجع المعتمد) */
 C.dataFile=(d,n)=>{try{const [h,b]=d.split(','),m=(h.match(/:(.*?);/)||[])[1]||'image/jpeg',u=atob(b),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);return new File([a],n+'.'+(m.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:m})}catch(e){return null}};
 /* 📦 الباكدج: لو فيه صور بيسأل «ابعت لتطبيق» ولا «جهّز لموقع» (زي toolshus) */
@@ -243,6 +244,7 @@ function editor(t,id){const x=id?Object.assign({},get(t,id)):{id:t[0]+Date.now()
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:12px;color:#fff"><b>${id?'تعديل':'إضافة'} ${T[t][1]}</b>${body}
  ${L?'':`<label class="l">🖼️ الصورة ${t==='frames'?'(صورة المرجع)':'(مرجع)'}</label>${x.img?`<img src="${x.img}" style="max-width:100%;border-radius:10px">`:''}<input type="file" accept="image/*" data-eimg>`}
  ${t==='props'?`<button class="b bl" data-ex="sheet">📋 أمر صورة مرجع للأداة</button>`:''}
+ ${id&&t!=='frames'?`<button class="b" data-ex="vers" style="border-color:#a78bfa">👔 النسخ (${(x.vers||[]).length}) لبس أو سن أو شكل تاني</button>`:''}
  <div style="display:flex;gap:6px;margin-top:10px"><button class="b g" data-ex="save" style="flex:2">💾 حفظ</button>${id?'<button class="b r" data-ex="del">🗑️</button>':''}<button class="b" data-ex="x" style="flex:1">إلغاء</button></div></div>`;
  document.body.appendChild(o);
  const audBox=()=>{const b=o.querySelector('[data-aud]');if(!b)return;C.idb.get('voice:'+x.id).then(v=>{if(v&&v.blob){b.innerHTML=`<audio controls src="${URL.createObjectURL(v.blob)}" style="width:100%"></audio><div class="m">${esc(v.name||'')}</div><button class="b r" data-ex="adel" style="margin:0">✕ امسح العينة</button>`}else b.innerHTML='<div class="m">مفيش عينة.</div>'})};audBox();
@@ -259,14 +261,169 @@ function editor(t,id){const x=id?Object.assign({},get(t,id)):{id:t[0]+Date.now()
   if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.sendFiles(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
   if(a.startsWith('rdel:')){const k=a.split(':')[1];delete x.refs[k];const im=o.querySelector('[data-rimg="'+k+'"]');if(im)im.style.display='none';b.remove();return}
   if(a==='adel'){C.idb.del('voice:'+x.id);x.hasAudio=false;audBox();return}
+  if(a==='vers'){o.remove();C.verSheet(t,x.id);return}
+  if(a==='sheet'&&t==='props'){C.copy(C.propRefPrompt(x),'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='sheet'){C.copy(t==='chars'?`Character reference sheet, full body front view + 3/4 view + side view + close-up face, neutral pose, plain light grey background, consistent design. Character: ${x.name}. Look (Arabic description, translate faithfully): ${x.look||''}. No text, no watermark.`:t==='props'?`Product/prop reference image on a plain light grey background, front and 3/4 view, true colors and scale details. Prop: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No watermark.`:`Wide establishing reference image of a location, no people, clear layout. Location: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No text, no watermark.`,'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='del'){if(!confirm('تمسح «'+(x.name||'')+'» من المكتبة؟ (هيتشال من كل الاستوديوهات)'))return;C.lib[t]=C.lib[t].filter(y=>y.id!==x.id);C.libSave();C.idb.del('voice:'+x.id);o.remove();C._castR&&C._castR();return}
-  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}const k=C.lib[t].findIndex(y=>y.id===x.id);if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
+  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
    if(!id&&C._castP){const P=C._castP();C.selOf(P)[t].push(x.id);C._castS&&C._castS()}o.remove();C.toast('اتحفظ ✓');C._castR&&C._castR()}}}
+/* ================= 📚 مكتبة الإنتاج (Production Bible): أدوار الخبراء + أكواد @ + نسخ + باكدج لأي أداة + حفظ Drive والكمبيوتر ================= */
+const KINDS=['chars','places','props','frames'];
+/* أدوار المكتبة: كل أمر بيطلع من المكتبة بيبدأ بالفريق المتخصص في نوعه (الأسماء تتعدّل من صفحة المكتبة) */
+const LR_DEF={char:['مصمم شخصيات، وفنان كونسبت، ومصمم إضاءة','character designer, concept artist and lighting designer'],
+ ver:['مصمم أزياء، ومصمم شخصيات، ومصمم إضاءة','costume designer, character designer and lighting designer'],
+ place:['مصمم مناظر، ومهندس ديكور، ومدير تصوير، ومصمم إضاءة','production designer, set designer, cinematographer and lighting designer'],
+ prop:['مصمم إكسسوارات تصوير، ومصوّر منتجات، ومصمم إضاءة','prop designer, product photographer and lighting designer'],
+ frame:['مخرج، ومدير تصوير، ومصمم إضاءة، ومشرف راكور','film director, cinematographer, lighting designer and continuity supervisor'],
+ voice:['مهندس صوت، ومخرج أداء صوتي، ومدرّب لهجات','sound engineer, voice director and dialect coach'],
+ pkg:['مخرج، ومدير فني، ومشرف راكور','film director, art director and continuity supervisor']};
+C.LR_DEF=LR_DEF;
+C.LR_NAMES={char:'صور الشخصية',ver:'نسخ الشخصية (لبس/سن)',place:'صور المكان',prop:'صور الأشياء',frame:'مرجع الكادر',voice:'الصوت',pkg:'الاستخدام في لقطة'};
+C.libRoles=()=>{let m={};try{m=JSON.parse(localStorage.getItem('hs_libRoles')||'{}')}catch(e){}const o={};for(const k in LR_DEF)o[k]=[((m[k]&&m[k][0])||'').trim()||LR_DEF[k][0],((m[k]&&m[k][1])||'').trim()||LR_DEF[k][1]];return o};
+C.libRole=k=>'You are a world-class team: '+C.libRoles()[k][1]+', working at the level of the best international productions. Follow every instruction below precisely and deliver the best possible result.\n\n';
+const QL='Quality rules (mandatory): no distorted or misspelled text, no extra or missing fingers, no deformed hands or faces; every character keeps exactly the same facial features, hairstyle and outfit as in the references; no watermark.';
+C.libQual=t=>{try{if(localStorage.getItem('hs_qualOn')==='0')return t}catch(e){}return t.replace(/\s*$/,'')+'\n'+QL};
+
+/* الأكواد: @فهيم، و@فهيم.العيد للنسخة */
+const slug=v=>String(v||'').trim().replace(/^@/,'').replace(/\s+/g,'_');
+C.codeOf=x=>'@'+(slug(x&&x.code)||slug(x&&x.name));
+C.verCode=(x,v)=>C.codeOf(x)+'.'+slug(v.name);
+C.verOf=(x,vid)=>(x&&vid&&(x.vers||[]).find(v=>v.id===vid))||null;
+C.libFind=function(tok){const [a,b]=slug(tok).split('.');for(const t of KINDS)for(const x of C.lib[t]||[]){if(C.codeOf(x).slice(1)===a){const ver=b?(x.vers||[]).find(v=>slug(v.name)===b):null;return {t,x,ver}}}return null};
+C.codeTaken=(code,selfId)=>KINDS.some(t=>(C.lib[t]||[]).some(x=>x.id!==selfId&&C.codeOf(x)===code));
+
+/* وصف العنصر الكامل (بيدخل في الباكدج وفي توسيع الأكواد) */
+C.itemDesc=function(t,x,ver){const L=[];
+ if(t==='chars'){L.push('CHARACTER «'+x.name+'» — identical in every shot:',bibleTxt(x,CB)||C.charLook(x));
+  if(ver)L.push('VERSION «'+ver.name+'» (changes ONLY this, face and identity stay the same): '+(ver.desc||''));
+  if((x.voiceEn||'').trim())L.push('Voice (use exactly): '+x.voiceEn.trim());else if(x.voice)L.push('Voice: '+x.voice);if(x.dialect)L.push('Dialect: '+dn(x.dialect))}
+ else if(t==='places'){L.push('LOCATION «'+x.name+'» — same layout, furniture, colors and light sources in every shot:',bibleTxt(x,LB)||x.desc||'');if(ver)L.push('VARIANT «'+ver.name+'»: '+(ver.desc||''))}
+ else if(t==='props'){L.push('PROP «'+x.name+'» — same shape, color, size and markings every time:',x.desc||'');if(x.owner)L.push('Usually with / at: '+x.owner);if(ver)L.push('VARIANT «'+ver.name+'»: '+(ver.desc||''))}
+ else{const pl=get('places',x.place);L.push('FRAME REFERENCE «'+x.name+'»: '+(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join(' + ')+(pl?' in '+pl.name:'')+(x.angle?', angle: '+C.pick(ANGLES,x.angle)[1]:'')+(x.note?'. Staging: '+x.note:''))}
+ return L.filter(v=>(v||'').trim()).join('\n')};
+/* أي كود @ في أمر بيتنسخ: الكود يتبدل بالاسم، ووصفه الكامل يتحط في آخر الأمر */
+C.expandCodes=function(t){if(typeof t!=='string'||t.indexOf('@')<0||t.indexOf('LIBRARY REFERENCES')>=0)return t;const seen={},B=[];
+ const out=t.replace(/@([\p{L}\p{M}\p{N}_]+(?:\.[\p{L}\p{M}\p{N}_]+)?)/gu,(m,tok)=>{const r=C.libFind(tok);if(!r)return m;const k=r.t+r.x.id+(r.ver?r.ver.id:'');if(!seen[k]){seen[k]=1;B.push(C.itemDesc(r.t,r.x,r.ver))}return r.x.name+(r.ver?' ('+r.ver.name+')':'')});
+ if(!B.length)return t;
+ return out.replace(/\s*$/,'')+'\n\nLIBRARY REFERENCES (Arabic descriptions: translate faithfully, do not change any feature; match the attached reference images when available):\n'+B.join('\n\n')};
+
+/* الأوامر */
+C.usePrompt=(t,x,ver,want)=>C.libQual(C.libRole('pkg')+`Use the attached reference images as the exact identity and design reference for «${x.name}»${ver?' (version «'+ver.name+'»)':''}. Do not redesign anything.
+${(want||'').trim()?'WHAT TO MAKE (Arabic, translate faithfully):\n'+want.trim()+'\n\n':''}LIBRARY REFERENCE (Arabic descriptions, translate faithfully):
+${C.itemDesc(t,x,ver)}`);
+C.verPrompt=(t,x,v)=>C.libQual(C.libRole(t==='chars'?'ver':t==='places'?'place':'prop')+`Create ONE image. The attached image is the approved MASTER reference of «${x.name}». Keep ${t==='chars'?'the exact same face, identity, facial proportions, body proportions, skin tone and hair':t==='places'?'the exact same architecture, furniture layout, doors and windows':'the exact same shape, proportions and materials'}; change ONLY what the version describes.
+${t==='chars'?'Full body, front view, neutral pose, plain light grey studio background, even soft lighting.':'Same framing and angle as the master reference.'}
+Version «${v.name||''}» (Arabic, translate faithfully): ${v.desc||''}
+No text, no labels, no watermark.`);
+C.propRefPrompt=x=>C.libQual(C.libRole('prop')+`Create ONE prop reference image: front view and three-quarter view side by side on a plain light grey background, true colors, true scale, sharp material detail, even soft studio lighting.
+Prop: ${x.name}
+Description (Arabic, translate faithfully, do not add or change anything): ${x.desc||''}
+${x.owner?'Context: '+x.owner+'\n':''}No watermark.`);
+C.frameRefPrompt=f=>{const ch=(f.chars||[]).map(id=>get('chars',id)).filter(Boolean),pl=get('places',f.place);
+ return C.libQual(C.libRole('frame')+`Create ONE frame reference image (a staging reference for continuity). The attached images are the approved references of the characters and the location: keep every identity, outfit and the location layout exactly.
+${C.itemDesc('frames',f)}
+${ch.length?'Characters:\n'+ch.map(c=>'- '+c.name+': '+C.charLook(c)).join('\n')+'\n':''}${pl?'Location: '+pl.name+' — '+(pl.desc||'')+'\n':''}Neutral expressions, natural standing positions exactly as described, vertical 9:16, lighting that matches the location. No text, no watermark.`)};
+C.voicePrompt=x=>C.libRole('voice')+`Design ONE consistent character voice that will be reused unchanged in every scene (for voice-design tools such as ElevenLabs Voice Design, and for describing the voice to video models such as Google Flow / Veo).
+Character: ${x.name}
+Voice (Arabic, translate faithfully): ${x.voice||'(suggest the best voice for this character)'}
+${(x.voiceEn||'').trim()?'Current locked line: '+x.voiceEn.trim()+'\n':''}Dialect: ${x.dialect?dn(x.dialect):'same as the work'}
+Performance and personality: ${x.tone||'-'}
+Look (to match the voice to the person): ${C.charLook(x)}
+Deliver exactly:
+1) VOICE_EN: one line (gender, age, pitch, timbre, pace, accent, signature habit) to paste unchanged into every video prompt.
+2) VOICE_DESIGN: 2–3 sentences for a voice-generation tool.
+3) TEST_LINES: three short lines in the character's dialect (Arabic) that show the personality.`;
+
+/* صور العنصر */
+const nmf=x=>slug(x.name)||'ref';
+C.libImgs=function(t,x,ver){const L=[];
+ if(t==='frames'){if(x.img)L.push(['frame',x.img,'صورة الكادر']);(x.chars||[]).forEach(id=>{const c=get('chars',id);if(c&&c.img)L.push(['c:'+id,c.img,c.name])});const pl=get('places',x.place);if(pl&&pl.img)L.push(['p',pl.img,pl.name]);return L}
+ if(ver&&ver.img)L.push(['ver',ver.img,'النسخة: '+ver.name]);
+ if(x.img)L.push(['img',x.img,'الرئيسية']);
+ const R=t==='chars'?CREF:t==='places'?PREF:[];Object.entries(x.refs||{}).forEach(([k,v])=>{if(v)L.push([k,v,((R.find(z=>z[0]===k)||[])[1]||k)])});
+ return L};
+
+/* 📦 شيت الباكدج: الأمر بدور الخبير + الصور + الصوت، وتبعته لأي أداة */
+C.pkgSheet=async function(t,id){const x=get(t,id);if(!x)return;let o=document.getElementById('pkgSh');if(o)o.remove();
+ const vers=t==='frames'?[]:(x.vers||[]);let kind='use',vid='',want='',sel=null,aud=false;
+ const voice=t==='chars'?await C.idb.get('voice:'+x.id):null;
+ const K=[['use','🎬 استخدمه في لقطة أو صورة'],['ref',t==='frames'?'🖼️ اطلب صورة الكادر':'🖼️ اطلب صورة المرجع']].concat(t==='chars'?[['voice','🗣️ أمر الصوت']]:[]);
+ o=document.createElement('div');o.id='pkgSh';o.style.cssText='position:fixed;inset:0;z-index:97;background:#000c;display:flex;align-items:flex-end';document.body.appendChild(o);
+ const ver=()=>C.verOf(x,vid);
+ const txt=()=>kind==='voice'?C.voicePrompt(x):kind==='ref'?(ver()?C.verPrompt(t,x,ver()):t==='props'?C.propRefPrompt(x):t==='frames'?C.frameRefPrompt(x):C.refPrompt(t,x,'img')):C.usePrompt(t,x,ver(),want);
+ const defSel=()=>{const L=C.libImgs(t,x,ver()),s={};L.forEach(([k])=>{s[k]=kind==='voice'?false:t==='frames'?(kind==='ref'?k!=='frame':true):kind==='ref'?(!!ver()&&k==='img'):(k==='ver'||k==='img')});return s};
+ const draw=()=>{if(!sel)sel=defSel();const L=C.libImgs(t,x,ver());
+  o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:90vh;overflow:auto;padding:12px;color:#fff">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">📦 باكدج «${esc(x.name)}» <span style="color:#38bdf8;font-size:13px">${esc(C.codeOf(x))}</span></b><button class="b" data-pk2="x" style="margin:0">✕</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${K.map(([k,l])=>`<button class="b${k===kind?' g':''}" data-pk2="k:${k}" style="margin:0">${l}</button>`).join('')}</div>
+  ${vers.length&&kind!=='voice'?`<label class="l">👔 النسخة</label><select data-pv><option value="">الأساسية</option>${vers.map(v=>`<option value="${v.id}"${v.id===vid?' selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}
+  ${kind==='use'?`<label class="l">إيه المطلوب؟ (اختياري، بالعربي)</label><textarea data-pw rows="2" placeholder="مثال: فهيم واقف ورا الكاونتر بيضحك وبيدي الزبون كيس الدوا">${esc(want)}</textarea>`:''}
+  ${L.length?`<label class="l">🖼️ الصور اللي هتتبعت (علّم اللي عايزه)</label><div style="display:flex;gap:8px;flex-wrap:wrap">${L.map(([k,src,l])=>`<label style="width:78px;text-align:center;font-size:11px;color:#cbd5e1"><img src="${src}" style="width:78px;height:78px;object-fit:cover;border-radius:8px;outline:${sel[k]?'3px solid #10b981':'1px solid #334155'}"><input type="checkbox" data-pi="${k}" ${sel[k]?'checked':''} style="width:auto"> ${esc(l)}</label>`).join('')}</div>`:`<div class="m" style="margin-top:6px">مفيش صور مرجعية لسه${kind==='ref'?'، والأمر ده هيعمل أول صورة':''}.</div>`}
+  ${voice&&voice.blob?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" data-pa ${aud?'checked':''} style="width:auto">🎙️ ابعت عينة الصوت كمان (${esc(voice.name||'')})</label>`:''}
+  <label class="l">الأمر (بيبدأ بدور الفريق المتخصص، وتقدر تعدّله)</label><textarea data-pt rows="9" style="direction:ltr;font-size:12px">${esc(txt())}</textarea>
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="b g" data-pk2="send" style="flex:2;margin:0">📤 ابعت لأي أداة</button><button class="b" data-pk2="copy" style="flex:1;margin:0">📋 انسخ الأمر</button></div>
+  <div class="m" style="margin-top:6px">«ابعت» بيسألك: تطبيق (Flow، Gemini، ChatGPT…) ولا موقع زي toolshus، وبيجهّز الأمر والصور مع بعض.</div></div>`};
+ draw();
+ o.addEventListener('input',e=>{if(e.target.dataset.pw!==undefined){want=e.target.value;const p=o.querySelector('[data-pt]');if(p)p.value=txt()}});
+ o.addEventListener('change',e=>{const d=e.target.dataset;if(d.pv!==undefined){vid=e.target.value;sel=null;draw()}if(d.pi){sel[d.pi]=e.target.checked;draw()}if(d.pa!==undefined)aud=e.target.checked});
+ o.onclick=async e=>{if(e.target===o){o.remove();return}const b=e.target.closest('[data-pk2]');if(!b)return;const a=b.dataset.pk2;
+  if(a==='x'){o.remove();return}
+  if(a.startsWith('k:')){kind=a.slice(2);sel=null;if(kind==='voice')aud=!!(voice&&voice.blob);draw();return}
+  const T=o.querySelector('[data-pt]').value;
+  if(a==='copy'){C.copy(T,'اتنسخ الأمر ✓');return}
+  if(a==='send'){const F=C.libImgs(t,x,ver()).filter(([k])=>sel[k]).map(([k,src],i)=>C.dataFile(src,String(i+1).padStart(2,'0')+'-'+nmf(x)+'-'+k.replace(':','_')));
+   if(aud&&voice&&voice.blob){try{F.push(new File([voice.blob],voice.name||('voice-'+nmf(x)+'.mp3'),{type:voice.type||voice.blob.type||'audio/mpeg'}))}catch(err){}}
+   await C.sendFiles(T,F)}}};
+
+/* 👔 النسخ: لبس تاني، سن تاني، المكان بالليل… الوش والهوية ثابتين */
+C.verSheet=function(t,id){const x=get(t,id);if(!x||t==='frames')return;x.vers=x.vers||[];let o=document.getElementById('verSh');if(o)o.remove();let edit=null;
+ o=document.createElement('div');o.id='verSh';o.style.cssText='position:fixed;inset:0;z-index:96;background:#000c;display:flex;align-items:flex-end';document.body.appendChild(o);
+ const ph=t==='chars'?['مثال: لبس العيد','جلابية بيضا وطاقية، ونفس النضارة'] :t==='places'?['مثال: بالليل','نفس المكان بالليل، النور الأصفر بتاع الكاونتر بس والشارع ضلمة']:['مثال: مفتوحة','العلبة مفتوحة والشريط باين'];
+ const draw=()=>{o.innerHTML=`<div style="background:#0f172a;border:1px solid #a78bfa;border-radius:16px 16px 0 0;width:100%;max-height:90vh;overflow:auto;padding:12px;color:#fff">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">👔 نسخ «${esc(x.name)}»</b><button class="b" data-vs="x" style="margin:0">✕</button></div>
+  <div class="m">${t==='chars'?'لبس أو سن أو شكل مختلف، والوش والملامح ثابتين.':'شكل تاني لنفس '+(t==='places'?'المكان':'الشيء')+'.'} كود النسخة بيتكتب في اللقطة زي <b>${esc(C.codeOf(x))}.العيد</b></div>
+  ${x.vers.map(v=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:8px 0">${v.img?`<img src="${v.img}" style="width:52px;height:52px;object-fit:cover;border-radius:8px">`:'<div style="width:52px;height:52px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">👔</div>'}<div style="flex:1;min-width:0"><b>${esc(v.name)}</b> <span style="color:#38bdf8;font-size:12px">${esc(C.verCode(x,v))}</span><div class="m" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.desc||'')}</div></div><button class="b" data-vs="e:${v.id}" style="margin:0">✏️</button></div>`).join('')||'<div class="m" style="margin-top:8px">مفيش نسخ لسه.</div>'}
+  ${edit?`<div style="border:1px solid #a78bfa;border-radius:10px;padding:8px;margin-top:10px"><label class="l">اسم النسخة</label><input data-vf="name" value="${esc(edit.name||'')}" placeholder="${ph[0]}">
+   <label class="l">إيه اللي بيتغير بالظبط (بالعربي)</label><textarea data-vf="desc" rows="3" placeholder="${ph[1]}">${esc(edit.desc||'')}</textarea>
+   <label class="l">🖼️ صورة النسخة</label>${edit.img?`<img src="${edit.img}" style="max-width:140px;border-radius:10px;display:block">`:''}
+   <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="b bl" data-vs="ask" style="margin:0">📤 اطلب صورتها (مع الرئيسية)</button><label class="b" style="margin:0">⬆️ ارفع<input type="file" accept="image/*" data-vimg hidden></label></div>
+   <div style="display:flex;gap:6px;margin-top:8px"><button class="b g" data-vs="save" style="flex:2;margin:0">💾 حفظ النسخة</button>${x.vers.some(v=>v.id===edit.id)?'<button class="b r" data-vs="del" style="margin:0">🗑️</button>':''}<button class="b" data-vs="cancel" style="flex:1;margin:0">إلغاء</button></div></div>`
+  :`<button class="b g" data-vs="add" style="width:100%;margin-top:10px">➕ نسخة جديدة</button>`}</div>`};
+ draw();
+ const grab=()=>o.querySelectorAll('[data-vf]').forEach(el=>edit[el.dataset.vf]=el.value);
+ o.addEventListener('change',async e=>{if(e.target.dataset.vimg!==undefined&&e.target.files[0]&&edit){grab();const v=await C.shrinkImg(e.target.files[0],720);if(!v){C.toast('الصورة ما اتقرتش');return}edit.img=v;draw();C.toast('اتحطت ✓ اضغط حفظ')}});
+ o.onclick=e=>{if(e.target===o){o.remove();return}const b=e.target.closest('[data-vs]');if(!b)return;const a=b.dataset.vs;
+  if(a==='x'){o.remove();C._castR&&C._castR();return}
+  if(a==='add'){edit={id:'v'+Date.now(),name:'',desc:'',img:''};draw();return}
+  if(a.startsWith('e:')){edit=Object.assign({},x.vers.find(v=>v.id===a.slice(2)));draw();return}
+  if(a==='cancel'){edit=null;draw();return}
+  grab();
+  if(a==='ask'){if(!x.img){alert('ارفع الصورة الرئيسية للعنصر الأول من ✏️');return}if(!(edit.desc||'').trim()){alert('اكتب إيه اللي بيتغير');return}C.sendFiles(C.verPrompt(t,x,edit),[C.dataFile(x.img,'master-'+nmf(x))]);return}
+  if(a==='del'){if(!confirm('تمسح النسخة «'+edit.name+'»؟'))return;x.vers=x.vers.filter(v=>v.id!==edit.id);x._ts=Date.now();C.libSave();edit=null;draw();return}
+  if(a==='save'){if(!(edit.name||'').trim()){alert('اكتب اسم النسخة');return}if(x.vers.some(v=>v.id!==edit.id&&slug(v.name)===slug(edit.name))){alert('فيه نسخة بنفس الاسم');return}
+   edit._ts=Date.now();const k=x.vers.findIndex(v=>v.id===edit.id);if(k>=0)x.vers[k]=edit;else x.vers.push(edit);x._ts=Date.now();C.libSave();edit=null;draw();C.toast('اتحفظت النسخة ✓')}}};
+
+/* 💾 المكتبة كملف واحد: للكمبيوتر وللـ Drive */
+const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r('');f.readAsDataURL(b)});
+C.libPack=async function(){await ready;const voices={};for(const x of C.lib.chars){if(!x.hasAudio)continue;const v=await C.idb.get('voice:'+x.id);if(v&&v.blob)voices[x.id]={name:v.name,type:v.type,data:await toData(v.blob)}}
+ return {type:'hisham-library',v:1,at:new Date().toISOString(),lib:C.lib,voices}};
+C.libUnpack=async function(d,mode){if(!d||d.type!=='hisham-library'||!d.lib)throw new Error('الملف ده مش ملف مكتبة');await ready;let add=0,upd=0;
+ if(mode==='replace'){C.lib=Object.assign({chars:[],places:[],props:[],frames:[]},d.lib);add=KINDS.reduce((a,k)=>a+(C.lib[k]||[]).length,0)}
+ else KINDS.forEach(k=>{C.lib[k]=C.lib[k]||[];(d.lib[k]||[]).forEach(x=>{if(!x||!x.id)return;const i=C.lib[k].findIndex(y=>y.id===x.id);if(i<0){C.lib[k].push(x);add++}else if((x._ts||0)>(C.lib[k][i]._ts||0)){C.lib[k][i]=x;upd++}})});
+ for(const [id,v] of Object.entries(d.voices||{})){if(!v||!v.data)continue;if(mode!=='replace'&&(await C.idb.get('voice:'+id)))continue;try{const b=await (await fetch(v.data)).blob();await C.idb.set('voice:'+id,{blob:b,name:v.name,type:v.type})}catch(e){}}
+ C.libSave();C._castR&&C._castR();return {add,upd}};
+const LNAME='مكتبة الإنتاج';
+C.libToDrive=async function(){const d=await C.libPack();if(!(await C.gdSave('lib',LNAME,d)))return false;try{localStorage.removeItem('hs_lib_dirty');localStorage.setItem('hs_lib_sync',String(Date.now()))}catch(e){}return true};
+C.libDriveInfo=async function(){const l=await C.gdList('lib');return l.find(x=>x.appProperties&&x.appProperties.name===LNAME)||null};
+C.libFromDrive=async function(mode){if(!(await C.gdConnect()))return null;const f=await C.libDriveInfo();if(!f)throw new Error('مفيش مكتبة محفوظة على Drive لسه');const r=await C.libUnpack(await C.gdLoad(f.id),mode);try{localStorage.removeItem('hs_lib_dirty');localStorage.setItem('hs_lib_sync',String(Date.now()))}catch(e){}return r};
+C.libToFile=async function(){const d=await C.libPack(),name='مكتبة-الإنتاج-'+new Date().toISOString().slice(0,10)+'.json',blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+ if(window.showSaveFilePicker&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){try{const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'مكتبة الإنتاج',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close();return name}catch(e){if(e&&e.name==='AbortError')return null}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return name};
 C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=render;
- document.addEventListener('change',async e=>{const id=e.target.dataset&&e.target.dataset.qimg,f=id&&e.target.files[0];if(!f)return;const c=get('chars',id);if(!c)return;if(c.img&&!confirm('تبدّل صورة «'+c.name+'» الحالية؟')){e.target.value='';return}const v=await C.shrinkImg(f,720);if(!v){C.toast('الصورة ما اتقرتش');return}c.img=v;C.libSave();render();C.toast('اتحفظت صورة '+c.name+' ✓')});
+ document.addEventListener('change',async e=>{const id=e.target.dataset&&e.target.dataset.qimg,f=id&&e.target.files[0];if(!f)return;const c=get('chars',id);if(!c)return;if(c.img&&!confirm('تبدّل صورة «'+c.name+'» الحالية؟')){e.target.value='';return}const v=await C.shrinkImg(f,720);if(!v){C.toast('الصورة ما اتقرتش');return}c.img=v;c._ts=Date.now();C.libSave();render();C.toast('اتحفظت صورة '+c.name+' ✓')});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const [a,t,id]=b.dataset.ca.split(':');
-  if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')})});
+  if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='pkg')C.pkgSheet(t,id);if(a==='vers')C.verSheet(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')})});
+ document.addEventListener('change',e=>{const cv=e.target.dataset&&e.target.dataset.cv;if(cv===undefined)return;const s=C.selOf(getP());if(e.target.value)s.ver[cv]=e.target.value;else delete s.ver[cv];save()});
  document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.cc;if(!c)return;const [t,id]=c.split(':'),s=C.selOf(getP());s[t]=s[t].filter(x=>x!==id);if(e.target.checked)s[t].push(id);save()})};
 })();
 

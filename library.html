@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script src="roles.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>📚 مكتبة الإنتاج</title>
+<style>
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{--bg:#090d16;--card:#131c2e;--panel:#1e293b;--accent:#10b981;--text:#f8fafc;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;background:#090d16ee;z-index:5;border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0;flex:1}header a{color:#fff;text-decoration:none;font-size:20px}
+main{padding:0 12px;max-width:900px;margin:auto}
+.c{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+.c h3{margin:0 0 6px;font-size:16px}
+.m{color:var(--muted);font-size:13px;line-height:1.7}
+label.l{display:block;font-size:13px;color:#cbd5e1;margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px;font-family:inherit;font-size:15px}
+.b{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-family:inherit;font-size:14px;cursor:pointer;margin:6px 4px 0 0}
+.b.g{background:var(--accent);border-color:var(--accent);color:#04130d;font-weight:700}
+.b.bl{background:#1d4ed8;border-color:#1d4ed8}.b.r{color:#fca5a5}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.tabs .b{flex:1;white-space:nowrap;margin:0}
+.tabs .b.on{background:#0c4a6e;border-color:#38bdf8;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.it{background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.it .im{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#0b1220;display:flex;align-items:center;justify-content:center;font-size:42px}
+.it b{font-size:15px}.code{color:#38bdf8;font-size:12px;cursor:pointer}
+.it .acts{display:flex;gap:4px;flex-wrap:wrap}.it .acts .b{margin:0;padding:6px 8px;font-size:13px;flex:1}
+.bar{display:flex;gap:6px;flex-wrap:wrap}.bar .b{margin:0;flex:1;white-space:nowrap}
+#warn{display:none;background:#422006;color:#fcd34d;border:1px solid #f59e0b;border-radius:12px;padding:10px;margin-top:10px;font-size:14px}
+</style>
+</head>
+<body>
+<header><a href="index.html" title="الرئيسية">↩</a><h1>📚 مكتبة الإنتاج</h1><span class="m" id="cnt"></span></header>
+<main>
+<div class="c" style="border-color:#38bdf8"><div class="m">زي شركات الإنتاج: كل شخصية ومكان وشيء ليه ملف ثابت (Bible) فيه صوره ووصفه وصوته ونسخه، وكود بيتكتب في أي لقطة. كل الاستوديوهات بتسحب من هنا، وأي تعديل بيظهر فيهم كلهم.</div>
+ <div class="bar" style="margin-top:8px"><button class="b g" data-lb="dsave">☁️ احفظ على Drive</button><button class="b" data-lb="dload">⬇️ هات من Drive</button><button class="b" data-lb="fsave">💾 ملف للكمبيوتر</button><label class="b" style="text-align:center">📂 افتح ملف<input type="file" accept=".json,application/json" id="fopen" hidden></label></div>
+ <div class="m" id="sync" style="margin-top:6px"></div>
+ <div id="warn"></div>
+</div>
+<div class="tabs" id="tabs"></div>
+<input id="q" placeholder="🔎 دوّر بالاسم أو الكود">
+<div class="grid" id="grid" style="margin-top:10px"></div>
+<button class="b g" id="addBtn" style="width:100%;margin-top:12px"></button>
+<details class="c"><summary style="font-weight:700">💡 إزاي تستخدم الأكواد</summary><div class="m">
+اكتب كود العنصر في وصف أي لقطة في أي استوديو، زي: <b>@عمو_فهيم بيضحك ورا الكاونتر في @الصيدلية</b>.<br>
+لما تنسخ الأمر أو تبعته، الكود بيتبدل بالاسم، ووصف العنصر الكامل (الشكل والثوابت والصوت واللهجة) بيتحط في آخر الأمر لوحده.<br>
+للنسخ: <b>@عمو_فهيم.العيد</b> بيجيب لبس العيد بنفس الوش.<br>
+وفي كارت «الشخصيات والأماكن» جوه أي استوديو: زرار 📦 يبعت الباكدج (الأمر بدور الخبير + الصور + الصوت) لأي أداة.</div></details>
+<details class="c"><summary style="font-weight:700">🎭 أدوار الخبراء في أوامر المكتبة</summary><div class="m">كل أمر بيطلع من المكتبة بيبدأ بالفريق المتخصص في نوعه. اكتب الدور بالإنجليزي زي ما يعجبك، ولو سبت الخانة فاضية يرجع للافتراضي.</div><div id="roles"></div>
+ <div style="display:flex;gap:6px;margin-top:8px"><button class="b g" id="rSave" style="flex:2;margin:0">💾 حفظ الأدوار</button><button class="b" id="rReset" style="flex:1;margin:0">↩️ الافتراضي</button></div></details>
+</main>
+<script src="core.js"></script>
+<script>
+(function(){const C=CORE,esc=C.esc,$=C.$;
+const T=[['chars','👤 الشخصيات','شخصية جديدة','👤'],['places','📍 الأماكن','مكان جديد','📍'],['props','🧰 الأشياء','شيء جديد','🧰'],['frames','🖼️ مراجع الكادر','مرجع كادر جديد','🖼️']];
+let tab=new URLSearchParams(location.search).get('tab')||'chars';if(!T.some(x=>x[0]===tab))tab='chars';
+const DP={cast:{}};
+function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Boolean).length;return [x.img?'🖼️ '+(1+r):'بدون صورة',(x.vers||[]).length?'👔 '+x.vers.length:'',(x.voiceEn||x.voice)?'🗣️':'',x.hasAudio?'🎙️':'',x.dialect?C.pick(C.DIALECTS,x.dialect)[1]:''].filter(Boolean).join(' • ')}
+ if(t==='frames')return (x.chars||[]).map(id=>(C.lib.chars.find(c=>c.id===id)||{}).name).filter(Boolean).join(' + ');
+ return [(x.vers||[]).length?'👔 '+x.vers.length:'',(x.desc||'').slice(0,60)].filter(Boolean).join(' • ')}
+function render(){const L=C.lib,q=($('q').value||'').trim();
+ $('cnt').textContent=L.chars.length+' شخصية • '+L.places.length+' مكان • '+L.props.length+' شيء';
+ $('tabs').innerHTML=T.map(([k,l])=>`<button class="b${k===tab?' on':''}" data-tab="${k}">${l} (${(L[k]||[]).length})</button>`).join('');
+ const tt=T.find(x=>x[0]===tab),items=(L[tab]||[]).filter(x=>!q||(x.name||'').includes(q)||C.codeOf(x).includes(q.replace(/^@/,'')));
+ $('grid').innerHTML=items.map(x=>`<div class="it">${(x.img||(x.vers||[]).find(v=>v.img))?`<img class="im" src="${x.img||x.vers.find(v=>v.img).img}" alt="">`:`<div class="im">${tt[3]}</div>`}
+  <b>${esc(x.name||'بدون اسم')}</b><span class="code" data-code="${esc(C.codeOf(x))}" title="اضغط تنسخ الكود">${esc(C.codeOf(x))} 📋</span><div class="m" style="font-size:12px">${esc(meta(tab,x))}</div>
+  <div class="acts"><button class="b g" data-ca="pkg:${tab}:${x.id}">📦 باكدج</button><button class="b" data-ca="edit:${tab}:${x.id}">✏️</button>${tab!=='frames'?`<button class="b" data-ca="vers:${tab}:${x.id}" title="نسخ: لبس أو سن أو شكل تاني">👔</button>`:''}<button class="b" data-rc="${x.id}" title="غيّر الكود">🏷️</button></div></div>`).join('')||`<div class="m">${q?'مفيش نتايج.':'لسه فاضية. ابدأ بـ «'+tt[2]+'».'}</div>`;
+ $('addBtn').textContent='➕ '+tt[2];$('addBtn').dataset.ca='add:'+tab;
+ sync()}
+function sync(){const d=localStorage.getItem('hs_lib_dirty'),s=+localStorage.getItem('hs_lib_sync')||0;
+ $('sync').innerHTML=(d?'<span style="color:#fcd34d">● فيه تعديلات ما اتحفظتش على Drive</span>':'✓ متزامنة')+(s?' • آخر مزامنة: '+new Date(s).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')}
+C.bindCast(()=>DP,()=>{},render);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-tab],[data-code],[data-rc],[data-lb]');if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;history.replaceState(null,'','?tab='+tab);render();return}
+ if(d.code){HSROLE.raw(()=>C.copy(d.code,'اتنسخ الكود '+d.code+' ✓ الصقه في أي لقطة'));return}
+ if(d.rc){const x=C.lib[tab].find(y=>y.id===d.rc);if(!x)return;let v=prompt('الكود الجديد (من غير مسافات):',C.codeOf(x));if(v==null)return;v=v.trim().replace(/^@/,'').replace(/\s+/g,'_');const code='@'+(v||String(x.name||'').trim().replace(/\s+/g,'_'));
+  if(C.codeTaken(code,x.id)){alert('الكود ده مستخدم لعنصر تاني');return}x.code=v;x._ts=Date.now();C.libSave();render();C.toast('الكود بقى '+code+' ✓');return}
+ const a=d.lb;b.disabled=true;
+ try{if(a==='dsave'){if(await C.libToDrive())C.toast('☁️ المكتبة اتحفظت على Drive ✓');$('warn').style.display='none'}
+  if(a==='dload'){const m=await ask();if(m){const r=await C.libFromDrive(m);if(r){C.toast(m==='replace'?'✓ المكتبة اتبدلت بنسخة Drive':'✓ اتضاف '+r.add+' واتحدّث '+r.upd,4000);$('warn').style.display='none'}}}
+  if(a==='fsave'){const n=await C.libToFile();if(n)C.toast('💾 اتحفظت: '+n,4000)}}
+ catch(err){alert(err.message||err)}finally{b.disabled=false;render()}});
+function ask(){return new Promise(res=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b>إزاي أجيب النسخة؟</b>
+ <button class="b g" data-m="merge" style="width:100%;margin-top:10px">🔀 دمج (الجديد يتضاف، والأحدث يكسب)</button>
+ <button class="b" data-m="replace" style="width:100%;margin-top:8px;border-color:#f59e0b">♻️ استبدال المكتبة كلها بالنسخة دي</button>
+ <button class="b" data-m="" style="width:100%;margin-top:8px">إلغاء</button></div>`;
+ o.onclick=e=>{const b=e.target.closest('[data-m]');if(!b&&e.target!==o)return;const m=b?b.dataset.m:'';if(m==='replace'&&!confirm('متأكد؟ المكتبة اللي على الجهاز ده هتتبدل كلها.'))return;o.remove();res(m||null)};document.body.appendChild(o)})}
+$('fopen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());const m=await ask();if(!m)return;const r=await C.libUnpack(d,m);C.toast(m==='replace'?'✓ المكتبة اتبدلت':'✓ اتضاف '+r.add+' واتحدّث '+r.upd,4000)}catch(err){alert(err.message||'الملف ده مش ملف مكتبة')}render()};
+$('q').oninput=render;
+/* أدوار المكتبة */
+function roles(){const R=C.libRoles(),N=C.LR_NAMES;$('roles').innerHTML=Object.keys(C.LR_DEF).map(k=>`<label class="l">${esc(N[k])}</label><input data-lr="${k}" value="${esc(R[k][1]===C.LR_DEF[k][1]?'':R[k][1])}" placeholder="${esc(C.LR_DEF[k][1])}" style="direction:ltr">`).join('')}
+$('rSave').onclick=()=>{const m={};document.querySelectorAll('[data-lr]').forEach(i=>{const v=i.value.trim();if(v)m[i.dataset.lr]=['',v]});try{localStorage.setItem('hs_libRoles',JSON.stringify(m))}catch(e){}C.toast('اتحفظت الأدوار ✓')};
+$('rReset').onclick=()=>{if(!confirm('ترجّع أدوار المكتبة للافتراضي؟'))return;try{localStorage.removeItem('hs_libRoles')}catch(e){}roles()};
+roles();
+/* قبل ما تعدّل: لو فيه نسخة أحدث على Drive من جهاز تاني */
+async function check(){try{const t=JSON.parse(sessionStorage.getItem('hs_gd_tok')||'{}');if(!t.tok||Date.now()>t.exp-60000)return;const f=await C.libDriveInfo();if(!f)return;
+ const s=+localStorage.getItem('hs_lib_sync')||0;if(Date.parse(f.modifiedTime)>s+5000){const w=$('warn');w.style.display='block';w.innerHTML='⚠️ فيه نسخة من المكتبة على Drive أحدث من اللي هنا (اتعدلت من جهاز تاني '+new Date(f.modifiedTime).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+'). اضغط «⬇️ هات من Drive» ← دمج قبل ما تعدّل.'}}catch(e){}}
+C.libReady().then(()=>{render();check()});render();
+window.addEventListener('beforeunload',e=>{if(localStorage.getItem('hs_lib_dirty')){e.preventDefault();e.returnValue=''}});
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>
