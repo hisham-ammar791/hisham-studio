@@ -222,7 +222,7 @@ C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt.length<=6000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
  C.toast('الموبايل ده مش بيبعت ملفات مع نص: الأمر اتنسخ، ارفق المرجع بإيدك',5000)};
 /* المحرر */
-function editor(t,id){const x=id?Object.assign({},get(t,id)):{id:t[0]+Date.now(),name:'',chars:[]};let o=document.getElementById('castEd');if(o)o.remove();o=document.createElement('div');o.id='castEd';
+function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({id:t[0]+Date.now(),name:'',chars:[]},pre||{});let o=document.getElementById('castEd');if(o)o.remove();o=document.createElement('div');o.id='castEd';
  o.style.cssText='position:fixed;inset:0;z-index:97;background:#000c;display:flex;align-items:flex-end';
  const f=(k,l,ta,ph)=>`<label class="l">${l}</label>${ta?`<textarea data-e="${k}" rows="${ta}" placeholder="${ph||''}">${esc(x[k]||'')}</textarea>`:`<input data-e="${k}" value="${esc(x[k]||'')}" placeholder="${ph||''}">`}`;
  const opts=(l,v)=>l.map(a=>`<option value="${a[0]}"${a[0]===(v||'')?' selected':''}>${esc(a[1])}</option>`).join('');
@@ -244,6 +244,7 @@ function editor(t,id){const x=id?Object.assign({},get(t,id)):{id:t[0]+Date.now()
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:12px;color:#fff"><b>${id?'تعديل':'إضافة'} ${T[t][1]}</b>${body}
  ${L?'':`<label class="l">🖼️ الصورة ${t==='frames'?'(صورة المرجع)':'(مرجع)'}</label>${x.img?`<img src="${x.img}" style="max-width:100%;border-radius:10px">`:''}<input type="file" accept="image/*" data-eimg>`}
  ${t==='props'?`<button class="b bl" data-ex="sheet">📋 أمر صورة مرجع للأداة</button>`:''}
+ ${id&&(t==='chars'||t==='places')?C.framesOfHtml(t,id):''}
  ${id&&t!=='frames'?`<button class="b" data-ex="vers" style="border-color:#a78bfa">👔 النسخ (${(x.vers||[]).length}) لبس أو سن أو شكل تاني</button>`:''}
  <div style="display:flex;gap:6px;margin-top:10px"><button class="b g" data-ex="save" style="flex:2">💾 حفظ</button>${id?'<button class="b r" data-ex="del">🗑️</button>':''}<button class="b" data-ex="x" style="flex:1">إلغاء</button></div></div>`;
  document.body.appendChild(o);
@@ -262,6 +263,7 @@ function editor(t,id){const x=id?Object.assign({},get(t,id)):{id:t[0]+Date.now()
   if(a.startsWith('rdel:')){const k=a.split(':')[1];delete x.refs[k];const im=o.querySelector('[data-rimg="'+k+'"]');if(im)im.style.display='none';b.remove();return}
   if(a==='adel'){C.idb.del('voice:'+x.id);x.hasAudio=false;audBox();return}
   if(a==='vers'){o.remove();C.verSheet(t,x.id);return}
+  if(a==='newf'){o.remove();editor('frames',null,t==='chars'?{chars:[x.id]}:{place:x.id});return}
   if(a==='sheet'&&t==='props'){C.copy(C.propRefPrompt(x),'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='sheet'){C.copy(t==='chars'?`Character reference sheet, full body front view + 3/4 view + side view + close-up face, neutral pose, plain light grey background, consistent design. Character: ${x.name}. Look (Arabic description, translate faithfully): ${x.look||''}. No text, no watermark.`:t==='props'?`Product/prop reference image on a plain light grey background, front and 3/4 view, true colors and scale details. Prop: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No watermark.`:`Wide establishing reference image of a location, no people, clear layout. Location: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No text, no watermark.`,'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='del'){if(!confirm('تمسح «'+(x.name||'')+'» من المكتبة؟ (هيتشال من كل الاستوديوهات)'))return;C.lib[t]=C.lib[t].filter(y=>y.id!==x.id);C.libSave();C.idb.del('voice:'+x.id);o.remove();C._castR&&C._castR();return}
@@ -334,6 +336,12 @@ Deliver exactly:
 2) VOICE_DESIGN: 2–3 sentences for a voice-generation tool.
 3) TEST_LINES: three short lines in the character's dialect (Arabic) that show the personality.`;
 
+/* 🖼️ الكادرات اللي فيها الشخصية أو المكان (الكادر محفوظ مرة واحدة ويظهر عند كل اللي فيه) */
+C.framesOf=(t,id)=>(C.lib.frames||[]).filter(f=>t==='chars'?(f.chars||[]).includes(id):t==='places'?f.place===id:false);
+C.framesOfHtml=function(t,id){const F=C.framesOf(t,id);return `<details style="margin-top:8px;border:1px solid #f59e0b;border-radius:10px;padding:8px"${F.length?' open':''}><summary style="font-weight:700">🖼️ الكادرات اللي ${t==='chars'?'هو':'بتحصل'} فيها (${F.length})</summary>
+ <div class="m">الكادر محفوظ مرة واحدة في «مراجع الكادر»، وبيظهر هنا وعند كل شخصية ومكان فيه.</div>
+ ${F.map(f=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:6px 0">${f.img?`<img src="${f.img}" style="width:52px;height:52px;object-fit:cover;border-radius:8px">`:'<div style="width:52px;height:52px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">🖼️</div>'}<div style="flex:1;min-width:0;font-size:13px"><b>${esc(f.name||'')}</b><div class="m" style="font-size:12px">${esc((f.chars||[]).map(c=>(get('chars',c)||{}).name).filter(Boolean).join(' + ')+((get('places',f.place)||{}).name?' • '+get('places',f.place).name:''))}</div></div><button class="b" data-ca="edit:frames:${f.id}" style="margin:0">✏️</button></div>`).join('')}
+ <button class="b" data-ex="newf" style="margin-top:6px">➕ كادر جديد ${t==='chars'?'فيه الشخصية دي':'في المكان ده'}</button></details>`};
 /* صور العنصر */
 const nmf=x=>slug(x.name)||'ref';
 C.libImgs=function(t,x,ver){const L=[];
@@ -341,6 +349,7 @@ C.libImgs=function(t,x,ver){const L=[];
  if(ver&&ver.img)L.push(['ver',ver.img,'النسخة: '+ver.name]);
  if(x.img)L.push(['img',x.img,'الرئيسية']);
  const R=t==='chars'?CREF:t==='places'?PREF:[];Object.entries(x.refs||{}).forEach(([k,v])=>{if(v)L.push([k,v,((R.find(z=>z[0]===k)||[])[1]||k)])});
+ C.framesOf(t,x.id).forEach(f=>{if(f.img)L.push(['f:'+f.id,f.img,'كادر: '+(f.name||'')])});
  return L};
 
 /* 📦 شيت الباكدج: الأمر بدور الخبير + الصور + الصوت، وتبعته لأي أداة */
@@ -422,7 +431,7 @@ C.libToFile=async function(){const d=await C.libPack(),name='مكتبة-الإن
 C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=render;
  document.addEventListener('change',async e=>{const id=e.target.dataset&&e.target.dataset.qimg,f=id&&e.target.files[0];if(!f)return;const c=get('chars',id);if(!c)return;if(c.img&&!confirm('تبدّل صورة «'+c.name+'» الحالية؟')){e.target.value='';return}const v=await C.shrinkImg(f,720);if(!v){C.toast('الصورة ما اتقرتش');return}c.img=v;c._ts=Date.now();C.libSave();render();C.toast('اتحفظت صورة '+c.name+' ✓')});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const [a,t,id]=b.dataset.ca.split(':');
-  if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='pkg')C.pkgSheet(t,id);if(a==='vers')C.verSheet(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')})});
+  if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='pkg')C.pkgSheet(t,id);if(a==='newf')editor('frames',null,t==='chars'?{chars:[id]}:{place:id});if(a==='vers')C.verSheet(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')})});
  document.addEventListener('change',e=>{const cv=e.target.dataset&&e.target.dataset.cv;if(cv===undefined)return;const s=C.selOf(getP());if(e.target.value)s.ver[cv]=e.target.value;else delete s.ver[cv];save()});
  document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.cc;if(!c)return;const [t,id]=c.split(':'),s=C.selOf(getP());s[t]=s[t].filter(x=>x!==id);if(e.target.checked)s[t].push(id);save()})};
 })();

@@ -61,9 +61,9 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 const T=[['chars','👤 الشخصيات','شخصية جديدة','👤'],['places','📍 الأماكن','مكان جديد','📍'],['props','🧰 الأشياء','شيء جديد','🧰'],['frames','🖼️ مراجع الكادر','مرجع كادر جديد','🖼️']];
 let tab=new URLSearchParams(location.search).get('tab')||'chars';if(!T.some(x=>x[0]===tab))tab='chars';
 const DP={cast:{}};
-function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Boolean).length;return [x.img?'🖼️ '+(1+r):'بدون صورة',(x.vers||[]).length?'👔 '+x.vers.length:'',(x.voiceEn||x.voice)?'🗣️':'',x.hasAudio?'🎙️':'',x.dialect?C.pick(C.DIALECTS,x.dialect)[1]:''].filter(Boolean).join(' • ')}
+function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Boolean).length;return [x.img?'🖼️ '+(1+r):'بدون صورة',(x.vers||[]).length?'👔 '+x.vers.length:'',C.framesOf('chars',x.id).length?'🖼️ كادر '+C.framesOf('chars',x.id).length:'',(x.voiceEn||x.voice)?'🗣️':'',x.hasAudio?'🎙️':'',x.dialect?C.pick(C.DIALECTS,x.dialect)[1]:''].filter(Boolean).join(' • ')}
  if(t==='frames')return (x.chars||[]).map(id=>(C.lib.chars.find(c=>c.id===id)||{}).name).filter(Boolean).join(' + ');
- return [(x.vers||[]).length?'👔 '+x.vers.length:'',(x.desc||'').slice(0,60)].filter(Boolean).join(' • ')}
+ return [(x.vers||[]).length?'👔 '+x.vers.length:'',t==='places'&&C.framesOf('places',x.id).length?'🖼️ كادر '+C.framesOf('places',x.id).length:'',(x.desc||'').slice(0,60)].filter(Boolean).join(' • ')}
 function render(){const L=C.lib,q=($('q').value||'').trim();
  $('cnt').textContent=L.chars.length+' شخصية • '+L.places.length+' مكان • '+L.props.length+' شيء';
  $('tabs').innerHTML=T.map(([k,l])=>`<button class="b${k===tab?' on':''}" data-tab="${k}">${l} (${(L[k]||[]).length})</button>`).join('');
