@@ -1360,3 +1360,13 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
   X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';o.st.set(X);try{localStorage.removeItem('hs_ebda3_go')}catch(e){}
   o.render();C._wbar&&C._wbar();C.toast('✨ اتنقلت خطة إبداع ✓ كمّل من هنا',3500)},350)};
 })();
+
+/* ===== تحصين البرومبتات: ذيل ثابت يمنع أشهر أعطال التوليد ===== */
+(function(){const C=window.CORE;if(!C||C._hard)return;C._hard=1;
+const TAIL='\nقواعد ثابتة للقطة: لقطة واحدة متصلة بدون قطع ولا انتقال. نفس الوجوه والملابس والمكان من أول اللقطة لآخرها بدون أي تغيير أو تحوّل. حركة طبيعية بفيزياء واقعية وأيدي وأصابع سليمة. ممنوع أي كتابة أو شعارات أو ترجمة أو علامة مائية على الشاشة أو على العبوات.';
+const KEY='قواعد ثابتة للقطة';
+const f=C.fitVideo;C.fitVideo=function(t,s){let r=f(t,s);if(typeof r!=='string'||r.indexOf(KEY)>-1)return r;
+ const k=r.indexOf('\n\nNegative prompt:');return k>-1?r.slice(0,k)+TAIL+r.slice(k):r+TAIL};
+const g=C.fitImage;C.fitImage=function(t,a){let r=g(t,a);if(typeof r!=='string'||/no text|بدون أي كتابة|ممنوع أي كتابة/i.test(r))return r;
+ return r+(C.target().i==='mj'?'':'\nممنوع أي كتابة أو شعارات أو علامة مائية. أيدي وأصابع سليمة، وجه طبيعي بدون تشوه.')};
+})();
