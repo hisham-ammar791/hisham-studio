@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html80';
+const CORE=window.CORE={};CORE.VER='html-ebda3';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -910,9 +910,11 @@ C.platBox=function(editId){let o=document.getElementById('platBox');if(o)o.remov
    if(!(x.name||'').trim()){alert('اكتب اسم المنصة');return}const L=C.myPlats();if(!x.id){x.id='u'+Date.now();L.push(x)}else{const k=L.findIndex(u=>u.id===x.id);if(k>=0)L[k]=x;else L.push(x)}savePlats(L);C.setTarget('v',x.id);C.toast('اتحفظت ✓ وبقت المنصة المختارة');C.platBox();C._rerender&&C._rerender()}}};
 /* ملفات حزمة الفيديو حسب المنصة: صورة البداية، والنهاية، والمراجع، وعينات الصوت */
 C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[],notes=[];const im=s&&(s.img||C.frameImg(s.frame));
- if(!u){if(im)out.push(C.dataFile(im,'start-shot'+(i+1)));return {files:out,notes}}
+ const own=s&&s.fm==='end'&&s.endImg;
+ if(!u){if(im)out.push(C.dataFile(im,'start-shot'+(i+1)));if(own){out.push(C.dataFile(s.endImg,'end-shot'+(i+1)));notes.push('END FRAME: the attached image named end-shot'+(i+1)+' is the exact LAST frame; the shot must land on it exactly.')}return {files:out,notes}}
  if(u.start!==false&&im){out.push(C.dataFile(im,'start-shot'+(i+1)));notes.push('START FRAME: the first attached image is the exact first frame.')}
- const nx=sh[i+1],ne=nx&&(nx.img||C.frameImg(nx.frame));if(u.end&&ne){out.push(C.dataFile(ne,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it.')}
+ if(own){out.push(C.dataFile(s.endImg,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it and land on it exactly.')}
+ const nx=sh[i+1],ne=nx&&(nx.img||C.frameImg(nx.frame));if(!own&&u.end&&ne){out.push(C.dataFile(ne,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it.')}
  const rc=C.shotCast(P,s),refs=[...rc.chars.filter(c=>c.img).map(c=>[c.img,c.name]),...rc.places.filter(x=>x.img).map(x=>[x.img,x.name])].slice(0,+u.refs||0);
  if(refs.length){refs.forEach(r=>out.push(C.dataFile(r[0],'ref-'+r[1])));notes.push('REFERENCES: the remaining attached images are the approved master references for: '+refs.map(r=>r[1]).join(', ')+'. Keep each identical.')}
  if(u.audio){for(const c of rc.chars){const v=await C.idb.get('voice:'+c.id);if(v&&v.blob){out.push(new File([v.blob],'voice-'+c.name+'.'+((v.name||'').split('.').pop()||'mp3'),{type:v.type||'audio/mpeg'}));notes.push('VOICE: the attached audio "voice-'+c.name+'" is the voice of '+c.name+'; use it for this character and sync the lips.')}}}
@@ -1211,4 +1213,149 @@ C.wipeBox=function(){let o=document.getElementById('wipeBox');if(o)o.remove();o=
   if(o.querySelector('#wpOk').value.trim()!=='امسح'){C.toast('اكتب «امسح» في الخانة للتأكيد');o.querySelector('#wpOk').focus();return}
   if(Date.now()-(+(localStorage.getItem('hs_lastbk')||0))>15*60000&&!confirm('ما عملتش نسخة على Drive دلوقتي، والمسح مالوش رجوع. تمسح برضه؟'))return;
   b.disabled=true;b.textContent='⏳ بمسح…';const n=await C.wipe(sel);C._leaving=true;C.toast('🧹 اتمسح ('+n+' عنصر). بداية جديدة ✓',3000);setTimeout(()=>location.replace(location.pathname),700)}};
+})();
+
+/* ================= ✨ إبداع: إطار النهاية • الاختبار والتثبيت • الصوت • الناقد • استلام الخطة ================= */
+(function(){const C=window.CORE,esc=C.esc;
+const PG=()=>C._page||{},gP=()=>PG().st?PG().st.get():(C._castP?C._castP():null);
+const sv=()=>{const g=PG();if(g.st)g.st.save();else C._castS&&C._castS()};
+const rr=()=>{const g=PG();(g.render||C._castR||function(){})()};
+const N=x=>String(x||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const nums=t=>(N(t).match(/\d+/g)||[]).map(Number);
+C.lockOf=P=>{P.lock=Object.assign({on:false,palette:'',light:'',look:'',sound:'',product:false},P.lock||{});return P.lock};
+const TR=/يتحول|تتحول|يتحوّل|تتحوّل|تتشكل|يتشكل|يتكون|تتكون|يتكوّن|تتكوّن|يختفي|تختفي|يرجع|ترجع|ينتهي على|تنتهي على|ماتش كت|match cut|morph|transform/i;
+C.needEnd=s=>TR.test([s.desc,s.move].join(' '));
+/* نص التثبيت + المنتج: بيدخل في كل أمر صورة وفيديو */
+C.lockTxt=function(P){const L=C.lockOf(P),o=[],r=[];
+ if(L.on){if(L.palette.trim())o.push('لوحة الألوان الثابتة: '+L.palette.trim());if(L.light.trim())o.push('الإضاءة الثابتة: '+L.light.trim());if(L.look.trim())o.push('الشكل والأسلوب الثابت: '+L.look.trim())}
+ if(o.length)r.push('الشكل المعتمد بعد الاختبار (التزم بيه حرفيًا):\n'+o.map(x=>'- '+x).join('\n'));
+ if(L.product)r.push('المنتج أو العبوة: يظهر بدون أي كتابة أو حروف أو شعار مقروء؛ الملصق سطح نضيف بألوان البراند، واللوجو بيتضاف في المونتاج.');
+ return r.length?r.join('\n')+'\n':''};
+C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';
+ return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+((s.endDesc||'').trim()?' («'+s.endDesc.trim()+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
+let myPR=null;const _w=C.wrapPR;
+C.wrapPR=function(PR,getP){const a=PR.shotP,b=PR.imgP;
+ if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP());
+ if(b)PR.imgP=i=>b(i)+'\n'+C.lockTxt(getP());
+ _w(PR,getP);myPR=PR};
+C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
+ const base=(myPR&&myPR.imgP?myPR.imgP(i):'').replace(/the exact first frame/i,'the exact LAST frame').replace('(اللحظة الأولى)','(قبل آخر لحظة)');
+ return 'IMPORTANT: this is the LAST frame (end frame) of shot '+(i+1)+', not the first.\n'+((s.endDesc||'').trim()?'آخر لحظة في اللقطة: '+s.endDesc.trim():'آخر لحظة بعد ما الحركة تخلص: '+(s.move||s.desc||''))+'\n'+(st?'صورة البداية المرفقة هي أول كادر في نفس اللقطة: نفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو نتيجة الحركة.\n':'')+base};
+/* خانة الإطارات جوه كارت اللقطة */
+C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==='end',sug=!s.fm&&C.needEnd(s);
+ return `<div style="background:#0b1220;border:1px dashed ${e?'#a78bfa':'#334155'};border-radius:10px;padding:8px;margin-top:8px">
+ <div class="row"><div><label class="l" style="margin-top:0">🎞️ مراجع الإطار</label><select data-si="${i}" data-sf="fm"><option value="">بداية بس</option><option value="end"${e?' selected':''}>بداية ونهاية</option></select></div>
+ <div style="flex:0 0 auto;align-self:flex-end"><button class="b${s.test?' g':''}" data-tst="${i}" style="margin:0">🧪 ${s.test?'لقطة اختبار':'اختبار؟'}</button></div></div>
+ ${sug?'<div class="m" style="color:#c4b5fd;margin-top:4px">💡 اللقطة فيها تحوّل أو نهاية محددة: الأضمن «بداية ونهاية».</div>':''}
+ ${e?`<label class="l">آخر لحظة في اللقطة (هتخلص على إيه بالظبط)</label><textarea rows="2" data-si="${i}" data-sf="endDesc" placeholder="مثال: العبوة واقفة لوحدها في نص الرف والضوء عليها">${esc(s.endDesc||'')}</textarea>
+ ${s.endImg?`<img src="${s.endImg}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px">`:''}
+ <div class="pair"><button class="b g" data-ef="${i}">📤 اطلب صورة النهاية (مع صورة البداية والمراجع)</button><button class="b" data-efc="${i}" title="انسخ الأمر">📋</button></div>
+ <label class="b" style="display:inline-block;margin-top:6px">🖼️ ${s.endImg?'غيّر':'ارفع'} صورة النهاية<input type="file" accept="image/*" data-endimg="${i}" hidden></label>${s.endImg?` <button class="b r" data-efx="${i}">✕ شيلها</button>`:''}`:''}</div>`};
+document.addEventListener('change',async e=>{const t=e.target,P=gP();if(!P||!P.shots)return;
+ if(t.dataset&&t.dataset.sf==='fm'){const s=P.shots[+t.dataset.si];if(s){s.fm=t.value;sv();rr()}return}
+ if(t.dataset&&t.dataset.endimg!==undefined&&t.files&&t.files[0]){const s=P.shots[+t.dataset.endimg],v=await C.shrinkImg(t.files[0],1024);t.value='';if(!s||!v){C.toast('الصورة ما اتقرتش');return}s.endImg=v;sv();rr();C.toast('اتحطت صورة النهاية ✓')}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-tst],[data-ef],[data-efc],[data-efx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
+ if(b.dataset.tst!==undefined){const s=P.shots[+b.dataset.tst];s.test=!s.test;sv();rr();return}
+ if(b.dataset.efx!==undefined){if(!confirm('تشيل صورة النهاية؟'))return;delete P.shots[+b.dataset.efx].endImg;sv();rr();return}
+ const i=+(b.dataset.ef!==undefined?b.dataset.ef:b.dataset.efc),s=P.shots[i],t=C.endImgP(i);
+ if(b.dataset.efc!==undefined){C.copyEn(t,'اتنسخ أمر صورة النهاية ✓');return}
+ const st=s.img||C.frameImg(s.frame);C.sendPkg(t,[st&&C.dataFile(st,'start-shot'+(i+1)),...C.refFiles(P,s)])});
+
+/* ✨ شريط إبداع تحت الستوري بورد */
+let ebOpen=false;
+const ctx=P=>{const sh=P.shots||[];let t0=0;return `العمل: ${P.wname||P.title||P.bName||'بدون اسم'}\nالفكرة: ${String(P.idea||P.topic||'').slice(0,800)}\n${P.script?'السكريبت:\n'+String(P.script).slice(0,1500)+'\n':''}المقاس: ${P.aspect||''}. المدة: ${P.sec||''} ثانية.\n\nاللقطات:\n`+sh.map((s,i)=>{const a=t0;t0+=(+s.dur||0);return `لقطة ${i+1} (${a}–${t0} ث)${s.test?' [اختبار]':''}${s.fm==='end'?' [بداية ونهاية]':''}: ${s.desc||''} | الكاميرا: ${s.cam||''} | الحركة: ${s.move||''} | الإضاءة: ${s.light||''}${s.lyric?' | الكلام: '+s.lyric:''}`}).join('\n')};
+const EP={
+test:P=>`أنت فريق إنتاج عالمي: مخرج، ومدير تصوير، ومهندس برومبت لأدوات فيديو الذكاء الاصطناعي، ومشرف استمرارية. مبدأنا: صمّم ← اختبر ← ثبّت ← أنتج.
+حدد من اللقطات دي:
+1) أصعب 2 إلى 3 لقطات لازم نختبرها قبل الباقي (فيها تحوّل، أو منتج، أو وش قريب، أو حركة معقدة، أو أول ظهور لشخصية). لكل واحدة: ليه صعبة، ومعيار النجاح في سطر، والبديل لو فشلت.
+2) أنهي لقطات محتاجة «بداية ونهاية» (إطار أول وإطار أخير): اللي فيها تحوّل من شكل لشكل، أو ماتش كت، أو لازم تخلص على تكوين محدد زي ظهور المنتج أو كارت النهاية. والباقي «بداية بس». ولكل لقطة بداية ونهاية اكتب آخر لحظة فيها في سطر.
+وفي آخر الرد اكتب بالشكل ده بالظبط:
+اختبار: 1، 4
+بداية ونهاية: 2، 5
+نهاية 2: وصف آخر لحظة
+نهاية 5: وصف آخر لحظة
+
+${ctx(P)}`,
+lockS:P=>`أنت مدير تصوير وملوّن ومصمم إضاءة ومهندس صوت وملحن عالميين. اقترح «الشكل الثابت» للعمل ده كله عشان كل اللقطات تطلع من نفس العالم:
+- لوحة ألوان من 3 إلى 5 ألوان بالاسم والكود.
+- الإضاءة: المصدر والاتجاه ودرجة الحرارة بالكلفن والتباين.
+- الشكل والأسلوب: نوع الصورة والعدسة وعمق الميدان والملمس والتلوين.
+- الهوية الصوتية: الأجواء والمؤثرات الأساسية، واللحن المميز (3 أو 4 نوتات) والآلة.
+كل بند سطر واحد محدد وقابل للتنفيذ، من غير كلام عام زي «جميل» أو «فاخر». اكتب الرد بالشكل ده بالظبط:
+الألوان: ...
+الإضاءة: ...
+الشكل: ...
+الصوت: ...
+
+${ctx(P)}`,
+cues:P=>{const L=C.lockOf(P);return `أنت مهندس صوت وملحن عالميين. اعمل جدول الصوت للعمل ده بالثانية (Sound Cue Sheet). الصوت جزء من الحكاية، مش موسيقى جاهزة بتغطي المشاهد.
+${L.sound.trim()?'الهوية الصوتية المعتمدة: '+L.sound.trim()+'\n':''}المطلوب:
+1) جدول: من–إلى (ثانية) | الأجواء | المؤثرات (Foley/SFX) | الموسيقى | الكلام | ملاحظة.
+2) لحظة صمت واحدة على الأقل قبل أهم تحوّل، ومكانها بالثانية.
+3) اللحن المميز (Motif): 3 أو 4 نوتات، والآلة، والسرعة (BPM)، وفين بيتكرر.
+4) أمر Suno جاهز بالإنجليزي للموسيقى (Instrumental) بالمدة الكلية.
+5) مستوى كل طبقة تقريبًا (الكلام فوق الكل).
+
+${ctx(P)}`},
+card:P=>{const L=C.lockOf(P);return `أنت مصمم جرافيك ومدير فني عالمي. صمم كارت النهاية (End Card) وأماكن اللوجو والنصوص للعمل ده، علشان تتضاف في المونتاج مش في التوليد (أدوات الفيديو بتشوّه الكتابة).
+المطلوب: آخر 2 إلى 3 ثواني: التكوين، ومكان المنتج، ومكان اللوجو، والعنوان (أقل من 6 كلمات)، والدعوة للإجراء، والخط العربي المقترح، والألوان بالكود${L.palette.trim()?' (من اللوحة المعتمدة: '+L.palette.trim()+')':''}، وحركة دخول النص ومدتها، بمقاس ${P.aspect||'9:16'}. وفي الآخر أمر صورة بالإنجليزي لخلفية كارت النهاية من غير أي كتابة.
+
+${ctx(P)}`},
+critic:P=>`أنت ناقد أفلام إعلانية وعضو لجنة تحكيم في مهرجانات عالمية للأفلام القصيرة وأفلام الذكاء الاصطناعي. اتفرج على الستوري بورد ده بعين واحد بيقلّب الريلز بسرعة:
+1) تقييم من 10، من غير مجاملة.
+2) هل أول ثانيتين هيوقفوه؟ هل هيفهم من غير صوت؟ هل هيفتكر المنتج أو الفكرة بعد ما يخلص؟
+3) أضعف نقطة وأقوى نقطة.
+4) أهم 3 تعديلات بالترتيب، كل تعديل في سطر ومحدد (رقم اللقطة وإيه يتغير).
+5) مخاطر التوليد (ثبات الشخصية، المنتج، الكتابة، الأيدي) وإزاي نتجنبها.
+
+${ctx(P)}`};
+const pair=(k,label)=>`<div class="pair"><button class="b bl" data-eb="${k}">📋 ${label}</button><button class="b" data-eb="${k}!" title="ابعت لتطبيق">📤</button></div>`;
+C.ebdaBar=function(P){const L=C.lockOf(P),sh=P.shots||[],T=sh.map((s,i)=>s.test?i:-1).filter(i=>i>=0),ok=T.filter(i=>sh[i].done).length,E=sh.filter(s=>s.fm==='end').length;
+ const stt=L.on?'<span style="color:#86efac">🔒 مثبّت</span>':T.length?(ok===T.length?'<span style="color:#fcd34d">🧪 الاختبار خلص: ثبّت</span>':'<span style="color:#7dd3fc">🧪 اختبار '+ok+'/'+T.length+'</span>'):'<span style="color:#94a3b8">لسه ما اختبرتش</span>';
+ return `<details id="ebdaBar"${ebOpen?' open':''} style="margin:8px 0;border:1px solid #a78bfa;border-radius:12px;padding:8px"><summary style="font-weight:700;cursor:pointer">✨ إبداع: اختبار ← تثبيت ← إنتاج • ${stt}</summary>
+ ${P.ebda?`<details style="margin-top:6px"><summary class="m">📋 خطة إبداع</summary><div style="white-space:pre-wrap;font-size:13px;line-height:1.8;margin-top:4px">${esc(P.ebda)}</div></details>`:''}
+ <div class="m" style="margin-top:6px">نفّذ لقطات الاختبار الأول، ولما تنجح ثبّت الشكل وكمّل الباقي.${T.length?' لقطات الاختبار: '+T.map(i=>i+1).join('، ')+'.':''}${E?' لقطات بداية ونهاية: '+E+'.':''}</div>
+ <b style="display:block;margin-top:8px">① 🧪 الاختبار والإطارات</b>${pair('test','الفريق يحدد لقطات الاختبار والإطارات')}
+ <textarea id="ebTestR" rows="2" placeholder="الصق الرد هنا (اختبار: … / بداية ونهاية: …)"></textarea><button class="b g" data-eb="testApply">✓ طبّق على اللقطات</button>
+ <b style="display:block;margin-top:10px">② 🔒 التثبيت (بيدخل في كل أمر صورة وفيديو)</b>${pair('lockS','الفريق يقترح الشكل الثابت')}
+ <textarea id="ebLockR" rows="2" placeholder="الصق الرد هنا، أو اكتب بنفسك في الخانات تحت"></textarea><button class="b g" data-eb="lockApply">✓ املا الخانات</button>
+ <label class="l">🎨 لوحة الألوان (3–5 ألوان)</label><input data-lk="palette" value="${esc(L.palette)}" placeholder="مثال: عسلي ذهبي #E8A33D، كريمي #F6EBD9، أخضر زيتوني #6B7A3A">
+ <label class="l">💡 الإضاءة</label><input data-lk="light" value="${esc(L.light)}" placeholder="مثال: شمس دافئة جانبية 3200K، خلفية أغمق بدرجتين">
+ <label class="l">🎬 الشكل والأسلوب</label><input data-lk="look" value="${esc(L.look)}" placeholder="مثال: سينمائي واقعي، عدسة 85مم، عمق ميدان ضحل">
+ <label class="l">🎵 الهوية الصوتية واللحن المميز</label><input data-lk="sound" value="${esc(L.sound)}" placeholder="مثال: قطرات وطنين نحل، لحن 3 نوتات على هارب">
+ <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" data-lkc="product" ${L.product?'checked':''} style="width:auto">فيه منتج أو عبوة: تتولد من غير كتابة، واللوجو يتضاف في المونتاج</label>
+ <button class="b ${L.on?'':'g'}" data-eb="lock" style="width:100%;margin-top:8px">${L.on?'🔓 فك التثبيت':'🔒 ثبّت الشكل'}</button>
+ <b style="display:block;margin-top:10px">③ 🎧 الصوت والتشطيب</b>${pair('cues','جدول الصوت بالثانية + اللحن')}${pair('card','كارت النهاية واللوجو (المصمم)')}${pair('critic','🧐 الناقد: تقييم من 10')}
+ </details>`};
+const _bb=C.boardBar;C.boardBar=function(P){const h=_bb(P);return h?h+C.ebdaBar(P):h};
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='ebdaBar')ebOpen=e.target.open},true);
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.lk;if(!k)return;const P=gP();if(!P)return;C.lockOf(P)[k]=e.target.value;sv()});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.lkc;if(!k)return;const P=gP();if(!P)return;C.lockOf(P)[k]=e.target.checked;sv()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eb]');if(!b)return;const P=gP();if(!P)return;let a=b.dataset.eb;const L=C.lockOf(P),sh=P.shots||[];
+ if(a==='lock'){if(L.on){L.on=false;sv();rr();C.toast('🔓 اتفك التثبيت');return}
+  if(!(L.palette+L.light+L.look).trim()){alert('اكتب الألوان أو الإضاءة أو الشكل الأول (أو خلّي الفريق يقترحهم)');return}
+  const T=sh.filter(s=>s.test),d=T.filter(s=>s.done).length;if(T.length&&d<T.length&&!confirm('لقطات الاختبار لسه ما خلصتش ('+d+' من '+T.length+'). تثبّت برضه؟'))return;
+  PG().st&&PG().st.snap&&PG().st.snap('قبل التثبيت',true);L.on=true;sv();rr();C.toast('🔒 اتثبت: هيدخل في كل أوامر الصور والفيديو',3500);return}
+ if(a==='testApply'){const v=(document.getElementById('ebTestR')||{}).value||'';if(!v.trim()){alert('الصق الرد الأول');return}
+  const lt=v.match(/^[^\n]*اختبار\s*[:：]([^\n]*)/m),le=v.match(/^[^\n]*بداية\s*و\s*نهاية\s*[:：]([^\n]*)/m);if(!lt&&!le){alert('مش لاقي سطر «اختبار:» أو «بداية ونهاية:» في الرد');return}
+  PG().st&&PG().st.snap&&PG().st.snap('قبل تحديد الاختبار',true);
+  if(lt){const n=nums(lt[1]);sh.forEach((s,i)=>s.test=n.includes(i+1))}
+  if(le){const n=nums(le[1]);sh.forEach((s,i)=>{if(n.includes(i+1))s.fm='end';else if(s.fm==='end'&&!s.endImg)s.fm=''})}
+  N(v).replace(/^[^\n\d]*نهاية\s*(\d+)\s*[:：]\s*([^\n]+)/gm,(m,k,d)=>{const s=sh[+k-1];if(s)s.endDesc=d.trim();return m});
+  sv();rr();C.toast('🧪 اتحددت لقطات الاختبار والإطارات ✓',3000);return}
+ if(a==='lockApply'){const v=(document.getElementById('ebLockR')||{}).value||'',g=k=>{const m=v.match(new RegExp('^[^\\n]*'+k+'\\s*[:：]\\s*([^\\n]+)','m'));return m?m[1].replace(/\*\*/g,'').trim():''};
+  const o={palette:g('الألوان'),light:g('الإضاءة'),look:g('الشكل'),sound:g('الصوت')};if(!Object.values(o).some(Boolean)){alert('مش لاقي «الألوان:» أو «الإضاءة:» أو «الشكل:» أو «الصوت:» في الرد');return}
+  Object.keys(o).forEach(k=>{if(o[k])L[k]=o[k]});sv();rr();C.toast('🎨 الخانات اتملت ✓ راجعها واضغط «ثبّت»',3500);return}
+ const send=a.endsWith('!');if(send)a=a.slice(0,-1);if(!EP[a])return;if(!sh.length){C.toast('لسه مفيش لقطات');return}const t=EP[a](P);send?C.send(t):C.copy(t,'اتنسخ الأمر ✓ الصقه في Gemini أو ChatGPT')});
+
+/* استلام خطة «إبداع» في أي استوديو: صفحة.html?from=ebda3 */
+const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.search).get('from')!=='ebda3')return;
+ setTimeout(async()=>{history.replaceState(null,'',location.pathname);let H=null;try{H=JSON.parse(localStorage.getItem('hs_ebda3_go')||'null')}catch(e){}if(!H||H.ns!==o.ns)return;
+  const P=o.st.get(),has=JSON.stringify(Object.assign({},P,{step:0}))!==JSON.stringify(Object.assign({},o.def,{step:0}));
+  if(has&&C.leaveOk&&!(await C.leaveOk()))return;
+  if(!confirm('تبدأ عمل جديد من خطة «إبداع»'+(H.name?': '+H.name:'')+'؟'+(has?'\n(الشغل الحالي هيتحفظ في سجل النسخ 🕘)':'')))return;
+  o.st.snap('قبل خطة إبداع',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
+  ['idea','topic','title','sec','aspect','kind','bName','bCat','bAudience'].forEach(k=>{if(k in o.def&&D[k]!=null&&D[k]!=='')X[k]=D[k]});
+  X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';o.st.set(X);try{localStorage.removeItem('hs_ebda3_go')}catch(e){}
+  o.render();C._wbar&&C._wbar();C.toast('✨ اتنقلت خطة إبداع ✓ كمّل من هنا',3500)},350)};
 })();
