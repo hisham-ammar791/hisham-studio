@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script src="roles.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>✨ متنوع — برومبت سريع</title>
+<style>
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{--bg:#090d16;--card:#131c2e;--panel:#1e293b;--accent:#10b981;--text:#f8fafc;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;background:#090d16ee;z-index:5;border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0;flex:1}header a{color:#fff;text-decoration:none;font-size:20px}
+main{padding:0 12px;max-width:820px;margin:auto}
+.c{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+.m{color:var(--muted);font-size:13px;line-height:1.7}
+label.l{display:block;font-size:13px;color:#cbd5e1;margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px;font-family:inherit;font-size:15px}
+.b{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px;cursor:pointer}
+.b.g{background:var(--accent);border-color:var(--accent);color:#04130d;font-weight:700}
+.b.bl{background:#1d4ed8;border-color:#1d4ed8}
+.tabs{display:flex;gap:6px;margin-top:10px}.tabs .b{flex:1}
+.tabs .b.on{background:#0c4a6e;border-color:#38bdf8;font-weight:700}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.step{font-weight:700;font-size:15px;margin-bottom:4px}
+#prev img{max-width:100%;max-height:260px;border-radius:12px;display:block;margin-top:8px}
+</style>
+</head>
+<body>
+<header><a href="index.html" title="الرئيسية">↩</a><h1>✨ متنوع — برومبت احترافي سريع</h1></header>
+<main>
+<div class="tabs" id="tabs">
+ <button class="b on" data-md="img">🖼️ صورة</button>
+ <button class="b" data-md="vid">🎬 فيديو من صورة</button>
+</div>
+
+<div class="c">
+ <div class="step">① اطلب</div>
+ <div id="imgBox"><label class="l" id="upL">🖼️ الصورة (اختياري: لو عايز تعدّل عليها أو تستلهم منها)</label>
+  <label class="b" style="display:block;text-align:center">📷 ارفع صورة<input type="file" accept="image/*" id="up" hidden></label>
+  <div id="prev"></div></div>
+ <label class="l" id="reqL">اكتب اللي عايزه بالعربي</label>
+ <textarea id="req" rows="4"></textarea>
+ <div class="row">
+  <div><label class="l">الأداة اللي هتنفّذ</label><select id="tool"></select></div>
+  <div><label class="l">المقاس</label><select id="ar"><option value="9:16">9:16 رأسي (ريلز)</option><option value="16:9">16:9 عرضي</option><option value="1:1">1:1 مربع</option><option value="4:5">4:5 بوست</option><option value="orig">زي الصورة</option></select></div>
+ </div>
+ <div id="vidOpts" style="display:none">
+  <div class="row">
+   <div><label class="l">المدة بالثواني (إنت اللي تحددها)</label><input id="dur" type="number" min="1" value="8"></div>
+   <div><label class="l">الصوت</label><select id="aud"><option value="fx">مؤثرات وجو المكان</option><option value="music">موسيقى خلفية</option><option value="dlg">حوار أو تعليق</option><option value="none">من غير صوت</option></select></div>
+  </div>
+  <div id="dlgBox" style="display:none"><label class="l">الكلام بالظبط (هيتقال زي ما هو)</label><textarea id="dlg" rows="2" placeholder="مثال: الراجل بيقول: «يا ساتر على الوجع ده!»"></textarea>
+   <label class="l">لغة الكلام</label><select id="lang"><option>عامية مصرية</option><option>فصحى</option><option>خليجي</option><option>شامي</option><option>إنجليزي</option></select></div>
+ </div>
+ <details style="margin-top:10px"><summary class="m" style="font-size:14px">⚙️ إضافات (اختياري)</summary>
+  <label class="l">الأسلوب</label><input id="sty" placeholder="مثال: سينمائي واقعي، كرتون 3D، إعلان منتج نضيف… (فاضي = الأنسب)">
+  <label class="l" id="txtL">كلام مكتوب جوه الصورة (بالحرف)</label><input id="txt" placeholder="مثال: خصم 20% — صيدلية هشام عمار">
+  <label class="l">ممنوع يظهر</label><input id="neg" placeholder="مثال: نص إنجليزي، لوجوهات، ناس زيادة">
+ </details>
+</div>
+
+<div class="c" style="border-color:#38bdf8">
+ <div class="step">② خلّي الذكاء الاصطناعي يكتب البرومبت الاحترافي</div>
+ <div class="m" id="s2m">الأمر بيروح لـ Gemini أو ChatGPT (إنت بتختار)، ومعاه الصورة لو رفعتها، ويرجعلك برومبت واحد جاهز.</div>
+ <div class="row" style="margin-top:8px"><button class="b g" id="ask" style="flex:2">📤 ابعت الطلب</button><button class="b" id="cpAsk">📋 انسخ</button></div>
+</div>
+
+<div class="c" style="border-color:#10b981">
+ <div class="step">③ الصق البرومبت وابعته للتنفيذ</div>
+ <textarea id="fin" rows="7" style="direction:ltr;font-size:13px" placeholder="الصق هنا رد Gemini أو ChatGPT"></textarea>
+ <div class="row" style="margin-top:8px"><button class="b g" id="go" style="flex:2">🚀 ابعته للأداة مع الصورة</button><button class="b" id="cpFin">📋 انسخ</button></div>
+ <div class="m" style="margin-top:6px">«ابعت» بيسألك: تطبيق (Flow، Gemini…) ولا موقع زي toolshus، وبيجهّز البرومبت والصورة مع بعض.</div>
+</div>
+<button class="b" id="clr" style="width:100%">🧹 طلب جديد</button>
+</main>
+<script src="core.js"></script>
+<script>
+(function(){const C=CORE,$=id=>document.getElementById(id);
+const TOOLS={
+ img:[['nano','Gemini / Nano Banana','Google Gemini image generation (Nano Banana): natural descriptive paragraphs; for edits, state exactly what to keep and what to change'],
+  ['gpt','ChatGPT صور','ChatGPT image generation (GPT-Image): clear descriptive paragraph; put any on-image text in quotes, exact spelling'],
+  ['flowimg','Google Flow (صورة)','Google Flow image generation (Imagen / Nano Banana inside Flow): descriptive paragraph, subject first'],
+  ['mj','Midjourney','Midjourney: comma-separated descriptive phrases, then parameters at the very end (--ar, --style raw if photoreal, --no for exclusions)'],
+  ['higgs','Higgsfield (صورة)','Higgsfield image models: cinematic descriptive paragraph with camera and lens'],
+  ['grok','Grok Imagine','Grok Imagine: short vivid descriptive paragraph'],
+  ['toolshus','toolshus','a general image model on the toolshus platform: one complete descriptive paragraph'],
+  ['any','أي أداة','a general modern image model: one complete descriptive paragraph']],
+ vid:[['flow','Google Flow / Veo','Google Flow (Veo 3.1), image-to-video. Veo generates up to about 8 seconds per clip and can generate synced audio: describe sound effects and ambience, and put spoken lines in quotes with the speaker named'],
+  ['higgs','Higgsfield','Higgsfield image-to-video: precise camera move named clearly (e.g. slow push-in, orbit, crane up), one main action'],
+  ['grok','Grok Imagine','Grok Imagine image-to-video: short, concrete motion description'],
+  ['kling','Kling','Kling image-to-video: clear subject action and one camera move; keep motion physically plausible'],
+  ['runway','Runway','Runway image-to-video: describe camera movement first, then subject action'],
+  ['toolshus','toolshus','a general image-to-video model on the toolshus platform'],
+  ['any','أي أداة','a general modern image-to-video model']]};
+let md='img',img='',imgName='';
+const K='hs_misc';
+const st=()=>({md,req:$('req').value,tool:$('tool').value,ar:$('ar').value,dur:$('dur').value,aud:$('aud').value,dlg:$('dlg').value,lang:$('lang').value,sty:$('sty').value,txt:$('txt').value,neg:$('neg').value,fin:$('fin').value});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st()))}catch(e){}};
+function ui(){document.querySelectorAll('[data-md]').forEach(b=>b.classList.toggle('on',b.dataset.md===md));
+ const v=md==='vid';$('vidOpts').style.display=v?'':'none';$('dlgBox').style.display=v&&$('aud').value==='dlg'?'':'none';
+ $('upL').textContent=v?'🖼️ الصورة اللي هتتحرك (مهمة: كل تفاصيلها هتتحفظ)':'🖼️ الصورة (اختياري: لو عايز تعدّل عليها أو تستلهم منها)';
+ $('reqL').textContent=v?'إيه اللي يحصل في الفيديو؟ (بالعربي)':'وصف الصورة اللي عايزها (بالعربي)';
+ $('req').placeholder=v?'مثال: الراجل يمسك خده من الوجع، والكاميرا تقرب على وشه ببطء، وفي الآخر يبص للكاميرا':'مثال: ابتسامة بيضا مشرقة لإعلان عيادة أسنان، خلفية فاتحة نضيفة';
+ $('txtL').textContent=v?'كلام مكتوب يظهر في الفيديو (بالحرف)':'كلام مكتوب جوه الصورة (بالحرف)';
+ const cur=$('tool').value;$('tool').innerHTML=TOOLS[md].map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');if(TOOLS[md].some(t=>t[0]===cur))$('tool').value=cur;
+ $('prev').innerHTML=img?`<img src="${img}"><button class="b" id="rmImg" style="margin-top:6px">✕ شيل الصورة</button>`:'';
+ const r=$('rmImg');if(r)r.onclick=()=>{img='';ui()}}
+const AR={'9:16':'vertical 9:16','16:9':'horizontal 16:9','1:1':'square 1:1','4:5':'portrait 4:5',orig:'the same aspect ratio as the attached image'};
+function meta(){const s=st(),T=TOOLS[md].find(t=>t[0]===s.tool)||TOOLS[md][0];
+ const extra=[s.sty&&('Style (Arabic, translate faithfully): '+s.sty),s.txt&&('Exact text that must appear, spelled exactly, keep it in its original language and script: "'+s.txt+'"'),s.neg&&('Must NOT appear (Arabic, translate faithfully): '+s.neg)].filter(Boolean).join('\n');
+ if(md==='img')return `You are a world-class team: art director, advertising photographer, cinematographer and lighting designer, working at the level of the best international productions.
+
+TASK: Write ONE professional, ready-to-paste image-generation prompt in English for ${T[2]}.
+
+THE REQUEST (Arabic, translate faithfully, do not drop any detail):
+${s.req||'(no description, base it on the attached image)'}
+${img?`\nAn image is attached. ${/عدل|غير|شيل|ضيف|بدل|حط/.test(s.req)?'This is an EDIT of the attached image: keep everything identical (identity, face, proportions, outfit, colors, background, lighting, framing) except exactly what the request asks to change, and say so explicitly in the prompt.':'Use it as the visual reference: describe its key details precisely in the prompt so they are preserved.'}\n`:''}
+Aspect ratio: ${AR[s.ar]}
+${extra}
+
+THE PROMPT MUST COVER, in this order, in rich concrete visual language:
+1) Subject and action (who/what, pose, expression, exact details)
+2) Setting and background
+3) Composition and framing (shot size, angle, focal point, negative space if for an ad)
+4) Camera and lens (lens mm, depth of field)
+5) Lighting (source, direction, quality, color temperature, mood)
+6) Color palette and style / medium
+7) Quality details (textures, realism level) and what to avoid
+Rules: no vague words like "beautiful" or "amazing" alone; every phrase must be visual and specific. Correct anatomy, no extra fingers, no distorted faces, no misspelled text, no watermark.
+
+Return ONLY the final prompt, nothing else. No explanations, no options, no headings.`;
+ const D=Math.max(1,parseInt(s.dur)||8),aud={fx:'Natural sound effects and ambience that match the action (describe them).',music:'Background music only (describe genre, tempo and mood), no speech.',dlg:'Spoken line, said exactly as written, in '+s.lang+', lip-synced, by the correct person: "'+(s.dlg||'')+'". Plus matching ambience.',none:'No audio.'}[s.aud];
+ return `You are a world-class team: film director, cinematographer, lighting designer, editor and sound engineer, working at the level of the best international productions.
+
+TASK: Write a professional, ready-to-paste IMAGE-TO-VIDEO prompt in English for ${T[2]}.
+${img?'The attached image is the FIRST FRAME and the absolute reference.':'No image was attached: write a text-to-video prompt and describe the scene fully.'}
+
+WHAT SHOULD HAPPEN (Arabic, translate faithfully, do not drop any detail):
+${s.req||'(subtle natural motion that brings the image to life)'}
+
+Duration: exactly ${D} seconds total. Aspect ratio: ${AR[s.ar]}.
+Audio: ${aud}
+${extra}
+
+THE PROMPT MUST INCLUDE ALL OF THESE, in this order:
+1) PRESERVATION: describe precisely what is in the image (every person: face, age, hair, skin tone, outfit and colors, accessories; the place; objects; colors; lighting; framing; style) and state that all of it stays exactly the same throughout: same identity, faces, outfits, background, lighting and style. Nothing new appears unless the request asks for it.
+2) DIRECTOR'S VISION: the emotional intent of the shot in one line (what the viewer should feel), the dramatic beat, and the performance direction (facial expression, eyes, gestures, body language, timing of reactions; natural acting, not exaggerated unless comedy is requested).
+3) ACTION TIMELINE: second by second (e.g. 0–2s, 2–5s…), natural and physically plausible, one main action at a time, with a clear ending pose or moment.
+4) CAMERA: shot size and angle, lens (mm) and depth of field, and ONE precise camera movement named exactly (e.g. slow dolly-in, handheld subtle, orbit left, crane up, locked-off) with its speed and when it starts and stops.
+5) LIGHTING: key light source and direction, quality (soft/hard), color temperature, contrast, practical lights in the scene, and how the light behaves during the shot; it must stay consistent with the image.
+6) COLOR AND LOOK: color grade, palette, film look or style, texture.
+7) SOUND: ${s.aud==='none'?'no audio.':'the audio described above, plus precise sound effects synced to actions, ambience of the place, and music mood/tempo if any; spoken lines exactly as written.'}
+8) RHYTHM: pacing of the shot (calm, building, sudden) matching the emotion.
+9) AVOID: morphing, face or outfit changes, flicker, extra limbs, distorted hands, warped text, sudden cuts, watermark.
+If ${D} seconds is longer than this tool can generate in one clip, split it into consecutive parts (PART 1, PART 2…), each within the tool's limit, each starting from the last frame of the previous part, with the same preservation block repeated in every part.
+
+Return ONLY the final prompt (or the parts), nothing else. No explanations, no options.`}
+const files=()=>img?[C.dataFile(img,(imgName||'image').replace(/\.[^.]+$/,''))]:[];
+$('ask').onclick=()=>{if(md==='vid'&&!img&&!confirm('مفيش صورة. أكتب برومبت فيديو من الوصف بس؟'))return;if(!$('req').value.trim()&&!img){alert('اكتب طلبك أو ارفع صورة');return}save();C.sendFiles(meta(),files())};
+$('cpAsk').onclick=()=>C.copy(meta(),'اتنسخ الطلب ✓ الصقه في Gemini أو ChatGPT'+(img?' مع الصورة':''));
+$('go').onclick=()=>{const f=$('fin').value.trim();if(!f){alert('الصق البرومبت الأول');return}save();C.sendFiles(f,files())};
+$('cpFin').onclick=()=>{const f=$('fin').value.trim();if(f)C.copy(f,'اتنسخ البرومبت ✓')};
+$('up').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const v=await C.shrinkImg(f,1600);if(!v){alert('الصورة ما اتقرتش');return}img=v;imgName=f.name;ui()};
+document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{md=b.dataset.md;ui();save()});
+$('aud').onchange=()=>{ui();save()};
+document.addEventListener('input',save);document.addEventListener('change',save);
+$('clr').onclick=()=>{if(!confirm('تبدأ طلب جديد؟ الطلب الحالي هيتمسح.'))return;['req','dlg','sty','txt','neg','fin'].forEach(k=>$(k).value='');img='';save();ui()};
+try{const s=JSON.parse(localStorage.getItem(K)||'{}');if(s.md)md=s.md;ui();for(const k in s)if(k!=='md'&&$(k)&&s[k]!=null)$(k).value=s[k]}catch(e){}
+ui();
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>
