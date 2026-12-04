@@ -43,22 +43,23 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
  <div class="m" id="sync" style="margin-top:6px"></div>
  <div id="warn"></div>
 </div>
-<div class="tabs" id="tabs"></div>
-<input id="q" placeholder="🔎 دوّر بالاسم أو الكود">
+<input id="q" placeholder="🔎 دوّر بأي كلام: عمو فهيم مريض، شقة عمو فهيم، ابتسامة، فقاعات صابون…" style="margin-top:10px;border-color:#38bdf8;font-size:16px">
+<div id="res"></div>
+<div id="browse"><div class="tabs" id="tabs"></div>
 <div class="grid" id="grid" style="margin-top:10px"></div>
-<button class="b g" id="addBtn" style="width:100%;margin-top:12px"></button>
-<details class="c"><summary style="font-weight:700">💡 إزاي تستخدم الأكواد</summary><div class="m">
-اكتب كود العنصر في وصف أي لقطة في أي استوديو، زي: <b>@عمو_فهيم بيضحك ورا الكاونتر في @الصيدلية</b>.<br>
-لما تنسخ الأمر أو تبعته، الكود بيتبدل بالاسم، ووصف العنصر الكامل (الشكل والثوابت والصوت واللهجة) بيتحط في آخر الأمر لوحده.<br>
-للنسخ: <b>@عمو_فهيم.العيد</b> بيجيب لبس العيد بنفس الوش.<br>
-وفي كارت «الشخصيات والأماكن» جوه أي استوديو: زرار 📦 يبعت الباكدج (الأمر بدور الخبير + الصور + الصوت) لأي أداة.</div></details>
+<label class="b" id="bulk" style="display:none;text-align:center;width:100%;margin-top:10px;border-color:#f59e0b">📥 ارفع صور كتير مرة واحدة (كل صورة تبقى عنصر، واسم الملف اسمه)<input type="file" accept="image/*" multiple id="bulkIn" hidden></label>
+<button class="b g" id="addBtn" style="width:100%;margin-top:12px"></button></div>
+<details class="c"><summary style="font-weight:700">💡 إزاي تستخدم البحث</summary><div class="m">
+اكتب أي كلام في خانة البحث فوق: <b>عمو فهيم مريض</b> يجيب فهيم بنسخة «مريض» وصوره وكادراته وصوته. <b>شقة عمو فهيم</b> يجيب المكان. <b>ابتسامة</b> أو <b>وجع ضرس</b> أو <b>فقاعات صابون</b> يجيب الصور اللي حفظتها في «الأشياء والصور».<br>
+عشان البحث يلاقي أي صورة، اكتب لها «🏷️ كلمات للبحث» (زي: ابتسامة، سنان، إعلان).<br>
+وجوه أي استوديو: زرار «🔎 المكتبة» فوق بيفتح نفس البحث، و«➕ ضيفه للعمل ده» يضيف العنصر بالنسخة اللي طلعت، و📦 يبعت الباكدج لأي أداة.</div></details>
 <details class="c"><summary style="font-weight:700">🎭 أدوار الخبراء في أوامر المكتبة</summary><div class="m">كل أمر بيطلع من المكتبة بيبدأ بالفريق المتخصص في نوعه. اكتب الدور بالإنجليزي زي ما يعجبك، ولو سبت الخانة فاضية يرجع للافتراضي.</div><div id="roles"></div>
  <div style="display:flex;gap:6px;margin-top:8px"><button class="b g" id="rSave" style="flex:2;margin:0">💾 حفظ الأدوار</button><button class="b" id="rReset" style="flex:1;margin:0">↩️ الافتراضي</button></div></details>
 </main>
 <script src="core.js"></script>
 <script>
 (function(){const C=CORE,esc=C.esc,$=C.$;
-const T=[['chars','👤 الشخصيات','شخصية جديدة','👤'],['places','📍 الأماكن','مكان جديد','📍'],['props','🧰 الأشياء','شيء جديد','🧰'],['frames','🖼️ مراجع الكادر','مرجع كادر جديد','🖼️']];
+const T=[['chars','👤 الشخصيات','شخصية جديدة','👤'],['places','📍 الأماكن','مكان جديد','📍'],['props','🧰 الأشياء والصور','شيء أو صورة جديدة','🧰'],['frames','🖼️ مراجع الكادر','مرجع كادر جديد','🖼️']];
 let tab=new URLSearchParams(location.search).get('tab')||'chars';if(!T.some(x=>x[0]===tab))tab='chars';
 const DP={cast:{}};
 function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Boolean).length;return [x.img?'🖼️ '+(1+r):'بدون صورة',(x.vers||[]).length?'👔 '+x.vers.length:'',C.framesOf('chars',x.id).length?'🖼️ كادر '+C.framesOf('chars',x.id).length:'',(x.voiceEn||x.voice)?'🗣️':'',x.hasAudio?'🎙️':'',x.dialect?C.pick(C.DIALECTS,x.dialect)[1]:''].filter(Boolean).join(' • ')}
@@ -67,20 +68,18 @@ function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Bool
 function render(){const L=C.lib,q=($('q').value||'').trim();
  $('cnt').textContent=L.chars.length+' شخصية • '+L.places.length+' مكان • '+L.props.length+' شيء';
  $('tabs').innerHTML=T.map(([k,l])=>`<button class="b${k===tab?' on':''}" data-tab="${k}">${l} (${(L[k]||[]).length})</button>`).join('');
- const tt=T.find(x=>x[0]===tab),items=(L[tab]||[]).filter(x=>!q||(x.name||'').includes(q)||C.codeOf(x).includes(q.replace(/^@/,'')));
+ if(q){$('browse').style.display='none';$('res').innerHTML=C.libSearchHtml(q,false);C.libSearchAud($('res'));sync();return}$('browse').style.display='';$('res').innerHTML='';$('bulk').style.display=tab==='props'?'block':'none';
+ const tt=T.find(x=>x[0]===tab),items=L[tab]||[];
  $('grid').innerHTML=items.map(x=>`<div class="it">${(x.img||(x.vers||[]).find(v=>v.img))?`<img class="im" src="${x.img||x.vers.find(v=>v.img).img}" alt="">`:`<div class="im">${tt[3]}</div>`}
-  <b>${esc(x.name||'بدون اسم')}</b><span class="code" data-code="${esc(C.codeOf(x))}" title="اضغط تنسخ الكود">${esc(C.codeOf(x))} 📋</span><div class="m" style="font-size:12px">${esc(meta(tab,x))}</div>
-  <div class="acts"><button class="b g" data-ca="pkg:${tab}:${x.id}">📦 باكدج</button><button class="b" data-ca="edit:${tab}:${x.id}">✏️</button>${tab==='chars'?`<button class="b" data-ca="voice:chars:${x.id}" title="الصوت">🗣️</button>`:''}${tab!=='frames'?`<button class="b" data-ca="vers:${tab}:${x.id}" title="نسخ: لبس أو سن أو شكل تاني">👔</button>`:''}<button class="b" data-rc="${x.id}" title="غيّر الكود">🏷️</button></div></div>`).join('')||`<div class="m">${q?'مفيش نتايج.':'لسه فاضية. ابدأ بـ «'+tt[2]+'».'}</div>`;
+  <b>${esc(x.name||'بدون اسم')}</b>${x.tags?`<span class="code">🏷️ ${esc(x.tags)}</span>`:''}<div class="m" style="font-size:12px">${esc(meta(tab,x))}</div>
+  <div class="acts"><button class="b g" data-ca="pkg:${tab}:${x.id}">📦 باكدج</button><button class="b" data-ca="edit:${tab}:${x.id}">✏️</button>${tab==='chars'?`<button class="b" data-ca="voice:chars:${x.id}" title="الصوت">🗣️</button>`:''}${tab!=='frames'?`<button class="b" data-ca="vers:${tab}:${x.id}" title="نسخ: لبس أو سن أو شكل تاني">👔</button>`:''}</div></div>`).join('')||`<div class="m">لسه فاضية. ابدأ بـ «${tt[2]}».</div>`;
  $('addBtn').textContent='➕ '+tt[2];$('addBtn').dataset.ca='add:'+tab;
  sync()}
 function sync(){const d=localStorage.getItem('hs_lib_dirty'),s=+localStorage.getItem('hs_lib_sync')||0;
  $('sync').innerHTML=(d?'<span style="color:#fcd34d">● فيه تعديلات ما اتحفظتش على Drive</span>':'✓ متزامنة')+(s?' • آخر مزامنة: '+new Date(s).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')}
 C.bindCast(()=>DP,()=>{},render);
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-tab],[data-code],[data-rc],[data-lb]');if(!b)return;const d=b.dataset;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-tab],[data-lb]');if(!b)return;const d=b.dataset;
  if(d.tab){tab=d.tab;history.replaceState(null,'','?tab='+tab);render();return}
- if(d.code){HSROLE.raw(()=>C.copy(d.code,'اتنسخ الكود '+d.code+' ✓ الصقه في أي لقطة'));return}
- if(d.rc){const x=C.lib[tab].find(y=>y.id===d.rc);if(!x)return;let v=prompt('الكود الجديد (من غير مسافات):',C.codeOf(x));if(v==null)return;v=v.trim().replace(/^@/,'').replace(/\s+/g,'_');const code='@'+(v||String(x.name||'').trim().replace(/\s+/g,'_'));
-  if(C.codeTaken(code,x.id)){alert('الكود ده مستخدم لعنصر تاني');return}x.code=v;x._ts=Date.now();C.libSave();render();C.toast('الكود بقى '+code+' ✓');return}
  const a=d.lb;b.disabled=true;
  try{if(a==='dsave'){if(await C.libToDrive())C.toast('☁️ المكتبة اتحفظت على Drive ✓');$('warn').style.display='none'}
   if(a==='dload'){const m=await ask();if(m){const r=await C.libFromDrive(m);if(r){C.toast(m==='replace'?'✓ المكتبة اتبدلت بنسخة Drive':'✓ اتضاف '+r.add+' واتحدّث '+r.upd,4000);$('warn').style.display='none'}}}
@@ -94,6 +93,10 @@ function ask(){return new Promise(res=>{const o=document.createElement('div');o.
  o.onclick=e=>{const b=e.target.closest('[data-m]');if(!b&&e.target!==o)return;const m=b?b.dataset.m:'';if(m==='replace'&&!confirm('متأكد؟ المكتبة اللي على الجهاز ده هتتبدل كلها.'))return;o.remove();res(m||null)};document.body.appendChild(o)})}
 $('fopen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());const m=await ask();if(!m)return;const r=await C.libUnpack(d,m);C.toast(m==='replace'?'✓ المكتبة اتبدلت':'✓ اتضاف '+r.add+' واتحدّث '+r.upd,4000)}catch(err){alert(err.message||'الملف ده مش ملف مكتبة')}render()};
 $('q').oninput=render;
+/* 📥 صور كتير مرة واحدة: كل صورة شيء جديد، واسم الملف هو الاسم وكلمات البحث */
+$('bulkIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;let n=0;
+ for(const f of fs){const img=await C.shrinkImg(f,900);if(!img)continue;const name=f.name.replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ').trim()||'صورة';C.lib.props.push({id:'r'+Date.now()+n,name,desc:'',tags:name,img,_ts:Date.now()});n++}
+ C.libSave();render();C.toast('✓ اتضاف '+n+' صورة. اكتب لكل واحدة كلمات بحث من ✏️ لو محتاج',5000)};
 /* أدوار المكتبة */
 function roles(){const R=C.libRoles(),N=C.LR_NAMES;$('roles').innerHTML=Object.keys(C.LR_DEF).map(k=>`<label class="l">${esc(N[k])}</label><input data-lr="${k}" value="${esc(R[k][1]===C.LR_DEF[k][1]?'':R[k][1])}" placeholder="${esc(C.LR_DEF[k][1])}" style="direction:ltr">`).join('')}
 $('rSave').onclick=()=>{const m={};document.querySelectorAll('[data-lr]').forEach(i=>{const v=i.value.trim();if(v)m[i.dataset.lr]=['',v]});try{localStorage.setItem('hs_libRoles',JSON.stringify(m))}catch(e){}C.toast('اتحفظت الأدوار ✓')};
