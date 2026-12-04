@@ -35,6 +35,7 @@ a.c:active{background:#162036}
 <div class="sub">اختار الأداة. كل أداة لها واجهة لوحدها، والشخصيات والأماكن والحفظ مشتركين بينهم.</div>
 <a class="c wide" href="agency.html" style="margin-bottom:10px;min-height:0;background:linear-gradient(135deg,#f5d27a,#d4a24c 55%,#b8862f);border:0;color:#1a1300"><div style="display:flex;align-items:center;gap:10px"><div class="i">💼</div><div style="flex:1"><b style="margin:0">افتح الوكالة</b><span style="color:#3b2a06">عملاء القطاع الصحي: دراسة السوق، الخطة، التسعير، الهوية البصرية.</span><div id="agClient" style="font-size:12.5px;font-weight:700;margin-top:4px"></div></div></div></a>
 <a class="c wide" href="ebda3.html" style="margin-bottom:10px;min-height:0;background:linear-gradient(135deg,#4c1d95,#7c3aed 60%,#a78bfa);border:0;color:#fff"><div style="display:flex;align-items:center;gap:10px"><div class="i">✨</div><div style="flex:1"><b style="margin:0">إبداع — ابدأ من هنا</b><span style="color:#ede9fe">اكتب الفكرة، والفريق الإبداعي يخطط: اللقطات والاختبار والتثبيت والأدوات اللي تنفّذ.</span></div></div></a>
+<a class="c wide" href="series.html" style="margin-bottom:10px;background:linear-gradient(135deg,#134e4a,#0f766e 60%,#2dd4bf);min-height:0;border:0;color:#fff"><div style="display:flex;align-items:center;gap:10px"><div class="i">🎞️</div><div style="flex:1"><b style="margin:0">السلسلة — نفس الشكل في كل حلقة</b><span style="color:#ede9fe">كتاب ثابت ومراجع وحلقات متتالية</span></div></div></a>
 <a class="c wide" id="todayCard" href="content.html?tab=5" style="display:none;margin-bottom:10px;border-color:#f59e0b;min-height:0"></a>
 <div class="g">
  <a class="c on" href="misc.html" style="border-color:#f59e0b"><div class="i">✨</div><b>متنوع</b><span>اطلب صورة، أو ارفع صورة وحرّكها فيديو بمدة إنت تحددها، وخد برومبت احترافي جاهز تبعته لأي أداة.</span></a>
@@ -63,7 +64,7 @@ a.c:active{background:#162036}
 <div class="ft">داخل الاستوديو: زر 🏠 يرجعك هنا، وزر 🕘 يفتح سجل النسخ.</div>
 <script src="core.js"></script>
 <script>
-const ST=[['film','🎬','أفلام ومسلسلات'],['ad','📣','إعلانات'],['song','🎼','أغاني وكليب'],['doc','🎙️','برامج ووثائقي'],['montage','🎞️','مونتاج'],['content','⚡','محتوى سريع'],['ebda3','✨','إبداع']];
+const ST=[['film','🎬','أفلام ومسلسلات'],['ad','📣','إعلانات'],['song','🎼','أغاني وكليب'],['doc','🎙️','برامج ووثائقي'],['montage','🎞️','مونتاج'],['content','⚡','محتوى سريع'],['ebda3','✨','إبداع'],['series','🎞️','سلسلة']];
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function dash(){ST.forEach(async([ns])=>{const el=document.querySelector('[data-st="'+ns+'"]');if(!el)return;let P={};try{P=JSON.parse(localStorage.getItem('hs_'+ns)||(await CORE.restoreBig('hs_'+ns))||'{}')}catch(e){}
  const sh=P.shots||[],dn=sh.filter(x=>x.done).length,has=(P.wname||P.idea||P.script||P.lyrics||P.topic||P.bName||P.title||sh.length),dirty=localStorage.getItem('hs_dirty_'+ns),ps=CORE.pubStatus(P);
