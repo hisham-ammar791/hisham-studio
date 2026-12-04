@@ -39,7 +39,7 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 <header><a href="index.html" title="الرئيسية">↩</a><h1>📚 مكتبة الإنتاج</h1><span class="m" id="cnt"></span></header>
 <main>
 <div class="c" style="border-color:#38bdf8"><div class="m">زي شركات الإنتاج: كل شخصية ومكان وشيء ليه ملف ثابت (Bible) فيه صوره ووصفه وصوته ونسخه، وكود بيتكتب في أي لقطة. كل الاستوديوهات بتسحب من هنا، وأي تعديل بيظهر فيهم كلهم.</div>
- <div class="bar" style="margin-top:8px"><button class="b g" data-lb="dsave">☁️ احفظ على Drive</button><button class="b" data-lb="dload">⬇️ هات من Drive</button><button class="b" data-lb="fsave">💾 ملف للكمبيوتر</button><label class="b" style="text-align:center">📂 افتح ملف<input type="file" accept=".json,application/json" id="fopen" hidden></label></div>
+ <div class="bar" style="margin-top:8px"><button class="b g" data-lb="dsave">☁️ احفظ على Drive</button><button class="b" data-lb="dload">⬇️ هات من Drive</button><button class="b" data-lb="fsave">📤 تصدير المكتبة (ملف للكمبيوتر)</button><label class="b" style="text-align:center">📥 رفع ملف مكتبة<input type="file" accept=".json,application/json" id="fopen" hidden></label></div>
  <div class="m" id="sync" style="margin-top:6px"></div>
  <div id="warn"></div>
 </div>
@@ -70,7 +70,7 @@ function render(){const L=C.lib,q=($('q').value||'').trim();
  const tt=T.find(x=>x[0]===tab),items=(L[tab]||[]).filter(x=>!q||(x.name||'').includes(q)||C.codeOf(x).includes(q.replace(/^@/,'')));
  $('grid').innerHTML=items.map(x=>`<div class="it">${(x.img||(x.vers||[]).find(v=>v.img))?`<img class="im" src="${x.img||x.vers.find(v=>v.img).img}" alt="">`:`<div class="im">${tt[3]}</div>`}
   <b>${esc(x.name||'بدون اسم')}</b><span class="code" data-code="${esc(C.codeOf(x))}" title="اضغط تنسخ الكود">${esc(C.codeOf(x))} 📋</span><div class="m" style="font-size:12px">${esc(meta(tab,x))}</div>
-  <div class="acts"><button class="b g" data-ca="pkg:${tab}:${x.id}">📦 باكدج</button><button class="b" data-ca="edit:${tab}:${x.id}">✏️</button>${tab!=='frames'?`<button class="b" data-ca="vers:${tab}:${x.id}" title="نسخ: لبس أو سن أو شكل تاني">👔</button>`:''}<button class="b" data-rc="${x.id}" title="غيّر الكود">🏷️</button></div></div>`).join('')||`<div class="m">${q?'مفيش نتايج.':'لسه فاضية. ابدأ بـ «'+tt[2]+'».'}</div>`;
+  <div class="acts"><button class="b g" data-ca="pkg:${tab}:${x.id}">📦 باكدج</button><button class="b" data-ca="edit:${tab}:${x.id}">✏️</button>${tab==='chars'?`<button class="b" data-ca="voice:chars:${x.id}" title="الصوت">🗣️</button>`:''}${tab!=='frames'?`<button class="b" data-ca="vers:${tab}:${x.id}" title="نسخ: لبس أو سن أو شكل تاني">👔</button>`:''}<button class="b" data-rc="${x.id}" title="غيّر الكود">🏷️</button></div></div>`).join('')||`<div class="m">${q?'مفيش نتايج.':'لسه فاضية. ابدأ بـ «'+tt[2]+'».'}</div>`;
  $('addBtn').textContent='➕ '+tt[2];$('addBtn').dataset.ca='add:'+tab;
  sync()}
 function sync(){const d=localStorage.getItem('hs_lib_dirty'),s=+localStorage.getItem('hs_lib_sync')||0;
