@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>✨ إبداع — المخطط الأول</title>
+<style>
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{--bg:#090d16;--card:#131c2e;--panel:#1e293b;--accent:#a78bfa;--text:#f8fafc;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;background:#090d16ee;z-index:5;border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0;flex:1}header a{color:#fff;text-decoration:none;font-size:20px}
+main{padding:0 12px;max-width:820px;margin:auto}
+.c{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+.m{color:var(--muted);font-size:13px;line-height:1.7}
+label.l{display:block;font-size:13px;color:#cbd5e1;margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px;font-family:inherit;font-size:15px}
+.b{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px;cursor:pointer;margin-top:6px}
+.b.g{background:#10b981;border-color:#10b981;color:#04130d;font-weight:700}
+.b.v{background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700}
+.b.bl{background:#1d4ed8;border-color:#1d4ed8}
+.b.r{background:#7f1d1d;border-color:#7f1d1d}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.step{font-weight:700;font-size:15px;margin-bottom:4px}
+.sec{border-top:1px dashed var(--border);padding-top:8px;margin-top:8px}
+.sec h4{margin:0 0 4px;font-size:15px;color:#c4b5fd}
+.sec div{white-space:pre-wrap;font-size:14px;line-height:1.8}
+.todo{display:flex;gap:8px;align-items:flex-start;border-top:1px dashed var(--border);padding:8px 0}
+.todo input{width:auto;margin-top:6px}
+.todo span{flex:1;font-size:14px;line-height:1.7}
+.todo.ok span{color:#64748b;text-decoration:line-through}
+.todo a{color:#38bdf8;font-size:13px;white-space:nowrap;text-decoration:none}
+.pill{display:inline-block;background:#1e1b4b;border:1px solid #4c1d95;border-radius:99px;padding:2px 10px;font-size:13px;margin:3px 0 0 4px}
+</style>
+</head>
+<body>
+<header><a href="index.html" title="الرئيسية">↩</a><h1>✨ إبداع — المخطط الأول</h1></header>
+<main>
+<div class="c" style="border-color:#a78bfa">
+ <div class="m">اكتب الفكرة، والفريق الإبداعي كله (سيناريست، مخرج، إضاءة، صوت، ملحن، مونتير، جرافيك، كاتب محتوى، مهندس برومبت، استمرارية، ناقد) يطلّع لك خطة: النوع والمدة والمقاس، وأصعب اللقطات اللي نختبرها، وكل لقطة محتاجة إطار أول بس ولا أول وأخير، والشكل اللي هنثبّته، وأنهي أداة في الاستوديو تنفّذ كل خطوة.<br><b style="color:#c4b5fd">صمّم ← اختبر ← ثبّت ← أنتج</b></div>
+</div>
+
+<div class="c">
+ <div class="step">① الفكرة</div>
+ <label class="l">اسم العمل</label><input id="wname" placeholder="مثال: المنتج اللي حلم يبقى نجم">
+ <label class="l">الفكرة (بأي شكل، سطر أو صفحة)</label>
+ <textarea id="idea" rows="6" placeholder="مثال: صابونة عسل مهملة على رف مزدحم، بتحلم إنها تبقى نجمة، والرف يتحول لعالم العسل والطبيعة، والعبوة تتشكل منه وترجع للرف وهي النجمة الوحيدة المنورة."></textarea>
+ <details style="margin-top:10px"><summary class="m" style="font-size:14px">⚙️ إضافات (اختياري، الفريق يقترح لو فاضية)</summary>
+  <div class="row"><div><label class="l">نوع العمل</label><select id="kind"><option value="">الفريق يقترح</option><option value="ad">📣 إعلان</option><option value="film">🎬 فيلم أو مسلسل</option><option value="song">🎼 أغنية أو كليب</option><option value="doc">🎙️ برنامج أو وثائقي</option><option value="content">⚡ محتوى سريع</option><option value="misc">✨ متنوع</option></select></div>
+   <div><label class="l">الهدف</label><select id="goal"><option value="">الفريق يقترح</option><option>معرض أعمال (إعلان تجريبي)</option><option>إعلان هينزل فعلًا</option><option>مسابقة أفلام ذكاء اصطناعي دولية</option><option>محتوى للصفحة</option></select></div></div>
+  <div class="row"><div><label class="l">المدة (ثانية)</label><input id="sec" type="number" min="1" placeholder="مثال: 40"></div>
+   <div><label class="l">المقاس</label><select id="aspect"><option value="">الفريق يقترح</option><option value="9:16">9:16 رأسي</option><option value="16:9">16:9 عرضي</option><option value="1:1">1:1 مربع</option><option value="4:5">4:5 بوست</option></select></div></div>
+  <label class="l">المنتج أو البراند (لو فيه)</label><input id="product" placeholder="مثال: صابونة عسل (براند خاص بيا)">
+  <label class="l">الجمهور</label><input id="aud" placeholder="مثال: ستات 25–45 في مصر بيحبوا المنتجات الطبيعية">
+  <label class="l">ملاحظات للفريق</label><textarea id="notes" rows="2" placeholder="مثال: النهاية بصرية من غير حوار، والصوت جزء من الحكاية"></textarea>
+ </details>
+</div>
+
+<div class="c" style="border-color:#38bdf8">
+ <div class="step">② الفريق يخطط</div>
+ <div class="m" id="agHint"></div>
+ <button class="b v" id="agent" style="width:100%;display:none">🤖 الفريق يخطط دلوقتي (Gemini)</button>
+ <div class="row"><button class="b bl" id="send">📤 ابعت الأمر لتطبيق</button><button class="b" id="copy">📋 انسخ الأمر</button></div>
+ <label class="l">الصق رد الفريق هنا</label>
+ <textarea id="raw" rows="5" placeholder="الصق الرد كله (بين ===بداية=== و===نهاية===)"></textarea>
+ <button class="b g" id="read" style="width:100%">✓ اقرا الخطة</button>
+</div>
+
+<div id="planBox"></div>
+
+<div class="c">
+ <div class="row"><button class="b" id="dSave">☁️ احفظ على Drive</button><button class="b" id="dOpen">📂 افتح من Drive</button></div>
+ <div id="dList"></div>
+ <button class="b r" id="clr" style="width:100%">🆕 خطة جديدة</button>
+</div>
+</main>
+<script src="core.js"></script>
+<script>
+(function(){const C=CORE,$=id=>document.getElementById(id),esc=C.esc,K='hs_ebda3';
+const F=['wname','idea','kind','goal','sec','aspect','product','aud','notes','raw'];
+let S={done:{}};try{S=Object.assign({done:{}},JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{F.forEach(k=>S[k]=$(k).value);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+F.forEach(k=>{if(S[k]!=null)$(k).value=S[k]});
+const NS={ad:['📣','استوديو الإعلانات','ad.html'],film:['🎬','استوديو الأفلام','film.html'],song:['🎼','استوديو الأغاني','song.html'],doc:['🎙️','استوديو البرامج والوثائقي','doc.html'],content:['⚡','المحتوى السريع','content.html'],misc:['✨','متنوع','misc.html']};
+const TOOLS=[[/مكتبة/,'library.html','📚 المكتبة'],[/إعلان/,'ad.html','📣 الإعلانات'],[/أفلام|مسلسل/,'film.html','🎬 الأفلام'],[/أغاني|أغنية|كليب/,'song.html','🎼 الأغاني'],[/وثائقي|برامج|بودكاست/,'doc.html','🎙️ الوثائقي'],[/مونتاج/,'montage.html','🎞️ المونتاج'],[/محتوى سريع|خطة النشر|الكابشن/,'content.html','⚡ المحتوى'],[/متنوع/,'misc.html','✨ متنوع']];
+
+function prompt(){const v=k=>$(k).value.trim(),ex=[v('kind')&&'نوع العمل: '+NS[v('kind')][1],v('goal')&&'الهدف: '+v('goal'),v('sec')&&'المدة: '+v('sec')+' ثانية',v('aspect')&&'المقاس: '+v('aspect'),v('product')&&'المنتج أو البراند: '+v('product'),v('aud')&&'الجمهور: '+v('aud'),v('notes')&&'ملاحظات: '+v('notes')].filter(Boolean).join('\n');
+ return `أنت «الاستوديو الإبداعي»: فريق إنتاج عالمي كامل بيشتغل مع بعض على فيلم قصير أو إعلان فيديو بالذكاء الاصطناعي:
+المدير الإبداعي (قائد الفريق وصاحب القرار)، وسيناريست محترف، ومخرج عالمي، ومهندس إضاءة ومدير تصوير وتلوين، ومهندس صوت، وملحن ومؤلف موسيقي، ومونتير، ومصمم جرافيك، وكاتب محتوى، ومهندس برومبت لأدوات الفيديو، ومشرف استمرارية، وناقد.
+مبدأ الشغل: صمّم ← اختبر ← ثبّت ← أنتج. ممنوع سيناريو طويل قبل ما نتأكد إن أصعب اللقطات بتتولد بثبات.
+
+الفكرة من هشام:
+"""
+${v('idea')}
+"""
+${ex?ex+'\n':''}
+الأدوات اللي عندنا في الاستوديو (استخدم أسماءها دي بالظبط في «خريطة التنفيذ»):
+- مكتبة الإنتاج: الشخصيات والأماكن والأشياء (ومنها المنتج) ومراجع الكادر، بصورها وأصواتها.
+- استوديو الإعلانات: فيديو أو صوتي أو بوست أو بوستر، كتابة ولقطات وأمر لكل لقطة.
+- استوديو الأفلام والمسلسلات: قصة ولقطات وريلز.
+- استوديو الأغاني والكليب: كلمات وSuno وكليب.
+- استوديو البرامج والوثائقي: بحث وتعليق ولقطات.
+- أدوات إبداع جوه كل استوديو: لقطات الاختبار، والإطار الأول بس أو الأول والأخير لكل لقطة، والتثبيت (ألوان وإضاءة وشكل)، وجدول الصوت بالثانية، وكارت النهاية، والناقد.
+- متنوع: صورة أو فيديو سريع من صورة.
+- استوديو المونتاج: القطع والتلوين والصوت والنصوص واللوجو.
+- محتوى سريع: خطة النشر والكابشن والهاشتاجات.
+- التنفيذ: الفيديو في Flow أو Higgsfield أو Kling أو Grok أو toolshus، والصور في Gemini أو ChatGPT، والموسيقى في Suno.
+
+قواعد ثابتة:
+- أدوات الفيديو بتشوّه الكتابة: المنتج والعبوات واللافتات تتولد من غير كتابة، واللوجو والنصوص في المونتاج.
+- «بداية ونهاية» للقطات اللي فيها تحوّل من شكل لشكل، أو ماتش كت، أو لازم تخلص على تكوين محدد (ظهور المنتج، كارت النهاية، مكان فاضي في لوحة). والباقي «بداية بس».
+- لو الشخصية بتظهر في عمرين أو شكلين: علامة مميزة ثابتة (شامة، ندبة، لون عين، إكسسوار).
+- لو فيه علامة تجارية حقيقية: إعلان تجريبي مكتوب عليه ذلك، أو بموافقة صاحبها. ولا شخصيات محمية ولا أعمال فنية منسوخة.
+- محدد بالأرقام والثواني والألوان، من غير كلام عام زي «جميل» أو «فاخر».
+
+اكتب الخطة بالعامية المصرية البسيطة بين ===بداية=== و===نهاية===، بالعناوين دي بالظبط وبنفس الترتيب، كل عنوان في سطر لوحده يبدأ بـ ##:
+## بطاقة العمل
+النوع: (واحد بس من: إعلان / فيلم / أغنية / وثائقي / محتوى / متنوع)
+المدة: رقم بالثواني
+المقاس: 9:16 أو 16:9 أو 1:1 أو 4:5
+الهدف: ...
+الجمهور: ...
+الإحساس: الإحساس الواحد اللي يفضل بعد المشاهدة
+المنتج: اسمه، أو «بدون»
+## الفكرة والهوك
+الفكرة في سطر، والهوك في أول ثانيتين (بصري وسمعي ولفظي)، والنهاية.
+## النبضات الزمنية
+كل نبضة في سطر: من–إلى ث: إيه اللي بيحصل.
+## الفريق
+سطر لكل دور (المدير الإبداعي، السيناريست، المخرج، الإضاءة والتلوين، الصوت، الملحن، المونتير، الجرافيك، كاتب المحتوى، مهندس البرومبت، الاستمرارية): المطلوب منه في العمل ده بالتحديد.
+## المراجع المطلوبة
+شخصيات: ...
+أماكن: ...
+أشياء ومنتج: ...
+مراجع كادر: ...
+## اللقطات المهمة والإطارات
+سطر لكل لقطة مهمة: لقطة N | الوصف | بداية بس أو بداية ونهاية | ليه (ولو بداية ونهاية: آخر لحظة فيها)
+## لقطات الاختبار
+أصعب 2 إلى 3 لقطات: ليه صعبة، ومعيار النجاح، والبديل لو فشلت.
+## التثبيت
+الألوان: 3 إلى 5 ألوان بالاسم والكود
+الإضاءة: ...
+الشكل: ...
+الصوت: الهوية الصوتية واللحن المميز (3 أو 4 نوتات والآلة)
+## خريطة التنفيذ
+خطوات مرقمة بالترتيب، كل خطوة في سطر: الخطوة ← اسم الأداة في الاستوديو ← الناتج.
+## المخاطر
+أهم 3 مخاطر (تقنية أو قانونية) وحل كل واحد.
+## تقييم الناقد
+تقييم الفكرة من 10، وأقوى نقطة، وأضعف نقطة، وأهم تعديل.`}
+
+/* قراءة الخطة */
+function parse(t){const b=C.between(t)||t,sec={},order=[];let cur=null;
+ b.split('\n').forEach(l=>{const m=l.match(/^\s*#{2,3}\s*(.+?)\s*$/);if(m){cur=m[1].replace(/\*\*/g,'').trim();order.push(cur);sec[cur]=[];return}if(cur)sec[cur].push(l)});
+ order.forEach(k=>sec[k]=sec[k].join('\n').replace(/\*\*/g,'').trim());return {sec,order}}
+const find=(P,re)=>{const k=P.order.find(x=>re.test(x));return k?P.sec[k]:''};
+const field=(t,k)=>{const m=String(t||'').match(new RegExp('^[\\s\\-•]*'+k+'\\s*[:：]\\s*([^\\n]+)','m'));return m?m[1].trim():''};
+const numOf=t=>{const m=String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/);return m?+m[0]:0};
+function kindOf(t){t=t||'';return /إعلان/.test(t)?'ad':/فيلم|مسلسل/.test(t)?'film':/أغنية|كليب/.test(t)?'song':/وثائقي|برنامج|بودكاست/.test(t)?'doc':/محتوى/.test(t)?'content':/متنوع/.test(t)?'misc':''}
+function info(){if(!S.plan)return null;const P=S.plan,card=find(P,/بطاقة/),lock=find(P,/التثبيت/);
+ const kind=$('kind').value||kindOf(field(card,'النوع'))||'ad',pr=field(card,'المنتج');
+ return {P,card,kind,sec:+$('sec').value||numOf(field(card,'المدة')),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||'9:16'),
+  product:$('product').value.trim()||(/^بدون/.test(pr)?'':pr),aud:$('aud').value.trim()||field(card,'الجمهور'),
+  lock:{palette:field(lock,'الألوان'),light:field(lock,'الإضاءة'),look:field(lock,'الشكل'),sound:field(lock,'الصوت'),product:!!($('product').value.trim()||(pr&&!/^بدون/.test(pr)))}}}
+function steps(){const P=S.plan;if(!P)return [];return find(P,/خريطة/).split('\n').map(l=>l.replace(/^[\s\-•]*(\d+|[٠-٩]+)?[.)\-–:]?\s*/,'').trim()).filter(Boolean)}
+function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.innerHTML='';return}const I=info(),N=NS[I.kind]||NS.ad,st=steps(),dn=st.filter((_,k)=>S.done[k]).length;
+ const crit=find(S.plan,/الناقد/),score=(crit.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d+(?:\.\d+)?)\s*(?:\/|من)\s*10/)||[])[1];
+ box.innerHTML=`<div class="c" style="border-color:#10b981">
+ <div class="step">③ الخطة${score?` <span class="pill">🧐 ${score}/10</span>`:''}</div>
+ <div><span class="pill">${N[0]} ${N[1]}</span>${I.sec?`<span class="pill">⏱️ ${I.sec} ث</span>`:''}<span class="pill">📐 ${esc(I.aspect)}</span>${I.product?`<span class="pill">🏷️ ${esc(I.product)}</span>`:''}</div>
+ ${S.plan.order.filter(k=>!/خريطة/.test(k)).map(k=>`<details class="sec"${/الفكرة|الاختبار|الإطارات/.test(k)?' open':''}><summary><h4 style="display:inline">${esc(k)}</h4></summary><div>${esc(S.plan.sec[k])}</div></details>`).join('')}
+ </div>
+ <div class="c" style="border-color:#f59e0b"><div class="step">④ خريطة التنفيذ (${dn}/${st.length})</div>
+ <div class="m">علّم كل خطوة لما تخلص. الأداة المقترحة جنب كل خطوة.</div>
+ ${st.map((t,k)=>{const T=TOOLS.find(x=>x[0].test(t));return `<label class="todo${S.done[k]?' ok':''}"><input type="checkbox" data-dn="${k}"${S.done[k]?' checked':''}><span>${k+1}. ${esc(t)}</span>${T?`<a href="${T[1]}">${T[2]} ←</a>`:''}</label>`}).join('')||'<div class="m">مفيش «خريطة التنفيذ» في الرد.</div>'}
+ ${['ad','film','song','doc'].includes(I.kind)?`<button class="b g" id="go" style="width:100%;margin-top:10px">🚀 ابدأ التنفيذ في ${N[1]}</button><div class="m">بينقل الفكرة والمدة والمقاس والشكل الثابت (الألوان والإضاءة والشكل والصوت) للاستوديو، والخطة كاملة بتظهر هناك في شريط «✨ إبداع» تحت الستوري بورد.</div>`:`<a class="b g" href="${N[2]}" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🚀 افتح ${N[1]}</a>`}
+ <div class="row"><button class="b" id="cpPlan">📋 انسخ الخطة</button><button class="b" id="critic">🧐 اطلب رأي ناقد تاني</button></div>
+ </div>`;
+ const g=$('go');if(g)g.onclick=go;$('cpPlan').onclick=()=>C.copy(planTxt(),'اتنسخت الخطة ✓');
+ $('critic').onclick=()=>C.send(`أنت ناقد أفلام إعلانية وعضو لجنة تحكيم في مهرجانات عالمية لأفلام الذكاء الاصطناعي. قيّم الخطة دي من غير مجاملة: تقييم من 10، وهل الهوك هيوقف اللي بيقلّب الريلز، وهل الفكرة مفهومة من غير صوت، وأضعف نقطة، وأهم 3 تعديلات بالترتيب، ومخاطر التوليد. ولو فيه لقطة محتاجة «بداية ونهاية» ومش متعلّمة، قول.\n\n${planTxt()}`)}
+function planTxt(){if(!S.plan)return '';return ($('wname').value.trim()?'# '+$('wname').value.trim()+'\n\n':'')+S.plan.order.map(k=>'## '+k+'\n'+S.plan.sec[k]).join('\n\n')}
+function go(){const I=info();if(!I)return;const v=k=>$(k).value.trim(),idea=[find(I.P,/الفكرة/),find(I.P,/النبضات/)].filter(Boolean).join('\n\nالنبضات:\n').slice(0,2500)||v('idea');
+ const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt()};
+ try{localStorage.setItem('hs_ebda3_go',JSON.stringify({ns:I.kind,name:v('wname'),data:D}))}catch(e){alert('المساحة مليانة، الخطة ما اتنقلتش');return}
+ location.href=NS[I.kind][2]+'?from=ebda3'}
+
+/* الأزرار */
+const need=()=>{if(!$('idea').value.trim()){alert('اكتب الفكرة الأول');$('idea').focus();return false}save();return true};
+$('copy').onclick=()=>{if(need())C.copy(prompt(),'اتنسخ أمر الفريق ✓ الصقه في Gemini أو ChatGPT')};
+$('send').onclick=()=>{if(need())C.send(prompt())};
+$('read').onclick=()=>{const t=$('raw').value;if(!t.trim()){alert('الصق رد الفريق الأول');return}const P=parse(t);if(!P.order.length){alert('مش لاقي عناوين «## …» في الرد. استخدم أمر الفريق من هنا.');return}S.plan=P;S.done={};save();render();C.toast('✨ الخطة جاهزة ✓');setTimeout(()=>$('planBox').scrollIntoView({block:'start',behavior:'smooth'}),80)};
+function agentUi(){const k=C.gemKey&&C.gemKey();$('agent').style.display=k?'':'none';$('agHint').innerHTML=k?'الفريق ممكن يشتغل هنا على طول، أو ابعت الأمر لأي تطبيق والصق الرد.':'ابعت الأمر لـ Gemini أو ChatGPT، والصق الرد تحت.'}
+agentUi();
+$('agent').onclick=async()=>{if(!need())return;const b=$('agent');b.disabled=true;try{const o=await C.gemRun([prompt()],m=>{b.textContent=String(m).split('\n')[0]});$('raw').value=o;save();$('read').click()}catch(e){C.toast('⚠️ '+e.message,5000)}b.disabled=false;b.textContent='🤖 الفريق يخطط دلوقتي (Gemini)'};
+document.addEventListener('input',e=>{if(F.includes(e.target.id))save()});
+document.addEventListener('change',e=>{if(F.includes(e.target.id)){save();render()}const d=e.target.dataset&&e.target.dataset.dn;if(d!==undefined){S.done[d]=e.target.checked;save();render()}});
+$('clr').onclick=()=>{if(!confirm('تبدأ خطة جديدة؟ الخطة الحالية هتتمسح من الجهاز (احفظها على Drive الأول لو عايزها).'))return;F.forEach(k=>$(k).value='');S={done:{}};save();render()};
+/* Drive */
+$('dSave').onclick=async()=>{const n=$('wname').value.trim();if(!n){alert('اكتب اسم العمل الأول');$('wname').focus();return}save();try{C.toast('⏳ بحفظ على Drive…',8000);if(await C.gdSave('ebda3',n,S))C.toast('☁️ اتحفظت «'+n+'» ✓')}catch(e){C.toast('⚠️ '+e.message,4000)}};
+async function openId(id){try{C.toast('⏳ بفتح الخطة…',8000);const d=await C.gdLoad(id);S=Object.assign({done:{}},d);F.forEach(k=>$(k).value=S[k]||'');save();render();$('dList').innerHTML='';C.toast('اتفتحت ✓')}catch(e){C.toast('⚠️ '+e.message,4000)}}
+$('dOpen').onclick=async()=>{if(!(await C.gdConnect()))return;let l=[];try{C.toast('⏳ بجيب خططك…');l=await C.gdList('ebda3')}catch(e){C.toast('⚠️ '+e.message);return}
+ $('dList').innerHTML=l.length?l.map(x=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed var(--border);padding:6px 0"><span style="flex:1;font-size:14px">${esc((x.appProperties||{}).name||x.name)}</span><button class="b" data-op="${x.id}" style="margin:0">افتح</button></div>`).join(''):'<div class="m">مفيش خطط محفوظة لسه.</div>'};
+$('dList').onclick=e=>{const b=e.target.closest('[data-op]');if(b&&confirm('تفتح الخطة دي؟ الحالية هتتبدل.'))openId(b.dataset.op)};
+const qo=new URLSearchParams(location.search).get('open');if(qo)setTimeout(async()=>{history.replaceState(null,'',location.pathname);if(await C.gdConnect())openId(qo)},300);
+render();
+})();
+</script>
+<script src="fieldtools.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>
