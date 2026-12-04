@@ -195,6 +195,7 @@ function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.i
  ${st.map((t,k)=>{const T=TOOLS.find(x=>x[0].test(t));return `<label class="todo${S.done[k]?' ok':''}"><input type="checkbox" data-dn="${k}"${S.done[k]?' checked':''}><span>${k+1}. ${esc(t)}</span>${T?`<a href="${T[1]}">${T[2]} ←</a>`:''}</label>`}).join('')||'<div class="m">مفيش «خريطة التنفيذ» في الرد.</div>'}
  ${!I.kind?`<button class="b r" id="pickKind" style="width:100%;margin-top:10px">❓ الخطة مش قايلة فيلم ولا إعلان — اختار النوع الأول</button>`:['ad','film','song','doc'].includes(I.kind)?`<button class="b g" id="go" style="width:100%;margin-top:10px">🚀 ابدأ التنفيذ في ${N[1]}</button><div class="m">بينقل الفكرة والمدة والمقاس والشكل الثابت (الألوان والإضاءة والشكل والصوت) للاستوديو، والخطة كاملة بتظهر هناك في شريط «✨ إبداع» تحت الستوري بورد.</div>`:`<a class="b g" href="${N[2]}" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🚀 افتح ${N[1]}</a>`}
  <div class="row"><button class="b" id="cpPlan">📋 انسخ الخطة</button><button class="b" id="critic">🧐 اطلب رأي ناقد تاني</button></div>
+ <label class="l">🧐 رد الناقد (الصقه هنا عشان يفضل قدامك)</label><textarea id="criticR" rows="5" placeholder="الصق رد الناقد هنا (بيتحفظ مع الخطة)">${esc(S.criticR||'')}</textarea>
  </div>`;
  const g=$('go');if(g)g.onclick=go;const pk=$('pickKind');if(pk)pk.onclick=()=>{const d=$('kind').closest('details');if(d)d.open=true;$('kind').scrollIntoView({block:'center',behavior:'smooth'});$('kind').focus()};$('cpPlan').onclick=()=>C.copy(planTxt(),'اتنسخت الخطة ✓');
  $('critic').onclick=()=>C.send(`أنت ناقد أفلام إعلانية وعضو لجنة تحكيم في مهرجانات عالمية لأفلام الذكاء الاصطناعي. قيّم الخطة دي من غير مجاملة: تقييم من 10، وهل الهوك هيوقف اللي بيقلّب الريلز، وهل الفكرة مفهومة من غير صوت، وأضعف نقطة، وأهم 3 تعديلات بالترتيب، ومخاطر التوليد. ولو فيه لقطة محتاجة «بداية ونهاية» ومش متعلّمة، قول.\n\n${planTxt()}`)}
@@ -212,7 +213,7 @@ $('read').onclick=()=>{const t=$('raw').value;if(!t.trim()){alert('الصق رد
 function agentUi(){const k=C.gemKey&&C.gemKey();$('agent').style.display=k?'':'none';$('agHint').innerHTML=k?'الفريق ممكن يشتغل هنا على طول، أو ابعت الأمر لأي تطبيق والصق الرد.':'ابعت الأمر لـ Gemini أو ChatGPT، والصق الرد تحت.'}
 agentUi();
 $('agent').onclick=async()=>{if(!need())return;const b=$('agent');b.disabled=true;try{const o=await C.gemRun([prompt()],m=>{b.textContent=String(m).split('\n')[0]});$('raw').value=o;save();$('read').click()}catch(e){C.toast('⚠️ '+e.message,5000)}b.disabled=false;b.textContent='🤖 الفريق يخطط دلوقتي (Gemini)'};
-document.addEventListener('input',e=>{if(F.includes(e.target.id))save()});
+document.addEventListener('input',e=>{if(e.target.id==='criticR'){S.criticR=e.target.value;try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}return}if(F.includes(e.target.id))save()});
 document.addEventListener('change',e=>{if(F.includes(e.target.id)){save();render()}const d=e.target.dataset&&e.target.dataset.dn;if(d!==undefined){S.done[d]=e.target.checked;save();render()}});
 $('clr').onclick=()=>{if(!confirm('تبدأ خطة جديدة؟ الخطة الحالية هتتمسح من الجهاز (احفظها على Drive الأول لو عايزها).'))return;F.forEach(k=>$(k).value='');S={done:{}};save();render()};
 /* Drive */

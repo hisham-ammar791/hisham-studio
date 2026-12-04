@@ -1327,12 +1327,17 @@ C.ebdaBar=function(P){const L=C.lockOf(P),sh=P.shots||[],T=sh.map((s,i)=>s.test?
  <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" data-lkc="product" ${L.product?'checked':''} style="width:auto">فيه منتج أو عبوة: تتولد من غير كتابة، واللوجو يتضاف في المونتاج</label>
  <button class="b ${L.on?'':'g'}" data-eb="lock" style="width:100%;margin-top:8px">${L.on?'🔓 فك التثبيت':'🔒 ثبّت الشكل'}</button>
  <b style="display:block;margin-top:10px">③ 🎧 الصوت والتشطيب</b>${pair('cues','جدول الصوت بالثانية + اللحن')}${pair('card','كارت النهاية واللوجو (المصمم)')}${pair('critic','🧐 الناقد: تقييم من 10')}
+ <textarea data-crit="1" rows="4" placeholder="الصق رد الناقد هنا عشان يفضل قدامك وإنت بتعدّل (بيتحفظ مع العمل)">${esc(P.criticR||'')}</textarea>${P.criticR?'<button class="b" data-eb="critCp" style="margin:4px 0">📋 انسخ رد الناقد</button><button class="b r" data-eb="critClr" style="margin:4px 0">🗑️ امسحه</button>':''}
  </details>`};
 const _bb=C.boardBar;C.boardBar=function(P){const h=_bb(P);return h?h+C.ebdaBar(P):h};
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='ebdaBar')ebOpen=e.target.open},true);
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.crit){const P=gP();if(P){P.criticR=e.target.value;sv()}return}});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.crit)rr()});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.lk;if(!k)return;const P=gP();if(!P)return;C.lockOf(P)[k]=e.target.value;sv()});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.lkc;if(!k)return;const P=gP();if(!P)return;C.lockOf(P)[k]=e.target.checked;sv()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eb]');if(!b)return;const P=gP();if(!P)return;let a=b.dataset.eb;const L=C.lockOf(P),sh=P.shots||[];
+ if(a==='critCp'){C.copy(P.criticR||'','اتنسخ رد الناقد ✓');return}
+ if(a==='critClr'){if(!confirm('تمسح رد الناقد؟'))return;P.criticR='';sv();rr();return}
  if(a==='lock'){if(L.on){L.on=false;sv();rr();C.toast('🔓 اتفك التثبيت');return}
   if(!(L.palette+L.light+L.look).trim()){alert('اكتب الألوان أو الإضاءة أو الشكل الأول (أو خلّي الفريق يقترحهم)');return}
   const T=sh.filter(s=>s.test),d=T.filter(s=>s.done).length;if(T.length&&d<T.length&&!confirm('لقطات الاختبار لسه ما خلصتش ('+d+' من '+T.length+'). تثبّت برضه؟'))return;
