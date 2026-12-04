@@ -909,7 +909,7 @@ C.platBox=function(editId){let o=document.getElementById('platBox');if(o)o.remov
   if(a==='save'){o.querySelectorAll('[data-pv]').forEach(el=>x[el.dataset.pv]=el.value);o.querySelectorAll('[data-pk]').forEach(el=>x[el.dataset.pk]=el.checked);x.max=Math.max(1,+x.max||10);x.refs=Math.max(0,+x.refs||0);
    if(!(x.name||'').trim()){alert('اكتب اسم المنصة');return}const L=C.myPlats();if(!x.id){x.id='u'+Date.now();L.push(x)}else{const k=L.findIndex(u=>u.id===x.id);if(k>=0)L[k]=x;else L.push(x)}savePlats(L);C.setTarget('v',x.id);C.toast('اتحفظت ✓ وبقت المنصة المختارة');C.platBox();C._rerender&&C._rerender()}}};
 /* ملفات حزمة الفيديو حسب المنصة: صورة البداية، والنهاية، والمراجع، وعينات الصوت */
-C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[],notes=[];const im=s&&(s.img||C.frameImg(s.frame));
+C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[],notes=[],pv=sh[i-1],pe=!!(s&&!s.img&&s.imgMode!=='new'&&pv&&pv.fm==='end'&&pv.endImg);const im=s&&(s.img||(pe?pv.endImg:'')||C.frameImg(s.frame));if(pe)notes.push('CONTINUITY: the start frame is the approved end frame of the previous shot; continue from it exactly.');
  const own=s&&s.fm==='end'&&s.endImg;
  if(!u){if(im)out.push(C.dataFile(im,'start-shot'+(i+1)));if(own){out.push(C.dataFile(s.endImg,'end-shot'+(i+1)));notes.push('END FRAME: the attached image named end-shot'+(i+1)+' is the exact LAST frame; the shot must land on it exactly.')}return {files:out,notes}}
  if(u.start!==false&&im){out.push(C.dataFile(im,'start-shot'+(i+1)));notes.push('START FRAME: the first attached image is the exact first frame.')}
@@ -1246,6 +1246,7 @@ C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==
  return `<div style="background:#0b1220;border:1px dashed ${e?'#a78bfa':'#334155'};border-radius:10px;padding:8px;margin-top:8px">
  <div class="row"><div><label class="l" style="margin-top:0">🎞️ مراجع الإطار</label><select data-si="${i}" data-sf="fm"><option value="">بداية بس</option><option value="end"${e?' selected':''}>بداية ونهاية</option></select></div>
  <div style="flex:0 0 auto;align-self:flex-end"><button class="b${s.test?' g':''}" data-tst="${i}" style="margin:0">🧪 ${s.test?'لقطة اختبار':'اختبار؟'}</button></div></div>
+ ${(()=>{const pv=P.shots[i-1];return pv&&pv.fm==='end'&&pv.endImg&&!s.img&&s.imgMode!=='new'?'<div class="m" style="color:#86efac;margin-top:4px">🔗 صورة نهاية اللقطة '+i+' هتتبعت تلقائي كصورة بداية للقطة دي.</div>':''})()}
  ${sug?'<div class="m" style="color:#c4b5fd;margin-top:4px">💡 اللقطة فيها تحوّل أو نهاية محددة: الأضمن «بداية ونهاية».</div>':''}
  ${e?`<label class="l">آخر لحظة في اللقطة (هتخلص على إيه بالظبط)</label><textarea rows="2" data-si="${i}" data-sf="endDesc" placeholder="مثال: العبوة واقفة لوحدها في نص الرف والضوء عليها">${esc(s.endDesc||'')}</textarea>
  ${s.endImg?`<img src="${s.endImg}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px">`:''}
@@ -1358,4 +1359,14 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
   ['idea','topic','title','sec','aspect','kind','bName','bCat','bAudience'].forEach(k=>{if(k in o.def&&D[k]!=null&&D[k]!=='')X[k]=D[k]});
   X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';o.st.set(X);try{localStorage.removeItem('hs_ebda3_go')}catch(e){}
   o.render();C._wbar&&C._wbar();C.toast('✨ اتنقلت خطة إبداع ✓ كمّل من هنا',3500)},350)};
+})();
+
+/* ===== تحصين البرومبتات: ذيل ثابت يمنع أشهر أعطال التوليد ===== */
+(function(){const C=window.CORE;if(!C||C._hard)return;C._hard=1;
+const TAIL='\nقواعد ثابتة للقطة: لقطة واحدة متصلة بدون قطع ولا انتقال. نفس الوجوه والملابس والمكان من أول اللقطة لآخرها بدون أي تغيير أو تحوّل. حركة طبيعية بفيزياء واقعية وأيدي وأصابع سليمة. ممنوع أي كتابة أو شعارات أو ترجمة أو علامة مائية على الشاشة أو على العبوات.';
+const KEY='قواعد ثابتة للقطة';
+const f=C.fitVideo;C.fitVideo=function(t,s){let r=f(t,s);if(typeof r!=='string'||r.indexOf(KEY)>-1)return r;
+ const k=r.indexOf('\n\nNegative prompt:');return k>-1?r.slice(0,k)+TAIL+r.slice(k):r+TAIL};
+const g=C.fitImage;C.fitImage=function(t,a){let r=g(t,a);if(typeof r!=='string'||/no text|بدون أي كتابة|ممنوع أي كتابة/i.test(r))return r;
+ return r+(C.target().i==='mj'?'':'\nممنوع أي كتابة أو شعارات أو علامة مائية. أيدي وأصابع سليمة، وجه طبيعي بدون تشوه.')};
 })();
