@@ -1370,3 +1370,23 @@ const f=C.fitVideo;C.fitVideo=function(t,s){let r=f(t,s);if(typeof r!=='string'|
 const g=C.fitImage;C.fitImage=function(t,a){let r=g(t,a);if(typeof r!=='string'||/no text|بدون أي كتابة|ممنوع أي كتابة/i.test(r))return r;
  return r+(C.target().i==='mj'?'':'\nممنوع أي كتابة أو شعارات أو علامة مائية. أيدي وأصابع سليمة، وجه طبيعي بدون تشوه.')};
 })();
+
+/* ===== السلسلة: استلام الكتاب الثابت + آخر لقطة من الحلقة السابقة ===== */
+(function(){const C=window.CORE;if(!C||C._ser)return;C._ser=1;
+const vf=C.videoFiles;C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i];let restore=null;
+ if(i===0&&P.cont&&s&&!s.img&&s.imgMode!=='new'){restore=s;s.img=P.cont}
+ try{return await vf.call(C,P,i)}finally{if(restore)delete restore.img}};
+const _w=C.work;C.work=function(o){_w(o);if(new URLSearchParams(location.search).get('from')!=='series')return;
+ setTimeout(async()=>{history.replaceState(null,'',location.pathname);let H=null;try{H=JSON.parse(localStorage.getItem('hs_series_go')||'null')}catch(e){}if(!H||H.ns!==o.ns)return;
+  const P=o.st.get(),has=JSON.stringify(Object.assign({},P,{step:0}))!==JSON.stringify(Object.assign({},o.def,{step:0}));
+  if(has&&C.leaveOk&&!(await C.leaveOk()))return;
+  if(!confirm('تبدأ حلقة جديدة من «'+H.name+'»؟'+(has?'\n(الشغل الحالي هيتحفظ في سجل النسخ 🕘)':'')))return;
+  o.st.snap('قبل حلقة سلسلة',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
+  if('form' in o.def)X.form='episode';
+  if('series' in o.def)X.series=D.series||'';if('bible' in o.def)X.bible=D.bible||'';if('eps' in o.def)X.eps=D.eps||[];
+  if('idea' in o.def)X.idea=D.idea||'';X.wname=H.name||'';X.lock=Object.assign({on:true},D.lock||{});X.cont=D.cont||'';
+  X.cast=Object.assign({chars:[],places:[],props:[],frames:[],ver:{}},{chars:D.chars||[],places:D.places||[]});
+  if('charIds' in o.def)X.charIds=(D.chars||[]).slice();
+  o.st.set(X);try{localStorage.removeItem('hs_series_go')}catch(e){}
+  o.render();C._wbar&&C._wbar();C.toast('🎞️ اتحمّل الكتاب الثابت والشخصيات ✓',3500)},350)};
+})();
