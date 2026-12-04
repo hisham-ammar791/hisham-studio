@@ -161,13 +161,28 @@ const find=(P,re)=>{const k=P.order.find(x=>re.test(x));return k?P.sec[k]:''};
 const field=(t,k)=>{const m=String(t||'').match(new RegExp('^[\\s\\-•]*'+k+'\\s*[:：]\\s*([^\\n]+)','m'));return m?m[1].trim():''};
 const numOf=t=>{const m=String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/);return m?+m[0]:0};
 function kindOf(t){t=t||'';return /إعلان/.test(t)?'ad':/فيلم|مسلسل/.test(t)?'film':/أغنية|كليب/.test(t)?'song':/وثائقي|برنامج|بودكاست/.test(t)?'doc':/محتوى/.test(t)?'content':/متنوع/.test(t)?'misc':''}
+/* لو مفيش «النوع:» — ندوّر في أول الرد، والإعلان لازم يتقال صريح */
+function kindGuess(t){t=String(t||'').slice(0,600);return /فيلم|مسلسل|دراما|حلقة|قصة قصيرة/.test(t)?'film':/أغنية|كليب/.test(t)?'song':/وثائقي|بودكاست/.test(t)?'doc':/إعلان|براند/.test(t)?'ad':''}
+const enNum=t=>String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const secAny=t=>{const m=enNum(t).match(/(\d{1,4})\s*(?:ثانية|ثواني|ث(?![\u0600-\u06FF]))/);return m?+m[1]:0};
+const aspAny=t=>{const m=enNum(t).match(/\b(9:16|16:9|1:1|4:5)\b/);return m?m[1]:''};
+const GEN=[[/رعب/,'horror'],[/خيال علمي/,'scifi'],[/كوميد/,'comedy'],[/فانتاز/,'fantasy'],[/دراما|درامي|إنساني/,'drama'],[/غموض|تشويق|إثارة/,'mystery'],[/جريمة/,'crime'],[/أكشن/,'action'],[/رومانس|رومانسي/,'romance'],[/تاريخي/,'history'],[/تعليمي|توعية/,'edu'],[/واقعي/,'real']];
+const EMO=[[/دف[اىء]|عائلي/,'warm'],[/حنين/,'nostalgia'],[/تعاطف|ذنب|وخزة/,'empathy'],[/أمل|لسه ألحق/,'hope'],[/ضحك/,'laugh'],[/توتر|ترقب/,'tension'],[/خوف/,'fear'],[/دهشة/,'awe'],[/غضب/,'anger'],[/فخر/,'pride']];
+const mapOf=(L,t)=>{t=String(t||'');const x=L.find(r=>r[0].test(t));return x?x[1]:''};
+/* الشخصيات والأماكن من «المراجع المطلوبة» */
+function refs(P){const t=find(P,/المراجع/);if(!t)return {chars:[],places:[]};const out={chars:[],places:[]};let cur=null;
+ t.split('\n').forEach(l=>{const h=l.match(/^\s*(شخصيات|أماكن|أشياء|مراجع)[^:：]*[:：]\s*(.*)$/);if(h){cur=h[1]==='شخصيات'?'chars':h[1]==='أماكن'?'places':null;l=h[2];if(!l.trim())return}
+  if(!cur)return;l=l.replace(/^[\s\-•*\d.)]+/,'').trim();if(!l)return;
+  l.split(/[؛;]\s*(?=[^،,:]{2,30}[:،,])/).forEach(it=>{const m=it.match(/^([^:،,(]{2,40}?)\s*(?:\(([^)]*)\))?\s*[:،,]\s*(.+)$/);const name=(m?m[1]:it.slice(0,30)).trim(),desc=(m?((m[2]?m[2]+'، ':'')+m[3]):'').trim();
+   if(!name||/في الخلفية|مش في الفوكس/.test(desc)&&cur==='chars'&&desc.length<40)return;if(out[cur].some(x=>x.name===name))return;out[cur].push({name,desc})})});
+ return out}
 function info(){if(!S.plan)return null;const P=S.plan,card=find(P,/بطاقة/),lock=find(P,/التثبيت/);
- const kind=$('kind').value||kindOf(field(card,'النوع'))||'ad',pr=field(card,'المنتج');
- return {P,card,kind,sec:+$('sec').value||numOf(field(card,'المدة')),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||'9:16'),
+ const raw=$('raw').value,kind=$('kind').value||kindOf(field(card,'النوع'))||kindGuess(raw),pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
+ return {P,card,kind,genre:mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600)),emo:mapOf(EMO,field(card,'الإحساس')),sec:+$('sec').value||numOf(field(card,'المدة'))||secAny(all),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||aspAny(all)||'9:16'),
   product:$('product').value.trim()||(/^بدون/.test(pr)?'':pr),aud:$('aud').value.trim()||field(card,'الجمهور'),
   lock:{palette:field(lock,'الألوان'),light:field(lock,'الإضاءة'),look:field(lock,'الشكل'),sound:field(lock,'الصوت'),product:!!($('product').value.trim()||(pr&&!/^بدون/.test(pr)))}}}
 function steps(){const P=S.plan;if(!P)return [];return find(P,/خريطة/).split('\n').map(l=>l.replace(/^[\s\-•]*(\d+|[٠-٩]+)?[.)\-–:]?\s*/,'').trim()).filter(Boolean)}
-function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.innerHTML='';return}const I=info(),N=NS[I.kind]||NS.ad,st=steps(),dn=st.filter((_,k)=>S.done[k]).length;
+function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.innerHTML='';return}const I=info(),N=NS[I.kind]||['❓','النوع مش واضح — اختاره من «نوع العمل» فوق',''],st=steps(),dn=st.filter((_,k)=>S.done[k]).length;
  const crit=find(S.plan,/الناقد/),score=(crit.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d+(?:\.\d+)?)\s*(?:\/|من)\s*10/)||[])[1];
  box.innerHTML=`<div class="c" style="border-color:#10b981">
  <div class="step">③ الخطة${score?` <span class="pill">🧐 ${score}/10</span>`:''}</div>
@@ -177,14 +192,14 @@ function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.i
  <div class="c" style="border-color:#f59e0b"><div class="step">④ خريطة التنفيذ (${dn}/${st.length})</div>
  <div class="m">علّم كل خطوة لما تخلص. الأداة المقترحة جنب كل خطوة.</div>
  ${st.map((t,k)=>{const T=TOOLS.find(x=>x[0].test(t));return `<label class="todo${S.done[k]?' ok':''}"><input type="checkbox" data-dn="${k}"${S.done[k]?' checked':''}><span>${k+1}. ${esc(t)}</span>${T?`<a href="${T[1]}">${T[2]} ←</a>`:''}</label>`}).join('')||'<div class="m">مفيش «خريطة التنفيذ» في الرد.</div>'}
- ${['ad','film','song','doc'].includes(I.kind)?`<button class="b g" id="go" style="width:100%;margin-top:10px">🚀 ابدأ التنفيذ في ${N[1]}</button><div class="m">بينقل الفكرة والمدة والمقاس والشكل الثابت (الألوان والإضاءة والشكل والصوت) للاستوديو، والخطة كاملة بتظهر هناك في شريط «✨ إبداع» تحت الستوري بورد.</div>`:`<a class="b g" href="${N[2]}" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🚀 افتح ${N[1]}</a>`}
+ ${!I.kind?`<button class="b r" id="pickKind" style="width:100%;margin-top:10px">❓ الخطة مش قايلة فيلم ولا إعلان — اختار النوع الأول</button>`:['ad','film','song','doc'].includes(I.kind)?`<button class="b g" id="go" style="width:100%;margin-top:10px">🚀 ابدأ التنفيذ في ${N[1]}</button><div class="m">بينقل الفكرة والمدة والمقاس والشكل الثابت (الألوان والإضاءة والشكل والصوت) للاستوديو، والخطة كاملة بتظهر هناك في شريط «✨ إبداع» تحت الستوري بورد.</div>`:`<a class="b g" href="${N[2]}" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🚀 افتح ${N[1]}</a>`}
  <div class="row"><button class="b" id="cpPlan">📋 انسخ الخطة</button><button class="b" id="critic">🧐 اطلب رأي ناقد تاني</button></div>
  </div>`;
- const g=$('go');if(g)g.onclick=go;$('cpPlan').onclick=()=>C.copy(planTxt(),'اتنسخت الخطة ✓');
+ const g=$('go');if(g)g.onclick=go;const pk=$('pickKind');if(pk)pk.onclick=()=>{const d=$('kind').closest('details');if(d)d.open=true;$('kind').scrollIntoView({block:'center',behavior:'smooth'});$('kind').focus()};$('cpPlan').onclick=()=>C.copy(planTxt(),'اتنسخت الخطة ✓');
  $('critic').onclick=()=>C.send(`أنت ناقد أفلام إعلانية وعضو لجنة تحكيم في مهرجانات عالمية لأفلام الذكاء الاصطناعي. قيّم الخطة دي من غير مجاملة: تقييم من 10، وهل الهوك هيوقف اللي بيقلّب الريلز، وهل الفكرة مفهومة من غير صوت، وأضعف نقطة، وأهم 3 تعديلات بالترتيب، ومخاطر التوليد. ولو فيه لقطة محتاجة «بداية ونهاية» ومش متعلّمة، قول.\n\n${planTxt()}`)}
 function planTxt(){if(!S.plan)return '';return ($('wname').value.trim()?'# '+$('wname').value.trim()+'\n\n':'')+S.plan.order.map(k=>'## '+k+'\n'+S.plan.sec[k]).join('\n\n')}
-function go(){const I=info();if(!I)return;const v=k=>$(k).value.trim(),idea=[find(I.P,/الفكرة/),find(I.P,/النبضات/)].filter(Boolean).join('\n\nالنبضات:\n').slice(0,2500)||v('idea');
- const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt()};
+function go(){const I=info();if(!I)return;if(!NS[I.kind]){alert('اختار «نوع العمل» الأول (فيلم ولا إعلان…)');return}const v=k=>$(k).value.trim(),idea=[find(I.P,/الفكرة/),find(I.P,/النبضات/)].filter(Boolean).join('\n\nالنبضات:\n').slice(0,2500)||v('idea');
+ const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt(),genre:I.genre||undefined,emo:I.emo||undefined,refs:refs(I.P)};
  try{localStorage.setItem('hs_ebda3_go',JSON.stringify({ns:I.kind,name:v('wname'),data:D}))}catch(e){alert('المساحة مليانة، الخطة ما اتنقلتش');return}
  location.href=NS[I.kind][2]+'?from=ebda3'}
 
