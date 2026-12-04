@@ -1363,7 +1363,7 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
   o.st.snap('قبل خطة إبداع',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
   ['idea','topic','title','sec','aspect','kind','bName','bCat','bAudience'].forEach(k=>{if(k in o.def&&D[k]!=null&&D[k]!=='')X[k]=D[k]});
   X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';
-  if(D.genre&&C.GENRES.some(g=>g[0]===D.genre))X.genre=D.genre;if(D.emo)X.emo=D.emo;if(D.hook)X.hook=D.hook;
+  if(D.genre&&C.GENRES.some(g=>g[0]===D.genre))X.genre=D.genre;if(D.visual&&C.VISUALS.some(v=>v[0]===D.visual)&&'visual' in o.def)X.visual=D.visual;if(D.emo)X.emo=D.emo;if(D.hook)X.hook=D.hook;
   /* الشخصيات والأماكن: مسودات في المكتبة، ومتعلّمة في العمل */
   let nc=0;const R=D.refs||{};if((R.chars||[]).length||(R.places||[]).length){try{await C.libReady()}catch(e){}
    const cast={chars:[],places:[],props:[],frames:[],ver:{}},add=(t,it,mk)=>{const nm=it.name.trim();let x=(C.lib[t]||[]).find(y=>(y.name||'').trim()===nm);if(!x){x=mk(nm,it.desc||'');C.lib[t].push(x);nc++}cast[t].push(x.id)};
@@ -1426,17 +1426,18 @@ const sc=(P,k)=>{const S=SB(P);S.scenes[k]=S.scenes[k]||{};return S.scenes[k]};
 const castTxt=P=>{const ch=(C.castChars?C.castChars(P):[]).filter(Boolean);return ch.length?'الشخصيات (نفس الملامح واللبس والعلامات المميزة في كل صورة، وطابقها بالصور المرفقة):\n'+ch.map(c=>'- '+c.name+': '+C.charLook(c)+((c.lock||'').trim()?' | ثوابت: '+c.lock.trim():'')).join('\n')+'\n':''};
 const castFiles=P=>{const ch=(C.castChars?C.castChars(P):[]).filter(c=>c&&c.img),pl=(C.castPlaces?C.castPlaces(P):[]).filter(x=>x&&x.img);return [...ch.map(c=>C.dataFile(c.img,'ref-'+c.name)),...pl.map(x=>C.dataFile(x.img,'place-'+x.name))].filter(Boolean)};
 const shotLine=s=>[s.desc,s.cam&&'الكاميرا: '+s.cam,s.light&&'الإضاءة: '+s.light].filter(Boolean).join(' | ');
+const styleTxt=P=>{const g=C.pick(C.GENRES,P.genre||'drama'),v=C.pick(C.VISUALS,P.visual||'cine'),cu=(P.customVisual||'').trim();return 'النوع: '+g[1]+' — '+g[2]+'.\nالشكل البصري: '+(cu||v[1])+' — '+(cu?'التزم بالوصف المخصص حرفيًا':v[3])+'.\n'};
 const NOTXT='ممنوع أي كتابة أو حروف أو أرقام أو لوجو جوه الصورة. الشاشات منورة وفاضية، والساعات من غير أرقام.';
 function boardP(P){const G=groups(P),n=G.length,g=grid(n,P),sh=P.shots||[];
  return `ارسم ستوري بورد سينمائي في صورة واحدة: شبكة ${g.r} صف × ${g.c} عمود، فيها ${n} كادر بالظبط وكلهم بنفس الحجم ومقاس كل كادر ${P.aspect||'9:16'}. مقاس الصورة كلها ${g.bx}:${g.by}.
 الترتيب من الشمال لليمين ومن فوق لتحت، وبين كل كادر والتاني خط أبيض رفيع ثابت. في الركن الشمال اللي فوق في كل كادر رقمه بس (1، 2، 3…) في دايرة بيضا صغيرة.${g.emp?' آخر '+g.emp+' خانة تفضل بيضا فاضية.':''}
 كل كادر = أهم لحظة في المشهد بتاعه:
 ${G.map((L,k)=>`كادر ${k+1}: `+L.map(i=>shotLine(sh[i])).join(' ثم ').slice(0,420)).join('\n')}
-${castTxt(P)}${C.lockTxt?C.lockTxt(P):''}واقعي سينمائي، ونفس العالم والإضاءة والألوان في كل الكادرات.
+${styleTxt(P)}${castTxt(P)}${C.lockTxt?C.lockTxt(P):''}نفس العالم والإضاءة والألوان والشكل البصري في كل الكادرات.
 ممنوع أي كتابة أو حروف أو لوجو تانية غير رقم الكادر في الدايرة. الشاشات منورة وفاضية، والساعات من غير أرقام.`}
-function redrawP(P,k){return `أعد رسم صورة الستوري بورد المرفقة بجودة كاملة وحادة، واقعي سينمائي.
+function redrawP(P,k){return `أعد رسم صورة الستوري بورد المرفقة بجودة كاملة وحادة، بنفس الشكل البصري بالظبط.
 حافظ بالظبط على: التكوين، وزاوية الكاميرا، والكادر، وأماكن الشخصيات ووضعياتها، واتجاه النظر، والأشياء وأماكنها، واتجاه الإضاءة، والألوان.
-${castTxt(P)}المقاس ${P.aspect||'9:16'}. زوّد التفاصيل بس: متضيفش ومتشيلش ومتحرّكش أي حاجة، ما عدا دايرة رقم الكادر: شيلها.
+${styleTxt(P)}${castTxt(P)}المقاس ${P.aspect||'9:16'}. زوّد التفاصيل بس: متضيفش ومتشيلش ومتحرّكش أي حاجة، ما عدا دايرة رقم الكادر: شيلها.
 ${NOTXT}`}
 /* الكادرات المطلوبة لمشهد: بداية لكل لقطة، ونهاية لـ«بداية ونهاية»، والتكملة من غير صورة */
 function slots(P,k){const sh=P.shots||[],out=[];(groups(P)[k]||[]).forEach(i=>{const s=sh[i],pv=sh[i-1];if(pv&&pv.fm==='end')out.push({i,kind:'cont'});else out.push({i,kind:'start'});if(s.fm==='end')out.push({i,kind:'end'})});return out}
@@ -1445,7 +1446,7 @@ function framesP(P,k){const sh=P.shots||[],L=slots(P,k).filter(x=>x.kind!=='cont
 ${L.map((x,j)=>{const s=sh[x.i];return `صورة ${j+1}: لقطة ${x.i+1} — ${x.kind==='end'?'إطار النهاية: '+(s.endDesc||s.end||'آخر لحظة في اللقطة'):'إطار البداية: '+shotLine(s)+(s.start?' | وضع البداية: '+s.start:'')}`}).join('\n')}
 صورة المشهد المرفقة هي المرجع: نفس المكان والإضاءة والألوان وشكل الشخصيات.
 فوق كل صورة في ردك (برّه الصورة) اكتب رقمها واسمها بالظبط زي القايمة، مثلًا «صورة 1 — لقطة ${(slots(P,k).find(x=>x.kind!=='cont')||{i:0}).i+1} بداية». ومتكتبش أي رقم جوه الصورة نفسها.
-${castTxt(P)}${C.lockTxt?C.lockTxt(P):''}${NOTXT}`}
+${styleTxt(P)}${castTxt(P)}${C.lockTxt?C.lockTxt(P):''}${NOTXT}`}
 /* تقطيع اللوحة */
 const loadImg=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{ok(im)};im.onerror=no;im.src=u});
 async function cut(P,f){const G=groups(P),n=G.length,g=grid(n,P),im=await loadImg(f),cw=im.width/g.c,ch=im.height/g.r,ins=.025,out=[];
@@ -1453,6 +1454,9 @@ async function cut(P,f){const G=groups(P),n=G.length,g=grid(n,P),im=await loadIm
  return out}
 const bar=function(P){const sh=P.shots||[];if(!sh.length)return '';const S=SB(P),G=groups(P),g=grid(G.length,P),ok=G.filter((_,k)=>sc(P,k).ok).length,has=G.filter((_,k)=>sc(P,k).crop||sc(P,k).full).length;
  return `<details id="sbBar"${open?' open':''} style="margin:8px 0;border:1px solid #38bdf8;border-radius:12px;padding:8px"><summary style="font-weight:700;cursor:pointer">🖼️ الستوري بورد: المشاهد ← الكادرات • ${has?ok+'/'+G.length+' معتمد':'لسه'}</summary>
+ <b style="display:block;margin-top:8px">🎨 النوع والشكل البصري (بيدخلوا في كل أوامر الستوري بورد)</b>
+ <div class="row"><div><label class="l">النوع</label><select data-sbs="genre">${C.opts(C.GENRES,P.genre||'drama')}</select></div><div><label class="l">الشكل البصري</label><select data-sbs="visual">${C.opts(C.VISUALS.map(v=>[v[0],v[1]]),P.visual||'cine')}</select></div></div>
+ <label class="l">شكل بصري مخصص (اختياري، يغلب الاختيار)</label><input data-sbs="customVisual" value="${esc(P.customVisual||'')}" placeholder="مثال: أنيمي بألوان باستيل ناعمة">
  <b style="display:block;margin-top:8px">① لوحة المشاهد (للمراجعة)</b>
  <div class="row"><div><label class="l">عدد المشاهد</label><input type="number" min="1" max="12" data-sbf="n" value="${G.length}"></div><div style="flex:2"><label class="l">لقطات كل مشهد (اختياري)</label><input data-sbf="split" value="${esc(S.split)}" placeholder="${G.map(x=>x.length).join(' ')}"></div></div>
  <div class="m">${G.map((L,k)=>'مشهد '+(k+1)+': لقطة '+(L[0]+1)+(L.length>1?'–'+(L[L.length-1]+1):'')).join(' • ')}<br>الشبكة: ${g.r}×${g.c}، والصورة كلها ${g.bx}:${g.by}.</div>
@@ -1470,6 +1474,7 @@ C.sbBar=bar;
 const _b=C.boardBar;C.boardBar=function(P){const h=_b(P);return h?h+bar(P):h};
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='sbBar')open=e.target.open},true);
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};const P=gP();if(!P)return;
+ if(d.sbs){P[d.sbs]=t.value;sv();if(d.sbs!=='customVisual')rr();return}
  if(d.sbf){SB(P)[d.sbf]=t.value;sv();rr();return}
  if(!d.sbup||!t.files||!t.files.length)return;const [a,k,one]=d.sbup.split(':'),fs=[...t.files].sort((x,y)=>(x.lastModified-y.lastModified)||x.name.localeCompare(y.name,undefined,{numeric:true}));t.value='';
  if(a==='one'){const sl=slots(P,+k).filter(s=>s.kind!=='cont')[+one],v=sl&&await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}const s=P.shots[sl.i];if(sl.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('اتحطت صورة '+(+one+1)+' ✓');return}
