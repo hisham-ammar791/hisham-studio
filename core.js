@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-hidmark';
+const CORE=window.CORE={};CORE.VER='html-planfill';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1478,7 +1478,7 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
   o.st.snap('قبل خطة إبداع',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
   ['idea','topic','title','sec','aspect','kind','bName','bCat','bAudience'].forEach(k=>{if(k in o.def&&D[k]!=null&&D[k]!=='')X[k]=D[k]});
   X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';
-  if(D.genre&&C.GENRES.some(g=>g[0]===D.genre))X.genre=D.genre;if(D.visual&&C.VISUALS.some(v=>v[0]===D.visual)&&'visual' in o.def)X.visual=D.visual;if(D.emo)X.emo=D.emo;if(D.hook)X.hook=D.hook;
+  if(D.genre&&C.GENRES.some(g=>g[0]===D.genre))X.genre=D.genre;if(D.visual&&C.VISUALS.some(v=>v[0]===D.visual)&&'visual' in o.def)X.visual=D.visual;if(D.satire&&C.SATIRE.some(v=>v[0]===D.satire)&&'satire' in o.def)X.satire=D.satire;if(D.emo)X.emo=D.emo;if(D.hook)X.hook=D.hook;
   /* الشخصيات والأماكن: مسودات في المكتبة، ومتعلّمة في العمل */
   let nc=0;const R=D.refs||{};if((R.chars||[]).length||(R.places||[]).length){try{await C.libReady()}catch(e){}
    const cast={chars:[],places:[],props:[],frames:[],ver:{}},add=(t,it,mk)=>{const nm=it.name.trim(),gt={name:nm,look:it.desc||''};let x=C.matchLib(t,gt,new Set(cast[t])).x;if(!x){x=mk(C.uniqName(t,gt),it.desc||'');C.lib[t].push(x);nc++}cast[t].push(x.id)};
