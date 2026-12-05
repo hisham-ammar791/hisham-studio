@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-castrow';
+const CORE=window.CORE={};CORE.VER='html-kit2';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -518,13 +518,13 @@ C.castXParse=castXParse;
 /* 🧬 طقم الهوية: 6 صور نظيفة + بصمة ثابتة، جاهزين لأدوات الهوية في Flow وHiggsfield وKling */
 const KIT=[['img','أمامي، الجسم كامل (الرئيسية)'],['q34','ثلاثة أرباع'],['side','جانبي'],['face','الوجه قريب'],['full','الجسم كامل بحركة طبيعية'],['expr','شيت التعبيرات']];
 const kitIm=(x,k)=>k==='img'?x.img:(x.refs||{})[k];
-C.kitPrompt=function(x){const L=CREF.filter(r=>KIT.some(k=>k[0]===r[0])),ord=KIT.map(k=>L.find(r=>r[0]===k[0]));
- return C.libQual(C.libRole('char')+`Create a CHARACTER IDENTITY KIT: 6 SEPARATE images of the exact same character (one image per item, never a grid or collage), all on the same plain light grey studio background with the same even soft lighting, so an AI video tool can learn this identity:
-${ord.map((r,i)=>(i+1)+') '+r[2]).join('\n')}
-${x.img?'The attached image is the approved MASTER reference: image 1 must match it, and every image must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything.\n':'All 6 images must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
+C.kitPrompt=function(x){const L=CREF.filter(r=>KIT.some(k=>k[0]===r[0])),ord=KIT.map((k,i)=>({i,r:L.find(r=>r[0]===k[0])})).filter(o=>!kitIm(x,KIT[o.i][0])),all=ord.length===6;
+ return C.libQual(C.libRole('char')+`Create a CHARACTER IDENTITY KIT: ${ord.length} SEPARATE images of the exact same character (one image per item, never a grid or collage), all on the same plain light grey studio background with the same even soft lighting, so an AI video tool can learn this identity:
+${ord.map(o=>(o.i+1)+') '+o.r[2]).join('\n')}
+${x.img?'The attached image is the approved MASTER reference (image 1, already done, do NOT redraw it): every image below must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything.\n':'All 6 images must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,CB)}
-Above each image (outside it) write its number. No text inside the images, no watermark.
+Above each image (outside it) write its number exactly as listed above. No text inside the images, no watermark.
 After the images, write ONE text line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions.`)};
 C.dnaPrompt=x=>`Look at the attached reference images of the character «${x.name||''}». Write ONE line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions. Reply with that line only.
 Description for help (Arabic): ${C.charLook(x)}${(x.lock||'').trim()?' | ثوابت: '+x.lock.trim():''}`;
@@ -543,8 +543,8 @@ C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};l
   <div style="display:flex;justify-content:space-between;align-items:center"><b>🧬 طقم هوية «${esc(x.name||'')}»</b><button class="b" data-kt="x" style="margin:0">✕</button></div>
   <div class="m">6 صور نظيفة لنفس الشخصية + بصمة ثابتة. بترفعهم مرة واحدة في أداة الشخصيات في Flow أو Higgsfield أو Kling، فالموديل نفسه يحفظ الوش.</div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${KIT.map(([k,l],i)=>{const im=kitIm(x,k);return `<label style="cursor:pointer;border:1px solid ${im?'#22c55e':'#334155'};border-radius:8px;padding:4px;text-align:center;font-size:11px">${im?`<img src="${im}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px">`:'<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#0b1220;border-radius:6px;font-size:20px">'+(i+1)+'</div>'}${i+1}) ${l}<input type="file" accept="image/*" data-kone="${k}" hidden></label>`}).join('')}</div>
-  <button class="b bl" data-kt="send" style="width:100%">📤 ① ابعت أمر الطقم${x.img?' (مع الصورة الرئيسية)':''}</button>
-  <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع الصور الست بالترتيب (${n}/6)<input type="file" accept="image/*" multiple data-kall hidden></label>
+  <button class="b bl" data-kt="send" style="width:100%">📤 ① ابعت أمر ${n&&n<6?(6-n)+' صور ناقصة':'الطقم'}${x.img?' (مع الصورة الرئيسية)':''}</button>
+  <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع ${n&&n<6?'الصور الناقصة ('+(6-n)+') بالترتيب':'الصور الست بالترتيب'} (${n}/6)<input type="file" accept="image/*" multiple data-kall hidden></label>
   <label class="l">🧬 ③ البصمة (السطر اللي بيبدأ بـ IDENTITY TOKEN)</label><textarea data-kdna rows="2" placeholder="الصق السطر هنا" style="direction:ltr;text-align:left">${esc(x.dna||'')}</textarea>
   ${!x.dna&&(x.img||n)?'<button class="b" data-kt="dna" style="width:100%">📤 اطلب البصمة لوحدها (من الصور)</button>':''}
   <label class="l">🏷️ اسمها المحفوظ في المنصة (اختياري)</label><input data-khandle value="${esc(x.handle||'')}" placeholder="مثال: @Father">
@@ -559,8 +559,8 @@ C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};l
  o.addEventListener('input',e=>{const t=e.target;if(t.dataset.kdna!=null){x.dna=t.value.replace(/^\s*\**\s*IDENTITY TOKEN\s*:\s*/i,'').replace(/\*\*/g,'').trim();C.libSave()}if(t.dataset.khandle!=null){x.handle=t.value.trim();C.libSave()}});
  o.addEventListener('change',async e=>{const t=e.target;if(!t.files||!t.files.length)return;
   if(t.dataset.kone){const v=await C.shrinkImg(t.files[0],720);if(!v){C.toast('الصورة ما اتقرتش');return}if(t.dataset.kone==='img')x.img=v;else x.refs[t.dataset.kone]=v;x._ts=Date.now();C.libSave();draw();C.toast('اتحطت ✓');return}
-  if(t.dataset.kall!=null){const fs=[...t.files].sort((p,q)=>(p.lastModified-q.lastModified)||p.name.localeCompare(q.name,undefined,{numeric:true}));if(x.img&&fs.length>=1&&!confirm('الصورة 1 هتبدّل الصورة الرئيسية الحالية. تكمل؟'))return;
-   let k=0;for(let i=0;i<Math.min(6,fs.length);i++){const v=await C.shrinkImg(fs[i],i===0?720:640);if(!v)continue;const key=KIT[i][0];if(key==='img')x.img=v;else x.refs[key]=v;k++}
+  if(t.dataset.kall!=null){const fs=[...t.files].sort((p,q)=>(p.lastModified-q.lastModified)||p.name.localeCompare(q.name,undefined,{numeric:true}));if(x.img&&fs.length===6&&!confirm('الصور الست هتبدّل الصورة الرئيسية الحالية كمان. تكمل؟'))return;
+   const miss=KIT.map((q,i)=>i).filter(i=>!kitIm(x,KIT[i][0])),tg=(fs.length===miss.length&&miss.length<6)?miss:[0,1,2,3,4,5];let k=0;for(let i=0;i<Math.min(tg.length,fs.length);i++){const v=await C.shrinkImg(fs[i],tg[i]===0?720:640);if(!v)continue;const key=KIT[tg[i]][0];if(key==='img')x.img=v;else x.refs[key]=v;k++}
    x._ts=Date.now();C.libSave();draw();C.toast('🧬 اتحط '+k+' صورة في الطقم ✓'+(fs.length!==6?' (الطقم 6 صور)':''),3500)}});
 };
 C.castXFmt=()=>'=== شخصية ===\n'+bibleFmt(CB)+'\n=== مكان ===\n'+bibleFmt(LB);
