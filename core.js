@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-opinion';
+const CORE=window.CORE={};CORE.VER='html-opdo';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -232,7 +232,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  let body=f('name','الاسم');
  const L=t==='chars'?CB:t==='places'?LB:null;x.refs=x.refs||{};
  if(id&&L)body+=`<details style="margin-top:8px;border:1px solid #f59e0b;border-radius:10px;padding:8px"><summary style="font-weight:700">🗣️ رأيي: عدّل ${t==='chars'?'الشخصية':'المكان'} كله بكلامي</summary><div class="m">اكتب اللي عايز يتغير بكلامك العادي (مثال: بدون صديري والجلابية بيج سادة). التطبيق يرجّع الملف كله معدّل في كل الخانات اللي ليها علاقة، ويشيل أي ذكر قديم بيتعارض.</div>
-  <textarea data-op rows="3" placeholder="رأيي…">${esc(x.op||'')}</textarea><div style="display:flex;gap:6px"><button class="b bl" data-ex="opcopy" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="opsend">📤 ابعته</button></div>
+  <textarea data-op rows="3" placeholder="رأيي…">${esc(x.op||'')}</textarea><button class="b g" data-ex="opdo" style="width:100%">✅ نفّذ رأيي (يتطبق على كل الأوامر فورًا)</button><div style="display:flex;gap:6px"><button class="b bl" data-ex="opcopy" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="opsend">📤 ابعته</button></div>
   <textarea data-bp2 rows="3" placeholder="الصق رد التطبيق هنا"></textarea><button class="b g" data-ex="opapply" style="width:100%">✓ نفّذ رأيي على كل الخانات</button></details>`;
  const gen=L?`<details style="margin-top:8px;border:1px solid #10b981;border-radius:10px;padding:8px"${id?'':' open'}><summary style="font-weight:700">✨ ${t==='chars'?'كوّن الشخصية':'صمّم المكان'} بـ ChatGPT</summary><div class="m">اكتب الفكرة، ابعت الأمر لـ ChatGPT، والصق الرد هنا فيملا الخانات لوحده.</div>
   <textarea data-e="seed" rows="3" placeholder="${t==='chars'?'مثال: صيدلي مصري خمسيني طيب وساخر، 3D بأسلوب أفلام الرسوم، بيلبس بالطو أبيض ونضارة':'مثال: صيدلية شعبية صغيرة في المنصورة بالليل، كاونتر خشب ورفوف دوا'}">${esc(x.seed||'')}</textarea>
@@ -263,6 +263,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  o.onclick=e=>{const b=e.target.closest('[data-ex]');if(e.target===o){o.remove();return}if(!b)return;const a=b.dataset.ex;
   o.querySelectorAll('[data-e]').forEach(el=>x[el.dataset.e]=el.value);x.chars=[...o.querySelectorAll('[data-fc]')].filter(c=>c.checked).map(c=>c.dataset.fc);
   if(a==='x'){o.remove();return}
+  if(a==='opdo'){const opn=(o.querySelector('[data-op]').value||'').trim();x.op=opn;x.dna='';C.libSave();C.toast(opn?'اتنفّذ ✓ رأيك دلوقتي في كل أمر شيت وأمر لقطة':'اتمسح الرأي',4000);return}
   if(a==='opcopy'||a==='opsend'){const opn=(o.querySelector('[data-op]').value||'').trim();if(!opn){alert('اكتب رأيك الأول');return}x.op=opn;C.libSave();const tx=C.opinionPrompt(t,x,opn);a==='opsend'?C.send(tx):C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
   if(a==='bible'||a==='bible!'){const tx=(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')C.send(tx);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
   if(a==='parse'||a==='opapply'){const v=(o.querySelector(a==='opapply'?'[data-bp2]':'[data-bp]').value||'').replace(/\r/g,'');if(!v.trim()){alert('الصق رد ChatGPT الأول');return}const LL=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length);let cur=null,n=0;const got={};
