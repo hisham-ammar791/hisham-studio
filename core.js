@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-opdo';
+const CORE=window.CORE={};CORE.VER='html-dnahide';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -564,7 +564,7 @@ C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};l
   <button class="b bl" data-kt="send" style="width:100%">📤 ① ابعت أمر الشيت${x.img?' (مع الصورة الرئيسية)':''}</button>
   <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع صورة الشيت${sh?' (✓ موجودة)':''}<input type="file" accept="image/*" data-ksheet hidden></label>
   <label class="l">🧬 ③ البصمة (السطر اللي بيبدأ بـ IDENTITY TOKEN)</label><textarea data-kdna rows="2" placeholder="الصق السطر هنا" style="direction:ltr;text-align:left">${esc(x.dna||'')}</textarea>
-  ${!x.dna&&(x.img||sh)?'<button class="b" data-kt="dna" style="width:100%">📤 اطلب البصمة لوحدها (من الصور)</button>':''}
+  ${!x.dna&&(x.img||sh)?'<details><summary class="m" style="cursor:pointer">⋯ خيارات تانية</summary><div class="m">لو البصمة ناقصة أو اتمسحت: بيبعت الصورتين ويطلب السطر وحده.</div><button class="b" data-kt="dna" style="width:100%">📤 اطلب البصمة لوحدها (من الصور)</button></details>':''}
   <label class="l">🏷️ اسمها المحفوظ في المنصة (اختياري)</label><input data-khandle value="${esc(x.handle||'')}" placeholder="مثال: @Father">
   <button class="b g" data-kt="plat" style="width:100%;margin-top:8px"${x.img||sh?'':' disabled'}>📦 ④ جهّز للمنصة (الصورتين + البصمة + الخطوات)</button>
   <div class="m" style="font-size:12px">البصمة والاسم بيدخلوا لوحدهم في كل أوامر اللقطات اللي فيها الشخصية دي. لو غيّرت رأيك في اللبس أو الشكل: ✏️ ← «🗣️ رأيي».</div></div>`};
