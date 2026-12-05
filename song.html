@@ -141,6 +141,7 @@ ${singerLine()}${F?'مرجع الكادر المرفق «'+F.name+'»: نفس أ
 ${CORE.lessonsTxt()}ممنوع: أي نصوص أو حروف أو علامات مائية، أو تغيير شكل الشخصيات عن الوصف الثابت، أو أيدي وأصابع مشوهة.`};
 {const _sp=PR.shotP;PR.shotP=i=>{const k=imgNeed(i);return _sp(i)+'\n'+(k.n?'':'صورة البداية المرفقة هي آخر كادر من اللقطة السابقة: كمّل منها بالظبط بنفس الأماكن والإضاءة.\n')+CORE.lessonsTxt()}}
 {const fx=f=>i=>{let t=f(i);if(lookAt(i)){t=t.replace(/(استمر من نفس [^\n]*?)\.?\n/,'$1، مع تطبيق تغيير الشكل المذكور فوق.\n').replace(/ممنوع:[^\n]*/,m=>m.replace(/\.?\s*$/,'')+' (ما عدا التغيير المقصود في الشكل المذكور فوق).')}return t};PR.shotP=fx(PR.shotP);PR.imgP=fx(PR.imgP)}
+{const _d1=PR.shotP,_d2=PR.imgP;PR.shotP=i=>_d1(i)+CORE.dirTxt(p(),p().shots[i],'v');PR.imgP=i=>_d2(i)+CORE.dirTxt(p(),p().shots[i],'i')}
 CORE.wrapPR(PR,p);
 /* ---------- العرض ---------- */
 function lookAt(i){const sh=p().shots;if(sh[i]&&(sh[i].look||'').trim())return sh[i].look.trim();for(let j=i-1;j>=0;j--){const x=sh[j];if((x.look||'').trim())return x.lookKeep?x.look.trim():''}return ''}
@@ -181,7 +182,7 @@ function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"
  <div class="row"><div><label class="l">المدة</label><input type="number" data-si="${i}" data-sf="dur" value="${esc(s.dur)}"></div><div style="flex:3"><label class="l">الكلمات</label><input data-si="${i}" data-sf="lyric" value="${esc(s.lyric)}"></div></div>
  <label class="l">المشهد</label><textarea rows="3" data-si="${i}" data-sf="desc">${esc(s.desc)}</textarea>
  <div class="row"><div><label class="l">الكاميرا</label><input data-si="${i}" data-sf="cam" value="${esc(s.cam)}"></div><div><label class="l">الحركة</label><input data-si="${i}" data-sf="move" value="${esc(s.move)}"></div></div>
- <label class="l">الإضاءة</label><input data-si="${i}" data-sf="light" value="${esc(s.light)}">
+ <label class="l">الإضاءة</label><input data-si="${i}" data-sf="light" value="${esc(s.light)}">${CORE.dirUI(P,s,i)}
  <label class="l">👗 تغيير في الشكل أو الملامح أو اللبس (اختياري)</label><textarea rows="2" data-si="${i}" data-sf="look" placeholder="مثال: فهيم لابس جلابية بيضا بدل القميص، وشعره مبلول">${esc(s.look||'')}</textarea><label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" data-sk="${i}" ${s.lookKeep?'checked':''} style="width:auto">يستمر في اللقطات اللي بعدها</label>${!s.look&&lookAt(i)?`<div class="m" style="color:#fcd34d">👗 مستمر من قبل: ${esc(lookAt(i))}</div>`:''}
  ${CORE.castFrames(P).length?`<label class="l">🖼️ مرجع الكادر</label><select data-si="${i}" data-sf="frame"><option value="">—</option>${CORE.castFrames(P).map(f=>`<option value="${f.id}"${f.id===s.frame?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}${s.img?`<img src="${s.img}" alt="">`:(s.frame&&CORE.frameImg(s.frame)?`<img src="${CORE.frameImg(s.frame)}" alt="" style="opacity:.8">`:'')}
  <div><label class="b" style="display:inline-block">🖼️ ${s.img?'غيّر':'ارفع'} صورة البداية<input type="file" accept="image/*" data-img="${i}" hidden></label>

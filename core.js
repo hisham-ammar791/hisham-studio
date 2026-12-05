@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-animatic';
+const CORE=window.CORE={};CORE.VER='html-director';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1563,4 +1563,35 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(!
  if(a==='redraw'){C.sendPkg(redrawP(P,+k),[C.dataFile(x.crop,'scene-'+(+k+1)),...castFiles(P)].filter(Boolean));return}
  if(a==='frames'){const im=x.full||x.crop;if(!x.ok&&!confirm('المشهد لسه ما اتعتمدش. تبعت أمر الكادرات برضه؟'))return;const need=slots(P,+k).filter(s=>s.kind!=='cont');if(!need.length){C.toast('المشهد ده كله تكملة من اللي قبله، مش محتاج صور');return}
   C.sendPkg(framesP(P,+k),[im&&C.dataFile(im,'scene-'+(+k+1)),...castFiles(P)].filter(Boolean))}});
+})();
+
+/* 🎛️ لوحة المخرج لكل لقطة: حركة الكاميرا والعدسة وإحساس كل شخصية، بالاختيار مش بالكتابة */
+(function(){const C=window.CORE;
+C.DMOVES=[['','— زي المكتوب في اللقطة',''],['static','ثابتة تمامًا','locked-off static camera, no camera movement at all'],['push','تقرّب بطيء','slow, steady push-in toward the subject'],['pull','ابتعاد بطيء','slow pull-out away from the subject, revealing the space'],['panL','بان لليسار','slow smooth pan to the left'],['panR','بان لليمين','slow smooth pan to the right'],['tiltU','تلت لفوق','slow tilt up'],['tiltD','تلت لتحت','slow tilt down'],['track','تتبّع الشخصية','tracking shot following the subject at a steady distance'],['orbit','لفّة حوالين الشخصية','slow orbit around the subject'],['crane','رافعة لفوق','crane up rising above the scene'],['hand','محمولة بهزة خفيفة','handheld camera with subtle natural shake'],['dzoom','دولي زووم (دوخة)','dolly zoom (vertigo effect): background stretches while the subject stays the same size'],['pov','بعين الشخصية','POV shot seen through the character\'s eyes'],['top','من فوق لتحت','overhead top-down shot']];
+C.DLENS=[['','— تلقائي',''],['w24','واسعة 24مم','24mm wide-angle lens, deep perspective, everything in focus'],['n35','35مم طبيعية','35mm lens, natural perspective'],['n50','50مم زي العين','50mm lens, human-eye perspective'],['p85','85مم بورتريه وخلفية مغبشة','85mm portrait lens, shallow depth of field, soft creamy background blur'],['t135','تيلي 135مم','135mm telephoto lens, compressed background, intimate distance'],['mac','ماكرو للتفاصيل','macro lens, extreme close detail, very shallow focus']];
+C.DEMO=[['','—',''],['longing','حنين وشوق','longing and quiet yearning'],['sad','حزن','sadness'],['hope','أمل','hope'],['joy','فرح','joy'],['tender','حنان','tenderness and warmth'],['regret','ندم','regret and guilt'],['fear','خوف','fear'],['anger','غضب','anger'],['surprise','مفاجأة','surprise'],['calm','هدوء','calm stillness'],['disgust','قرف','disgust']];
+const en=(L,k)=>(L.find(x=>x[0]===k)||[])[2]||'';
+const who=(P,s)=>{try{return (C.shotCast?C.shotCast(P,s).chars:[]).filter(c=>c&&c.name)}catch(e){return []}};
+C.dirUI=function(P,s,i){const e=s.emo||{},W=who(P,s),on=s.dmove||s.dlens||Object.values(e).some(Boolean);
+ return `<details style="margin-top:8px"${on?' open':''}><summary style="font-weight:700">🎛️ لوحة المخرج${on?' ✓':''}</summary>
+ <div class="row"><div><label class="l">حركة الكاميرا</label><select data-si="${i}" data-sf="dmove">${C.opts(C.DMOVES.map(x=>[x[0],x[1]]),s.dmove||'')}</select></div><div><label class="l">العدسة</label><select data-si="${i}" data-sf="dlens">${C.opts(C.DLENS.map(x=>[x[0],x[1]]),s.dlens||'')}</select></div></div>
+ ${W.length?`<label class="l">🎭 إحساس كل شخصية</label><div class="row" style="flex-wrap:wrap">${W.map(c=>`<div style="min-width:45%"><label class="l" style="margin:2px 0">${c.name.replace(/[<>&"]/g,'')}</label><select data-de="${i}|${c.name.replace(/["<>&|]/g,'')}">${C.opts(C.DEMO.map(x=>[x[0],x[1]]),e[c.name]||'')}</select></div>`).join('')}</div>`:'<div class="m">علّم شخصيات العمل في ① عشان تختار إحساس كل واحد.</div>'}
+ <div class="m">الاختيارات دي بتدخل أمر الصورة والفيديو بالإنجليزي، وبتغلب الكلام المكتوب لو اختلفوا.</div></details>`};
+C.dirTxt=function(P,s,mode){if(!s)return '';const o=[],m=en(C.DMOVES,s.dmove),l=en(C.DLENS,s.dlens),e=s.emo||{};
+ if(m&&mode!=='i')o.push('CAMERA MOVEMENT (exactly this, one move only, overrides any other camera note): '+m+'.');
+ if(l)o.push('LENS: '+l+'.');
+ const pf=Object.entries(e).filter(([,v])=>v).map(([n,v])=>n+' — '+en(C.DEMO,v));
+ if(pf.length)o.push('PERFORMANCE (show it in the eyes, mouth, brows and posture; subtle, natural, never exaggerated): '+pf.join('; ')+'.');
+ return o.length?'\n'+o.join('\n'):''};
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||t.dataset.de==null)return;const pg=C._page;if(!pg)return;const P=pg.st.get(),[i,n]=t.dataset.de.split('|'),s=P.shots&&P.shots[+i];if(!s)return;s.emo=Object.assign({},s.emo||{});if(t.value)s.emo[n]=t.value;else delete s.emo[n];pg.st.save()});
+
+/* ⏱️ مدد اللقطات حسب Flow (Veo 3.1): 4 أو 6 أو 8 ثواني بس */
+const OK=[4,6,8],snap=d=>d<=4?4:d<=6?6:8;
+C.durFix=function(P){if(C.target().v!=='flow')return '';const sh=P.shots||[],bad=sh.map((s,i)=>({i,d:+s.dur||0})).filter(x=>!OK.includes(x.d));if(!bad.length)return '';
+ const fix=bad.filter(x=>x.d<=8),big=bad.filter(x=>x.d>8),nt=sh.reduce((a,s)=>{const d=+s.dur||0;return a+(d<=8&&!OK.includes(d)?snap(d):d)},0);
+ return `<div class="c" style="border-color:#f59e0b"><b>⏱️ Google Flow (Veo 3.1) بيعمل لقطات 4 أو 6 أو 8 ثواني بس</b>
+ <div class="m">${fix.length?'مدتها مش مظبوطة: '+fix.map(x=>'لقطة '+(x.i+1)+' ('+x.d+'ث → '+snap(x.d)+'ث)').join('، ')+'.':''}${big.length?'<br>⚠️ أطول من 8 ث: '+big.map(x=>'لقطة '+(x.i+1)+' ('+x.d+'ث)').join('، ')+'. قسّم كل واحدة لقطتين، أو كمّلها بـ «Extend» في Flow.':''}<br>اللقطة اللي هتستخدم فيها المراجع (Ingredients) لازم تبقى 8 ث.${fix.length?'<br>المجموع بعد التظبيط: '+nt+' ث'+(P.sec?' (المطلوب '+P.sec+')':''):''}</div>
+ ${fix.length?`<button class="b g" data-durfix="1" style="width:100%">⏱️ ظبّط المدد على Flow</button>`:''}</div>`};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-durfix]');if(!b)return;const pg=C._page;if(!pg)return;const P=pg.st.get();pg.st.snap&&pg.st.snap('قبل تظبيط المدد على Flow',true);let n=0;(P.shots||[]).forEach(s=>{const d=+s.dur||0;if(d<=8&&!OK.includes(d)){s.dur=snap(d);n++}});pg.st.save();pg.render();C.toast('⏱️ اتظبطت '+n+' لقطة ✓ (والقديم في سجل النسخ 🕘)',3500)});
+if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>C.durFix(P)+_bb(P)}
 })();
