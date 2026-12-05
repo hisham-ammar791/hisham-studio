@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-angle';
+const CORE=window.CORE={};CORE.VER='html-kit3';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -203,7 +203,7 @@ ${x&&x.name?'الاسم: '+x.name+'\n':''}حدد أماكن الأشياء با�
 ${bibleFmt(LB)}`;
 C.refPrompt=(t,x,k)=>{const L=t==='chars'?CREF:PREF,r=L.find(z=>z[0]===k)||L[0],master=k==='img';
  return C.libQual(C.libRole(t==='chars'?'char':'place')+`Create ONE image. ${r[2]}. ${t==='chars'?'Plain light grey studio background, even soft lighting, the character centered and fully visible.':'Even, natural lighting that matches the light sources described.'}
-${master?'':(t==='chars'?'The attached image is the approved MASTER reference: this is the exact same character. Preserve face identity, facial proportions, eye shape, nose structure, skin tone, hair style, body proportions, costume and signature accessories exactly. Do not redesign anything.':'The attached image is the approved MASTER location reference: keep the same architecture, furniture layout, colors, materials, doors, windows and light sources exactly.')+'\n'}${t==='chars'?'Character':'Location'}: ${x.name||''}
+${master?'':(t==='chars'?'The attached image is the approved MASTER reference: this is the exact same character. Preserve face identity, facial proportions, eye shape, nose structure, skin tone, hair style, body proportions, costume and signature accessories exactly. Do not redesign anything. If the written description below conflicts with the attached master image (clothing, accessories, hair), the attached image wins and the conflicting text is ignored.':'The attached image is the approved MASTER location reference: keep the same architecture, furniture layout, colors, materials, doors, windows and light sources exactly.')+'\n'}${t==='chars'?'Character':'Location'}: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,t==='chars'?CB:LB)}
 No text, no labels, no captions, no watermark.`)};
@@ -519,9 +519,9 @@ C.castXParse=castXParse;
 const KIT=[['img','أمامي، الجسم كامل (الرئيسية)'],['q34','ثلاثة أرباع'],['side','جانبي'],['face','الوجه قريب'],['full','الجسم كامل بحركة طبيعية'],['expr','شيت التعبيرات']];
 const kitIm=(x,k)=>k==='img'?x.img:(x.refs||{})[k];
 C.kitPrompt=function(x){const L=CREF.filter(r=>KIT.some(k=>k[0]===r[0])),ord=KIT.map((k,i)=>({i,r:L.find(r=>r[0]===k[0])})).filter(o=>!kitIm(x,KIT[o.i][0])),all=ord.length===6;
- return C.libQual(C.libRole('char')+`Create a CHARACTER IDENTITY KIT: ${ord.length} SEPARATE images of the exact same character (one image per item, never a grid or collage), all on the same plain light grey studio background with the same even soft lighting, so an AI video tool can learn this identity:
+ return C.libQual(C.libRole('char')+`Create a CHARACTER IDENTITY KIT: ${ord.length} SEPARATE images of the exact same character (one image per item, never a grid or collage), all on the same plain light grey studio background with the same even soft lighting, so an AI video tool can learn this identity. Output each as its OWN full image (if you can only make one image per reply, make only the first item now and wait for me to say next). Never combine them into a sheet, grid or collage, and never put numbers, labels or captions inside an image:
 ${ord.map(o=>(o.i+1)+') '+o.r[2]).join('\n')}
-${x.img?'The attached image is the approved MASTER reference (image 1, already done, do NOT redraw it): every image below must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything.\n':'All 6 images must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
+${x.img?'The attached image is the approved MASTER reference (image 1, already done, do NOT redraw it): every image below must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything. IMPORTANT: if the written description below conflicts with the attached master image (clothing, accessories, hair, anything), the attached image WINS, so copy it exactly and ignore the conflicting text.\n':'All 6 images must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,CB)}
 Above each image (outside it) write its number exactly as listed above. No text inside the images, no watermark.
@@ -543,6 +543,7 @@ C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};l
   <div style="display:flex;justify-content:space-between;align-items:center"><b>🧬 طقم هوية «${esc(x.name||'')}»</b><button class="b" data-kt="x" style="margin:0">✕</button></div>
   <div class="m">6 صور نظيفة لنفس الشخصية + بصمة ثابتة. بترفعهم مرة واحدة في أداة الشخصيات في Flow أو Higgsfield أو Kling، فالموديل نفسه يحفظ الوش.</div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${KIT.map(([k,l],i)=>{const im=kitIm(x,k);return `<label style="cursor:pointer;border:1px solid ${im?'#22c55e':'#334155'};border-radius:8px;padding:4px;text-align:center;font-size:11px">${im?`<img src="${im}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px">`:'<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#0b1220;border-radius:6px;font-size:20px">'+(i+1)+'</div>'}${i+1}) ${l}<input type="file" accept="image/*" data-kone="${k}" hidden></label>`}).join('')}</div>
+  <div class="m" style="font-size:12px">لو التطبيق جمّع الصور في لوحة واحدة، اطلب كل زاوية لوحدها (بتطلع أنضف وأدق):</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">${KIT.map(([k,l],i)=>i===0&&x.img?'':`<button class="b${kitIm(x,k)?'':' bl'}" data-kt="one:${k}" style="margin:0;padding:6px 9px;font-size:12px">🎨 ${i+1}</button>`).join('')}</div>
   <button class="b bl" data-kt="send" style="width:100%">📤 ① ابعت أمر ${n&&n<6?(6-n)+' صور ناقصة':'الطقم'}${x.img?' (مع الصورة الرئيسية)':''}</button>
   <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع ${n&&n<6?'الصور الناقصة ('+(6-n)+') بالترتيب':'الصور الست بالترتيب'} (${n}/6)<input type="file" accept="image/*" multiple data-kall hidden></label>
   <label class="l">🧬 ③ البصمة (السطر اللي بيبدأ بـ IDENTITY TOKEN)</label><textarea data-kdna rows="2" placeholder="الصق السطر هنا" style="direction:ltr;text-align:left">${esc(x.dna||'')}</textarea>
@@ -554,7 +555,7 @@ C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};l
  o.addEventListener('click',e=>{if(e.target===o){o.remove();return}const b=e.target.closest('[data-kt]');if(!b)return;const a=b.dataset.kt;
   if(a==='x'){o.remove();C._castR&&C._castR();return}
   if(a==='send'){C.sendPkg(C.kitPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'char'))].filter(Boolean):[]);return}
-  if(a==='dna'){C.sendPkg(C.dnaPrompt(x),kitFiles(x));return}
+  if(a.startsWith('one:')){const k=a.slice(4);C.sendPkg(C.refPrompt('chars',x,k),x.img?[C.dataFile(x.img,'master-'+(x.name||'char'))].filter(Boolean):[]);return}if(a==='dna'){C.sendPkg(C.dnaPrompt(x),kitFiles(x));return}
   if(a==='plat'){const fs=kitFiles(x);if(!fs.length){C.toast('ارفع صور الطقم الأول');return}C.sendFiles?C.sendFiles(C.platPack(x),fs):C.sendPkg(C.platPack(x),fs)}});
  o.addEventListener('input',e=>{const t=e.target;if(t.dataset.kdna!=null){x.dna=t.value.replace(/^\s*\**\s*IDENTITY TOKEN\s*:\s*/i,'').replace(/\*\*/g,'').trim();C.libSave()}if(t.dataset.khandle!=null){x.handle=t.value.trim();C.libSave()}});
  o.addEventListener('change',async e=>{const t=e.target;if(!t.files||!t.files.length)return;
