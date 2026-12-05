@@ -81,7 +81,7 @@ voiceDir(){const P=p();if(!P.script.trim()){alert('الصق النص الأول'
 slides(){const P=p();if(!P.script.trim()&&!P.topic.trim()){alert('اكتب الموضوع أو الصق النص');return ''}return `أنت مصمم عروض تقديمية عالمي. حوّل ده لهيكل عرض شرائح: لكل شريحة: العنوان، و3 نقاط قصيرة كحد أقصى، ووصف الصورة أو الرسم، وملاحظات المتحدث. أول شريحة هوك وآخر شريحة خلاصة ودعوة. اللغة: ${L()[1]}.\n\n"""\n${P.script.trim()||P.topic.trim()}\n"""`},
 ctx(){const P=p();return `الشكل البصري: ${visName()} (${visRules()}).\n${singerLine()}العناصر: ${elsTxt()}.\nالمقاس: ${P.aspect}. المدة: ${P.sec} ثانية.\n`},
 shots(k){const P=p(),n=CORE.partsN(P.sec,P.parts),[a,b]=CORE.partRange(P.sec,n,k);
- const fmt=`اكتب الناتج بالشكل ده بالظبط ومن غير أي كلام تاني:\nلقطة 1 | المدة بالثواني | نص الراوي في اللقطة (أو بدون)\nرقم المشهد: رقم المشهد الدرامي اللي اللقطة جزء منه (المشهد = مكان واحد ووقت متصل، والترقيم بيكمّل مع الأجزاء)\nالمشهد: وصف بصري محدد (أرشيف/خريطة/رسم/إعادة تمثيل/مقدم)\nالكاميرا: نوع الكادر وحركته\nالحركة: الحركة الوحيدة ومقدارها\nالإضاءة: المصدر والألوان\nتغيير الشكل: أي تغيير مقصود في شكل أو ملامح أو لبس شخصية يبدأ في اللقطة دي (أو بدون)\n\nلقطة 2 | ...`;
+ const fmt=`اكتب الناتج بالشكل ده بالظبط ومن غير أي كلام تاني:\nلقطة 1 | المدة بالثواني | نص الراوي في اللقطة (أو بدون)\nرقم المشهد: رقم المشهد الدرامي اللي اللقطة جزء منه (المشهد = مكان واحد ووقت متصل، والترقيم بيكمّل مع الأجزاء)\nالمشهد: وصف بصري محدد (أرشيف/خريطة/رسم/إعادة تمثيل/مقدم)\nالكاميرا: نوع الكادر وحركته\nالحركة: الحركة الوحيدة ومقدارها\nالإضاءة: المصدر والألوان\nتغيير الشكل: أي تغيير مقصود في شكل أو ملامح أو لبس شخصية يبدأ في اللقطة دي (أو بدون)\n\nلقطة 2 | ...`+CORE.splitExtra(p());
  if(k===0){if(!P.script.trim()){alert('الصق النص الأول');return ''}
   return `أنت فريق محترف: ${TEAM_DOC}. حوّل النص ده للقطات مرئية بنفس الكلام حرفيًا.\n${PR.ctx()}النص:\n"""\n${P.script.trim()}\n"""\n\nقواعد: اللقطة 1 هي الهوك. كل لقطة 3 إلى 7 ثواني، وتغطي جملة الراوي اللي فيها. استخدم العناصر المتفق عليها بس. ممنوع نصوص في الصورة المولّدة (النص على الشاشة يتضاف في المونتاج). مجموع المدد = ${P.sec} ثانية.\n\n${fmt}`+(n>1?`\n\n⚠️ هنشتغل على ${n} أجزاء. اكتب الجزء 1 فقط: من 0 إلى ${b} ثانية، واكتب «تم الجزء 1 من ${n}» وانتظر «كمّل».`:'')}
  return `كمّل: اكتب الجزء ${k+1} من ${n} بنفس الصيغة والقواعد. من ${a} إلى ${b} ثانية. ابدأ من «لقطة ${P.shots.length+1}». ما تعيدش اللي فات. اكتب «تم الجزء ${k+1} من ${n}».`},
@@ -174,7 +174,7 @@ function render(){const P=p();document.getElementById('nav').innerHTML=STEPS.map
 
 /* ---------- التفاعل ---------- */
 function shrink(file){return new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>r('');im.src=u})}
-function applyParse(add){const P=p(),v=P.paste.trim();if(!v){alert('الصق الرد الأول');return}let sh=parseShots(v);
+function applyParse(add){const P=p(),v=CORE.castFromReply(P.paste.trim(),P).rest;if(!v){alert('الصق الرد الأول');return}let sh=parseShots(v);
  if(!sh.length){alert('مش لاقي لقطات. الرد لازم يكون «لقطة 1 | المدة | الكلمات» وتحتها المشهد والكاميرا والحركة والإضاءة.\nالنص محفوظ في الخانة.');return}
  st.snap('قبل تحويل لقطات',true);P.shots=add?P.shots.concat(sh):sh;P.paste='';P.sendIdx=0;st.save();toast((add?'تمت إضافة '+sh.length:'تم إنشاء '+sh.length)+' لقطة ✓');render()}
 document.addEventListener('input',e=>{const t=e.target,P=p();

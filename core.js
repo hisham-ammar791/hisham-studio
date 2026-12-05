@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-director2';
+const CORE=window.CORE={};CORE.VER='html-castgate';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -502,7 +502,7 @@ ${ln.length?'الشخصيات الموجودة في المكتبة: '+ln.join('�
 ${bibleFmt(CB)}
 === مكان ===
 ${bibleFmt(LB)}`}
-function castXParse(v,P){v=String(v||'').replace(/\r/g,'');const parts=v.split(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+\s*[=#*]*\s*$/m);if(parts.length<3){alert('مش لاقي «=== شخصية ===» أو «=== مكان ===» في الرد. الصق الرد كامل.');return null}
+function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');const parts=v.split(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+\s*[=#*]*\s*$/m);if(parts.length<3){if(q)return null;alert('مش لاقي «=== شخصية ===» أو «=== مكان ===» في الرد. الصق الرد كامل.');return null}
  const s=C.selOf(P);let neu=0,old=0,noimg=0;
  for(let i=1;i<parts.length;i+=2){const t=parts[i]==='شخصية'?'chars':'places',L=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length),got={};let cur=null;
   parts[i+1].split('\n').forEach(l=>{const c=l.replace(/^[\s\-•*]+/,'').replace(/\*\*/g,'');const m=L.find(([,lb])=>c.startsWith(lb+':')||c.startsWith(lb+' :'));
@@ -512,8 +512,9 @@ function castXParse(v,P){v=String(v||'').replace(/\r/g,'');const parts=v.split(/
   if(x){old++;Object.keys(got).forEach(k=>{if(k!=='name'&&!(x[k]||'').trim()&&got[k]&&got[k]!=='...')x[k]=got[k]})}
   else{x={id:t[0]+Date.now()+'_'+i,name:nm,img:'',auto:true};Object.keys(got).forEach(k=>{if(got[k]&&got[k]!=='...')x[k]=got[k]});x.name=nm;C.lib[t].push(x);neu++}
   if(!s[t].includes(x.id))s[t].push(x.id);if(!x.img)noimg++}
- if(!neu&&!old){alert('ما لقيتش أسماء في الرد');return null}
- C.libSave();const ta=document.querySelector('[data-xr]');if(ta)ta.value='';return {neu,old,noimg}}
+ if(!neu&&!old){if(!q)alert('ما لقيتش أسماء في الرد');return null}
+ C.libSave();if(!q){const ta=document.querySelector('[data-xr]');if(ta)ta.value=''}return {neu,old,noimg}}
+C.castXParse=castXParse;C.castXFmt=()=>'=== شخصية ===\n'+bibleFmt(CB)+'\n=== مكان ===\n'+bibleFmt(LB);
 C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=render;
  document.addEventListener('change',async e=>{const q=e.target.dataset&&e.target.dataset.qimg,f=q&&e.target.files[0];if(!f)return;const [qt,id]=q.includes(':')?q.split(':'):['chars',q],c=get(qt,id);if(!c)return;if(c.img&&!confirm('تبدّل صورة «'+c.name+'» الحالية؟')){e.target.value='';return}const v=await C.shrinkImg(f,720);if(!v){C.toast('الصورة ما اتقرتش');return}c.img=v;c._ts=Date.now();C.libSave();render();C.toast('اتحفظت صورة '+c.name+' ✓')});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const [a,t,id,v4]=b.dataset.ca.split(':');
@@ -1598,3 +1599,29 @@ if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>C.durFix(P)+_bb(P)}
 
 /* سطر النسخة ظاهر في آخر كل صفحة */
 (function(){const put=()=>{if(document.getElementById('hsVer'))return;const d=document.createElement('div');d.id='hsVer';d.style.cssText='text-align:center;font-size:12px;color:#94a3b8;padding:14px 0 calc(14px + env(safe-area-inset-bottom))';d.textContent='نسخة البرنامج: '+window.CORE.VER;document.body.appendChild(d)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',put);else put()})();
+
+/* 🔗 خطوة واحدة: رد التقسيم فيه اللقطات + ملفات الشخصيات والأماكن الناقصة */
+(function(){const C=window.CORE;
+C.splitExtra=function(P){const o=[];
+ if(C.target&&C.target().v==='flow')o.push('⏱️ مدة كل لقطة لازم تكون 4 أو 6 أو 8 ثواني بالظبط (حدود Google Flow)، وده يغلب أي مدة تانية مكتوبة فوق.');
+ const have=[...(C.castChars?C.castChars(P):[]),...(C.castPlaces?C.castPlaces(P):[])].filter(x=>x&&x.name).map(x=>x.name);
+ if(C.castXFmt)o.push(`👥 بعد آخر لقطة في ردك، اكتب ملف ثابت لكل شخصية بتظهر على الشاشة ولكل مكان تصوير${have.length?' مش موجودين في القايمة دي: '+have.join('، '):''}. ملامح محددة قابلة للرسم، وعلامة مميزة ثابتة لكل شخصية، ومن غير الكومبارس. لو مفيش جديد متكتبش الجزء ده. الشكل:\n`+C.castXFmt());
+ return o.length?'\n\n'+o.join('\n\n'):''};
+C.castFromReply=function(v,P){const i=v.search(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+/m);if(i<0)return {rest:v};
+ const r=C.castXParse?C.castXParse(v.slice(i),P,true):null;
+ if(r)setTimeout(()=>C.toast('👥 '+(r.neu?r.neu+' شخصية/مكان جديد اتضاف للمكتبة':'')+(r.neu&&r.old?' و':'')+(r.old?r.old+' موجود اتعلّم في العمل':'')+(r.noimg?' • '+r.noimg+' من غير صورة: اعملها من ①':''),5000),1600);
+ return {rest:v.slice(0,i).trim()}};
+
+/* 🚦 قبل أوامر اللقطات: لازم الشخصيات يبقى ليها صور مرجع */
+const SEL='[data-a^="shotP:"],[data-a^="imgP:"],[data-a="pkgSend"],[data-a="kfSend"],[data-a="send"],[data-fo],[data-fa]';
+document.addEventListener('click',e=>{const b=e.target.closest(SEL);if(!b)return;const pg=C._page;if(!pg||!C.castChars)return;const P=pg.st.get();
+ const miss=C.castChars(P).filter(c=>c&&c.name&&!c.img);if(!miss.length)return;
+ const key='hs_gate_'+miss.map(c=>c.id).join(',');try{if(sessionStorage.getItem(key))return}catch(x){}
+ if(confirm('⚠️ لسه من غير صورة مرجع: '+miss.map(c=>c.name).join('، ')+'.\nمن غير صورة، شكلهم هيتغير من لقطة للتانية.\n\nموافق = كمّل برضه\nإلغاء = روح اعمل صورهم في ①')){try{sessionStorage.setItem(key,'1')}catch(x){}return}
+ e.preventDefault();e.stopImmediatePropagation();P.step=0;P.sendMode=false;pg.st.save();pg.render();
+ setTimeout(()=>{const el=[...document.querySelectorAll('.c')].find(x=>/الشخصيات والأماكن/.test(x.textContent.slice(0,80)));el&&el.scrollIntoView({block:'start'});C.toast('🎨 اضغط 🎨 جنب كل شخصية من غير صورة، وبعدين 📷 ارفعها',5000)},120)},true);
+
+/* حالة الشخصيات فوق اللقطات */
+if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>{const h=_bb(P);if(!h)return h;const ch=(C.castChars?C.castChars(P):[]).filter(c=>c&&c.name);if(!ch.length)return h;const ok=ch.filter(c=>c.img).length;
+ return `<div class="m" style="margin:6px 0;${ok<ch.length?'color:#fcd34d':''}">👥 صور الشخصيات: ${ch.map(c=>(c.img?'✅ ':'⬜ ')+c.name.replace(/[<>&]/g,'')).join(' • ')}${ok<ch.length?' — اعمل الناقص من ① قبل التوليد':''}</div>`+h}}
+})();
