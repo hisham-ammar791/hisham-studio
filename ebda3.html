@@ -168,7 +168,7 @@ const secAny=t=>{const m=enNum(t).match(/(\d{1,4})\s*(?:ثانية|ثواني|ث
 const aspAny=t=>{const m=enNum(t).match(/\b(9:16|16:9|1:1|4:5)\b/);return m?m[1]:''};
 const GEN=[[/رعب/,'horror'],[/خيال علمي/,'scifi'],[/كوميد/,'comedy'],[/فانتاز/,'fantasy'],[/دراما|درامي|إنساني/,'drama'],[/غموض|تشويق|إثارة/,'mystery'],[/جريمة/,'crime'],[/أكشن/,'action'],[/رومانس|رومانسي/,'romance'],[/تاريخي/,'history'],[/تعليمي|توعية/,'edu'],[/واقعي/,'real']];
 const EMO=[[/دف[اىء]|عائلي/,'warm'],[/حنين/,'nostalgia'],[/تعاطف|ذنب|وخزة/,'empathy'],[/أمل|لسه ألحق/,'hope'],[/ضحك/,'laugh'],[/توتر|ترقب/,'tension'],[/خوف/,'fear'],[/دهشة/,'awe'],[/غضب/,'anger'],[/فخر/,'pride']];
-const VIS=[[/ستوب/,'stop'],[/صلصال/,'clay'],[/أنيمي|anime/i,'anime'],[/3D|ثلاثي|بيكسار/i,'3d'],[/2D|كارتون/i,'2d'],[/مائي/,'water'],[/رسم يدوي/,'handdrawn'],[/وثائقي/,'doc'],[/سينمائي|cinematic/i,'cine'],[/واقعي|photoreal/i,'real']];
+const VIS=[[/ستوب/,'stop'],[/صلصال/,'clay'],[/أنيمي|anime/i,'anime'],[/3D|ثلاثي|بيكسار/i,'3d'],[/2D|كارتون/i,'2d'],[/ألوان مائية|مائية|water/i,'water'],[/رسم يدوي/,'handdrawn'],[/وثائقي/,'doc'],[/سينمائي|cinematic/i,'cine'],[/واقعي|photoreal/i,'real']];
 const mapOf=(L,t)=>{t=String(t||'');const x=L.find(r=>r[0].test(t));return x?x[1]:''};
 /* الشخصيات والأماكن من «المراجع المطلوبة» */
 function refs(P){const t=find(P,/المراجع/);if(!t)return {chars:[],places:[]};const out={chars:[],places:[]};let cur=null;
@@ -179,7 +179,7 @@ function refs(P){const t=find(P,/المراجع/);if(!t)return {chars:[],places:
  return out}
 function info(){if(!S.plan)return null;const P=S.plan,card=find(P,/بطاقة/),lock=find(P,/التثبيت/);
  const raw=$('raw').value,kind=$('kind').value||kindOf(field(card,'النوع'))||kindGuess(raw),pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
- return {P,card,kind,genre:mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600)),emo:mapOf(EMO,field(card,'الإحساس')),visual:mapOf(VIS,field(lock,'الشكل'))||mapOf(VIS,all.slice(0,1500))||'cine',sec:+$('sec').value||numOf(field(card,'المدة'))||secAny(all),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||aspAny(all)||'9:16'),
+ return {P,card,kind,genre:mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600)),emo:mapOf(EMO,field(card,'الإحساس')),visual:mapOf(VIS,field(lock,'الشكل'))||mapOf(VIS,all.slice(0,1500))||((mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))&&mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))!=='comedy')?'cine':''),sec:+$('sec').value||numOf(field(card,'المدة'))||secAny(all),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||aspAny(all)||'9:16'),
   product:$('product').value.trim()||(/^بدون/.test(pr)?'':pr),aud:$('aud').value.trim()||field(card,'الجمهور'),
   lock:{palette:field(lock,'الألوان'),light:field(lock,'الإضاءة'),look:field(lock,'الشكل'),sound:field(lock,'الصوت'),product:!!($('product').value.trim()||(pr&&!/^بدون/.test(pr)))}}}
 function steps(){const P=S.plan;if(!P)return [];return find(P,/خريطة/).split('\n').map(l=>l.replace(/^[\s\-•]*(\d+|[٠-٩]+)?[.)\-–:]?\s*/,'').trim()).filter(Boolean)}
@@ -231,7 +231,7 @@ ${c.trim().slice(0,6000)}
 """`}
 function planTxt(){if(!S.plan)return '';return ($('wname').value.trim()?'# '+$('wname').value.trim()+'\n\n':'')+S.plan.order.map(k=>'## '+k+'\n'+S.plan.sec[k]).join('\n\n')}
 function go(){const I=info();if(!I)return;if(!NS[I.kind]){alert('اختار «نوع العمل» الأول (فيلم ولا إعلان…)');return}const v=k=>$(k).value.trim(),idea=[find(I.P,/الفكرة/),find(I.P,/النبضات/)].filter(Boolean).join('\n\nالنبضات:\n').slice(0,2500)||v('idea');
- const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt(),genre:I.genre||undefined,satire:(I.genre&&I.genre!=='comedy')?'none':undefined,visual:I.visual||undefined,emo:I.emo||undefined,refs:refs(I.P)};
+ const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt(),genre:I.genre||undefined,lang:/صامت|بدون حوار|بلا حوار|silent/i.test(planTxt()+' '+$('raw').value)?'silent':undefined,satire:(I.genre&&I.genre!=='comedy')?'none':undefined,visual:I.visual||undefined,emo:I.emo||undefined,refs:refs(I.P)};
  try{localStorage.setItem('hs_ebda3_go',JSON.stringify({ns:I.kind,name:v('wname'),data:D}))}catch(e){alert('المساحة مليانة، الخطة ما اتنقلتش');return}
  location.href=NS[I.kind][2]+'?from=ebda3'}
 
