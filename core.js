@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-cast';
+const CORE=window.CORE={};CORE.VER='html-animatic';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1487,6 +1487,38 @@ const loadImg=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectUR
 async function cut(P,f){const G=groups(P),n=G.length,g=grid(n,P),im=await loadImg(f),cw=im.width/g.c,ch=im.height/g.r,ins=.025,out=[];
  for(let k=0;k<n;k++){const r=Math.floor(k/g.c),c=k%g.c,x=c*cw+cw*ins,y=r*ch+ch*ins,w=cw*(1-2*ins),h=ch*(1-2*ins),cv=document.createElement('canvas');cv.width=Math.round(w);cv.height=Math.round(h);cv.getContext('2d').drawImage(im,x,y,w,h,0,0,cv.width,cv.height);out.push(cv.toDataURL('image/jpeg',.88))}
  return out}
+/* العرض التجريبي (أنيماتك): صور اللقطات بالترتيب ومدة كل لقطة */
+let anMusic=null;
+function anFrames(P){const sh=P.shots||[],G=groups(P);return sh.map((s,i)=>{const pv=sh[i-1];let a=s.img||(pv&&pv.fm==='end'&&pv.endImg)||'';if(!a){const k=G.findIndex(L=>L.includes(i)),x=k>=0?sc(P,k):{};a=x.full||x.crop||''}return {i,a,b:s.fm==='end'?(s.endImg||''):'',d:Math.max(1,+s.dur||5),t:(s.desc||'').trim(),m:(s.move||'')+' '+(s.cam||'')}})}
+const zoomOf=m=>/ابتعاد|يبعد|رجوع|pull|zoom ?out|dolly ?out/i.test(m)?[1.14,1]:/ثابت|static|locked/i.test(m)?[1,1.03]:/يمين|right/i.test(m)?['r']:/شمال|يسار|left/i.test(m)?['l']:[1,1.14];
+function animatic(P){const F=anFrames(P);if(!F.length)return;const n=F.length,tot=F.reduce((a,f)=>a+f.d,0),st0=[];F.reduce((a,f)=>{st0.push(a);return a+f.d},0);
+ const [bw,bh]=(P.aspect||'9:16').split(':').map(Number),ov=document.createElement('div');ov.id='anOv';
+ ov.style.cssText='position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;direction:rtl;font-family:inherit';
+ ov.innerHTML=`<div style="position:relative;overflow:hidden;background:#0b1220;aspect-ratio:${bw}/${bh};height:min(76vh,calc(92vw*${bh}/${bw}));border-radius:8px">
+ <img id="anA" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+ <img id="anB" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0">
+ <div id="anT" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:18px;text-align:center;font-size:15px;line-height:1.8;color:#cbd5e1"></div>
+ <div id="anC" style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.85));padding:10px 8px 8px;font-size:12px;line-height:1.6"></div></div>
+ <div style="width:min(92vw,420px);height:5px;background:#334155;border-radius:3px;margin:10px 0 4px"><div id="anP" style="height:100%;width:0;background:#38bdf8;border-radius:3px"></div></div>
+ <div id="anTm" style="font-size:12px;color:#94a3b8;margin-bottom:8px"></div>
+ <div style="display:flex;gap:8px"><button class="b" id="anPause" style="margin:0">⏸ وقف</button><button class="b" id="anCap" style="margin:0">💬 الوصف</button><button class="b" id="anX" style="margin:0">✕ اقفل</button></div>`;
+ document.body.appendChild(ov);
+ const $=id=>ov.querySelector('#'+id),A=$('anA'),B=$('anB'),T=$('anT'),Cp=$('anC'),Pb=$('anP'),Tm=$('anTm');
+ let el=0,last=performance.now(),run=true,cap=true,cur=-1,raf=0,au=null;
+ if(anMusic){au=new Audio(anMusic);au.play().catch(()=>{})}
+ const show=k=>{const f=F[k];cur=k;if(f.a){A.src=f.a;A.style.display='';T.style.display='none'}else{A.removeAttribute('src');A.style.display='none';T.style.display='flex';T.textContent='لقطة '+(k+1)+'\n'+(f.t||'(من غير وصف)')}
+  if(f.b){B.src=f.b;B.style.display=''}else{B.removeAttribute('src');B.style.display='none'}B.style.opacity=0};
+ const fmt=x=>Math.floor(x)+' ث';
+ const tick=now=>{if(run){el+=(now-last)/1000}last=now;if(el>=tot){el=tot;run=false;$('anPause').textContent='↺ من الأول';if(au)au.pause()}
+  let k=0;while(k<n-1&&el>=st0[k+1])k++;if(k!==cur)show(k);const f=F[k],p=Math.min(1,(el-st0[k])/f.d),z=zoomOf(f.m);
+  A.style.transform=z[0]==='r'?`scale(1.12) translateX(${(-4+8*p).toFixed(2)}%)`:z[0]==='l'?`scale(1.12) translateX(${(4-8*p).toFixed(2)}%)`:`scale(${(z[0]+(z[1]-z[0])*p).toFixed(4)})`;
+  if(f.b)B.style.opacity=Math.max(0,Math.min(1,(p-.55)/.35));
+  Cp.style.display=cap?'':'none';Cp.textContent=`لقطة ${k+1} من ${n} • ${f.d} ث${f.t?' — '+f.t:''}`;
+  Pb.style.width=(el/tot*100).toFixed(2)+'%';Tm.textContent=fmt(el)+' / '+fmt(tot);raf=requestAnimationFrame(tick)};
+ const close=()=>{cancelAnimationFrame(raf);if(au){au.pause();au=null}ov.remove()};
+ $('anX').onclick=close;$('anCap').onclick=()=>{cap=!cap};
+ $('anPause').onclick=()=>{if(el>=tot){el=0;cur=-1;run=true;if(au){au.currentTime=0;au.play().catch(()=>{})}}else{run=!run;if(au){if(run){au.currentTime=el;au.play().catch(()=>{})}else au.pause()}}$('anPause').textContent=run?'⏸ وقف':'▶ كمّل'};
+ raf=requestAnimationFrame(tick)}
 const bar=function(P){const sh=P.shots||[];if(!sh.length)return '';const S=SB(P),G=groups(P),g=grid(G.length,P),ok=G.filter((_,k)=>sc(P,k).ok).length,has=G.filter((_,k)=>sc(P,k).crop||sc(P,k).full).length;
  return `<details id="sbBar"${open?' open':''} style="margin:8px 0;border:1px solid #38bdf8;border-radius:12px;padding:8px"><summary style="font-weight:700;cursor:pointer">🖼️ الستوري بورد: المشاهد ← الكادرات • ${has?ok+'/'+G.length+' معتمد':'لسه'}</summary>
  <b style="display:block;margin-top:8px">🎨 النوع والشكل البصري (بيدخلوا في كل أوامر الستوري بورد)</b>
@@ -1504,6 +1536,9 @@ const bar=function(P){const sh=P.shots||[];if(!sh.length)return '';const S=SB(P)
   <div class="row" style="margin-top:4px"><button class="b${x.ok?' g':''}" data-sb="ok:${k}">${x.ok?'✓ معتمد':'اعتمد'}</button>${x.crop?`<button class="b" data-sb="redraw:${k}">🎨 أعد الرسم بجودة كاملة</button>`:''}<label class="b" style="cursor:pointer;text-align:center">📥 صورة المشهد<input type="file" accept="image/*" data-sbup="full:${k}" style="display:none"></label></div>
   <div style="font-size:12px;margin:4px 0;line-height:1.9">${sl.map((s,j)=>{if(s.kind==='cont')return `<span class="m">↪ لقطة ${s.i+1}: تكملة</span>`;const nn=need.indexOf(s)+1,okk=s.kind==='end'?sh[s.i].endImg:sh[s.i].img;return `<label style="display:inline-block;cursor:pointer;margin-left:8px">${okk?'✅':'⬜'} صورة ${nn}: لقطة ${s.i+1} ${s.kind==='end'?'نهاية':'بداية'}<input type="file" accept="image/*" data-sbup="one:${k}:${nn-1}" style="display:none"></label>`}).join(' ')}</div>
   <div class="row"><button class="b bl" data-sb="frames:${k}">🎞️ ابعت أمر الكادرات</button><label class="b g" style="cursor:pointer;text-align:center">📥 ارفع الكادرات بالترتيب<input type="file" accept="image/*" multiple data-sbup="frames:${k}" style="display:none"></label></div></div>`}).join('')}
+ ${(()=>{const F=anFrames(P),tot=F.reduce((a,f)=>a+f.d,0),wi=F.filter(f=>f.a).length,tg=+P.sec||0;return `<b style="display:block;margin-top:10px">③ عرض تجريبي قبل التوليد</b>
+ <div class="m">بيعرض صور اللقطات ورا بعض بمدة كل لقطة وحركة كاميرا بسيطة، عشان تحس بالإيقاع قبل ما تصرف رصيد الفيديو. اللقطة اللي من غير صورة بيظهر وصفها مكتوب.<br>مجموع اللقطات <b>${tot} ث</b>${tg&&Math.abs(tot-tg)>=2?` <span style="color:#f59e0b">⚠️ والمدة المطلوبة ${tg} ث</span>`:''} • فيه صور لـ ${wi} من ${F.length} لقطة.</div>
+ <div class="row"><button class="b g" data-sb="anim">▶ شغّل العرض</button><label class="b" style="cursor:pointer;text-align:center">🎵 ${anMusic?'✓ الموسيقى جاهزة':'موسيقى (اختياري)'}<input type="file" accept="audio/*" data-sbup="music" style="display:none"></label></div>`})()}
  </details>`};
 C.sbBar=bar;
 C.sbStep=function(P){const sh=P.shots||[];if(!sh.length)return `<div class="c" style="border-color:#38bdf8"><h3>🖼️ الستوري بورد</h3><div class="m">لسه مفيش لقطات. الستوري بورد بيتعمل من اللقطات: اعمل التقسيم في الخطوة اللي قبل، والصق الرد في «③ اللقطات»، وارجع هنا.</div><button class="b g" data-a="go" data-i="2" style="width:100%">→ روح لـ③ اللقطات</button></div>`;
@@ -1513,6 +1548,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};co
  if(d.sbs){P[d.sbs]=t.value;sv();if(d.sbs!=='customVisual')rr();return}
  if(d.sbf){SB(P)[d.sbf]=t.value;sv();rr();return}
  if(!d.sbup||!t.files||!t.files.length)return;const [a,k,one]=d.sbup.split(':'),fs=[...t.files].sort((x,y)=>(x.lastModified-y.lastModified)||x.name.localeCompare(y.name,undefined,{numeric:true}));t.value='';
+ if(a==='music'){if(anMusic)URL.revokeObjectURL(anMusic);anMusic=URL.createObjectURL(fs[0]);rr();C.toast('🎵 الموسيقى هتشتغل مع العرض ✓');return}
  if(a==='one'){const sl=slots(P,+k).filter(s=>s.kind!=='cont')[+one],v=sl&&await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}const s=P.shots[sl.i];if(sl.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('اتحطت صورة '+(+one+1)+' ✓');return}
  if(a==='board'){try{const L=await cut(P,fs[0]);PG().st.snap&&PG().st.snap('قبل لوحة المشاهد',true);L.forEach((im,j)=>{const x=sc(P,j);x.crop=im;delete x.full;x.ok=false});sv();open=true;rr();C.toast('✂️ اتقطعت '+L.length+' صورة ✓ راجعها واعتمد',3500)}catch(err){C.toast('⚠️ الصورة ما اتقرتش')}return}
  if(a==='full'){const v=await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}sc(P,+k).full=v;sv();rr();C.toast('اتحطت صورة المشهد ✓');return}
@@ -1521,6 +1557,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};co
   sv();rr();C.toast('🎞️ اتحطت '+n+' صورة في لقطات المشهد '+(+k+1)+' ✓',3500)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(!b)return;e.preventDefault();const P=gP();if(!P)return;const [a,k]=b.dataset.sb.split(':');
  if(a==='board'){C.sendPkg(boardP(P),castFiles(P));return}
+ if(a==='anim'){animatic(P);return}
  const x=sc(P,+k);
  if(a==='ok'){x.ok=!x.ok;sv();rr();return}
  if(a==='redraw'){C.sendPkg(redrawP(P,+k),[C.dataFile(x.crop,'scene-'+(+k+1)),...castFiles(P)].filter(Boolean));return}
