@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-kit2';
+const CORE=window.CORE={};CORE.VER='html-angle';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1029,9 +1029,15 @@ C.wrapPR=function(PR,getP){const sv=PR.shotP,si=PR.imgP,se=PR.shotEn;
 C.shotCast=function(P,s){const txt=[s.desc,s.lyric,s.start,s.act,s.end].join(' '),ch=C.castChars(P).filter(Boolean),pl=C.castPlaces(P).filter(Boolean);
  const inC=ch.filter(c=>c.name&&txt.includes(c.name.split(' ')[0])),inP=pl.filter(x=>x.name&&txt.includes(x.name.split(' ')[0]));
  return {chars:inC.length?inC:ch,places:inP.length?inP:pl.slice(0,1)}};
-C.refNote=function(P,s){const r=C.shotCast(P,s),n=[...r.chars.filter(c=>c.img).map(c=>'«'+c.name+'»'),...r.places.filter(x=>x.img).map(x=>'«'+x.name+'» (المكان)')];
- return n.length?'المراجع المرفقة (بالترتيب) هي الصور الرئيسية المعتمدة لـ: '+n.join('، ')+'. كل شخصية لازم تطلع مطابقة لمرجعها بالظبط: الوجه ونسبه، العينين، الأنف، لون البشرة، الشعر، الجسم، الملابس والإكسسوارات. والمكان مطابق لمرجعه.\n':''};
-C.refFiles=function(P,s){const r=C.shotCast(P,s);return [...r.chars.filter(c=>c.img).map(c=>C.dataFile(c.img,'ref-'+c.name)),...r.places.filter(x=>x.img).map(x=>C.dataFile(x.img,'place-'+x.name))]};
+/* 🎯 اختيار زاوية المرجع المناسبة للقطة لوحده (من طقم الهوية) */
+const ANG=[['side','جانبي',/جانبي|بروفايل|profile|side view|ينظر (إلى |ل)?(ال)?(يمين|يسار|شمال)|بيبص (ل)?(ال)?(يمين|يسار|شمال)|نظره (ل)?(ال)?(يمين|يسار|شمال)/i],['q34','ثلاثة أرباع',/ثلاثة أرباع|3\/4|three-?quarter/i],['face','وش قريب',/قريب|كلوز|close|ماكرو|macro|وجه|دمع|عيون|عينيه/i],['full','جسم كامل',/واسع|عام|كامل|wide|full|يمشي|بيمشي|يجري|بيجري|يقف|واقف/i]];
+C.shotAngles=function(c,s){const R=c.refs||{},t=[s.cam,s.desc,s.start,s.act,s.move,s.end,s.sec2].join(' '),o=[];
+ const hit=ANG.find(a=>R[a[0]]&&a[2].test(t));if(hit)o.push([hit[0],hit[1]]);
+ if(s.emo&&s.emo[c.name]&&R.expr&&!o.some(x=>x[0]==='expr'))o.push(['expr','شيت التعبيرات']);
+ return o};
+C.refNote=function(P,s){const r=C.shotCast(P,s),n=[...r.chars.filter(c=>c.img).map(c=>'«'+c.name+'»'),...r.places.filter(x=>x.img).map(x=>'«'+x.name+'» (المكان)')],ex=r.chars.map(c=>C.shotAngles(c,s).map(a=>'«'+c.name+'» — '+a[1])).flat();
+ return n.length?'المراجع المرفقة (بالترتيب) هي الصور الرئيسية المعتمدة لـ: '+n.join('، ')+'. كل شخصية لازم تطلع مطابقة لمرجعها بالظبط: الوجه ونسبه، العينين، الأنف، لون البشرة، الشعر، الجسم، الملابس والإكسسوارات. والمكان مطابق لمرجعه.\n'+(ex.length?'وبعدها صور إضافية لنفس الشخصيات من الزاوية المطلوبة في اللقطة دي: '+ex.join('، ')+'. نفس الشخص بالظبط، استعملها للزاوية بس.\n':''):''};
+C.refFiles=function(P,s){const r=C.shotCast(P,s);return [...r.chars.filter(c=>c.img).map(c=>C.dataFile(c.img,'ref-'+c.name)),...r.places.filter(x=>x.img).map(x=>C.dataFile(x.img,'place-'+x.name)),...r.chars.map(c=>C.shotAngles(c,s).map(a=>c.refs[a[0]]&&C.dataFile(c.refs[a[0]],'angle-'+c.name+'-'+a[0]))).flat()].filter(Boolean)};
 C.sendPkg=async function(txt,files,video){if(video&&C.vArabic())return C.sendFiles(txt,files);C.toast('⏳ بترجم وبجهّز الحزمة…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش',3000);return C.sendFiles(r.text,files)};
 /* 🎬 انسخ وافتح التطبيق + انسخ كل اللقطات */
 C.VURL={flow:'https://flow.google.com/',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
