@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-scriptfb';
+const CORE=window.CORE={};CORE.VER='html-teamlib';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1711,4 +1711,26 @@ document.addEventListener('click',e=>{const b=e.target.closest(SEL);if(!b)return
 /* حالة الشخصيات فوق اللقطات */
 if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>{const h=_bb(P);if(!h)return h;const ch=(C.castChars?C.castChars(P):[]).filter(c=>c&&c.name);if(!ch.length)return h;const ok=ch.filter(c=>c.img).length;
  return `<div class="m" style="margin:6px 0;${ok<ch.length?'color:#fcd34d':''}">👥 صور الشخصيات: ${ch.map(c=>(c.img?'✅ ':'⬜ ')+c.name.replace(/[<>&]/g,'')).join(' • ')}${ok<ch.length?' — اعمل الناقص من ① قبل التوليد':''}</div>`+h}}
+})();
+
+/* 🔄 رد الفريق بيحدّث بطاقات الشخصيات والأماكن في المكتبة (مش السيناريو واللقطات بس) */
+(function(){const C=window.CORE;
+const CF=[['ثوابت','lock'],['IDENTITY TOKEN','dna'],['Voice','voiceEn'],['الصوت','voice'],['الأداء','tone']],PF=[['التوزيع','layout'],['الأبواب والنوافذ','doors'],['الإضاءة','light'],['الدخول والخروج','exits'],['ثابت','fixed']];
+const CL={look:'الشكل',lock:'الثوابت',dna:'التوكن الإنجليزي',voice:'الصوت',voiceEn:'الصوت الإنجليزي',tone:'الأداء',desc:'الوصف',layout:'التوزيع',doors:'الأبواب والنوافذ',light:'الإضاءة',fixed:'الثابت',exits:'الدخول والخروج'};
+const norm=s=>String(s||'').replace(/\s+/g,' ').trim();
+function match(list,n){list=(list||[]).filter(x=>x&&x.name);return list.find(x=>norm(x.name)===n)||list.filter(x=>n.includes(norm(x.name))||norm(x.name).includes(n)).sort((a,b)=>b.name.length-a.name.length)[0]}
+C.libFromText=function(P,text){const out=[];if(!text||!C.castChars)return out;let sec='';
+ String(text).split('\n').forEach(raw=>{const l=raw.replace(/\*\*/g,'').trim();if(!l)return;
+  if(!/^[-•]/.test(l)){if(/الشخصيات/.test(l)&&l.length<120)sec='c';else if(/الأماكن/.test(l)&&l.length<60)sec='p';else if(/^(المقاس|لقطة|الشكل البصري)/.test(l))sec='';return}
+  if(!sec)return;const b=l.replace(/^[-•]\s*/,''),k=b.indexOf(':');if(k<1)return;const name=norm(b.slice(0,k)),segs=b.slice(k+1).split(/\s\|\s/).map(s=>s.trim());
+  const isC=sec==='c',x=match(isC?C.castChars(P):C.castPlaces(P),name);if(!x)return;const F=isC?CF:PF,nv={};
+  segs.forEach((s,i)=>{const j=s.indexOf(':'),lab=j>0?s.slice(0,j):'',f=j>0&&(F.find(([w])=>lab.includes(w))||[])[1];
+   if(f)nv[f]=s.slice(j+1).trim();else if(i===0)nv[isC?'look':'desc']=s});
+  const cur=f=>f==='look'?C.charLook(x):(x[f]||''),ch=Object.keys(nv).filter(f=>nv[f]&&norm(nv[f])!==norm(cur(f)));
+  if(ch.length)out.push({t:isC?'chars':'places',id:x.id,name:x.name,set:ch.reduce((o,f)=>(o[f]=nv[f],o),{}),labels:ch.map(f=>CL[f]||f)})});
+ return out};
+C.libSyncTxt=ch=>ch.length?'\n\n🔄 وهتتحدّث بطاقات المكتبة دي عشان الأوامر تطلع بالوصف الجديد:\n'+ch.map(c=>'• '+c.name+' ('+c.labels.join('، ')+')').join('\n'):'';
+C.libSync=function(ch){if(!ch||!ch.length)return 0;ch.forEach(c=>{const x=(C.lib[c.t]||[]).find(y=>y.id===c.id);if(!x)return;Object.assign(x,c.set);x._ts=Date.now()});C.libSave();C._castR&&C._castR();return ch.length};
+/* باقي الاستوديوهات اللي بتستعمل teamApply العام */
+const _ta=C.teamApply;C.teamApply=(st,render)=>{const P=st.get(),v=(P.teamR||'').trim(),ch=v?C.libFromText(P,v):[];if(ch.length&&confirm('رد الفريق غيّر وصف:'+C.libSyncTxt(ch).replace(/^[^\n]*\n[^\n]*\n/,'\n')+'\n\nتحدّث بطاقاتهم في المكتبة؟')){C.libSync(ch);C.toast('🔄 اتحدّثت '+ch.length+' بطاقة في المكتبة ✓',3500)}return _ta(st,render)};
 })();

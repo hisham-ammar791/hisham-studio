@@ -67,6 +67,11 @@ const singerLine=()=>castTxt();
 const MCTX=()=>{const P=p();return `${CORE.pick(FORMS,P.form)[1]}${P.series?' من مسلسل «'+P.series+'»':''}، ${G()[1]}، مدته ${P.sec} ثانية.\n${(P.script||P.idea||'').slice(0,1500)}`};
 const memTxt=()=>{const P=p();if(P.form!=='episode')return '';return (P.series?'المسلسل: '+P.series+'\n':'')+(P.bible.trim()?'عالم المسلسل وقواعده:\n'+P.bible.trim()+'\n':'')+(P.eps.length?'ملخص الحلقات السابقة (التزم بالاستمرارية ولا تكرر نفس النكتة أو الحبكة):\n'+P.eps.map((e,i)=>'حلقة '+(i+1)+': '+e).join('\n')+'\n':'')};
 const base=()=>{const P=p();return `${memTxt()}${castTxt()}${P.place.trim()?'المكان: '+P.place.trim()+'\n':''}الشكل: ${CORE.pick(FORMS,P.form)[1]}، مدته ${P.sec} ثانية، مقاس ${P.aspect}.\nالنوع: ${G()[1]} (${G()[2]}).\nالشكل البصري: ${visName()} (${visRules()}).\nلغة الحوار والراوي: ${L()[2]}.\n${S()[2]?'السخرية: '+S()[2]+'.\n':''}البصمة: ${voiceTxt()}\n${CORE.hookEmoTxt(P)}${CORE.WRITING}`};
+/* صيغة اللقطة الكاملة: كل الخانات (ومنها لوحة المخرج ومخطط الحركة) بتتملا من الرد */
+const LBL=L=>CORE.DMOVES?L.filter(x=>x[0]).map(x=>x[1]).join(' / '):'';
+const SHOTFMT=()=>`لقطة 1 | المدة بالثواني | الاسم: الجملة المنطوقة (أو بدون)\nرقم المشهد: رقم المشهد الدرامي اللي اللقطة جزء منه (المشهد = مكان واحد ووقت متصل، والترقيم بيكمّل مع الأجزاء)\nالمشهد: وصف بصري محدد (مين فين، وضعه، قدامه إيه، بيبص فين، إحساسه)\nالكاميرا: واسعة أو متوسطة أو قريبة وحركتها\nالحركة: الحركة الوحيدة ومقدارها، ورد فعل المستمع\nالإضاءة: المصدر والاتجاه والألوان\nحركة الكاميرا: اختيار واحد بالظبط من (${LBL(CORE.DMOVES||[])})\nالعدسة: اختيار واحد بالظبط من (${LBL(CORE.DLENS||[])})\nالإحساس: لكل شخصية ظاهرة «الاسم: إحساس واحد» من (${LBL(CORE.DEMO||[])})، مفصولين بـ «،»\nالبداية: وضع الشخصيات في أول لحظة\nالفعل: الفعل الأساسي اللي بيحصل\nثانوي: حركات صغيرة (إيد، راس، نظرة) أو بدون\nالنهاية: وضع الشخصيات في آخر لحظة (تتصل ببداية اللقطة اللي بعدها)\nالبيئة: حركة العناصر حوالين (ستاير، دخان، ناس في الخلفية) أو بدون\nالصوت: المؤثرات والجو، من غير الحوار\nتغيير الشكل: أي تغيير مقصود في شكل أو ملامح أو لبس شخصية يبدأ في اللقطة دي (أو بدون)\n\nلقطة 2 | ...`;
+const shotFull=(s,i)=>{const nm=(L,k)=>((L||[]).find(x=>x[0]===k)||[])[1]||'',e=Object.entries(s.emo||{}).filter(([,v])=>v).map(([n,v])=>n+': '+nm(CORE.DEMO,v)).join('، ');
+ return `لقطة ${i+1} | ${s.dur}ث | ${s.lyric||'بدون حوار'}\nالمشهد: ${s.desc||''}\nالكاميرا: ${s.cam||''}\nالحركة: ${s.move||''}\nالإضاءة: ${s.light||''}\nحركة الكاميرا: ${nm(CORE.DMOVES,s.dmove)}\nالعدسة: ${nm(CORE.DLENS,s.dlens)}\nالإحساس: ${e}\nالبداية: ${s.start||''}\nالفعل: ${s.act||''}\nثانوي: ${s.sec2||''}\nالنهاية: ${s.end||''}\nالبيئة: ${s.env||''}\nالصوت: ${s.sfx||''}\nتغيير الشكل: ${s.look||'بدون'}`};
 const PR={
 ideas(){return `أنت فريق: ${CORE.TEAM.film}. اقترح 5 أفكار أصلية غير متوقعة${p().idea.trim()?' حوالين: '+p().idea.trim():''}. لكل فكرة: عنوان، وجملة الهوك (أول 3 ثواني)، والصراع، والتحول، والنهاية المفاجئة، في 4 أسطر. وفي الآخر رشّح الأقوى في سطر.\n\n${base()}`},
 write(){const P=p();if(!P.idea.trim()){alert('اكتب الفكرة الأول');return ''}
@@ -76,12 +81,12 @@ team(){const P=p();if(!P.script.trim()){alert('الصق السيناريو ال�
 epSum(){const P=p();if(!P.script.trim()){alert('الصق السيناريو الأول');return ''}return `لخّص الحلقة دي في 3 أسطر للاستمرارية: أهم الأحداث، وأي تغيير في الشخصيات أو العلاقات، وأي نكتة أو جملة متكررة ظهرت. بدون مقدمات.\n"""\n${P.script.trim()}\n"""`},
 ctx(){const P=p();return `الشكل البصري: ${visName()} (${visRules()}).\n${castTxt()}${P.place.trim()?'المكان: '+P.place.trim()+'\n':''}المقاس: ${P.aspect}. المدة: ${P.sec} ثانية.\n`},
 shots(k){const P=p(),n=CORE.partsN(P.sec,P.parts),[a,b]=CORE.partRange(P.sec,n,k);
- const fmt=`اكتب الناتج بالشكل ده بالظبط ومن غير أي كلام تاني:\nلقطة 1 | المدة بالثواني | الاسم: الجملة المنطوقة (أو بدون)\nرقم المشهد: رقم المشهد الدرامي اللي اللقطة جزء منه (المشهد = مكان واحد ووقت متصل، والترقيم بيكمّل مع الأجزاء)\nالمشهد: وصف بصري محدد (مين فين، وضعه، قدامه إيه، بيبص فين، إحساسه)\nالكاميرا: واسعة أو متوسطة أو قريبة وحركتها\nالحركة: الحركة الوحيدة ومقدارها، ورد فعل المستمع\nالبداية: وضع الشخصيات في أول لحظة\nالفعل: الفعل الأساسي اللي بيحصل\nثانوي: حركات صغيرة (إيد، راس، نظرة) أو بدون\nالنهاية: وضع الشخصيات في آخر لحظة (تتصل ببداية اللقطة اللي بعدها)\nالبيئة: حركة العناصر حوالين (ستاير، دخان، ناس في الخلفية) أو بدون\nالصوت: المؤثرات والجو، من غير الحوار\nالإضاءة: المصدر والاتجاه والألوان\nتغيير الشكل: أي تغيير مقصود في شكل أو ملامح أو لبس شخصية يبدأ في اللقطة دي (أو بدون)\n\nلقطة 2 | ...`+CORE.splitExtra(p());
+ const fmt=`اكتب الناتج بالشكل ده بالظبط ومن غير أي كلام تاني:\n`+SHOTFMT()+CORE.splitExtra(p());
  if(k===0){if(!P.script.trim()&&P.ebda){const sc=CORE.planScript(P.ebda);if(sc){P.script=sc;st.save();CORE.toast('اتاخد السيناريو من خطة إبداع ✓',3500)}}if(!P.script.trim()){alert('الصق السيناريو الأول (خطوة 1)');return ''}
   return `أنت فريق: ${CORE.TEAM.film}. حوّل السيناريو ده للقطات من غير ما تغيّر الأحداث أو الحوار.\n${PR.ctx()}${memTxt()}السيناريو:\n"""\n${P.script.trim()}\n"""\n\nقواعد: اللقطة 1 هي الهوك. كل لقطة 3 إلى 8 ثواني وفيها حركة واحدة. جملة حوار واحدة على الأكثر في اللقطة. ثبات الشكل والملابس والمكان والإضاءة بين اللقطات. ممنوع نصوص في الصورة. مجموع المدد = ${P.sec} ثانية.\n\n${fmt}`+(n>1?`\n\n⚠️ هنشتغل على ${n} أجزاء. اكتب الجزء 1 فقط: من 0 إلى ${b} ثانية، واكتب «تم الجزء 1 من ${n}» وانتظر «كمّل».`:'')}
  return `كمّل: اكتب الجزء ${k+1} من ${n} بنفس الصيغة والقواعد. من ${a} إلى ${b} ثانية. ابدأ من «لقطة ${P.shots.length+1}». ما تعيدش اللي فات. ${k===n-1?'ده آخر جزء: اختم القصة بوضوح. ':''}اكتب «تم الجزء ${k+1} من ${n}».`+(P.shots.length?'\n\nملخص اللي اتكتب (للسياق فقط):\n'+P.shots.map((s,i)=>(i+1)+') '+(s.desc||'').slice(0,80)).join('\n'):'')},
 reels(){const P=p();if(!P.shots.length){alert('مفيش لقطات');return ''}return `أنت مونتير ومخطط محتوى. قسّم اللقطات دي لريلز مستقلة بالترتيب من غير إعادة ترتيب. العدد تحدده القصة. كل ريل لازم يكون: هوك، ثم مشكلة، ثم تصاعد، ثم قفلة كوميدية أو مشوّقة، ومدته بين 15 و60 ثانية. لكل ريل: أرقام اللقطات، والعنوان، والهوك المكتوب على الشاشة، والكابشن. اللقطة اللي مش هتشتغل لوحدها قول إزاي تتلحم.\n\n`+P.shots.map((s,i)=>`لقطة ${i+1} | ${s.dur}ث | ${s.lyric||'بدون'} | ${s.desc}`).join('\n')},
-teamBoard(){const P=p();if(!P.shots.length){alert('مفيش لقطات');return ''}return CORE.teamReview('ستوري بورد',CORE.TEAM.film,PR.ctx()+P.shots.map((s,i)=>`لقطة ${i+1} | ${s.dur}ث | ${s.lyric||'بدون'}\nالمشهد: ${s.desc}\nالكاميرا: ${s.cam}\nالحركة: ${s.move}\nالإضاءة: ${s.light}`).join('\n\n'))},
+teamBoard(){const P=p();if(!P.shots.length){alert('مفيش لقطات');return ''}return CORE.teamReview('ستوري بورد',CORE.TEAM.film,PR.ctx()+P.shots.map(shotFull).join('\n\n'))+`\n\nمهم في (3) النسخة المعدّلة: اكتب كل اللقطات بالترتيب بالصيغة دي بالظبط، وكل خانة لازم تتملا (حتى لو الخانة فاضية في الشغل اللي فوق، املاها أنت)، ومن غير أي جداول:\n${SHOTFMT()}`},
 shotP(i){const P=p(),s=P.shots[i],LK=lookAt(i),F=s.frame&&CORE.castFrames(P).find(f=>f.id===s.frame);return `PROJECT: ${(P.wname||'').trim()||'—'}
 SHOT: ${i+1} / ${P.shots.length} — DURATION: ${s.dur} ثانية — OUTPUT: ${P.aspect}، بدون نصوص
 STYLE: ${visName()} — ${visRules()}
@@ -116,9 +121,15 @@ function parseShots(t){const re=new RegExp(HDR.source,'gim'),idx=[];let m;while(
  return idx.map((s0,k)=>{const blk=t.slice(s0,idx[k+1]||t.length),lines=blk.split('\n').map(l=>l.replace(/\*\*/g,'').trim());
   const head=lines[0].replace(HDR,'').replace(/^[\s:|\-–]+/,''),h=head.split('|').map(x=>x.trim());
   const g=(...ks)=>{for(const k of ks){const l=lines.find(x=>new RegExp('^[\\-•\\s]*'+k+'\\s*[:：]').test(x));if(l)return l.replace(/^[^:：]*[:：]\s*/,'').trim()}return ''};
-  const none=v=>/^\s*(بدون|لا يوجد|لا شيء|لا|none|-|—)\s*[.)(]*\s*$/i.test(v||'')?'':(v||'');
+  const none=v=>/^\s*(بدون|لا يوجد|لا شيء|لا|none|-|—)(\s*(حوار|كلام|تغيير))?\s*[.)(]*\s*$/i.test(v||'')?'':(v||'');
   let dur=num(h[0]||'');if(!dur)dur=4;
-  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),start:g('البداية'),act:g('الفعل'),sec2:none(g('ثانوي')),end:g('النهاية'),env:none(g('البيئة')),sfx:none(g('الصوت','المؤثرات')),img:'',done:false}})}
+  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),start:g('البداية'),act:g('الفعل'),sec2:none(g('ثانوي')),end:g('النهاية'),env:none(g('البيئة')),sfx:none(g('الصوت','المؤثرات')),dmove:pick(CORE.DMOVES,g('حركة الكاميرا')),dlens:pick(CORE.DLENS,g('العدسة')),emo:emoOf(g('الإحساس','الإحساسات')),img:'',done:false}})}
+/* من الكلام للاختيار: «تقرّب بطيء» → push */
+function pick(L,v){v=(v||'').replace(/[«»"()]/g,'').trim();if(!v||!L)return '';const xs=L.filter(x=>x[0]).sort((a,b)=>b[1].length-a[1].length);
+ const x=xs.find(y=>v.includes(y[1]))||xs.find(y=>y[1].includes(v))||xs.find(y=>y[1].split(/\s+/).some(w=>w.length>2&&v.includes(w)));return x?x[0]:''}
+function emoOf(v){const o={};if(!v||!CORE.DEMO)return o;const cast=((CORE.castChars?CORE.castChars(p()):[])||[]).filter(c=>c&&c.name).map(c=>c.name);
+ v.split(/[،,؛;\n]/).forEach(part=>{const k=part.indexOf(':')>=0?part.indexOf(':'):part.indexOf('：');if(k<0)return;let n=part.slice(0,k).replace(/^[\s\-•]+/,'').trim();const e=pick(CORE.DEMO,part.slice(k+1));if(!n||!e)return;
+  const c=cast.find(x=>x===n)||cast.find(x=>x.includes(n)||n.includes(x));o[c||n]=e});return o}
 
 
 /* ---------- صورة البداية + الاستمرار ---------- */
@@ -165,13 +176,22 @@ function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);return `<div class="c"><h
  ${Array.from({length:n},(_,k)=>{const [a,b]=CORE.partRange(P.sec,n,k);return pair('shots:'+k,n>1?`الجزء ${k+1}/${n} (${a}–${b} ث)`:'أمر تقسيم السيناريو لقطات')}).join('')}
  <div class="m">${n>1?'كل جزء في نفس الشات بالترتيب، وانقل كل رد لخطوة ③ («حوّل» للأول، و«➕ كمّل» للباقي).':'انقل الرد لخطوة ③.'}</div></div>
  <div class="c"><h3>🎞️ ريلز من الحلقة</h3><div class="m">بعد ما اللقطات تتعمل: تقسيم لريلز مستقلة بالترتيب.</div>${pair('reels','أمر تقسيم الريلز')}</div>`+CORE.musicCard(P)}
-function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"><div class="hd"><b>لقطة ${i+1}</b><span class="tag">${s.dur}ث</span><button class="b" data-a="up" data-i="${i}" style="margin:0">⬆️</button><button class="b" data-a="dn" data-i="${i}" style="margin:0">⬇️</button><button class="b r" data-a="del" data-i="${i}" style="margin:0">🗑️</button></div>
- <div class="row"><div><label class="l">المدة</label><input type="number" data-si="${i}" data-sf="dur" value="${esc(s.dur)}"></div><div style="flex:3"><label class="l">الحوار</label><input data-si="${i}" data-sf="lyric" value="${esc(s.lyric)}"></div></div>
+/* اللقطة المليانة بتظهر ملخص، و«✏️ عدّل» يفتح خاناتها */
+const ED=new Set();
+const VIEW=(s,i)=>!ED.has(i)&&!!String(s.desc||'').trim();
+function shotView(s,i){const nm=(L,k)=>((L||[]).find(x=>x[0]===k)||[])[1]||'',e=Object.entries(s.emo||{}).filter(([,v])=>v).map(([n,v])=>n+': '+nm(CORE.DEMO,v)).join('، ');
+ const rows=[['🎞️ المشهد',s.desc],['🎥 الكاميرا',s.cam],['↔️ الحركة',s.move],['💡 الإضاءة',s.light],['🎛️ حركة الكاميرا',nm(CORE.DMOVES,s.dmove)],['🔭 العدسة',nm(CORE.DLENS,s.dlens)],['🎭 الإحساس',e],['▶️ البداية',s.start],['⚡ الفعل',s.act],['✋ ثانوي',s.sec2],['⏹️ النهاية',s.end],['🌫️ البيئة',s.env],['🔊 الصوت',s.sfx],['👗 تغيير الشكل',s.look||(lookAt(i)?'مستمر من قبل: '+lookAt(i):'')]].filter(r=>String(r[1]||'').trim());
+ const miss=[['الكاميرا',s.cam],['الحركة',s.move],['الإضاءة',s.light],['لوحة المخرج',s.dmove||s.dlens],['مخطط الحركة',s.start||s.act||s.end]].filter(r=>!r[1]).map(r=>r[0]);
+ return `${s.lyric?`<div class="m" style="margin-top:6px">💬 ${esc(s.lyric)}</div>`:''}<div style="font-size:14px;line-height:1.8;margin-top:6px">${rows.map(r=>`<div><b>${r[0]}:</b> ${esc(r[1])}</div>`).join('')}</div>${miss.length?`<div class="m" style="color:#fcd34d">ناقص: ${miss.join('، ')}</div>`:''}<button class="b bl" data-a="edOn" data-i="${i}" style="width:100%;margin-top:8px">✏️ عدّل اللقطة دي</button>`}
+function shotFields(s,i){const P=p();return ` <div class="row"><div><label class="l">المدة</label><input type="number" data-si="${i}" data-sf="dur" value="${esc(s.dur)}"></div><div style="flex:3"><label class="l">الحوار</label><input data-si="${i}" data-sf="lyric" value="${esc(s.lyric)}"></div></div>
  <label class="l">المشهد</label><textarea rows="3" data-si="${i}" data-sf="desc">${esc(s.desc)}</textarea>
  <div class="row"><div><label class="l">الكاميرا</label><input data-si="${i}" data-sf="cam" value="${esc(s.cam)}"></div><div><label class="l">الحركة</label><input data-si="${i}" data-sf="move" value="${esc(s.move)}"></div></div>
  <label class="l">الإضاءة</label><input data-si="${i}" data-sf="light" value="${esc(s.light)}">${CORE.dirUI(P,s,i)}
  <details style="margin-top:8px"${s.start||s.act||s.end?' open':''}><summary style="font-weight:700">🧭 مخطط الحركة</summary>${[['start','وضع البداية'],['act','الفعل الأساسي'],['sec2','حركات ثانوية (إيد، راس، نظرة)'],['end','وضع النهاية (يتصل باللقطة اللي بعدها)'],['env','حركة البيئة'],['sfx','الصوت والمؤثرات (من غير الحوار)']].map(([k,l])=>`<label class="l">${l}</label><input data-si="${i}" data-sf="${k}" value="${esc(s[k]||'')}">`).join('')}</details>
  <label class="l">👗 تغيير في الشكل أو الملامح أو اللبس (اختياري)</label><textarea rows="2" data-si="${i}" data-sf="look" placeholder="مثال: فهيم لابس جلابية بيضا بدل القميص، وشعره مبلول">${esc(s.look||'')}</textarea><label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" data-sk="${i}" ${s.lookKeep?'checked':''} style="width:auto">يستمر في اللقطات اللي بعدها</label>${!s.look&&lookAt(i)?`<div class="m" style="color:#fcd34d">👗 مستمر من قبل: ${esc(lookAt(i))}</div>`:''}
+`}
+function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"><div class="hd"><b>لقطة ${i+1}</b><span class="tag">${s.dur}ث</span><button class="b" data-a="up" data-i="${i}" style="margin:0">⬆️</button><button class="b" data-a="dn" data-i="${i}" style="margin:0">⬇️</button><button class="b r" data-a="del" data-i="${i}" style="margin:0">🗑️</button></div>
+ ${VIEW(s,i)?shotView(s,i):shotFields(s,i)+(String(s.desc||'').trim()?`<button class="b g" data-a="edOff" data-i="${i}" style="width:100%;margin-top:8px">✓ خلّصت التعديل</button>`:'')}
  ${CORE.castFrames(P).length?`<label class="l">🖼️ مرجع الكادر</label><select data-si="${i}" data-sf="frame"><option value="">—</option>${CORE.castFrames(P).map(f=>`<option value="${f.id}"${f.id===s.frame?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}${s.img?`<img src="${s.img}" alt="">`:(s.frame&&CORE.frameImg(s.frame)?`<img src="${CORE.frameImg(s.frame)}" alt="" style="opacity:.8">`:'')}
  <div><label class="b" style="display:inline-block">🖼️ ${s.img?'غيّر':'ارفع'} صورة البداية<input type="file" accept="image/*" data-img="${i}" hidden></label>
  <button class="b${s.done?' on':''}" data-a="done" data-i="${i}">✓ ${s.done?'اتنفذت':'تمت'}</button></div>
@@ -189,16 +209,29 @@ function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
  return `<div class="c"><h3>📥 رد الذكاء الاصطناعي</h3><textarea data-f="paste" rows="6" placeholder="الصق الرد هنا (لقطة 1 | ...). أي طول، وبيتحفظ لوحده">${esc(P.paste)}</textarea>
  <button class="b g" data-a="parse">✂️ حوّل الرد إلى لقطات${P.shots.length?' (يستبدل)':''}</button>${P.shots.length?`<button class="b bl" data-a="append">➕ كمّل بعد لقطة ${P.shots.length}</button>`:''}</div>
  ${P.shots.length?`<div class="c"><div class="hd"><b>${P.shots.length} لقطة • ${T} ثانية${P.sec&&Math.abs(T-P.sec)>Math.max(5,P.sec*.15)?` <span style="color:#fcd34d">(المطلوب ${P.sec})</span>`:''}</b></div>
- ${CORE.boardBar(P)}<button class="b g" data-a="send">▶ ابدأ وضع الإرسال لـ ${esc(CORE.targetName())}</button>${CORE.flowAllBtn()}<button class="b" data-a="grid">${P.grid?'📋 عرض التفاصيل':'🔲 عرض شبكة'}</button>${pair('teamBoard','راجع الستوري بورد بالفريق')}</div>`:'<div class="c m">لسه مفيش لقطات.</div>'}
+ ${CORE.boardBar(P)}<button class="b g" data-a="send">▶ ابدأ وضع الإرسال لـ ${esc(CORE.targetName())}</button>${CORE.flowAllBtn()}<button class="b" data-a="grid">${P.grid?'📋 عرض التفاصيل':'🔲 عرض شبكة'}</button>${pair('teamBoard','راجع الستوري بورد بالفريق')}<label class="l">📥 رد الفريق على الستوري بورد</label><textarea data-f="teamB" rows="4" placeholder="الصق رد الفريق كله هنا">${esc(P.teamB||'')}</textarea><button class="b g" data-a="teamBApply" style="width:100%">✅ املا كل اللقطات من النسخة المعدّلة</button></div>`:'<div class="c m">لسه مفيش لقطات.</div>'}
  ${P.shots.length?(P.grid?gridHTML():insBtn(-1)+P.shots.map((s,i)=>`<div id="shot${i}">`+shotCard(s,i)+'</div>'+insBtn(i)).join('')):''}${P.shots.length?CORE.pubCard(P):''}`}
 function render(){const P=p();document.getElementById('nav').innerHTML=STEPS.map((t,k)=>`<button class="b${k===P.step?' g':''}" data-a="go" data-i="${k}">${t}</button>`).join('');
  document.getElementById('app').innerHTML=CORE.stage(P,STEPS,(P.step===0?CORE.agentBtn():'')+[s0,s1,s2,()=>CORE.sbStep(P)][P.step]())}
 
 /* ---------- التفاعل ---------- */
 function shrink(file){return new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>r('');im.src=u})}
+/* رد الفريق: لو فيه لقطات بتتوزع على كل خانات اللقطات (والصور والمراجع بتفضل)، والباقي يروح للسيناريو */
+function keepOld(sh){const P=p();sh.forEach((x,k)=>{const o=P.shots[k];if(!o)return;['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep'].forEach(f=>{if(o[f]!==undefined)x[f]=o[f]});
+ if(!x.dmove&&o.dmove)x.dmove=o.dmove;if(!x.dlens&&o.dlens)x.dlens=o.dlens;if(!Object.keys(x.emo||{}).length&&o.emo)x.emo=o.emo});return sh}
+function applyTeam(f){const P=p(),v=(P[f]||'').trim();if(!v){alert('الصق رد الفريق الأول');return}
+ const m=v.search(/\(3\)|٣\)|النسخة المعدّلة|النسخة المعدلة/);let t=m>=0?v.slice(m).replace(/^[^\n]*\n?/,''):v;t=t.replace(/^[\s\-:*#]+/,'').trim();
+ const k=t.search(new RegExp(HDR.source,'im')),sh=k>=0?parseShots(t.slice(k)):[],head=(k>=0?t.slice(0,k):t).trim();
+ if(f==='teamB'&&!sh.length){alert('ما لقيتش لقطات («لقطة 1 | ...») في النسخة المعدّلة');return}
+ if(!sh.length&&head.length<40){alert('ما لقيتش النسخة المعدّلة في الرد');return}
+ const lc=CORE.libFromText?CORE.libFromText(P,head):[];
+ if(!confirm((sh.length?'هتتملا '+sh.length+' لقطة بكل خاناتها'+(f==='teamR'&&head.length>=40?' ويتبدّل السيناريو':'')+'.':'هيتبدّل السيناريو بالنسخة المعدّلة.')+(lc.length?CORE.libSyncTxt(lc):'')+'\n\nالقديم بيتحفظ في سجل النسخ 🕘. كمّل؟'))return;
+ if(lc.length)CORE.libSync(lc);
+ st.snap('قبل رد الفريق',true);if(f==='teamR'&&head.length>=40)P.script=head;if(sh.length){P.shots=keepOld(sh);P.sendIdx=0;ED.clear()}P[f]='';st.save();
+ toast((sh.length?'اتملت '+sh.length+' لقطة ✓':'اتبدّل ✓')+(lc.length?' • اتحدّثت '+lc.length+' بطاقة في المكتبة':''),4000);if(sh.length&&f==='teamR'){P.step=2;st.save()}render();if(sh.length)window.scrollTo(0,0)}
 function applyParse(add){const P=p(),v=CORE.castFromReply(P.paste.trim(),P).rest;if(!v){alert('الصق الرد الأول');return}let sh=parseShots(v);
  if(!sh.length){alert('مش لاقي لقطات. الرد لازم يكون «لقطة 1 | المدة | الكلمات» وتحتها المشهد والكاميرا والحركة والإضاءة.\nالنص محفوظ في الخانة.');return}
- st.snap('قبل تحويل لقطات',true);P.shots=add?P.shots.concat(sh):sh;P.paste='';P.sendIdx=0;st.save();toast((add?'تمت إضافة '+sh.length:'تم إنشاء '+sh.length)+' لقطة ✓');render()}
+ st.snap('قبل تحويل لقطات',true);ED.clear();P.shots=add?P.shots.concat(sh):sh;P.paste='';P.sendIdx=0;st.save();toast((add?'تمت إضافة '+sh.length:'تم إنشاء '+sh.length)+' لقطة ✓');render()}
 document.addEventListener('input',e=>{const t=e.target,P=p();
  if(t.dataset.f){const f=t.dataset.f;P[f]=t.type==='number'?(+t.value||0):t.value;if(f==='singerId'){const c=OLD.chars.find(x=>x.id===t.value);if(c){P.singer=(c.name||'')+': '+(c.ar||'');st.save();render();return}}
   st.save();return}
@@ -212,14 +245,17 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='agentAll'){startAgent();return}
  if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{const e=document.getElementById('castCard');e&&e.scrollIntoView({block:'start'})},60);return}
  if(a==='home'){CORE.leaveOk().then(ok=>{if(ok)location.href='./'});return}
- if(a==='ins'){st.snap('قبل إضافة لقطة',true);P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
+ if(a==='ins'){st.snap('قبل إضافة لقطة',true);ED.clear();ED.add(i+1);P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
  if(a==='grid'){P.grid=!P.grid;st.save();render();return}
  if(a==='form'){P.form=b.dataset.k;st.save();render();return}
  if(a==='addEp'){if(!P.epSum.trim()){alert('الصق ملخص الحلقة الأول');return}P.eps.push(P.epSum.trim());P.epSum='';st.save();toast('اتحفظت في ذاكرة المسلسل ✓');render();return}
  if(a==='delEp'){if(confirm('تمسح ملخص الحلقة دي؟')){P.eps.splice(i,1);st.save();render()}return}
  if(a==='hist'){CORE.histBox(st,render);return}
  if(a==='go'){P.step=i;st.save();render();window.scrollTo(0,0);return}
- if(a==='teamApply'){CORE.teamApply(st,render);return}
+ if(a==='teamApply'){applyTeam('teamR');return}
+ if(a==='teamBApply'){applyTeam('teamB');return}
+ if(a==='edOn'){ED.add(i);render();setTimeout(()=>{const x=document.getElementById('shot'+i);x&&x.scrollIntoView({block:'start'})},50);return}
+ if(a==='edOff'){ED.delete(i);render();setTimeout(()=>{const x=document.getElementById('shot'+i);x&&x.scrollIntoView({block:'start'})},50);return}
  if(a==='parse'){applyParse(false);return}if(a==='append'){applyParse(true);return}
  if(a==='send'){P.sendMode=true;P.sendIdx=0;st.save();render();return}
  if(a==='exitSend'){P.sendMode=false;st.save();render();return}
@@ -228,8 +264,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);const v=await CORE.videoFiles(P,i);CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),v.files,true);return}
  if(a==='shareImg'){const s=P.shots[i],im=s&&(s.img||CORE.frameImg(s.frame));if(im)CORE.shareImage(im,'shot'+(i+1)+'.jpg');else toast('مفيش صورة');return}
  if(a==='done'){P.shots[i].done=!P.shots[i].done;st.save();render();return}
- if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);P.shots.splice(i,1);st.save();render()}return}
- if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];st.save();render();return}
+ if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);ED.clear();P.shots.splice(i,1);st.save();render()}return}
+ if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];ED.clear();st.save();render();return}
  if(a==='shotAr'){CORE.copy(PR.shotP(i),'اتنسخ بالعربي ✓');return}
  if(a==='lesson'){const t=prompt('اكتب الغلطة اللي حصلت في اللقطة '+(i+1)+' عشان الأوامر الجاية تتجنبها:');if(t)CORE.addLesson(t);return}
  if(a==='shotEn'){CORE.copy(PR.shotEn(i),'اتنسخ أمر الترجمة ✓ الصقه في أي تطبيق ذكاء');return}
@@ -238,7 +274,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 (()=>{let drag=null;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-gh]');if(!h)return;e.preventDefault();drag={from:+h.dataset.gh,to:+h.dataset.gh};h.closest('.gt').style.opacity='.5'});
 document.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest('.gt');document.querySelectorAll('.gt').forEach(x=>x.style.outline='');if(t){drag.to=+t.dataset.gi;t.style.outline='2px solid #38bdf8'}},{passive:false});
-document.addEventListener('pointerup',()=>{if(!drag)return;const {from,to}=drag;drag=null;const P=p();if(from!==to){st.snap('قبل تغيير الترتيب',true);const [x]=P.shots.splice(from,1);P.shots.splice(to,0,x);st.save();toast('اتنقلت اللقطة '+(from+1)+' لمكان '+(to+1))}render()});
+document.addEventListener('pointerup',()=>{if(!drag)return;const {from,to}=drag;drag=null;const P=p();if(from!==to){st.snap('قبل تغيير الترتيب',true);ED.clear();const [x]=P.shots.splice(from,1);P.shots.splice(to,0,x);st.save();toast('اتنقلت اللقطة '+(from+1)+' لمكان '+(to+1))}render()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-gh]'))return;const t=e.target.closest('.gt');if(!t)return;const P=p(),i=+t.dataset.gi;P.grid=false;st.save();render();setTimeout(()=>{const x=document.getElementById('shot'+i);x&&x.scrollIntoView({block:'start'})},50)});})();
 CORE.bindCast(p,()=>st.save(),render);
 const shotsTxt=()=>p().shots.map((s,i)=>`لقطة ${i+1} | ${s.dur} | ${s.lyric||'بدون'}\nالمشهد: ${s.desc||''}\nالكاميرا: ${s.cam||''}\nالحركة: ${s.move||''}\nالإضاءة: ${s.light||''}${s.look?'\nتغيير الشكل: '+s.look:''}`).join('\n\n');
