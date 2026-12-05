@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-sheet';
+const CORE=window.CORE={};CORE.VER='html-match';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -170,7 +170,7 @@ C.castFrames=P=>C.selOf(P).frames.map(id=>get('frames',id));
 C.frameImg=id=>(get('frames',id)||{}).img||'';
 /* الكارت */
 C.castCard=function(P){const s=C.selOf(P);
- const row=(t,x)=>`<div style="border-top:1px dashed var(--border);padding:6px 0"><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-cc="${t}:${x.id}" ${s[t].includes(x.id)?'checked':''} style="width:22px;height:22px">${x.img?`<img src="${x.img}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div style="width:44px;height:44px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">'+T[t][0].split(' ')[0]+'</div>'}<div style="flex:1;min-width:0;font-size:14px"><b style="display:block;white-space:normal;word-break:break-word">${esc(x.name||'بدون اسم')}</b><div class="m" style="font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(t==='chars'?[x.voice&&'🗣️ '+x.voice,x.dialect&&dn(x.dialect),x.hasAudio&&'🎙️',(x.refs&&Object.values(x.refs).filter(Boolean).length)?'🖼️ '+(1+Object.values(x.refs).filter(Boolean).length)+' مرجع':''].filter(Boolean).join(' • ')||C.charLook(x):(t==='places'||t==='props')?x.desc:(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join('، '))}</div></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-right:30px">${(t==='chars'||t==='places')&&!x.img?`<button class="b bl" data-ca="refgen:${t}:${x.id}" style="margin:0" title="ابعت أمر صورة المرجع لتطبيق">🎨</button>`:''}${t==='chars'||t==='places'?`<label class="b" style="margin:0" title="ارفع صورة من الموبايل أو الكمبيوتر">📷 ارفع<input type="file" accept="image/*" data-qimg="${t}:${x.id}" hidden></label>`:''}<button class="b" data-ca="more" style="margin:0" title="باقي الأزرار">⋯</button><span class="rmore" style="display:none;gap:6px;flex-wrap:wrap">${t==='chars'?`<button class="b${x.dna?' g':''}" data-ca="kit:chars:${x.id}" style="margin:0" title="طقم الهوية والبصمة">🧬</button>`:''}<button class="b g" data-ca="pkg:${t}:${x.id}" style="margin:0" title="باكدج: الأمر بدور الخبير + الصور + الصوت، لأي أداة">📦</button><button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button></span></div>${t==='chars'&&(x.vers||[]).length&&s[t].includes(x.id)?`<div style="display:flex;gap:6px;align-items:center;padding:0 0 6px 30px;font-size:13px">👔 النسخة في العمل ده<select data-cv="${x.id}" style="flex:1;padding:5px"><option value="">الأساسية</option>${x.vers.map(v=>`<option value="${v.id}"${(s.ver||{})[x.id]===v.id?' selected':''}>${esc(v.name||'')}</option>`).join('')}</select></div>`:''}</div>`;
+ const row=(t,x)=>`<div style="border-top:1px dashed var(--border);padding:6px 0"><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-cc="${t}:${x.id}" ${s[t].includes(x.id)?'checked':''} style="width:22px;height:22px">${x.img?`<img src="${x.img}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div style="width:44px;height:44px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">'+T[t][0].split(' ')[0]+'</div>'}<div style="flex:1;min-width:0;font-size:14px"><b style="display:block;white-space:normal;word-break:break-word">${esc(x.name||'بدون اسم')}</b><div class="m" style="font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(t==='chars'?[(C.charLook(x)||'').slice(0,70),x.voice&&'🗣️ '+x.voice,x.dialect&&dn(x.dialect),x.hasAudio&&'🎙️',(x.refs&&Object.values(x.refs).filter(Boolean).length)?'🖼️ '+(1+Object.values(x.refs).filter(Boolean).length)+' مرجع':''].filter(Boolean).join(' • ')||C.charLook(x):(t==='places'||t==='props')?x.desc:(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join('، '))}</div></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-right:30px">${(t==='chars'||t==='places')&&!x.img?`<button class="b bl" data-ca="refgen:${t}:${x.id}" style="margin:0" title="ابعت أمر صورة المرجع لتطبيق">🎨</button>`:''}${t==='chars'||t==='places'?`<label class="b" style="margin:0" title="ارفع صورة من الموبايل أو الكمبيوتر">📷 ارفع<input type="file" accept="image/*" data-qimg="${t}:${x.id}" hidden></label>`:''}<button class="b" data-ca="more" style="margin:0" title="باقي الأزرار">⋯</button><span class="rmore" style="display:none;gap:6px;flex-wrap:wrap">${t==='chars'?`<button class="b${x.dna?' g':''}" data-ca="kit:chars:${x.id}" style="margin:0" title="طقم الهوية والبصمة">🧬</button>`:''}<button class="b g" data-ca="pkg:${t}:${x.id}" style="margin:0" title="باكدج: الأمر بدور الخبير + الصور + الصوت، لأي أداة">📦</button><button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button></span></div>${t==='chars'&&(x.vers||[]).length&&s[t].includes(x.id)?`<div style="display:flex;gap:6px;align-items:center;padding:0 0 6px 30px;font-size:13px">👔 النسخة في العمل ده<select data-cv="${x.id}" style="flex:1;padding:5px"><option value="">الأساسية</option>${x.vers.map(v=>`<option value="${v.id}"${(s.ver||{})[x.id]===v.id?' selected':''}>${esc(v.name||'')}</option>`).join('')}</select></div>`:''}</div>`;
  return `<div class="c"><h3 id="castCard">👥 الشخصيات والأماكن والأدوات والكادرات</h3><div class="m">علّم اللي في العمل ده. المكتبة مشتركة بين كل الاستوديوهات، وأي شخصية أو مكان بيتعمل هنا بيتحفظ فيها لوحده.</div>
  <div style="border:1px solid #10b981;border-radius:12px;padding:8px;margin-top:8px"><b>🔍 طلّع الشخصيات والأماكن من القصة</b><div class="m">① ابعت الأمر (فيه قصتك وأسماء المكتبة) ← ② الصق الرد ← ③ اللي موجود في المكتبة بيتعلّم لوحده، والجديد بيتضاف للمكتبة بملفه كامل. وبعدها اضغط 🎨 جنب أي واحد من غير صورة.</div>
  <div style="display:flex;gap:6px"><button class="b bl" data-ca="xsend" style="flex:2;margin:0">📤 ① ابعت أمر الاستخراج</button><button class="b" data-ca="xcopy" style="flex:1;margin:0">📋 انسخه</button></div>
@@ -500,24 +500,37 @@ function castXPrompt(P){const st=storyOf(P);if(!st.trim()){alert('اكتب ال�
 """
 ${st}
 """
-${ln.length?'الشخصيات الموجودة في المكتبة: '+ln.join('، ')+'. لو حد منهم في القصة، اكتب اسمه بالظبط زي ما هو هنا.\n':''}${lp.length?'الأماكن الموجودة في المكتبة: '+lp.join('، ')+'. نفس القاعدة.\n':''}قواعد: ملامح محددة قابلة للرسم مش وصف عام، وعلامة مميزة ثابتة لكل شخصية (شامة، ندبة، إكسسوار)، ولو الشخصية بتظهر في عمرين اعملها شخصيتين بنفس العلامة. متطلّعش الكومبارس اللي في الخلفية.
+${ln.length?'الشخصيات الموجودة في المكتبة: '+ln.join('، ')+'. لو حد منهم في القصة، اكتب اسمه بالظبط زي ما هو هنا.\n':''}${lp.length?'الأماكن الموجودة في المكتبة: '+lp.join('، ')+'. نفس القاعدة.\n':''}قواعد: ملامح محددة قابلة للرسم مش وصف عام، وعلامة مميزة ثابتة لكل شخصية (شامة، ندبة، إكسسوار)، ولو الشخصية بتظهر في عمرين اعملها شخصيتين بنفس العلامة. متطلّعش الكومبارس اللي في الخلفية. لو الشخصية مالهاش اسم، سمّيها اسم وصفي مميز (مثال «رجل ستيني بشامة») مش «رجل» لوحدها، وشخصيتين مختلفتين ميبقوش بنفس الاسم. اكتب «العمر الظاهري» برقم (مثال: 70).
 اكتب كل شخصية تحت سطر «=== شخصية ===» وكل مكان تحت سطر «=== مكان ===»، كل بند في سطر، ومن غير أي كلام قبل أو بعد:
 === شخصية ===
 ${bibleFmt(CB)}
 === مكان ===
 ${bibleFmt(LB)}`}
+/* 🔎 التعرّف على الشخصية: الاسم + السن + الملامح، مش الاسم لوحده */
+const digitsAr=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const AGEW=[[/عشريني/,25],[/ثلاثيني/,35],[/[اأإ]ربعيني/,45],[/خمسيني/,55],[/ستيني/,65],[/سبعيني/,75],[/ثمانيني/,85],[/عجوز|مسن/,75],[/طفل|صغير/,8],[/مراهق/,16],[/شاب/,25],[/كهل/,60]];
+function ageOf(x){const m=digitsAr(x.age||'').match(/\d{1,3}/);if(m)return +m[0];const t=[x.age,x.name,x.look].join(' ');for(const [re,n] of AGEW)if(re.test(t))return n;const m2=digitsAr(x.name||'').match(/\d{1,3}/);return m2?+m2[0]:null}
+const STOPW=new Set(['رجل','امراه','مصري','مصريه','شخص','سنه','عمر','لون','شعر','وجه','بدون','ذات','علي','على','مع']);
+function toksOf(x){return new Set([x.features,x.face,x.hair,x.acc,x.skin,x.costume,x.look].join(' ').replace(/[ً-ْ]/g,'').split(/[\s،,.:;()\-–|/]+/).map(w=>nrm(w)).filter(w=>w.length>=3&&!STOPW.has(w)))}
+C.matchLib=function(t,got,used){const L=(C.lib[t]||[]).filter(y=>!used.has(y.id)),n=nrm(got.name),isC=t==='chars',ag=isC?ageOf(got):null,hits=L.filter(y=>nrm(y.name)===n);
+ const ok=y=>{if(!isC)return true;const ay=ageOf(y);return ag==null||ay==null||Math.abs(ag-ay)<=10};
+ const x=hits.find(ok);if(x)return {x,how:'name'};
+ if(isC&&ag!=null){const tg=toksOf(got);let best=null,bs=0;L.forEach(y=>{if(hits.includes(y))return;const ay=ageOf(y);if(ay==null||Math.abs(ag-ay)>5)return;const ty=toksOf(y);let c=0;tg.forEach(w=>{if(ty.has(w))c++});if(c>bs){bs=c;best=y}});if(best&&bs>=3)return {x:best,how:'linked'}}
+ return {x:null,how:hits.length?'sameName':'new'}};
+C.uniqName=function(t,got){const has=nm=>(C.lib[t]||[]).some(y=>nrm(y.name)===nrm(nm));if(!has(got.name))return got.name;const a=t==='chars'?ageOf(got):null,base=got.name+(a?' ('+a+')':'');let k=2,nm=base;while(has(nm))nm=base+' '+(k++);return nm};
 function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');const parts=v.split(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+\s*[=#*]*\s*$/m);if(parts.length<3){if(q)return null;alert('مش لاقي «=== شخصية ===» أو «=== مكان ===» في الرد. الصق الرد كامل.');return null}
- const s=C.selOf(P);let neu=0,old=0,noimg=0;
+ const s=C.selOf(P),used=new Set();let neu=0,old=0,noimg=0;const linked=[],renamed=[];
  for(let i=1;i<parts.length;i+=2){const t=parts[i]==='شخصية'?'chars':'places',L=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length),got={};let cur=null;
   parts[i+1].split('\n').forEach(l=>{const c=l.replace(/^[\s\-•*]+/,'').replace(/\*\*/g,'');const m=L.find(([,lb])=>c.startsWith(lb+':')||c.startsWith(lb+' :'));
    if(m){cur=m[0];got[cur]=c.slice(c.indexOf(':')+1).trim()}else if(cur&&c.trim())got[cur]+='\n'+c.trim()});
   const nm=(got.name||'').trim();if(!nm||nm==='...')continue;
-  let x=(C.lib[t]||[]).find(y=>nrm(y.name)===nrm(nm));
-  if(x){old++;Object.keys(got).forEach(k=>{if(k!=='name'&&!(x[k]||'').trim()&&got[k]&&got[k]!=='...')x[k]=got[k]})}
-  else{x={id:t[0]+Date.now()+'_'+i,name:nm,img:'',auto:true};Object.keys(got).forEach(k=>{if(got[k]&&got[k]!=='...')x[k]=got[k]});x.name=nm;C.lib[t].push(x);neu++}
+  const mm=C.matchLib(t,got,used);let x=mm.x;
+  if(x&&mm.how==='linked'&&(q||!confirm('«'+nm+'» في القصة بيشبه «'+x.name+'» الموجود في المكتبة (نفس السن والملامح).\nتعتبرهم نفس الشخصية؟\n\nموافق = نفس الشخصية • إلغاء = شخصية جديدة')))x=null;
+  if(x){used.add(x.id);old++;if(mm.how==='linked')linked.push('«'+nm+'» ← «'+x.name+'»');Object.keys(got).forEach(k=>{if(k!=='name'&&!(x[k]||'').trim()&&got[k]&&got[k]!=='...')x[k]=got[k]})}
+  else{x={id:t[0]+Date.now()+'_'+i,name:nm,img:'',auto:true};Object.keys(got).forEach(k=>{if(got[k]&&got[k]!=='...')x[k]=got[k]});x.name=C.uniqName(t,got);if(x.name!==nm)renamed.push('«'+nm+'» ← «'+x.name+'»');used.add(x.id);C.lib[t].push(x);neu++}
   if(!s[t].includes(x.id))s[t].push(x.id);if(!x.img)noimg++}
  if(!neu&&!old){if(!q)alert('ما لقيتش أسماء في الرد');return null}
- C.libSave();if(!q){const ta=document.querySelector('[data-xr]');if(ta)ta.value=''}return {neu,old,noimg}}
+ C.libSave();if(!q){const ta=document.querySelector('[data-xr]');if(ta)ta.value=''}return {neu,old,noimg,linked,renamed}}
 C.castXParse=castXParse;
 /* 🧬 هوية الشخصية: الصورة الرئيسية + شيت واحد فيه كل الزوايا + بصمة ثابتة */
 const kitFiles=x=>[x.img&&C.dataFile(x.img,'1-master-'+(x.name||'char')),(x.refs||{}).sheet&&C.dataFile(x.refs.sheet,'2-sheet-'+(x.name||'char'))].filter(Boolean);
@@ -578,7 +591,7 @@ C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=rende
   if(a==='more'){const m=b.parentElement.querySelector('.rmore');if(m){const sh=m.style.display==='none';m.style.display=sh?'flex':'none';b.textContent=sh?'✕':'⋯'}return}if(a==='kit'){C.kitSheet(id);return}if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='pkg')C.pkgSheet(t,id,'',v4||'');if(a==='voice')C.pkgSheet(t,id,'voice');if(a==='newf')editor('frames',null,t==='chars'?{chars:[id]}:{place:id});if(a==='vers')C.verSheet(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')});
   if(a==='refgen'){const x=get(t,id);if(x)C.send(C.refPrompt(t,x,'img'));return}
   if(a==='xsend'||a==='xcopy'){const tx=castXPrompt(getP());if(!tx)return;a==='xsend'?C.send(tx):C.copy(tx,'اتنسخ أمر الاستخراج ✓');return}
-  if(a==='xparse'){const ta=document.querySelector('[data-xr]'),r=castXParse(ta?ta.value:'',getP());if(!r)return;save();render();C.toast('✓ '+r.neu+' جديد اتضاف للمكتبة، و'+r.old+' من المكتبة اتعلّموا في العمل'+(r.noimg?' • '+r.noimg+' من غير صورة: اضغط 🎨 جنبهم':''),6000)}});
+  if(a==='xparse'){const ta=document.querySelector('[data-xr]'),r=castXParse(ta?ta.value:'',getP());if(!r)return;save();render();C.toast('✓ '+r.neu+' جديد اتضاف للمكتبة، و'+r.old+' من المكتبة اتعلّموا في العمل'+(r.linked&&r.linked.length?' • اتربط: '+r.linked.join('، '):'')+(r.renamed&&r.renamed.length?' • اتفرّق بالسن: '+r.renamed.join('، '):'')+(r.noimg?' • '+r.noimg+' من غير صورة: اضغط 🎨 جنبهم':''),6000)}});
  document.addEventListener('change',e=>{const cv=e.target.dataset&&e.target.dataset.cv;if(cv===undefined)return;const s=C.selOf(getP());if(e.target.value)s.ver[cv]=e.target.value;else delete s.ver[cv];save()});
  document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.cc;if(!c)return;const [t,id]=c.split(':'),s=C.selOf(getP());s[t]=s[t].filter(x=>x!==id);if(e.target.checked)s[t].push(id);save()})};
 })();
@@ -1466,7 +1479,7 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
   if(D.genre&&C.GENRES.some(g=>g[0]===D.genre))X.genre=D.genre;if(D.visual&&C.VISUALS.some(v=>v[0]===D.visual)&&'visual' in o.def)X.visual=D.visual;if(D.emo)X.emo=D.emo;if(D.hook)X.hook=D.hook;
   /* الشخصيات والأماكن: مسودات في المكتبة، ومتعلّمة في العمل */
   let nc=0;const R=D.refs||{};if((R.chars||[]).length||(R.places||[]).length){try{await C.libReady()}catch(e){}
-   const cast={chars:[],places:[],props:[],frames:[],ver:{}},add=(t,it,mk)=>{const nm=it.name.trim();let x=(C.lib[t]||[]).find(y=>(y.name||'').trim()===nm);if(!x){x=mk(nm,it.desc||'');C.lib[t].push(x);nc++}cast[t].push(x.id)};
+   const cast={chars:[],places:[],props:[],frames:[],ver:{}},add=(t,it,mk)=>{const nm=it.name.trim(),gt={name:nm,look:it.desc||''};let x=C.matchLib(t,gt,new Set(cast[t])).x;if(!x){x=mk(C.uniqName(t,gt),it.desc||'');C.lib[t].push(x);nc++}cast[t].push(x.id)};
    (R.chars||[]).forEach((it,i)=>add('chars',it,(n,d)=>({id:'c'+Date.now()+'_'+i,name:n,look:d,voice:'',dialect:'',tone:'',img:'',draft:true})));
    (R.places||[]).forEach((it,i)=>add('places',it,(n,d)=>({id:'p'+Date.now()+'_'+i,name:n,desc:d,img:'',draft:true})));
    if(nc)C.libSave();X.cast=cast;C._castR&&C._castR()}
@@ -1673,7 +1686,7 @@ C.splitExtra=function(P){const o=[];
  return o.length?'\n\n'+o.join('\n\n'):''};
 C.castFromReply=function(v,P){const i=v.search(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+/m);if(i<0)return {rest:v};
  const r=C.castXParse?C.castXParse(v.slice(i),P,true):null;
- if(r)setTimeout(()=>C.toast('👥 '+(r.neu?r.neu+' شخصية/مكان جديد اتضاف للمكتبة':'')+(r.neu&&r.old?' و':'')+(r.old?r.old+' موجود اتعلّم في العمل':'')+(r.noimg?' • '+r.noimg+' من غير صورة: اعملها من ①':''),5000),1600);
+ if(r)setTimeout(()=>C.toast('👥 '+(r.neu?r.neu+' شخصية/مكان جديد اتضاف للمكتبة':'')+(r.neu&&r.old?' و':'')+(r.old?r.old+' موجود اتعلّم في العمل':'')+(r.linked&&r.linked.length?' • اتربط: '+r.linked.join('، '):'')+(r.renamed&&r.renamed.length?' • اتفرّق بالسن: '+r.renamed.join('، '):'')+(r.noimg?' • '+r.noimg+' من غير صورة: اعملها من ①':''),5000),1600);
  return {rest:v.slice(0,i).trim()}};
 
 /* 🚦 قبل أوامر اللقطات: لازم الشخصيات يبقى ليها صور مرجع */
