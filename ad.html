@@ -169,7 +169,7 @@ function s0(){const P=p();return `<div class="c"><h3>📣 نوع الإعلان<
  ${P.kind==='video'?`<label class="l">الشكل البصري</label>${sel('visual',VISL,P.visual)}${CORE.adv('<label class="l">شكل بصري مخصص</label><input data-f="customVisual" value="'+esc(P.customVisual)+'">',(P.customVisual||'').trim())}`:''}
  ${pair('write','أمر كتابة الإعلان')}${pair('ab','3 نسخ للاختبار A/B')}</div>
  <div class="c"><h3>📝 الإعلان الجاهز</h3><div class="m">الصق النسخة اللي اخترتها (أو اكتبها بنفسك).</div><textarea data-f="script" rows="8">${esc(P.script)}</textarea>
- ${pair('director','🎬 المخرج المحترف: لمسة أخيرة + اسكريبت التنفيذ')}${pair('team','راجع بالفريق'+(P.health?' + فحص القواعد الصحية':''))}${pair('plats','نسخ لكل منصة')}</div>`}
+ ${pair('team','راجع بالفريق'+(P.health?' + فحص القواعد الصحية':''))}${CORE.teamBox(P)}${pair('plats','نسخ لكل منصة')}</div>`}
 function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);
  if(P.kind==='video'){const sg=`<select data-f="singerId"><option value="">— اكتب بنفسك —</option>${OLD.chars.map(c=>`<option value="${esc(c.id)}"${c.id===P.singerId?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
   return `<div class="c"><h3>🎬 تنفيذ الفيديو</h3>
@@ -225,6 +225,7 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
  if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
+ if(a==='teamApply'){CORE.teamApply(st,render);return}
  if(a==='agentAll'){startAgent();return}
  if(a==='worldAg'){if(!CORE.gemKey()){CORE.agentKeyBox();return}const t=PR.world();if(!t)return;toast('🔎 الإيجنت بيدوّر على أنجح إعلانات العالم…',9000);CORE.gemRun([t],null,{search:true}).then(o=>{p().inspo=o;p().useInspo=true;st.save();render();toast('🌍 الإلهام وصل ✓')}).catch(x=>toast('⚠️ '+x.message,5000));return}
  if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{const e=document.getElementById('castCard');e&&e.scrollIntoView({block:'start'})},60);return}

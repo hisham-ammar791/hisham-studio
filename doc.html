@@ -142,7 +142,7 @@ function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);return `<div class="c"><h
  ${CORE.adv('<label class="l">البصمة الكتابية</label>'+sel('voice',CORE.VOICES,P.voice)+(P.voice==='custom'?'<label class="l">عينة نص بتحبه</label><textarea data-f="customVoice" rows="3">'+esc(P.customVoice)+'</textarea>':''),P.voice!==DEF.voice)}
  ${pair('write','أمر كتابة النص')}</div>
  `+CORE.castCard(P)+`<div class="c"><h3>📝 النص</h3><textarea data-f="script" rows="9">${esc(P.script)}</textarea>
- ${pair('director','🎬 المخرج المحترف: لمسة أخيرة + اسكريبت التنفيذ')}${pair('team','راجع بالفريق + الدقة')}${pair('human','اكشف الأثر الآلي وأعد الصياغة')}${pair('voiceDir','تجهيز التعليق الصوتي')}${pair('slides','هيكل شرائح')}</div>
+ ${pair('team','راجع بالفريق + الدقة')}${CORE.teamBox(P)}${pair('human','اكشف الأثر الآلي وأعد الصياغة')}${pair('voiceDir','تجهيز التعليق الصوتي')}${pair('slides','هيكل شرائح')}</div>
  <div class="c"><h3>✂️ تقسيم للقطات</h3><label class="l">عدد الأجزاء</label>${sel('parts',[['auto','تلقائي ('+n+')'],['1','بدون تقسيم'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['8','8']],String(P.parts))}
  ${Array.from({length:n},(_,k)=>{const [a,b]=CORE.partRange(P.sec,n,k);return pair('shots:'+k,n>1?`الجزء ${k+1}/${n} (${a}–${b} ث)`:'أمر التقسيم لقطات')}).join('')}<div class="m">انقل الردود لخطوة ③.</div></div>`+CORE.musicCard(P)}
 function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"><div class="hd"><b>لقطة ${i+1}</b><span class="tag">${s.dur}ث</span><button class="b" data-a="up" data-i="${i}" style="margin:0">⬆️</button><button class="b" data-a="dn" data-i="${i}" style="margin:0">⬇️</button><button class="b r" data-a="del" data-i="${i}" style="margin:0">🗑️</button></div>
@@ -186,6 +186,7 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(['voice','genre','visual','parts'].includes(t.dataset.f))render();return}
  if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
+ if(a==='teamApply'){CORE.teamApply(st,render);return}
  if(a==='agentAll'){startAgent();return}
  if(a==='castGo'){P.step=1;P.sendMode=false;st.save();render();setTimeout(()=>{const e=document.getElementById('castCard');e&&e.scrollIntoView({block:'start'})},60);return}
  if(a==='home'){CORE.leaveOk().then(ok=>{if(ok)location.href='./'});return}
