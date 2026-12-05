@@ -53,7 +53,7 @@ const DEF={step:0,form:'short',series:'',bible:'',eps:[],epSum:'',idea:'',genre:
  visual:'3d',customVisual:'',aspect:'9:16',sec:60,parts:'auto',charIds:[],singer:'',place:'',script:'',paste:'',shots:[],sendIdx:0};
 const st=CORE.store('film',DEF);const p=()=>st.get();
 let OLD={chars:[],places:[],props:[]};CORE.oldStudio().then(o=>{OLD=o;render()}).catch(()=>{});
-const STEPS=['① القصة','② التقسيم','③ اللقطات','④ الستوري بورد'];
+const STEPS=['① القصة','② التقسيم','③ اللقطات والستوري بورد'];
 const FORMS=[['short','فيلم قصير'],['episode','حلقة مسلسل'],['film','فيلم طويل (بأجزاء)'],['sketch','سكتش/ريل كوميدي']];
 const ASPECTS=[['9:16','9:16 عمودي'],['16:9','16:9 أفقي'],['1:1','1:1 مربع']];
 const VISL=CORE.VISUALS.map(v=>[v[0],v[1]]);
@@ -153,7 +153,20 @@ CORE.wrapPR(PR,p);
 function lookAt(i){const sh=p().shots;if(sh[i]&&(sh[i].look||'').trim())return sh[i].look.trim();for(let j=i-1;j>=0;j--){const x=sh[j];if((x.look||'').trim())return x.lookKeep?x.look.trim():''}return ''}
 const thumb=s=>s.img||CORE.frameImg(s.frame)||'';
 function insBtn(i){return `<div style="text-align:center;margin:-4px 0"><button class="b" data-a="ins" data-i="${i}" style="margin:0;padding:4px 12px;font-size:13px;opacity:.85">➕ لقطة هنا</button></div>`}
-function gridHTML(){const P=p();return `<div class="m" style="margin:6px 0">اضغط على لقطة تفتحها • اسحب من ⠿ لتغيير الترتيب</div><div id="sgrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${P.shots.map((s,i)=>`<div class="gt" data-gi="${i}" style="position:relative;background:#0f172a;border:1px solid ${s.done?'#166534':'var(--border)'};border-radius:10px;overflow:hidden;aspect-ratio:${P.aspect==='16:9'?'16/9':P.aspect==='1:1'?'1/1':'9/16'};cursor:pointer">${thumb(s)?`<img src="${thumb(s)}" style="width:100%;height:100%;object-fit:cover;display:block">`:`<div style="padding:6px;font-size:11px;color:#cbd5e1;line-height:1.5">${esc((s.desc||'').slice(0,70))}</div>`}<span style="position:absolute;top:3px;right:3px;background:#000a;border-radius:6px;padding:0 5px;font-size:12px">${i+1}${(s.look||'').trim()?' 👗':''}</span><span style="position:absolute;bottom:3px;right:3px;background:#000a;border-radius:6px;padding:0 5px;font-size:11px">${s.dur}ث${s.done?' ✓':''}</span><span class="gh" data-gh="${i}" style="position:absolute;top:2px;left:2px;background:#000c;border-radius:6px;padding:2px 7px;font-size:16px;touch-action:none">⠿</span></div>`).join('')}</div>`}
+function gridHTML(){const P=p(),ar=P.aspect==='16:9'?'16/9':P.aspect==='1:1'?'1/1':'9/16',cols=P.aspect==='16:9'?2:3,nm=(L,k)=>((L||[]).find(x=>x[0]===k)||[])[1]||'';
+ return `<div class="m" style="margin:6px 0">اضغط على أي كادر يفتح اللقطة • اسحب من ⠿ لتغيير الترتيب • 🔴 محتاجة صورة بداية • 🔗 بتكمّل من اللي قبلها</div><div id="sgrid" style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:6px">${P.shots.map((s,i)=>{const im=thumb(s),nd=imgNeed(i),cm=nm(CORE.DMOVES,s.dmove);
+ return `<div class="gt" data-gi="${i}" style="position:relative;background:#0f172a;border:2px solid ${s.done?'#16a34a':s.test?'#a78bfa':'var(--border)'};border-radius:10px;overflow:hidden;aspect-ratio:${ar};cursor:pointer">${im?`<img src="${im}" style="width:100%;height:100%;object-fit:cover;display:block">`:`<div style="padding:22px 6px 6px;font-size:11px;color:#cbd5e1;line-height:1.5">${esc((s.desc||'').slice(0,90))}</div>`}
+ <span style="position:absolute;top:3px;right:3px;background:#000b;border-radius:6px;padding:0 5px;font-size:12px">${i+1}${(s.look||'').trim()?' 👗':''}${s.test?' 🧪':''}</span>
+ <span style="position:absolute;bottom:3px;right:3px;background:#000b;border-radius:6px;padding:0 5px;font-size:11px">${s.dur}ث${s.done?' ✓':''}${!im&&nd.n?' 🔴':''}${!nd.n?' 🔗':''}</span>
+ ${cm?`<span style="position:absolute;bottom:3px;left:3px;background:#000b;border-radius:6px;padding:0 5px;font-size:10px;max-width:60%;overflow:hidden;white-space:nowrap">🎥 ${esc(cm)}</span>`:''}
+ <span class="gh" data-gh="${i}" style="position:absolute;top:2px;left:2px;background:#000c;border-radius:6px;padding:2px 7px;font-size:16px;touch-action:none">⠿</span></div>`}).join('')}</div>`}
+/* لقطة واحدة في وضع التركيز: الصورة فوق، والتفاصيل تحت، والتنقل بالأسهم أو بالسحب */
+function goFocus(i){const P=p();P.focus=i;P.view='board';st.save();render();setTimeout(()=>{const x=document.getElementById('focusWrap');x&&x.scrollIntoView({block:'start'})},40)}
+function focusHTML(i){const P=p(),n=P.shots.length,s=P.shots[i],im=thumb(s);
+ const nav=`<div class="c" style="padding:6px"><div class="row" style="align-items:center;margin:0"><button class="b" data-a="fBoard" style="margin:0">🔲 البورد</button><button class="b" data-a="fGo" data-i="${i-1}" style="margin:0"${i?'':' disabled'}>▶ ${i||''}</button><b style="flex:1;text-align:center">لقطة ${i+1} من ${n}</b><button class="b" data-a="fGo" data-i="${i+1}" style="margin:0"${i<n-1?'':' disabled'}>${i<n-1?i+2:''} ◀</button></div></div>`;
+ return `<div id="focusWrap">${nav}
+ ${im?`<img src="${im}" style="display:block;max-width:100%;max-height:60vh;margin:6px auto;border-radius:12px">`:`<div class="c m" style="text-align:center">🖼️ لسه مفيش صورة للقطة دي. ولّدها من «🎨 صور الستوري بورد» فوق، أو ارفعها من تحت.</div>`}
+ <div id="shot${i}">${shotCard(s,i)}</div>${insBtn(i)}${nav}</div>`}
 function sel(f,list,v){return `<select data-f="${f}">${CORE.opts(list,v)}</select>`}
 function pair(a,label){return `<div class="pair"><button class="b bl" data-a="${a}">📋 ${label}</button><button class="b" data-a="${a}!" title="أرسل لتطبيق">📤</button></div>`}
 function s0(){const P=p(),ep=P.form==='episode';return `<div class="c"><h3>🎬 الشكل</h3><div class="row" style="flex-wrap:wrap">${FORMS.map(k=>`<button class="b${k[0]===P.form?' g':''}" data-a="form" data-k="${k[0]}">${k[1]}</button>`).join('')}</div>
@@ -192,7 +205,7 @@ function shotFields(s,i){const P=p();return ` <div class="row"><div><label class
 `}
 function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"><div class="hd"><b>لقطة ${i+1}</b><span class="tag">${s.dur}ث</span><button class="b" data-a="up" data-i="${i}" style="margin:0">⬆️</button><button class="b" data-a="dn" data-i="${i}" style="margin:0">⬇️</button><button class="b r" data-a="del" data-i="${i}" style="margin:0">🗑️</button></div>
  ${VIEW(s,i)?shotView(s,i):shotFields(s,i)+(String(s.desc||'').trim()?`<button class="b g" data-a="edOff" data-i="${i}" style="width:100%;margin-top:8px">✓ خلّصت التعديل</button>`:'')}
- ${CORE.castFrames(P).length?`<label class="l">🖼️ مرجع الكادر</label><select data-si="${i}" data-sf="frame"><option value="">—</option>${CORE.castFrames(P).map(f=>`<option value="${f.id}"${f.id===s.frame?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}${s.img?`<img src="${s.img}" alt="">`:(s.frame&&CORE.frameImg(s.frame)?`<img src="${CORE.frameImg(s.frame)}" alt="" style="opacity:.8">`:'')}
+ ${CORE.castFrames(P).length?`<label class="l">🖼️ مرجع الكادر</label><select data-si="${i}" data-sf="frame"><option value="">—</option>${CORE.castFrames(P).map(f=>`<option value="${f.id}"${f.id===s.frame?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}${p().focus===i?'':(s.img?`<img src="${s.img}" alt="">`:(s.frame&&CORE.frameImg(s.frame)?`<img src="${CORE.frameImg(s.frame)}" alt="" style="opacity:.8">`:''))}
  <div><label class="b" style="display:inline-block">🖼️ ${s.img?'غيّر':'ارفع'} صورة البداية<input type="file" accept="image/*" data-img="${i}" hidden></label>
  <button class="b${s.done?' on':''}" data-a="done" data-i="${i}">✓ ${s.done?'اتنفذت':'تمت'}</button></div>
  ${imgBadge(i)}${CORE.frameBox(P,i)}<div class="pair">${imgNeed(i).n?`<button class="b g" data-a="kfSend" data-i="${i}">📤 اطلب الكي فريم (مع المراجع)</button>`:''}<button class="b ${imgNeed(i).n?'':'g'}" data-a="pkgSend" data-i="${i}">📦 باكدج كامل للقطة${(s.img||CORE.frameImg(s.frame))?' + صورة البداية':''}</button></div><label class="l">صورة البداية</label><select data-si="${i}" data-sf="imgMode"><option value="">تلقائي</option><option value="new"${s.imgMode==='new'?' selected':''}>صورة جديدة</option><option value="last"${s.imgMode==='last'?' selected':''}>آخر كادر من اللي قبلها</option></select>${pair('imgP:'+i,'أمر صورة البداية (إنجليزي)')}${pair('shotP:'+i,'أمر الفيديو (إنجليزي)')}${CORE.flowShotBtn(i)}${pair('check:'+i,'✅ افحص اللقطة قبل الاعتماد (ارفق الفيديو أو آخر كادر)')}<button class="b" data-a="shotAr" data-i="${i}">🇪🇬 نسخة عربي</button><button class="b" data-a="lesson" data-i="${i}">📚 سجّل غلطة</button></div>`}
@@ -206,13 +219,21 @@ function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
   <button class="b" data-a="imgP:${i}" style="width:100%">🖼️ انسخ أمر صورة البداية</button><button class="b bl" data-a="shotP:${i}" style="width:100%">📋 انسخ أمر الفيديو (إنجليزي)</button>${CORE.flowShotBtn(i,true)}
   <button class="b g" data-a="nextSend" style="width:100%">✓ تمت والتالي</button>
   <div class="m" style="margin-top:8px">${esc(PR.shotP(i)).replace(/\n/g,'<br>')}</div></div>`}
- return `<div class="c"><h3>📥 رد الذكاء الاصطناعي</h3><textarea data-f="paste" rows="6" placeholder="الصق الرد هنا (لقطة 1 | ...). أي طول، وبيتحفظ لوحده">${esc(P.paste)}</textarea>
- <button class="b g" data-a="parse">✂️ حوّل الرد إلى لقطات${P.shots.length?' (يستبدل)':''}</button>${P.shots.length?`<button class="b bl" data-a="append">➕ كمّل بعد لقطة ${P.shots.length}</button>`:''}</div>
- ${P.shots.length?`<div class="c"><div class="hd"><b>${P.shots.length} لقطة • ${T} ثانية${P.sec&&Math.abs(T-P.sec)>Math.max(5,P.sec*.15)?` <span style="color:#fcd34d">(المطلوب ${P.sec})</span>`:''}</b></div>
- ${CORE.boardBar(P)}<button class="b g" data-a="send">▶ ابدأ وضع الإرسال لـ ${esc(CORE.targetName())}</button>${CORE.flowAllBtn()}<button class="b" data-a="grid">${P.grid?'📋 عرض التفاصيل':'🔲 عرض شبكة'}</button>${pair('teamBoard','راجع الستوري بورد بالفريق')}<label class="l">📥 رد الفريق على الستوري بورد</label><textarea data-f="teamB" rows="4" placeholder="الصق رد الفريق كله هنا">${esc(P.teamB||'')}</textarea><button class="b g" data-a="teamBApply" style="width:100%">✅ املا كل اللقطات من النسخة المعدّلة</button></div>`:'<div class="c m">لسه مفيش لقطات.</div>'}
- ${P.shots.length?(P.grid?gridHTML():insBtn(-1)+P.shots.map((s,i)=>`<div id="shot${i}">`+shotCard(s,i)+'</div>'+insBtn(i)).join('')):''}${P.shots.length?CORE.pubCard(P):''}`}
-function render(){const P=p();document.getElementById('nav').innerHTML=STEPS.map((t,k)=>`<button class="b${k===P.step?' g':''}" data-a="go" data-i="${k}">${t}</button>`).join('');
- document.getElementById('app').innerHTML=CORE.stage(P,STEPS,(P.step===0?CORE.agentBtn():'')+[s0,s1,s2,()=>CORE.sbStep(P)][P.step]())}
+ const n=P.shots.length,V=P.view||'board',F=n&&P.focus!=null&&P.focus<n?P.focus:null;
+ const paste=`<textarea data-f="paste" rows="6" placeholder="الصق الرد هنا (لقطة 1 | ...). أي طول، وبيتحفظ لوحده">${esc(P.paste)}</textarea>
+ <button class="b g" data-a="parse">✂️ حوّل الرد إلى لقطات${n?' (يستبدل)':''}</button>${n?`<button class="b bl" data-a="append">➕ كمّل بعد لقطة ${n}</button>`:''}`;
+ if(!n)return `<div class="c"><h3>📥 رد الذكاء الاصطناعي</h3>${paste}</div><div class="c m">لسه مفيش لقطات. الصق رد التقسيم فوق، وهتظهر هنا كستوري بورد.</div>`;
+ const tab=(k,l)=>`<button class="b${V===k&&F===null?' g':''}" data-a="view" data-k="${k}" style="margin:0;flex:1">${l}</button>`;
+ return `<div class="c"><div class="hd"><b>🎬 ${n} لقطة • ${T} ثانية${P.sec&&Math.abs(T-P.sec)>Math.max(5,P.sec*.15)?` <span style="color:#fcd34d">(المطلوب ${P.sec})</span>`:''}</b></div>
+ <div class="row" style="margin:6px 0"><button class="b g" data-a="send" style="margin:0;flex:2">▶ إرسال لـ ${esc(CORE.targetName())}</button><button class="b bl" data-sb="anim" style="margin:0;flex:1">🎞️ عرض تجريبي</button></div>${CORE.flowAllBtn()}
+ <details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">⚙️ المدة والمنصة والاختبار</summary>${CORE.boardBar(P)}</details>
+ <details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">👥 مراجعة الفريق${P.teamB?' • فيه رد مستني':''}</summary>${pair('teamBoard','راجع الستوري بورد بالفريق')}<label class="l">📥 رد الفريق (بيملا كل اللقطات ويحدّث المكتبة)</label><textarea data-f="teamB" rows="4" placeholder="الصق رد الفريق كله هنا">${esc(P.teamB||'')}</textarea><button class="b g" data-a="teamBApply" style="width:100%">✅ املا كل اللقطات من النسخة المعدّلة</button></details>
+ <details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">📥 لصق رد تقسيم جديد</summary>${paste}</details></div>
+ ${CORE.sbBar?CORE.sbBar(P).replace('🖼️ الستوري بورد: المشاهد ← الكادرات','🎨 صور الستوري بورد: المشاهد ← الكادرات'):''}
+ <div class="row" style="margin:8px 0">${tab('board','🔲 البورد')}${tab('list','📋 كل التفاصيل')}</div>
+ ${F!==null?focusHTML(F):V==='board'?gridHTML():insBtn(-1)+P.shots.map((s,i)=>`<div id="shot${i}">`+shotCard(s,i)+'</div>'+insBtn(i)).join('')}${CORE.pubCard(P)}`}
+function render(){const P=p();if(P.step>2)P.step=2;document.getElementById('nav').innerHTML=STEPS.map((t,k)=>`<button class="b${k===P.step?' g':''}" data-a="go" data-i="${k}">${t}</button>`).join('');
+ document.getElementById('app').innerHTML=CORE.stage(P,STEPS,(P.step===0?CORE.agentBtn():'')+[s0,s1,s2][P.step]())}
 
 /* ---------- التفاعل ---------- */
 function shrink(file){return new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>r('');im.src=u})}
@@ -227,11 +248,11 @@ function applyTeam(f){const P=p(),v=(P[f]||'').trim();if(!v){alert('الصق ر�
  const lc=CORE.libFromText?CORE.libFromText(P,head):[];
  if(!confirm((sh.length?'هتتملا '+sh.length+' لقطة بكل خاناتها'+(f==='teamR'&&head.length>=40?' ويتبدّل السيناريو':'')+'.':'هيتبدّل السيناريو بالنسخة المعدّلة.')+(lc.length?CORE.libSyncTxt(lc):'')+'\n\nالقديم بيتحفظ في سجل النسخ 🕘. كمّل؟'))return;
  if(lc.length)CORE.libSync(lc);
- st.snap('قبل رد الفريق',true);if(f==='teamR'&&head.length>=40)P.script=head;if(sh.length){P.shots=keepOld(sh);P.sendIdx=0;ED.clear()}P[f]='';st.save();
+ st.snap('قبل رد الفريق',true);if(f==='teamR'&&head.length>=40)P.script=head;if(sh.length){P.shots=keepOld(sh);P.sendIdx=0;ED.clear();P.focus=null;P.view='board'}P[f]='';st.save();
  toast((sh.length?'اتملت '+sh.length+' لقطة ✓':'اتبدّل ✓')+(lc.length?' • اتحدّثت '+lc.length+' بطاقة في المكتبة':''),4000);if(sh.length&&f==='teamR'){P.step=2;st.save()}render();if(sh.length)window.scrollTo(0,0)}
 function applyParse(add){const P=p(),v=CORE.castFromReply(P.paste.trim(),P).rest;if(!v){alert('الصق الرد الأول');return}let sh=parseShots(v);
  if(!sh.length){alert('مش لاقي لقطات. الرد لازم يكون «لقطة 1 | المدة | الكلمات» وتحتها المشهد والكاميرا والحركة والإضاءة.\nالنص محفوظ في الخانة.');return}
- st.snap('قبل تحويل لقطات',true);ED.clear();P.shots=add?P.shots.concat(sh):sh;P.paste='';P.sendIdx=0;st.save();toast((add?'تمت إضافة '+sh.length:'تم إنشاء '+sh.length)+' لقطة ✓');render()}
+ st.snap('قبل تحويل لقطات',true);ED.clear();P.focus=null;P.view='board';P.shots=add?P.shots.concat(sh):sh;P.paste='';P.sendIdx=0;st.save();toast((add?'تمت إضافة '+sh.length:'تم إنشاء '+sh.length)+' لقطة ✓');render()}
 document.addEventListener('input',e=>{const t=e.target,P=p();
  if(t.dataset.f){const f=t.dataset.f;P[f]=t.type==='number'?(+t.value||0):t.value;if(f==='singerId'){const c=OLD.chars.find(x=>x.id===t.value);if(c){P.singer=(c.name||'')+': '+(c.ar||'');st.save();render();return}}
   st.save();return}
@@ -245,8 +266,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='agentAll'){startAgent();return}
  if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{const e=document.getElementById('castCard');e&&e.scrollIntoView({block:'start'})},60);return}
  if(a==='home'){CORE.leaveOk().then(ok=>{if(ok)location.href='./'});return}
- if(a==='ins'){st.snap('قبل إضافة لقطة',true);ED.clear();ED.add(i+1);P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
- if(a==='grid'){P.grid=!P.grid;st.save();render();return}
+ if(a==='ins'){st.snap('قبل إضافة لقطة',true);ED.clear();ED.add(i+1);if(P.focus!=null)P.focus=i+1;P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
+ if(a==='view'){P.view=b.dataset.k;P.focus=null;st.save();render();return}
+ if(a==='fBoard'){const k=P.focus;P.focus=null;P.view='board';st.save();render();setTimeout(()=>{const g=document.querySelector('[data-gi="'+k+'"]');g&&g.scrollIntoView({block:'center'})},50);return}
+ if(a==='fGo'){if(i<0||i>=P.shots.length)return;goFocus(i);return}
  if(a==='form'){P.form=b.dataset.k;st.save();render();return}
  if(a==='addEp'){if(!P.epSum.trim()){alert('الصق ملخص الحلقة الأول');return}P.eps.push(P.epSum.trim());P.epSum='';st.save();toast('اتحفظت في ذاكرة المسلسل ✓');render();return}
  if(a==='delEp'){if(confirm('تمسح ملخص الحلقة دي؟')){P.eps.splice(i,1);st.save();render()}return}
@@ -264,8 +287,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);const v=await CORE.videoFiles(P,i);CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),v.files,true);return}
  if(a==='shareImg'){const s=P.shots[i],im=s&&(s.img||CORE.frameImg(s.frame));if(im)CORE.shareImage(im,'shot'+(i+1)+'.jpg');else toast('مفيش صورة');return}
  if(a==='done'){P.shots[i].done=!P.shots[i].done;st.save();render();return}
- if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);ED.clear();P.shots.splice(i,1);st.save();render()}return}
- if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];ED.clear();st.save();render();return}
+ if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);ED.clear();P.shots.splice(i,1);if(P.focus!=null)P.focus=P.shots.length?Math.min(i,P.shots.length-1):null;st.save();render()}return}
+ if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];ED.clear();if(P.focus===i)P.focus=j;st.save();render();return}
  if(a==='shotAr'){CORE.copy(PR.shotP(i),'اتنسخ بالعربي ✓');return}
  if(a==='lesson'){const t=prompt('اكتب الغلطة اللي حصلت في اللقطة '+(i+1)+' عشان الأوامر الجاية تتجنبها:');if(t)CORE.addLesson(t);return}
  if(a==='shotEn'){CORE.copy(PR.shotEn(i),'اتنسخ أمر الترجمة ✓ الصقه في أي تطبيق ذكاء');return}
@@ -275,7 +298,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-gh]');if(!h)return;e.preventDefault();drag={from:+h.dataset.gh,to:+h.dataset.gh};h.closest('.gt').style.opacity='.5'});
 document.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest('.gt');document.querySelectorAll('.gt').forEach(x=>x.style.outline='');if(t){drag.to=+t.dataset.gi;t.style.outline='2px solid #38bdf8'}},{passive:false});
 document.addEventListener('pointerup',()=>{if(!drag)return;const {from,to}=drag;drag=null;const P=p();if(from!==to){st.snap('قبل تغيير الترتيب',true);ED.clear();const [x]=P.shots.splice(from,1);P.shots.splice(to,0,x);st.save();toast('اتنقلت اللقطة '+(from+1)+' لمكان '+(to+1))}render()});
-document.addEventListener('click',e=>{if(e.target.closest('[data-gh]'))return;const t=e.target.closest('.gt');if(!t)return;const P=p(),i=+t.dataset.gi;P.grid=false;st.save();render();setTimeout(()=>{const x=document.getElementById('shot'+i);x&&x.scrollIntoView({block:'start'})},50)});})();
+document.addEventListener('click',e=>{if(e.target.closest('[data-gh]'))return;const t=e.target.closest('.gt');if(!t)return;goFocus(+t.dataset.gi)});
+/* سحب يمين/شمال بين اللقطات في وضع التركيز */
+let tx=null;document.addEventListener('touchstart',e=>{tx=e.target.closest('#focusWrap')&&!e.target.closest('input,textarea,select')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!tx)return;const dx=e.changedTouches[0].clientX-tx[0],dy=e.changedTouches[0].clientY-tx[1];tx=null;const P=p();if(P.focus==null||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6)return;const j=P.focus+(dx<0?1:-1);if(j>=0&&j<P.shots.length)goFocus(j)},{passive:true});})();
 CORE.bindCast(p,()=>st.save(),render);
 const shotsTxt=()=>p().shots.map((s,i)=>`لقطة ${i+1} | ${s.dur} | ${s.lyric||'بدون'}\nالمشهد: ${s.desc||''}\nالكاميرا: ${s.cam||''}\nالحركة: ${s.move||''}\nالإضاءة: ${s.light||''}${s.look?'\nتغيير الشكل: '+s.look:''}`).join('\n\n');
 function startAgent(){CORE.agentFlow({title:'اعمل الفيلم كله',render,steps:[
