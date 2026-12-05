@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-kit3';
+const CORE=window.CORE={};CORE.VER='html-sheet';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -180,7 +180,7 @@ C.castCard=function(P){const s=C.selOf(P);
 /* ملف الهوية (Character Bible) وملف المكان (Location Bible) */
 const CB=[['name','الاسم'],['role','الوظيفة الدرامية'],['age','العمر الظاهري'],['face','شكل الوجه'],['features','الملامح'],['skin','لون البشرة'],['hair','الشعر أو غطاء الرأس'],['body','الجسم والنسب'],['costume','الملابس الأساسية'],['acc','الإكسسوارات'],['move','طريقة الحركة'],['exprs','تعبيرات الوجه'],['lock','الثوابت'],['look','الشكل المختصر'],['style','الأسلوب البصري'],['voice','الصوت'],['voiceEn','VOICE_EN'],['tone','الأداء']];
 const LB=[['name','الاسم'],['desc','الوصف العام'],['layout','التصميم والأثاث'],['doors','الأبواب والنوافذ'],['light','مصادر الإضاءة'],['fixed','العناصر الثابتة'],['pos','أماكن الشخصيات'],['exits','اتجاهات الدخول والخروج'],['style','الأسلوب البصري']];
-const CREF=[['img','⭐ الرئيسية Master (أمامي، الجسم كامل)','MASTER REFERENCE: front view, full body, neutral standing pose, neutral expression'],['side','جانبي','strict side profile view, full body, neutral pose'],['q34','ثلاثة أرباع','three-quarter view, full body, neutral pose'],['full','الجسم كامل بحركة طبيعية','full body in a relaxed natural pose that shows how the character stands and moves'],['face','الوجه قريب','facial close-up, head and shoulders, neutral expression, sharp detail of eyes, nose, mouth and skin'],['expr','شيت التعبيرات','expression sheet: a clean grid of 6 head shots of the same face (neutral, happy, angry, surprised, sad, the signature expression of this character)'],['costume','شيت الملابس','costume sheet: the outfit from front and back, plus close-ups of every accessory'],['pose','شيت الأوضاع','pose sheet: a clean grid of 6 full-body poses typical of how this character moves']];
+const CREF=[['img','⭐ الرئيسية Master (أمامي، الجسم كامل)','MASTER REFERENCE: front view, full body, neutral standing pose, neutral expression'],['side','جانبي','strict side profile view, full body, neutral pose'],['q34','ثلاثة أرباع','three-quarter view, full body, neutral pose'],['full','الجسم كامل بحركة طبيعية','full body in a relaxed natural pose that shows how the character stands and moves'],['face','الوجه قريب','facial close-up, head and shoulders, neutral expression, sharp detail of eyes, nose, mouth and skin'],['expr','شيت التعبيرات','expression sheet: a clean grid of 6 head shots of the same face (neutral, happy, angry, surprised, sad, the signature expression of this character)'],['costume','شيت الملابس','costume sheet: the outfit from front and back, plus close-ups of every accessory'],['pose','شيت الأوضاع','pose sheet: a clean grid of 6 full-body poses typical of how this character moves'],['sheet','🧬 شيت الهوية (كل الزوايا في صورة)','IDENTITY SHEET: one single wide image of the same character in several views (full body front, three-quarter, side, back, and head close-ups)']];
 const PREF=[['img','⭐ الرئيسية Master (لقطة عامة)','MASTER LOCATION REFERENCE: wide establishing view of the whole space, no people, clear layout'],['a2','زاوية تانية','reverse angle of the same space, no people'],['a3','زاوية تالتة','another angle showing the entrances and the main light sources, no people']];
 const bibleTxt=(x,L)=>L.filter(([k])=>!['name','voiceEn'].includes(k)&&(x[k]||'').trim()).map(([k,l])=>l+': '+x[k].trim()).join('\n');
 C.charLook=c=>(c.look||'').trim()||[c.age,c.face,c.features,c.skin,c.hair,c.body,c.costume,c.acc].filter(v=>(v||'').trim()).join('، ');
@@ -231,6 +231,9 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  const opts=(l,v)=>l.map(a=>`<option value="${a[0]}"${a[0]===(v||'')?' selected':''}>${esc(a[1])}</option>`).join('');
  let body=f('name','الاسم');
  const L=t==='chars'?CB:t==='places'?LB:null;x.refs=x.refs||{};
+ if(id&&L)body+=`<details style="margin-top:8px;border:1px solid #f59e0b;border-radius:10px;padding:8px"><summary style="font-weight:700">🗣️ رأيي: عدّل ${t==='chars'?'الشخصية':'المكان'} كله بكلامي</summary><div class="m">اكتب اللي عايز يتغير بكلامك العادي (مثال: بدون صديري والجلابية بيج سادة). التطبيق يرجّع الملف كله معدّل في كل الخانات اللي ليها علاقة، ويشيل أي ذكر قديم بيتعارض.</div>
+  <textarea data-op rows="3" placeholder="رأيي…"></textarea><div style="display:flex;gap:6px"><button class="b bl" data-ex="opcopy" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="opsend">📤 ابعته</button></div>
+  <textarea data-bp2 rows="3" placeholder="الصق رد التطبيق هنا"></textarea><button class="b g" data-ex="opapply" style="width:100%">✓ نفّذ رأيي على كل الخانات</button></details>`;
  const gen=L?`<details style="margin-top:8px;border:1px solid #10b981;border-radius:10px;padding:8px"${id?'':' open'}><summary style="font-weight:700">✨ ${t==='chars'?'كوّن الشخصية':'صمّم المكان'} بـ ChatGPT</summary><div class="m">اكتب الفكرة، ابعت الأمر لـ ChatGPT، والصق الرد هنا فيملا الخانات لوحده.</div>
   <textarea data-e="seed" rows="3" placeholder="${t==='chars'?'مثال: صيدلي مصري خمسيني طيب وساخر، 3D بأسلوب أفلام الرسوم، بيلبس بالطو أبيض ونضارة':'مثال: صيدلية شعبية صغيرة في المنصورة بالليل، كاونتر خشب ورفوف دوا'}">${esc(x.seed||'')}</textarea>
   <div style="display:flex;gap:6px"><button class="b bl" data-ex="bible" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="bible!">📤 ابعته</button></div>
@@ -260,10 +263,11 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  o.onclick=e=>{const b=e.target.closest('[data-ex]');if(e.target===o){o.remove();return}if(!b)return;const a=b.dataset.ex;
   o.querySelectorAll('[data-e]').forEach(el=>x[el.dataset.e]=el.value);x.chars=[...o.querySelectorAll('[data-fc]')].filter(c=>c.checked).map(c=>c.dataset.fc);
   if(a==='x'){o.remove();return}
+  if(a==='opcopy'||a==='opsend'){const opn=(o.querySelector('[data-op]').value||'').trim();if(!opn){alert('اكتب رأيك الأول');return}const tx=C.opinionPrompt(t,x,opn);a==='opsend'?C.send(tx):C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
   if(a==='bible'||a==='bible!'){const tx=(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')C.send(tx);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
-  if(a==='parse'){const v=(o.querySelector('[data-bp]').value||'').replace(/\r/g,'');if(!v.trim()){alert('الصق رد ChatGPT الأول');return}const LL=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length);let cur=null,n=0;const got={};
+  if(a==='parse'||a==='opapply'){const v=(o.querySelector(a==='opapply'?'[data-bp2]':'[data-bp]').value||'').replace(/\r/g,'');if(!v.trim()){alert('الصق رد ChatGPT الأول');return}const LL=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length);let cur=null,n=0;const got={};
    v.split('\n').forEach(l=>{const c=l.replace(/\*\*/g,'').replace(/^\s*[-•*#]+\s*/,'');const m=LL.find(([,lb])=>c.trim().startsWith(lb)&&/^\s*(?:\([^)]*\))?\s*[:：]/.test(c.trim().slice(lb.length)));if(m){cur=m[0];got[cur]=c.replace(/^[^:：]*[:：]\s*/,'').trim();n++}else if(cur&&c.trim())got[cur]+=' '+c.trim()});
-   if(!n){alert('مش لاقي البنود. لازم الرد يكون «البند: القيمة» زي الأمر.');return}Object.entries(got).forEach(([k,val])=>{if(/^[.\s]*$/.test(val))return;x[k]=val;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=val});C.toast('اتملت '+n+' خانة ✓ راجعها واضغط حفظ',4000);return}
+   if(!n){alert('مش لاقي البنود. لازم الرد يكون «البند: القيمة» زي الأمر.');return}Object.entries(got).forEach(([k,val])=>{if(/^[.\s]*$/.test(val))return;x[k]=val;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=val});if(a==='opapply'){x.dna='';const b2=o.querySelector('[data-bp2]');if(b2)b2.value=''}C.toast('اتملت '+n+' خانة ✓ راجعها واضغط حفظ'+(a==='opapply'?' (والبصمة القديمة اتمسحت، اطلب الجديدة من 🧬)':''),5000);return}
   if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.sendFiles(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
   if(a.startsWith('rdel:')){const k=a.split(':')[1];delete x.refs[k];const im=o.querySelector('[data-rimg="'+k+'"]');if(im)im.style.display='none';b.remove();return}
   if(a==='aexp'){C.idb.get('voice:'+x.id).then(v=>{if(!v||!v.blob)return;const u=URL.createObjectURL(v.blob),l=document.createElement('a');l.href=u;l.download=v.name||('voice-'+(x.name||'')+'.mp3');document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)});return}
@@ -515,21 +519,19 @@ function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');const parts=v.split
  if(!neu&&!old){if(!q)alert('ما لقيتش أسماء في الرد');return null}
  C.libSave();if(!q){const ta=document.querySelector('[data-xr]');if(ta)ta.value=''}return {neu,old,noimg}}
 C.castXParse=castXParse;
-/* 🧬 طقم الهوية: 6 صور نظيفة + بصمة ثابتة، جاهزين لأدوات الهوية في Flow وHiggsfield وKling */
-const KIT=[['img','أمامي، الجسم كامل (الرئيسية)'],['q34','ثلاثة أرباع'],['side','جانبي'],['face','الوجه قريب'],['full','الجسم كامل بحركة طبيعية'],['expr','شيت التعبيرات']];
-const kitIm=(x,k)=>k==='img'?x.img:(x.refs||{})[k];
-C.kitPrompt=function(x){const L=CREF.filter(r=>KIT.some(k=>k[0]===r[0])),ord=KIT.map((k,i)=>({i,r:L.find(r=>r[0]===k[0])})).filter(o=>!kitIm(x,KIT[o.i][0])),all=ord.length===6;
- return C.libQual(C.libRole('char')+`Create a CHARACTER IDENTITY KIT: ${ord.length} SEPARATE images of the exact same character (one image per item, never a grid or collage), all on the same plain light grey studio background with the same even soft lighting, so an AI video tool can learn this identity. Output each as its OWN full image (if you can only make one image per reply, make only the first item now and wait for me to say next). Never combine them into a sheet, grid or collage, and never put numbers, labels or captions inside an image:
-${ord.map(o=>(o.i+1)+') '+o.r[2]).join('\n')}
-${x.img?'The attached image is the approved MASTER reference (image 1, already done, do NOT redraw it): every image below must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything. IMPORTANT: if the written description below conflicts with the attached master image (clothing, accessories, hair, anything), the attached image WINS, so copy it exactly and ignore the conflicting text.\n':'All 6 images must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
+/* 🧬 هوية الشخصية: الصورة الرئيسية + شيت واحد فيه كل الزوايا + بصمة ثابتة */
+const kitFiles=x=>[x.img&&C.dataFile(x.img,'1-master-'+(x.name||'char')),(x.refs||{}).sheet&&C.dataFile(x.refs.sheet,'2-sheet-'+(x.name||'char'))].filter(Boolean);
+C.kitPrompt=function(x){return C.libQual(C.libRole('char')+`Create ONE image: a CHARACTER IDENTITY SHEET (turnaround model sheet), landscape 16:9, on a plain light grey studio background with even soft lighting, so an AI video tool can learn this identity.
+Top row, full body, the same neutral standing pose in four views: front, three-quarter, side, back, all at the same scale and standing on the same ground line.
+Bottom row, head and shoulders in four views: front, three-quarter, side, plus one close-up of the face with a calm natural expression.
+${x.img?'The attached image is the approved MASTER reference: the front view must match it exactly, and every view must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything. IMPORTANT: if the written description below conflicts with the attached master image (clothing, accessories, hair, anything), the attached image WINS, so copy it exactly and ignore the conflicting text.\n':'All views must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,CB)}
-Above each image (outside it) write its number exactly as listed above. No text inside the images, no watermark.
-After the images, write ONE text line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions.`)};
+One single image only, never several. No text, no numbers, no labels, no captions anywhere inside the image, no watermark.
+After the image, write ONE text line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions.`)};
 C.dnaPrompt=x=>`Look at the attached reference images of the character «${x.name||''}». Write ONE line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions. Reply with that line only.
 Description for help (Arabic): ${C.charLook(x)}${(x.lock||'').trim()?' | ثوابت: '+x.lock.trim():''}`;
-const kitFiles=x=>KIT.map(([k],i)=>kitIm(x,k)&&C.dataFile(kitIm(x,k),(i+1)+'-'+(x.name||'char')+'-'+k)).filter(Boolean);
-C.platPack=x=>`🧬 طقم هوية الشخصية «${x.name||''}» — ${kitFiles(x).length} صور مرفقة.
+C.platPack=x=>`🧬 هوية الشخصية «${x.name||''}» — ${kitFiles(x).length} صور مرفقة (الرئيسية + الشيت).
 ${(x.dna||'').trim()?'IDENTITY TOKEN: '+x.dna.trim()+'\n':''}
 ارفع الصور دي في أداة الشخصيات في المنصة، وسمّي الشخصية «${(x.handle||'').trim()||x.name||''}»:
 • Google Flow: «Characters» ← شخصية جديدة ← ارفع الصور.
@@ -538,32 +540,37 @@ ${(x.dna||'').trim()?'IDENTITY TOKEN: '+x.dna.trim()+'\n':''}
 وبعدها في كل لقطة نادي على الشخصية المحفوظة بالاسم ده، وحط البصمة في البرومبت زي ما هي.`;
 C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};let o=document.getElementById('kitSh');if(o)o.remove();
  o=document.createElement('div');o.id='kitSh';o.style.cssText='position:fixed;inset:0;z-index:97;background:#000c;display:flex;align-items:flex-end';document.body.appendChild(o);
- const draw=()=>{const n=KIT.filter(([k])=>kitIm(x,k)).length;
+ const sq=(im,l,inp)=>`<label style="cursor:pointer;border:1px solid ${im?'#22c55e':'#334155'};border-radius:8px;padding:4px;text-align:center;font-size:12px;flex:1">${im?`<img src="${im}" style="width:100%;max-height:150px;object-fit:contain;border-radius:6px">`:'<div style="height:100px;display:flex;align-items:center;justify-content:center;background:#0b1220;border-radius:6px;font-size:22px">＋</div>'}${l}<input type="file" accept="image/*" ${inp} hidden></label>`;
+ const draw=()=>{const sh=x.refs.sheet;
   o.innerHTML=`<div style="background:#0f172a;border:1px solid #a78bfa;border-radius:16px 16px 0 0;width:100%;max-height:92vh;overflow:auto;padding:12px;color:#fff">
-  <div style="display:flex;justify-content:space-between;align-items:center"><b>🧬 طقم هوية «${esc(x.name||'')}»</b><button class="b" data-kt="x" style="margin:0">✕</button></div>
-  <div class="m">6 صور نظيفة لنفس الشخصية + بصمة ثابتة. بترفعهم مرة واحدة في أداة الشخصيات في Flow أو Higgsfield أو Kling، فالموديل نفسه يحفظ الوش.</div>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${KIT.map(([k,l],i)=>{const im=kitIm(x,k);return `<label style="cursor:pointer;border:1px solid ${im?'#22c55e':'#334155'};border-radius:8px;padding:4px;text-align:center;font-size:11px">${im?`<img src="${im}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px">`:'<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#0b1220;border-radius:6px;font-size:20px">'+(i+1)+'</div>'}${i+1}) ${l}<input type="file" accept="image/*" data-kone="${k}" hidden></label>`}).join('')}</div>
-  <div class="m" style="font-size:12px">لو التطبيق جمّع الصور في لوحة واحدة، اطلب كل زاوية لوحدها (بتطلع أنضف وأدق):</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">${KIT.map(([k,l],i)=>i===0&&x.img?'':`<button class="b${kitIm(x,k)?'':' bl'}" data-kt="one:${k}" style="margin:0;padding:6px 9px;font-size:12px">🎨 ${i+1}</button>`).join('')}</div>
-  <button class="b bl" data-kt="send" style="width:100%">📤 ① ابعت أمر ${n&&n<6?(6-n)+' صور ناقصة':'الطقم'}${x.img?' (مع الصورة الرئيسية)':''}</button>
-  <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع ${n&&n<6?'الصور الناقصة ('+(6-n)+') بالترتيب':'الصور الست بالترتيب'} (${n}/6)<input type="file" accept="image/*" multiple data-kall hidden></label>
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>🧬 هوية «${esc(x.name||'')}»</b><button class="b" data-kt="x" style="margin:0">✕</button></div>
+  <div class="m">صورتين بس: الرئيسية، وشيت واحد فيه كل الزوايا. بيتحفظوا في المكتبة، وبيترفقوا لوحدهم مع اللقطات اللي محتاجة الزاوية دي.</div>
+  <div style="display:flex;gap:8px;margin:8px 0">${sq(x.img,'1) الرئيسية','data-kmaster')}${sq(sh,'2) شيت الهوية','data-ksheet')}</div>
+  <button class="b bl" data-kt="send" style="width:100%">📤 ① ابعت أمر الشيت${x.img?' (مع الصورة الرئيسية)':''}</button>
+  <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع صورة الشيت${sh?' (✓ موجودة)':''}<input type="file" accept="image/*" data-ksheet hidden></label>
   <label class="l">🧬 ③ البصمة (السطر اللي بيبدأ بـ IDENTITY TOKEN)</label><textarea data-kdna rows="2" placeholder="الصق السطر هنا" style="direction:ltr;text-align:left">${esc(x.dna||'')}</textarea>
-  ${!x.dna&&(x.img||n)?'<button class="b" data-kt="dna" style="width:100%">📤 اطلب البصمة لوحدها (من الصور)</button>':''}
+  ${!x.dna&&(x.img||sh)?'<button class="b" data-kt="dna" style="width:100%">📤 اطلب البصمة لوحدها (من الصور)</button>':''}
   <label class="l">🏷️ اسمها المحفوظ في المنصة (اختياري)</label><input data-khandle value="${esc(x.handle||'')}" placeholder="مثال: @Father">
-  <button class="b g" data-kt="plat" style="width:100%;margin-top:8px"${n?'':' disabled'}>📦 ④ جهّز للمنصة (الصور + البصمة + الخطوات)</button>
-  <div class="m" style="font-size:12px">البصمة والاسم بيدخلوا لوحدهم في كل أوامر اللقطات اللي فيها الشخصية دي.</div></div>`};
+  <button class="b g" data-kt="plat" style="width:100%;margin-top:8px"${x.img||sh?'':' disabled'}>📦 ④ جهّز للمنصة (الصورتين + البصمة + الخطوات)</button>
+  <div class="m" style="font-size:12px">البصمة والاسم بيدخلوا لوحدهم في كل أوامر اللقطات اللي فيها الشخصية دي. لو غيّرت رأيك في اللبس أو الشكل: ✏️ ← «🗣️ رأيي».</div></div>`};
  draw();
  o.addEventListener('click',e=>{if(e.target===o){o.remove();return}const b=e.target.closest('[data-kt]');if(!b)return;const a=b.dataset.kt;
   if(a==='x'){o.remove();C._castR&&C._castR();return}
   if(a==='send'){C.sendPkg(C.kitPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'char'))].filter(Boolean):[]);return}
-  if(a.startsWith('one:')){const k=a.slice(4);C.sendPkg(C.refPrompt('chars',x,k),x.img?[C.dataFile(x.img,'master-'+(x.name||'char'))].filter(Boolean):[]);return}if(a==='dna'){C.sendPkg(C.dnaPrompt(x),kitFiles(x));return}
-  if(a==='plat'){const fs=kitFiles(x);if(!fs.length){C.toast('ارفع صور الطقم الأول');return}C.sendFiles?C.sendFiles(C.platPack(x),fs):C.sendPkg(C.platPack(x),fs)}});
+  if(a==='dna'){C.sendPkg(C.dnaPrompt(x),kitFiles(x));return}
+  if(a==='plat'){const fs=kitFiles(x);if(!fs.length){C.toast('ارفع الصور الأول');return}C.sendFiles?C.sendFiles(C.platPack(x),fs):C.sendPkg(C.platPack(x),fs)}});
  o.addEventListener('input',e=>{const t=e.target;if(t.dataset.kdna!=null){x.dna=t.value.replace(/^\s*\**\s*IDENTITY TOKEN\s*:\s*/i,'').replace(/\*\*/g,'').trim();C.libSave()}if(t.dataset.khandle!=null){x.handle=t.value.trim();C.libSave()}});
  o.addEventListener('change',async e=>{const t=e.target;if(!t.files||!t.files.length)return;
-  if(t.dataset.kone){const v=await C.shrinkImg(t.files[0],720);if(!v){C.toast('الصورة ما اتقرتش');return}if(t.dataset.kone==='img')x.img=v;else x.refs[t.dataset.kone]=v;x._ts=Date.now();C.libSave();draw();C.toast('اتحطت ✓');return}
-  if(t.dataset.kall!=null){const fs=[...t.files].sort((p,q)=>(p.lastModified-q.lastModified)||p.name.localeCompare(q.name,undefined,{numeric:true}));if(x.img&&fs.length===6&&!confirm('الصور الست هتبدّل الصورة الرئيسية الحالية كمان. تكمل؟'))return;
-   const miss=KIT.map((q,i)=>i).filter(i=>!kitIm(x,KIT[i][0])),tg=(fs.length===miss.length&&miss.length<6)?miss:[0,1,2,3,4,5];let k=0;for(let i=0;i<Math.min(tg.length,fs.length);i++){const v=await C.shrinkImg(fs[i],tg[i]===0?720:640);if(!v)continue;const key=KIT[tg[i]][0];if(key==='img')x.img=v;else x.refs[key]=v;k++}
-   x._ts=Date.now();C.libSave();draw();C.toast('🧬 اتحط '+k+' صورة في الطقم ✓'+(fs.length!==6?' (الطقم 6 صور)':''),3500)}});
+  if(t.dataset.ksheet!=null){const v=await C.shrinkImg(t.files[0],1400);if(!v){C.toast('الصورة ما اتقرتش');return}x.refs.sheet=v;x._ts=Date.now();C.libSave();draw();C.toast('🧬 اتحفظ الشيت ✓');return}
+  if(t.dataset.kmaster!=null){if(x.img&&!confirm('تبدّل الصورة الرئيسية الحالية؟'))return;const v=await C.shrinkImg(t.files[0],720);if(!v){C.toast('الصورة ما اتقرتش');return}x.img=v;x._ts=Date.now();C.libSave();draw();C.toast('اتحفظت الرئيسية ✓')}});
 };
+C.opinionPrompt=(t,x,op)=>{const L=t==='chars'?CB:LB;return C.libRole(t==='chars'?'char':'place')+`دي بيانات ${t==='chars'?'الشخصية':'المكان'} الحالية في ملف الإنتاج:
+${L.map(([k,l])=>l+': '+((x[k]||'').toString().trim()||'...')).join('\n')}
+
+رأيي (لازم يتنفذ بالحرف): ${op}
+
+عدّل الملف كله بما يناسب رأيي: طبّق التغيير في كل بند ليه علاقة بيه (الملابس، والشكل المختصر، والثوابت، والإكسسوارات، والأسلوب، وأي بند تاني)، واشطب أي ذكر قديم بيتعارض معاه في أي بند. سيب كل اللي ملوش علاقة برأيي زي ما هو بالظبط، ومتضيفش حاجة من عندك.
+اكتب الناتج بنفس الشكل «البند: القيمة»، كل بند في سطر، ومن غير أي كلام قبله أو بعده.`};
 C.castXFmt=()=>'=== شخصية ===\n'+bibleFmt(CB)+'\n=== مكان ===\n'+bibleFmt(LB);
 C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=render;
  document.addEventListener('change',async e=>{const q=e.target.dataset&&e.target.dataset.qimg,f=q&&e.target.files[0];if(!f)return;const [qt,id]=q.includes(':')?q.split(':'):['chars',q],c=get(qt,id);if(!c)return;if(c.img&&!confirm('تبدّل صورة «'+c.name+'» الحالية؟')){e.target.value='';return}const v=await C.shrinkImg(f,720);if(!v){C.toast('الصورة ما اتقرتش');return}c.img=v;c._ts=Date.now();C.libSave();render();C.toast('اتحفظت صورة '+c.name+' ✓')});
@@ -1033,11 +1040,12 @@ C.shotCast=function(P,s){const txt=[s.desc,s.lyric,s.start,s.act,s.end].join(' '
 /* 🎯 اختيار زاوية المرجع المناسبة للقطة لوحده (من طقم الهوية) */
 const ANG=[['side','جانبي',/جانبي|بروفايل|profile|side view|ينظر (إلى |ل)?(ال)?(يمين|يسار|شمال)|بيبص (ل)?(ال)?(يمين|يسار|شمال)|نظره (ل)?(ال)?(يمين|يسار|شمال)/i],['q34','ثلاثة أرباع',/ثلاثة أرباع|3\/4|three-?quarter/i],['face','وش قريب',/قريب|كلوز|close|ماكرو|macro|وجه|دمع|عيون|عينيه/i],['full','جسم كامل',/واسع|عام|كامل|wide|full|يمشي|بيمشي|يجري|بيجري|يقف|واقف/i]];
 C.shotAngles=function(c,s){const R=c.refs||{},t=[s.cam,s.desc,s.start,s.act,s.move,s.end,s.sec2].join(' '),o=[];
- const hit=ANG.find(a=>R[a[0]]&&a[2].test(t));if(hit)o.push([hit[0],hit[1]]);
- if(s.emo&&s.emo[c.name]&&R.expr&&!o.some(x=>x[0]==='expr'))o.push(['expr','شيت التعبيرات']);
+ const hit=ANG.find(a=>a[2].test(t)&&(R.sheet||R[a[0]]));
+ if(hit)o.push(R.sheet?['sheet','شيت الهوية (كل الزوايا)']:[hit[0],hit[1]]);
+ else if(!R.sheet&&s.emo&&s.emo[c.name]&&R.expr)o.push(['expr','شيت التعبيرات']);
  return o};
 C.refNote=function(P,s){const r=C.shotCast(P,s),n=[...r.chars.filter(c=>c.img).map(c=>'«'+c.name+'»'),...r.places.filter(x=>x.img).map(x=>'«'+x.name+'» (المكان)')],ex=r.chars.map(c=>C.shotAngles(c,s).map(a=>'«'+c.name+'» — '+a[1])).flat();
- return n.length?'المراجع المرفقة (بالترتيب) هي الصور الرئيسية المعتمدة لـ: '+n.join('، ')+'. كل شخصية لازم تطلع مطابقة لمرجعها بالظبط: الوجه ونسبه، العينين، الأنف، لون البشرة، الشعر، الجسم، الملابس والإكسسوارات. والمكان مطابق لمرجعه.\n'+(ex.length?'وبعدها صور إضافية لنفس الشخصيات من الزاوية المطلوبة في اللقطة دي: '+ex.join('، ')+'. نفس الشخص بالظبط، استعملها للزاوية بس.\n':''):''};
+ return n.length?'المراجع المرفقة (بالترتيب) هي الصور الرئيسية المعتمدة لـ: '+n.join('، ')+'. كل شخصية لازم تطلع مطابقة لمرجعها بالظبط: الوجه ونسبه، العينين، الأنف، لون البشرة، الشعر، الجسم، الملابس والإكسسوارات. والمكان مطابق لمرجعه.\n'+(ex.length?'وبعدها صور إضافية لنفس الشخصيات من الزاوية المطلوبة في اللقطة دي: '+ex.join('، ')+'. نفس الشخص بالظبط. لو الصورة شيت فيه كذا زاوية، خد منها الزاوية اللي تناسب اللقطة بس.\n':''):''};
 C.refFiles=function(P,s){const r=C.shotCast(P,s);return [...r.chars.filter(c=>c.img).map(c=>C.dataFile(c.img,'ref-'+c.name)),...r.places.filter(x=>x.img).map(x=>C.dataFile(x.img,'place-'+x.name)),...r.chars.map(c=>C.shotAngles(c,s).map(a=>c.refs[a[0]]&&C.dataFile(c.refs[a[0]],'angle-'+c.name+'-'+a[0]))).flat()].filter(Boolean)};
 C.sendPkg=async function(txt,files,video){if(video&&C.vArabic())return C.sendFiles(txt,files);C.toast('⏳ بترجم وبجهّز الحزمة…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش',3000);return C.sendFiles(r.text,files)};
 /* 🎬 انسخ وافتح التطبيق + انسخ كل اللقطات */
