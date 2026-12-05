@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-storyboard2';
+const CORE=window.CORE={};CORE.VER='html-clean';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -656,11 +656,11 @@ const sv=l=>{try{localStorage.setItem(LK,JSON.stringify(l))}catch(e){}};
 C.addLesson=function(t){t=(t||'').trim();if(!t)return;const l=C.lessons();if(!l.includes(t)){l.unshift(t);sv(l.slice(0,40))}C.toast('📚 اتحفظ الدرس ✓ وهيدخل في الأوامر الجاية')};
 
 /* زر الرجوع والتالي في كل مرحلة */
-C.backBar=(P,S)=>{const last=S.length-1,snd=P.sendMode&&P.shots&&P.shots.length&&P.step===last;
+C.backBar=(P,S)=>{const last=S.length-1,snd=P.sendMode&&P.shots&&P.shots.length&&/اللقطات/.test(S[P.step]||'');
  const bk=snd?'<button class="b" data-a="exitSend">→ رجوع للقطات</button>':P.step>0?`<button class="b" data-a="go" data-i="${P.step-1}">→ رجوع: ${S[P.step-1]}</button>`:'<button class="b" data-a="home">→ رجوع للرئيسية</button>';
  const nx=!snd&&P.step<last?`<button class="b" data-a="go" data-i="${P.step+1}">التالي: ${S[P.step+1]} ←</button>`:'';
  return `<div class="bkbar" style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:4px 0">${bk}${nx}</div>`};
-C.stage=(P,S,html)=>C.backBar(P,S)+html+C.backBar(P,S);
+C.stage=(P,S,html)=>html+C.backBar(P,S);
 C.lessonsTxt=()=>{const l=C.lessons().slice(0,15);return l.length?'تجنّب الأخطاء دي (حصلت قبل كده في التوليد):\n'+l.map(x=>'- '+x).join('\n')+'\n':''};
 C.lessonsBox=function(){const l=C.lessons();let o=document.getElementById('lsBox');if(o)o.remove();o=document.createElement('div');o.id='lsBox';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow:auto;padding:12px;color:#fff"><b>📚 سجل الدروس</b><div class="m" style="margin:4px 0">كل درس هنا بيدخل في أوامر الصور والفيديو في كل الاستوديوهات (آخر 15). اكتب الغلطة اللي حصلت بكلامك.</div>
@@ -1471,7 +1471,8 @@ const bar=function(P){const sh=P.shots||[];if(!sh.length)return '';const S=SB(P)
   <div class="row"><button class="b bl" data-sb="frames:${k}">🎞️ ابعت أمر الكادرات</button><label class="b g" style="cursor:pointer;text-align:center">📥 ارفع الكادرات بالترتيب<input type="file" accept="image/*" multiple data-sbup="frames:${k}" style="display:none"></label></div></div>`}).join('')}
  </details>`};
 C.sbBar=bar;
-const _b=C.boardBar;C.boardBar=function(P){const h=_b(P);return h?h+bar(P):h};
+C.sbStep=function(P){const sh=P.shots||[];if(!sh.length)return `<div class="c" style="border-color:#38bdf8"><h3>🖼️ الستوري بورد</h3><div class="m">لسه مفيش لقطات. الستوري بورد بيتعمل من اللقطات: اعمل التقسيم في الخطوة اللي قبل، والصق الرد في «③ اللقطات»، وارجع هنا.</div><button class="b g" data-a="go" data-i="2" style="width:100%">→ روح لـ③ اللقطات</button></div>`;
+ return bar(P).replace('<details id="sbBar"','<details id="sbBar" open')+`<button class="b g" data-a="go" data-i="2" style="width:100%;margin-top:6px">▶ ارجع للقطات وابدأ التوليد (الصور اتحطت فيها)</button>`};
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='sbBar')open=e.target.open},true);
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};const P=gP();if(!P)return;
  if(d.sbs){P[d.sbs]=t.value;sv();if(d.sbs!=='customVisual')rr();return}

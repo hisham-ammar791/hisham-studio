@@ -3,6 +3,7 @@
 if(window.__ft)return;window.__ft=1;
 const css=`.ftb{display:flex;gap:6px;justify-content:flex-end;margin:3px 0 6px}
 .ftb button,.ftf button{font-family:inherit;font-size:12px;padding:3px 9px;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:rgba(127,127,127,.14);color:inherit;cursor:pointer;line-height:1.6}
+.ftb button.more{font-size:15px;padding:0 12px;letter-spacing:1px}
 .ftb button.mic,.ftf button.mic{border-color:#10b981aa;color:#6ee7b7}
 .ftb button.del,.ftf button.del{border-color:#d62828aa;color:#ff6b6b}
 .ftf{position:absolute;z-index:99999;display:none;gap:5px;background:#1b2233;padding:4px;border-radius:10px;box-shadow:0 3px 12px #0007;color:#fff}
@@ -47,8 +48,10 @@ const BTN=(SRC?'<button type="button" data-ft="m" class="mic">🎤 اتكلم</b
 /* الخانات الكبيرة: شريط ثابت تحتها */
 function add(el){if(el.__ft)return;el.__ft=1;
  if(el.tagName!=='TEXTAREA')return;
- const b=document.createElement('div');b.className='ftb';b.innerHTML=el.readOnly?'<button type="button" data-ft="c">📋 نسخ</button>':BTN;
- b.addEventListener('click',e=>{const x=e.target.closest('[data-ft]');if(!x)return;e.preventDefault();e.stopPropagation();act(x.dataset.ft,el)});
+ const b=document.createElement('div');b.className='ftb';b.innerHTML=el.readOnly?'<button type="button" data-ft="c">📋 نسخ</button>':'<span class="ftx" style="display:none;gap:6px;flex-wrap:wrap">'+BTN+'</span><button type="button" data-ft="o" class="more" title="نسخ ولصق ومسح وكتابة بالصوت">⋯</button>';
+ b.addEventListener('click',e=>{const x=e.target.closest('[data-ft]');if(!x)return;e.preventDefault();e.stopPropagation();
+  if(x.dataset.ft==='o'){const s=b.querySelector('.ftx'),on=s.style.display==='none';s.style.display=on?'flex':'none';x.textContent=on?'✕':'⋯';return}
+  act(x.dataset.ft,el)});
  el.insertAdjacentElement('afterend',b)}
 function scan(root){(root.querySelectorAll?root:document).querySelectorAll('textarea,input').forEach(el=>{if(want(el))add(el)})}
 /* الخانات الصغيرة: شريط عائم فوقها وقت الكتابة */
