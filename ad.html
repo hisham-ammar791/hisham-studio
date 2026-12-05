@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui
 header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;background:#090d16ee;z-index:5;border-bottom:1px solid var(--border)}
 header h1{font-size:17px;margin:0;flex:1}
 nav{display:flex;gap:6px;padding:8px 12px;overflow-x:auto}
-nav button{flex:1;white-space:nowrap}
+nav button{flex:1;min-width:0;white-space:normal;line-height:1.3;font-size:13px;padding-left:4px;padding-right:4px}
 main{padding:0 12px}
 .c{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
 .c h3{margin:0 0 6px;font-size:16px}
@@ -55,7 +55,7 @@ const DEF={step:0,inspo:'',useInspo:true,kind:'video',bName:'',bCat:'',bAudience
 const st=CORE.store('ad',DEF);const p=()=>st.get();
 let OLD={chars:[],places:[],props:[]};CORE.oldStudio().then(o=>{OLD=o;if(p().step===1)render()}).catch(()=>{});
 const KINDS=[['video','🎬 فيديو'],['audio','🔊 صوتي (راديو/فويس)'],['post','📝 بوست مكتوب + صورة'],['poster','🖼️ بوستر']];
-const STEPS_V=['① الإعلان','② التنفيذ','③ اللقطات'],STEPS_O=['① الإعلان','② التنفيذ'];
+const STEPS_V=['① الإعلان','② التنفيذ','③ اللقطات','④ الستوري بورد'],STEPS_O=['① الإعلان','② التنفيذ'];
 const PLATS=[['all','كل المنصات'],['fb','فيسبوك'],['ig','إنستجرام'],['tt','تيك توك'],['yt','يوتيوب'],['wa','واتساب'],['radio','راديو/صوت'],['print','مطبوع']];
 const ASPECTS=[['9:16','9:16 عمودي'],['16:9','16:9 أفقي'],['1:1','1:1 مربع'],['4:5','4:5 بوست']];
 const VISL=CORE.VISUALS.map(v=>[v[0],v[1]]);
@@ -207,7 +207,7 @@ function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
  ${CORE.boardBar(P)}<button class="b g" data-a="send">▶ ابدأ وضع الإرسال لـ ${esc(CORE.targetName())}</button>${CORE.flowAllBtn()}<button class="b g" data-a="toExec">🎬 انقل للتنفيذ</button><button class="b" data-a="grid">${P.grid?'📋 عرض التفاصيل':'🔲 عرض شبكة'}</button>${pair('teamBoard','راجع الستوري بورد بالفريق')}</div>`:'<div class="c m">لسه مفيش لقطات.</div>'}
  ${P.shots.length?(P.grid?gridHTML():insBtn(-1)+P.shots.map((s,i)=>`<div id="shot${i}">`+shotCard(s,i)+'</div>'+insBtn(i)).join('')):''}${P.shots.length?CORE.pubCard(P):''}`}
 function render(){const P=p();const STEPS=P.kind==='video'?STEPS_V:STEPS_O;if(P.step>=STEPS.length)P.step=0;document.getElementById('nav').innerHTML=STEPS.map((t,k)=>`<button class="b${k===P.step?' g':''}" data-a="go" data-i="${k}">${t}</button>`).join('');
- document.getElementById('app').innerHTML=CORE.stage(P,STEPS,(P.step===0?CORE.agentBtn():'')+[s0,s1,s2][P.step]())}
+ document.getElementById('app').innerHTML=CORE.stage(P,STEPS,(P.step===0?CORE.agentBtn():'')+[s0,s1,s2,()=>CORE.sbStep(P)][P.step]())}
 
 /* ---------- التفاعل ---------- */
 function shrink(file){return new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>r('');im.src=u})}
