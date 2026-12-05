@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-director';
+const CORE=window.CORE={};CORE.VER='html-director2';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1595,3 +1595,6 @@ C.durFix=function(P){if(C.target().v!=='flow')return '';const sh=P.shots||[],bad
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-durfix]');if(!b)return;const pg=C._page;if(!pg)return;const P=pg.st.get();pg.st.snap&&pg.st.snap('قبل تظبيط المدد على Flow',true);let n=0;(P.shots||[]).forEach(s=>{const d=+s.dur||0;if(d<=8&&!OK.includes(d)){s.dur=snap(d);n++}});pg.st.save();pg.render();C.toast('⏱️ اتظبطت '+n+' لقطة ✓ (والقديم في سجل النسخ 🕘)',3500)});
 if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>C.durFix(P)+_bb(P)}
 })();
+
+/* سطر النسخة ظاهر في آخر كل صفحة */
+(function(){const put=()=>{if(document.getElementById('hsVer'))return;const d=document.createElement('div');d.id='hsVer';d.style.cssText='text-align:center;font-size:12px;color:#94a3b8;padding:14px 0 calc(14px + env(safe-area-inset-bottom))';d.textContent='نسخة البرنامج: '+window.CORE.VER;document.body.appendChild(d)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',put);else put()})();
