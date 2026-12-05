@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-match';
+const CORE=window.CORE={};CORE.VER='html-novest';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -534,16 +534,17 @@ function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');const parts=v.split
 C.castXParse=castXParse;
 /* 🧬 هوية الشخصية: الصورة الرئيسية + شيت واحد فيه كل الزوايا + بصمة ثابتة */
 const kitFiles=x=>[x.img&&C.dataFile(x.img,'1-master-'+(x.name||'char')),(x.refs||{}).sheet&&C.dataFile(x.refs.sheet,'2-sheet-'+(x.name||'char'))].filter(Boolean);
+const idTxt=x=>{const keep=x.img?['age','face','features','skin','hair','body']:['age','face','features','skin','hair','body','costume','acc','lock'];return CB.filter(([k])=>keep.includes(k)&&(x[k]||'').trim()).map(([k,l])=>l+': '+x[k].trim()).join('\n')+(x.img?'\nCLOTHING AND ACCESSORIES: copy exactly what the attached master image shows, nothing else. Do NOT add any garment or accessory that is not visible in the master image (no vest, waistcoat, jacket, scarf, hat or jewelry unless the master shows it).':'')};
 C.kitPrompt=function(x){return C.libQual(C.libRole('char')+`Create ONE image: a CHARACTER IDENTITY SHEET (turnaround model sheet), landscape 16:9, on a plain light grey studio background with even soft lighting, so an AI video tool can learn this identity.
 Top row, full body, the same neutral standing pose in four views: front, three-quarter, side, back, all at the same scale and standing on the same ground line.
 Bottom row, head and shoulders in four views: front, three-quarter, side, plus one close-up of the face with a calm natural expression.
 ${x.img?'The attached image is the approved MASTER reference: the front view must match it exactly, and every view must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything. IMPORTANT: if the written description below conflicts with the attached master image (clothing, accessories, hair, anything), the attached image WINS, so copy it exactly and ignore the conflicting text.\n':'All views must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
-${bibleTxt(x,CB)}
+${idTxt(x)}
 One single image only, never several. No text, no numbers, no labels, no captions anywhere inside the image, no watermark.
 After the image, write ONE text line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions.`)};
 C.dnaPrompt=x=>`Look at the attached reference images of the character «${x.name||''}». Write ONE line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions. Reply with that line only.
-Description for help (Arabic): ${C.charLook(x)}${(x.lock||'').trim()?' | ثوابت: '+x.lock.trim():''}`;
+Description for help (Arabic, face and body only; clothing comes from the images): ${x.img?[x.age,x.face,x.features,x.skin,x.hair,x.body].filter(v=>(v||'').trim()).join('، '):C.charLook(x)+((x.lock||'').trim()?' | ثوابت: '+x.lock.trim():'')}`;
 C.platPack=x=>`🧬 هوية الشخصية «${x.name||''}» — ${kitFiles(x).length} صور مرفقة (الرئيسية + الشيت).
 ${(x.dna||'').trim()?'IDENTITY TOKEN: '+x.dna.trim()+'\n':''}
 ارفع الصور دي في أداة الشخصيات في المنصة، وسمّي الشخصية «${(x.handle||'').trim()||x.name||''}»:
