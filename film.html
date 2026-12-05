@@ -158,7 +158,9 @@ function s0(){const P=p(),ep=P.form==='episode';return `<div class="c"><h3>🎬 
  ${CORE.adv('<label class="l">البصمة الكتابية</label>'+sel('voice',CORE.VOICES,P.voice)+(P.voice==='custom'?'<label class="l">عينة نص بتحبه</label><textarea data-f="customVoice" rows="3">'+esc(P.customVoice)+'</textarea>':''),P.voice!==DEF.voice)}
  ${pair('ideas','اقترح 5 أفكار')}${pair('write','أمر كتابة السيناريو')}</div>
  <div class="c"><h3>📝 السيناريو</h3><div class="m">الصق رد الذكاء أو سيناريو جاهز من عندك.</div><textarea data-f="script" rows="9">${esc(P.script)}</textarea>
- ${pair('director','🎬 المخرج المحترف: لمسة أخيرة + اسكريبت التنفيذ')}${pair('team','راجع بالفريق')}${ep?pair('epSum','أمر ملخص الحلقة للذاكرة')+`<textarea data-f="epSum" rows="2" placeholder="الصق الملخص هنا">${esc(P.epSum)}</textarea><button class="b" data-a="addEp">💾 احفظ الحلقة في ذاكرة المسلسل</button>`:''}</div>`}
+ ${pair('team','راجع بالفريق')}
+ <label class="l">📥 رد الفريق (الصق الرد كله، والتطبيق ياخد «النسخة المعدّلة» بس)</label><textarea data-f="teamR" rows="4" placeholder="الصق رد الفريق هنا">${esc(P.teamR||'')}</textarea>
+ <button class="b g" data-a="teamApply" style="width:100%">✅ استبدل السيناريو بالنسخة المعدّلة (القديم يتحفظ في السجل 🕘)</button>${ep?pair('epSum','أمر ملخص الحلقة للذاكرة')+`<textarea data-f="epSum" rows="2" placeholder="الصق الملخص هنا">${esc(P.epSum)}</textarea><button class="b" data-a="addEp">💾 احفظ الحلقة في ذاكرة المسلسل</button>`:''}</div>`}
 function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);return `<div class="c"><h3>✂️ تقسيم السيناريو للقطات</h3>
  <label class="l">عدد الأجزاء</label>${sel('parts',[['auto','تلقائي ('+n+')'],['1','بدون تقسيم'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['8','8']],String(P.parts))}
  ${Array.from({length:n},(_,k)=>{const [a,b]=CORE.partRange(P.sec,n,k);return pair('shots:'+k,n>1?`الجزء ${k+1}/${n} (${a}–${b} ث)`:'أمر تقسيم السيناريو لقطات')}).join('')}
@@ -218,6 +220,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='delEp'){if(confirm('تمسح ملخص الحلقة دي؟')){P.eps.splice(i,1);st.save();render()}return}
  if(a==='hist'){CORE.histBox(st,render);return}
  if(a==='go'){P.step=i;st.save();render();window.scrollTo(0,0);return}
+ if(a==='teamApply'){const P=p();let v=(P.teamR||'').trim();if(!v){alert('الصق رد الفريق الأول');return}const m=v.search(/\(3\)|٣\)|النسخة المعدّلة|النسخة المعدلة/);let t=m>=0?v.slice(m).replace(/^[^\n]*\n?/,''):v;t=t.replace(/^[\s\-:*#]+/,'').trim();if(t.length<40){alert('ما لقيتش النسخة المعدّلة في الرد');return}if(!confirm('تستبدل السيناريو الحالي بالنسخة المعدّلة؟ (القديم بيتحفظ في سجل النسخ 🕘)'))return;st.snap('قبل رد الفريق',true);P.script=t;P.teamR='';st.save();toast('اتبدّل السيناريو ✓');render();return}
  if(a==='parse'){applyParse(false);return}if(a==='append'){applyParse(true);return}
  if(a==='send'){P.sendMode=true;P.sendIdx=0;st.save();render();return}
  if(a==='exitSend'){P.sendMode=false;st.save();render();return}
