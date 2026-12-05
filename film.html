@@ -224,9 +224,11 @@ function applyTeam(f){const P=p(),v=(P[f]||'').trim();if(!v){alert('الصق ر�
  const k=t.search(new RegExp(HDR.source,'im')),sh=k>=0?parseShots(t.slice(k)):[],head=(k>=0?t.slice(0,k):t).trim();
  if(f==='teamB'&&!sh.length){alert('ما لقيتش لقطات («لقطة 1 | ...») في النسخة المعدّلة');return}
  if(!sh.length&&head.length<40){alert('ما لقيتش النسخة المعدّلة في الرد');return}
- if(!confirm(sh.length?'هتتملا '+sh.length+' لقطة بكل خاناتها'+(f==='teamR'&&head.length>=40?' ويتبدّل السيناريو':'')+'. القديم بيتحفظ في سجل النسخ 🕘. كمّل؟':'تستبدل السيناريو بالنسخة المعدّلة؟ (القديم بيتحفظ في سجل النسخ 🕘)'))return;
+ const lc=CORE.libFromText?CORE.libFromText(P,head):[];
+ if(!confirm((sh.length?'هتتملا '+sh.length+' لقطة بكل خاناتها'+(f==='teamR'&&head.length>=40?' ويتبدّل السيناريو':'')+'.':'هيتبدّل السيناريو بالنسخة المعدّلة.')+(lc.length?CORE.libSyncTxt(lc):'')+'\n\nالقديم بيتحفظ في سجل النسخ 🕘. كمّل؟'))return;
+ if(lc.length)CORE.libSync(lc);
  st.snap('قبل رد الفريق',true);if(f==='teamR'&&head.length>=40)P.script=head;if(sh.length){P.shots=keepOld(sh);P.sendIdx=0;ED.clear()}P[f]='';st.save();
- toast(sh.length?'اتملت '+sh.length+' لقطة ✓ — شوفها في ③':'اتبدّل ✓',3500);if(sh.length&&f==='teamR'){P.step=2;st.save()}render();if(sh.length)window.scrollTo(0,0)}
+ toast((sh.length?'اتملت '+sh.length+' لقطة ✓':'اتبدّل ✓')+(lc.length?' • اتحدّثت '+lc.length+' بطاقة في المكتبة':''),4000);if(sh.length&&f==='teamR'){P.step=2;st.save()}render();if(sh.length)window.scrollTo(0,0)}
 function applyParse(add){const P=p(),v=CORE.castFromReply(P.paste.trim(),P).rest;if(!v){alert('الصق الرد الأول');return}let sh=parseShots(v);
  if(!sh.length){alert('مش لاقي لقطات. الرد لازم يكون «لقطة 1 | المدة | الكلمات» وتحتها المشهد والكاميرا والحركة والإضاءة.\nالنص محفوظ في الخانة.');return}
  st.snap('قبل تحويل لقطات',true);ED.clear();P.shots=add?P.shots.concat(sh):sh;P.paste='';P.sendIdx=0;st.save();toast((add?'تمت إضافة '+sh.length:'تم إنشاء '+sh.length)+' لقطة ✓');render()}
