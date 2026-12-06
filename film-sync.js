@@ -142,6 +142,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a="split2"
  h=h.replace('✂️ قسّم اللقطة لاتنين (بداية ← وسط ← نهاية)','✂️ قسّم لنصفين واطلب صورة المنتصف');
  if(s.half==='a')h=h.replace('آخر لحظة في اللقطة (هتخلص على إيه بالظبط)','لحظة المنتصف (النص الأول بيخلص عليها والتاني بيبدأ منها)').replace('📤 اطلب صورة النهاية (مع صورة البداية والمراجع)','📤 اطلب صورة المنتصف (نهاية النص الأول وبداية التاني)').replace(/🖼️ (غيّر|ارفع) صورة النهاية/,'🖼️ $1 صورة المنتصف');
  if(s.half==='b')h=h.replace('🎞️ مراجع الإطار','🎞️ مراجع الإطار • بداية النص ده هي صورة المنتصف. اختار: بداية بس، أو بداية ونهاية');
+ const sh=p().shots,pa=sh[i-1],nb=sh[i+1];
+ if(s.half==='a'&&nb&&nb.half==='b'){h=h.replace(/<b>لقطة (\d+)<\/b>/,'<b>لقطة $1 • ✂️ النص الأول</b>').replace(/<button class="b" data-a="split2"[^>]*>[^<]*<\/button>/,'').replace(/<div class="m" style="color:#c4b5fd;margin-top:6px">🎞️[^<]*<\/div>/,`<div class="m" style="color:#c4b5fd;margin-top:6px">✂️ ده النص الأول: بيخلص على صورة المنتصف. النص التاني هو لقطة ${i+2} بعدها على طول.</div><button class="b" data-a="fGo" data-i="${i+1}" style="width:100%;margin-top:6px">⬅️ روح للنص التاني (لقطة ${i+2})</button>`)}
+ if(s.half==='b'&&pa&&pa.half==='a'){h=h.replace(/<b>لقطة (\d+)<\/b>/,'<b>لقطة $1 • ✂️ النص التاني</b>').replace(/<button class="b" data-a="split2"[^>]*>[^<]*<\/button>/,'');
+  const mid=!s.img&&s.imgMode!=='new'&&pa.endImg;h=h.replace(/<div class="m" style="color:#c4b5fd;margin-top:6px">🎞️/,`${mid?`<div class="m" style="margin-top:6px">🖼️ صورة البداية = صورة المنتصف من لقطة ${i}:</div><img src="${pa.endImg}" alt="" style="max-width:100%;border-radius:8px">`:`<div class="m" style="color:#fcd34d;margin-top:6px">🖼️ لسه مفيش صورة منتصف في لقطة ${i}. ارفعها هناك وهتبقى بداية النص ده.</div>`}<button class="b" data-a="fGo" data-i="${i-1}" style="width:100%;margin-top:6px">➡️ ارجع للنص الأول (لقطة ${i})</button>$&`)}
  return h}}
 
 render();
