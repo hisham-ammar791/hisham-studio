@@ -274,6 +274,9 @@ document.addEventListener('input',e=>{const t=e.target,P=p();
   st.save();return}
  if(t.dataset.si!==undefined){const s=P.shots[+t.dataset.si];if(s){s[t.dataset.sf]=t.dataset.sf==='dur'?(+t.value||0):t.value;st.save()}}});
 document.addEventListener('change',async e=>{const t=e.target,P=p();
+ if(t.dataset.si!==undefined&&t.dataset.sf==='desc'&&/(^|\n)[\s\-•*]*(الكاميرا|الإضاءة|الاضاءة|البداية|الفعل|حركة الكاميرا)\s*[:：]/.test(t.value)){const i=+t.dataset.si,o=P.shots[i],v=t.value.trim();
+  let txt=v;if(!new RegExp(HDR.source,'im').test(v))txt='لقطة 1 | '+(o.dur||4)+' | '+(o.lyric||'بدون')+'\n'+(/(^|\n)\s*المشهد\s*[:：]/.test(v)?v:'المشهد: '+v);
+  const x=parseShots(txt)[0];if(x&&x.desc!==v){['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','bgChg'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});st.snap('قبل توزيع الخانات',true);P.shots[i]=x;ED.delete&&ED.delete(i);st.save();render();toast('✓ اتوزّع الكلام على خانات اللقطة '+(i+1),3500);return}}
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.ch){const id=t.dataset.ch;P.charIds=P.charIds.filter(x=>x!==id);if(t.checked)P.charIds.push(id);st.save();return}
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='placeSel'&&t.value!==''){const x=OLD.places[+t.value];P.place=(x.name||'')+': '+(x.ar||'');st.save()}if(['voice','genre','visual','parts','placeSel'].includes(t.dataset.f))render();return}
