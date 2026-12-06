@@ -202,11 +202,20 @@ function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);return `<div class="c"><h
  <div class="c"><h3>🎞️ ريلز من الحلقة</h3><div class="m">بعد ما اللقطات تتعمل: تقسيم لريلز مستقلة بالترتيب.</div>${pair('reels','أمر تقسيم الريلز')}</div>`+CORE.musicCard(P)}
 /* اللقطة المليانة بتظهر ملخص، و«✏️ عدّل» يفتح خاناتها */
 const ED=new Set();
+/* لقطة كاملة اتلصقت في خانة المشهد (حتى لو السطور اتلزقت في بعض): توزّعها على كل الخانات */
+const SPL=['رقم المشهد','المشهد','حركة الكاميرا','الكاميرا','الحركة','الإضاءة','الاضاءة','العدسة','الإحساس','البداية','الفعل','ثانوي','النهاية','البيئة','الصوت','تغيير الشكل'];
+function hasFields(v){return new RegExp('(^|[\\s.،])('+['الكاميرا','الإضاءة','الاضاءة','البداية','الفعل','حركة الكاميرا'].join('|')+')\\s*[:：]').test(v||'')}
+function splitShot(i,v){const P=p(),o=P.shots[i];v=(v||'').trim();if(!o||!hasFields(v))return false;
+ v=v.replace(new RegExp('\\s*(?<![؀-ۿ])('+SPL.join('|')+')\\s*[:：]','g'),'\n$1:').trim();
+ let txt=v;const H=new RegExp(HDR.source,'im');if(!H.test(v))txt='لقطة 1 | '+(o.dur||4)+' | '+(o.lyric||'بدون')+'\n'+(/^المشهد\s*:/.test(v)?v:'المشهد: '+v);else{const k=v.search(H);txt=v.slice(k).replace(/^([^\n]*?)\s*\n?المشهد:/,'$1\nالمشهد:')}
+ const x=parseShots(txt)[0];if(!x||!x.desc||x.desc===v)return false;['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','bgChg'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});
+ st.snap('قبل توزيع الخانات',true);P.shots[i]=x;ED.delete(i);st.save();render();toast('✓ اتوزّع الكلام على خانات اللقطة '+(i+1),3500);return true}
+
 const VIEW=(s,i)=>!ED.has(i)&&!!String(s.desc||'').trim();
 function shotView(s,i){const nm=(L,k)=>((L||[]).find(x=>x[0]===k)||[])[1]||'',e=Object.entries(s.emo||{}).filter(([,v])=>v).map(([n,v])=>n+': '+nm(CORE.DEMO,v)).join('، ');
  const rows=[['🎞️ المشهد',s.desc],['🎥 الكاميرا',s.cam],['↔️ الحركة',s.move],['💡 الإضاءة',s.light],['🎛️ حركة الكاميرا',nm(CORE.DMOVES,s.dmove)],['🔭 العدسة',nm(CORE.DLENS,s.dlens)],['🎭 الإحساس',e],['▶️ البداية',s.start],['⚡ الفعل',s.act],['✋ ثانوي',s.sec2],['⏹️ النهاية',s.end],['🌫️ البيئة',s.env],['🔊 الصوت',s.sfx],['👗 تغيير الشكل',s.look||(lookAt(i)?'مستمر من قبل: '+lookAt(i):'')]].filter(r=>String(r[1]||'').trim());
  const miss=[['الكاميرا',s.cam],['الحركة',s.move],['الإضاءة',s.light],['لوحة المخرج',s.dmove||s.dlens],['مخطط الحركة',s.start||s.act||s.end]].filter(r=>!r[1]).map(r=>r[0]);
- return `${s.lyric?`<div class="m" style="margin-top:6px">💬 ${esc(s.lyric)}</div>`:''}<div style="font-size:14px;line-height:1.8;margin-top:6px">${rows.map(r=>`<div><b>${r[0]}:</b> ${esc(r[1])}</div>`).join('')}</div>${miss.length?`<div class="m" style="color:#fcd34d">ناقص: ${miss.join('، ')}</div>`:''}<button class="b bl" data-a="edOn" data-i="${i}" style="width:100%;margin-top:8px">✏️ عدّل اللقطة دي</button>`}
+ return `${s.lyric?`<div class="m" style="margin-top:6px">💬 ${esc(s.lyric)}</div>`:''}<div style="font-size:14px;line-height:1.8;margin-top:6px">${rows.map(r=>`<div><b>${r[0]}:</b> ${esc(r[1])}</div>`).join('')}</div>${miss.length?`<div class="m" style="color:#fcd34d">ناقص: ${miss.join('، ')}</div>`:''}${hasFields(s.desc)?`<button class="b g" data-a="split" data-i="${i}" style="width:100%;margin-top:8px">🪄 وزّع الكلام على خانات اللقطة</button>`:''}<button class="b bl" data-a="edOn" data-i="${i}" style="width:100%;margin-top:8px">✏️ عدّل اللقطة دي</button>`}
 function shotFields(s,i){const P=p();return ` <div class="row"><div><label class="l">المدة</label><input type="number" data-si="${i}" data-sf="dur" value="${esc(s.dur)}"></div><div style="flex:3"><label class="l">الحوار</label><input data-si="${i}" data-sf="lyric" value="${esc(s.lyric)}"></div></div>
  <label class="l">المشهد</label><textarea rows="3" data-si="${i}" data-sf="desc">${esc(s.desc)}</textarea>
  <div class="row"><div><label class="l">الكاميرا</label><input data-si="${i}" data-sf="cam" value="${esc(s.cam)}"></div><div><label class="l">الحركة</label><input data-si="${i}" data-sf="move" value="${esc(s.move)}"></div></div>
@@ -274,9 +283,7 @@ document.addEventListener('input',e=>{const t=e.target,P=p();
   st.save();return}
  if(t.dataset.si!==undefined){const s=P.shots[+t.dataset.si];if(s){s[t.dataset.sf]=t.dataset.sf==='dur'?(+t.value||0):t.value;st.save()}}});
 document.addEventListener('change',async e=>{const t=e.target,P=p();
- if(t.dataset.si!==undefined&&t.dataset.sf==='desc'&&/(^|\n)[\s\-•*]*(الكاميرا|الإضاءة|الاضاءة|البداية|الفعل|حركة الكاميرا)\s*[:：]/.test(t.value)){const i=+t.dataset.si,o=P.shots[i],v=t.value.trim();
-  let txt=v;if(!new RegExp(HDR.source,'im').test(v))txt='لقطة 1 | '+(o.dur||4)+' | '+(o.lyric||'بدون')+'\n'+(/(^|\n)\s*المشهد\s*[:：]/.test(v)?v:'المشهد: '+v);
-  const x=parseShots(txt)[0];if(x&&x.desc!==v){['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','bgChg'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});st.snap('قبل توزيع الخانات',true);P.shots[i]=x;ED.delete&&ED.delete(i);st.save();render();toast('✓ اتوزّع الكلام على خانات اللقطة '+(i+1),3500);return}}
+ if(t.dataset.si!==undefined&&t.dataset.sf==='desc'&&splitShot(+t.dataset.si,t.value))return;
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.ch){const id=t.dataset.ch;P.charIds=P.charIds.filter(x=>x!==id);if(t.checked)P.charIds.push(id);st.save();return}
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='placeSel'&&t.value!==''){const x=OLD.places[+t.value];P.place=(x.name||'')+': '+(x.ar||'');st.save()}if(['voice','genre','visual','parts','placeSel'].includes(t.dataset.f))render();return}
@@ -307,6 +314,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);const v=await CORE.videoFiles(P,i);CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),v.files,true);return}
  if(a==='shareImg'){const s=P.shots[i],im=s&&(s.img||CORE.frameImg(s.frame));if(im)CORE.shareImage(im,'shot'+(i+1)+'.jpg');else toast('مفيش صورة');return}
  if(a==='done'){P.shots[i].done=!P.shots[i].done;st.save();render();return}
+ if(a==='split'){if(!splitShot(i,P.shots[i].desc))toast('ما قدرتش أوزّعه: اتأكد إن فيه «الكاميرا:» و«الإضاءة:»',4000);return}
  if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);ED.clear();P.shots.splice(i,1);if(P.focus!=null)P.focus=P.shots.length?Math.min(i,P.shots.length-1):null;st.save();render()}return}
  if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];ED.clear();if(P.focus===i)P.focus=j;st.save();render();return}
  if(a==='shotAr'){CORE.copy(PR.shotP(i),'اتنسخ بالعربي ✓');return}
