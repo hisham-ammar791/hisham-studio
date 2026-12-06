@@ -124,5 +124,25 @@ function fmWhy(i){const sh=p().shots,s=sh[i],nx=sh[i+1];if(!s)return '';const mc
  const re=/<details style="margin-top:6px"><summary[^>]*>👥 مراجعة الفريق[\s\S]*?<\/details>/,m=h.match(re);let tb='';
  if(m){h=h.replace(re,'');tb=m[0].replace('👥 مراجعة الفريق','👥 مراجعة الفريق (آخر خطوة، بعد تعديلاتك)').replace('📥 رد الفريق (بيملا كل اللقطات ويحدّث المكتبة)','📥 الصق رد الفريق أو المزامنة (بيطلع اقتراحات، ومفيش حاجة بتتغيّر غير بـ«نفّذ»)').replace('✅ املا كل اللقطات من النسخة المعدّلة','📝 طلّع الاقتراحات').replace('<details style="margin-top:6px">','<details class="c" style="margin-top:10px;border-color:#38bdf8"'+(P.teamB?' open':'')+'>')}
  return sugCard()+confCard()+h+tb}}
+/* ---------- تقسيم لنصفين: صورة المنتصف = نهاية الأول وبداية التاني ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="split2"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+ const P=p(),i=+b.dataset.i,s0=P.shots[i];if(!s0)return;
+ let mid=prompt('اللحظة اللي النص الأول هيخلص عليها والتاني هيبدأ منها (دي صورة المنتصف):',(s0.sec2||s0.act||s0.desc||'').slice(0,140));mid=(mid||'').trim();if(!mid)return;
+ st.snap('قبل تقسيم لقطة',true);
+ const d=+s0.dur||4,wholeEnd=s0.fm==='end'&&!s0.endImg&&(s0.endDesc||'').trim(),cl=o=>JSON.parse(JSON.stringify(o||{}));
+ const A=Object.assign({},s0,{dur:Math.max(1,Math.ceil(d/2)),end:mid,fm:'end',endDesc:mid,endImg:s0.endImg||'',done:false,half:'a',emo:cl(s0.emo),mine:cl(s0.mine),lookKeep:!!(s0.look||s0.lookKeep)});
+ const B=Object.assign({},s0,{dur:Math.max(1,Math.floor(d/2)),start:mid,img:'',imgMode:'',frame:s0.frame||'',look:'',lookKeep:s0.lookKeep,fm:wholeEnd?'end':'',endDesc:wholeEnd?s0.endDesc:'',endImg:'',done:false,half:'b',emo:cl(s0.emo),mine:cl(s0.mine)});
+ if(s0.refC)B.refC=s0.refC.slice();if(s0.refP)B.refP=s0.refP.slice();
+ P.shots.splice(i,1,A,B);if(typeof ED!=='undefined')ED.clear();st.save();goFocus(i);
+ if(A.endImg){toast('✂️ اتقسمت. صورة النهاية اللي كانت مرفوعة بقت صورة المنتصف: نهاية النص الأول وبداية التاني',6000)}
+ else{toast('✂️ اتقسمت. بطلب صورة المنتصف دلوقتي…',3500);setTimeout(()=>{const x=document.querySelector('[data-ef="'+i+'"]');x&&x.click()},500)}},true);
+
+/* تسميات النصفين */
+{const _sc2=shotCard;shotCard=function(s,i){let h=_sc2(s,i);
+ h=h.replace('✂️ قسّم اللقطة لاتنين (بداية ← وسط ← نهاية)','✂️ قسّم لنصفين واطلب صورة المنتصف');
+ if(s.half==='a')h=h.replace('آخر لحظة في اللقطة (هتخلص على إيه بالظبط)','لحظة المنتصف (النص الأول بيخلص عليها والتاني بيبدأ منها)').replace('📤 اطلب صورة النهاية (مع صورة البداية والمراجع)','📤 اطلب صورة المنتصف (نهاية النص الأول وبداية التاني)').replace(/🖼️ (غيّر|ارفع) صورة النهاية/,'🖼️ $1 صورة المنتصف');
+ if(s.half==='b')h=h.replace('🎞️ مراجع الإطار','🎞️ مراجع الإطار • بداية النص ده هي صورة المنتصف. اختار: بداية بس، أو بداية ونهاية');
+ return h}}
+
 render();
 })();
