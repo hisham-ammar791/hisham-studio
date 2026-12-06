@@ -247,6 +247,10 @@ function keepOld(sh){const P=p();sh.forEach((x,k)=>{const o=P.shots[k];if(!o)ret
 function applyTeam(f){const P=p(),v=(P[f]||'').trim();if(!v){alert('الصق رد الفريق الأول');return}
  const m=v.search(/\(3\)|٣\)|النسخة المعدّلة|النسخة المعدلة/);let t=m>=0?v.slice(m).replace(/^[^\n]*\n?/,''):v;t=t.replace(/^[\s\-:*#]+/,'').trim();
  const k=t.search(new RegExp(HDR.source,'im')),sh=k>=0?parseShots(t.slice(k)):[],head=(k>=0?t.slice(0,k):t).trim();
+ if(f==='teamB'&&sh.length&&k>=0&&sh.length<P.shots.length){const hm=(t.slice(k).match(HDR)||[''])[0].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),n=+((hm.match(/\d+/)||[0])[0]);
+  if(n>=1&&n-1+sh.length<=P.shots.length){if(!confirm('هتتبدّل '+(sh.length>1?sh.length+' لقطات من لقطة '+n:'لقطة '+n+' بس')+' بكل خاناتها، وباقي اللقطات زي ما هي.\n\nالقديم بيتحفظ في سجل النسخ 🕘. كمّل؟'))return;
+   const old=P.shots.slice(n-1,n-1+sh.length);sh.forEach((x,j)=>{const o=old[j];if(!o)return;['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});if(!x.sc&&o.sc)x.sc=o.sc});
+   st.snap('قبل تعديل لقطة '+n,true);P.shots.splice(n-1,sh.length,...sh);ED.clear();P.teamB='';P.focus=n-1;P.view='board';st.save();toast('اتبدّلت لقطة '+n+' ✓',3500);render();window.scrollTo(0,0);return}}
  if(f==='teamB'&&!sh.length){const lo=CORE.libFromText?CORE.libFromText(P,t):[];if(lo.length){if(confirm('هتتحدّث بطاقات المكتبة دي بس (من غير ما تتغيّر اللقطات):'+CORE.libSyncTxt(lo)+'\n\nكمّل؟')){CORE.libSync(lo);P[f]='';st.save();toast('🔄 اتحدّثت '+lo.length+' بطاقة في المكتبة ✓',4000);render()}return}alert('ما لقيتش لقطات («لقطة 1 | ...») في النسخة المعدّلة');return}
  if(!sh.length&&head.length<40){alert('ما لقيتش النسخة المعدّلة في الرد');return}
  const lc=CORE.libFromText?CORE.libFromText(P,head):[];
