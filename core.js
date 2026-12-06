@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-camove';
+const CORE=window.CORE={};CORE.VER='html-sharefix';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -29,7 +29,7 @@ CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('di
  o.style.display='flex';$('coreTxtA').value=t;$('coreTxtA').focus();$('coreTxtA').select()};
 /* مشاركة: الأمر الطويل بيتنسخ الأول وتفتح قايمة المشاركة بنص قصير (زي الاستوديو القديم) */
 CORE.send=async function(txt){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');
- if(navigator.share){try{await navigator.share(txt.length<=6000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}}};
+ if(navigator.share){try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}}};
 CORE.shareImage=async function(dataUrl,name){try{const r=await fetch(dataUrl),b=await r.blob(),f=new File([b],name||'frame.jpg',{type:b.type||'image/jpeg'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e&&e.name==='AbortError')return true}
  CORE.toast('المشاركة مش مدعومة هنا. اضغط مطوّلًا على الصورة واحفظها');return false};
@@ -221,9 +221,19 @@ C.pkgWeb=async function(txt,files){await C.copy(txt,'اتنسخ الأمر ✓')
  for(const f of files){try{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=String(k+1).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);k++;await new Promise(r=>setTimeout(r,450))}catch(e){}}
  C.toast('✓ الأمر اتنسخ و'+k+' صورة اتحفظت في التنزيلات بالترتيب. الصق الأمر في الموقع وارفع الصور.',7000);
  const u=C.vPlat&&C.vPlat();if(u&&u.url)setTimeout(()=>{try{window.open(u.url,'_blank')}catch(e){}},1200)};
-C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=6000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
- try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt.length<=6000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
- C.toast('الموبايل ده مش بيبعت ملفات مع نص: الأمر اتنسخ، ارفق المرجع بإيدك',5000)};
+C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
+ try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ C.shareRetry(txt,files)};
+/* لو المشاركة فشلت (غالبًا لأن الترجمة أخدت وقت فالمتصفح لغى الإذن): زرار تاني يبعت بضغطة جديدة، ولو برضه فشل يبعت الصور لوحدها والأمر في الحافظة */
+C.shareRetry=function(txt,files){let o=document.getElementById('shRetry');if(o)o.remove();o=document.createElement('div');o.id='shRetry';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000b;display:flex;align-items:flex-end';
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b>📦 الأمر اتنسخ ✓ و${files.length} صورة جاهزين</b><div style="font-size:13px;color:#94a3b8;margin:4px 0 10px">دوس الزرار عشان تختار التطبيق. لو التطبيق استلم الصور من غير الأمر، الصق الأمر (هو في الحافظة).</div>
+ <button data-sr="go" style="display:block;width:100%;padding:13px;border-radius:12px;border:0;background:#10b981;color:#04130d;font-weight:700;font-family:inherit;font-size:15px">📲 ابعت الصور والأمر</button>
+ <button data-sr="web" style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit">💾 احفظ الصور على الموبايل بدل كده</button>
+ <button data-sr="x" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-family:inherit">إلغاء</button></div>`;
+ o.onclick=async e=>{const b=e.target.closest('[data-sr]');if(!b&&e.target!==o)return;o.remove();const k=b&&b.dataset.sr;if(!k||k==='x')return;if(k==='web')return C.pkgWeb(txt,files);
+  const tries=[{files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'},{files}];
+  for(const d of tries){try{if(navigator.canShare&&!navigator.canShare(d))continue;await navigator.share(d);return}catch(err){if(err&&err.name==='AbortError')return}}
+  C.toast('المتصفح رفض يبعت الصور: هحفظها لك على الموبايل والأمر في الحافظة',5000);C.pkgWeb(txt,files)};document.body.appendChild(o)};
 /* المحرر */
 function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({id:t[0]+Date.now(),name:'',chars:[]},pre||{});let o=document.getElementById('castEd');if(o)o.remove();o=document.createElement('div');o.id='castEd';
  o.style.cssText='position:fixed;inset:0;z-index:97;background:#000c;display:flex;align-items:flex-end';
