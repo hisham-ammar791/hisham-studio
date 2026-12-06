@@ -159,5 +159,15 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 {const _fh=focusHTML;focusHTML=function(i){const n=p().shots.length;return _fh(i).replace(new RegExp('لقطة '+(i+1)+' من '+n,'g'),'لقطة '+SLBL(i)).replace(/>▶ (\d+)</,(m,k)=>'>▶ '+SLBL(+k-1)+'<').replace(/>(\d+) ◀</,(m,k)=>'>'+SLBL(+k-1)+' ◀<')}}
 {const _gh=gridHTML;gridHTML=function(){return _gh().replace(/(data-gi="(\d+)"[\s\S]*?font-size:12px">)(\d+)/g,(m,a,gi)=>a+SLBL(+gi))}}
 
+/* حذف لقطة بصندوق تأكيد جوه الصفحة (مش نافذة المتصفح اللي ممكن تتحجب على الموبايل فيبان إن «أوك» ما عملتش حاجة) */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="del"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+ const i=+b.dataset.i,P=p(),s=P.shots[i];if(!s)return;const old=document.getElementById('delBox');old&&old.remove();
+ const o=document.createElement('div');o.id='delBox';o.style.cssText='position:fixed;inset:0;background:#000a;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px';
+ const t=String(s.desc||s.start||'').replace(/\s+/g,' ').slice(0,60);
+ o.innerHTML='<div style="background:#1b1b22;color:#fff;border-radius:14px;padding:16px;max-width:360px;width:100%;direction:rtl;text-align:right;font-size:15px;line-height:1.7"><b>تمسح لقطة '+SLBL(i)+'؟</b><div style="opacity:.7;font-size:13px;margin:6px 0 12px">'+esc(t)+'</div><div style="display:flex;gap:8px"><button data-dok style="flex:1;padding:12px;border:0;border-radius:10px;background:#e5484d;color:#fff;font-size:15px">🗑️ امسح</button><button data-dno style="flex:1;padding:12px;border:0;border-radius:10px;background:#444;color:#fff;font-size:15px">إلغاء</button></div></div>';
+ document.body.appendChild(o);
+ o.onclick=ev=>{const k=ev.target;if(k.closest('[data-dok]')){const P2=p(),lb=SLBL(i);o.remove();st.snap('قبل حذف لقطة',true);if(typeof ED!=='undefined')ED.clear();P2.shots.splice(i,1);if(P2.focus!=null)P2.focus=P2.shots.length?Math.min(i,P2.shots.length-1):null;st.save();render();toast('🗑️ اتمسحت لقطة '+lb+' — فاضل '+P2.shots.length+' لقطة (فيه نسخة في سجل النسخ 🕘)',4500)}else if(k===o||k.closest('[data-dno]'))o.remove()}
+},true);
+
 render();
 })();
