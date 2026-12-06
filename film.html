@@ -284,8 +284,16 @@ function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
  <div class="row" style="margin:8px 0">${tab('board','🔲 البورد')}${tab('list','📋 كل التفاصيل')}</div>
  ${F!==null?focusHTML(F):V==='board'?gridHTML():insBtn(-1)+P.shots.map((s,i)=>`<div id="shot${i}">`+shotCard(s,i)+'</div>'+insBtn(i)).join('')}${CORE.pubCard(P)}`}
 function render(){const P=p();if(P.step>2)P.step=2;document.getElementById('nav').innerHTML=STEPS.map((t,k)=>`<button class="b${k===P.step?' g':''}" data-a="go" data-i="${k}">${t}</button>`).join('');
- document.getElementById('app').innerHTML=CORE.stage(P,STEPS,(P.step===0?CORE.agentBtn():'')+[s0,s1,s2][P.step]())}
+ document.getElementById('app').innerHTML=CORE.stage(P,STEPS,(P.step===0?CORE.agentBtn():'')+[s0,s1,s2][P.step]());syncFocus()}
 
+/* زر عائم + زر الرجوع في الموبايل: من اللقطة للبورد بدل الخروج من التطبيق */
+function toBoard(){const P=p(),k=P.focus;if(k==null)return;P.focus=null;P.view='board';st.save();render();setTimeout(()=>{const g=document.querySelector('[data-gi="'+k+'"]');g&&g.scrollIntoView({block:'center'})},50)}
+function syncFocus(){const P=p(),on=P.step===2&&P.focus!=null&&P.focus<P.shots.length;let b=document.getElementById('fbBack');
+ if(on&&!b){b=document.createElement('button');b.id='fbBack';b.className='b g';b.textContent='🔲 رجوع للستوري بورد';b.style.cssText='position:fixed;left:10px;bottom:14px;z-index:50;margin:0;box-shadow:0 2px 10px #0008;border-radius:22px;padding:10px 16px';b.onclick=()=>{if(history.state&&history.state.fo)history.back();else toBoard()};document.body.appendChild(b)}
+ if(!on&&b)b.remove();
+ if(!on&&history.state&&history.state.fo){try{history.back()}catch(e){}}
+ try{if(on&&!(history.state&&history.state.fo))history.pushState({fo:1},'')}catch(e){}}
+window.addEventListener('popstate',()=>{const P=p();if(P.focus!=null)toBoard()});
 /* ---------- التفاعل ---------- */
 function lastFrame(file){return new Promise(r=>{const v=document.createElement('video'),u=URL.createObjectURL(file);v.muted=true;v.playsInline=true;v.preload='auto';const done=x=>{URL.revokeObjectURL(u);r(x)};v.onerror=()=>done('');v.onloadedmetadata=()=>{v.currentTime=Math.max(0,(v.duration||1)-0.05)};v.onseeked=()=>{try{const k=Math.min(1,1080/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.9))}catch(e){done('')}};v.src=u})}
 function shrink(file){return new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>r('');im.src=u})}
@@ -327,7 +335,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='home'){CORE.leaveOk().then(ok=>{if(ok)location.href='./'});return}
  if(a==='ins'){st.snap('قبل إضافة لقطة',true);ED.clear();ED.add(i+1);if(P.focus!=null)P.focus=i+1;P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
  if(a==='view'){P.view=b.dataset.k;P.focus=null;st.save();render();return}
- if(a==='fBoard'){const k=P.focus;P.focus=null;P.view='board';st.save();render();setTimeout(()=>{const g=document.querySelector('[data-gi="'+k+'"]');g&&g.scrollIntoView({block:'center'})},50);return}
+ if(a==='fBoard'){if(history.state&&history.state.fo){history.back();return}const k=P.focus;P.focus=null;P.view='board';st.save();render();setTimeout(()=>{const g=document.querySelector('[data-gi="'+k+'"]');g&&g.scrollIntoView({block:'center'})},50);return}
  if(a==='fGo'){if(i<0||i>=P.shots.length)return;goFocus(i);return}
  if(a==='form'){P.form=b.dataset.k;st.save();render();return}
  if(a==='addEp'){if(!P.epSum.trim()){alert('الصق ملخص الحلقة الأول');return}P.eps.push(P.epSum.trim());P.epSum='';st.save();toast('اتحفظت في ذاكرة المسلسل ✓');render();return}
