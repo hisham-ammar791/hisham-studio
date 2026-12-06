@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-sharefix2';
+const CORE=window.CORE={};CORE.VER='html-shotback';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -107,10 +107,18 @@ ${text}
 """`;
 CORE.teamReview=(what,team,text)=>`أنت فريق محترف: ${team}. راجع الشغل ده (${what}) كل واحد من منظور تخصصه، وارجع بالآتي بالترتيب: (1) حكم واحد قاطع: جاهز / يحتاج تعديل. (2) أهم 5 تعديلات محددة، كل تعديل بصيغة «بدّل كذا بكذا» مع السبب في سطر. (3) النسخة المعدّلة كاملة. بدون خيارات متعددة وبدون كلام عام. ${CORE.WRITING}\n\nالشغل:\n"""\n${text}\n"""`;
 /* سجل نسخ: نافذة جاهزة */
+/* ♻️ رجّع لقطة واحدة من نسخة قديمة من غير ما يتغيّر باقي الشغل */
+CORE.shotPick=function(st,ts,done){const x=st.hist().find(h=>h.ts==ts);if(!x)return;const old=JSON.parse(x.raw).shots||[],P=st.get(),cur=P.shots||[],key=s=>[(s.desc||'').trim(),(s.cam||'').trim(),s.dur].join('|'),have=new Set(cur.map(key));
+ let o=$('shPick');if(o)o.remove();o=document.createElement('div');o.id='shPick';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
+ o.innerHTML='<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow:auto;padding:12px;color:#fff"><b>♻️ رجّع لقطة من النسخة دي</b><div class="m" style="margin:4px 0 8px">اللقطة بترجع مكانها القديم بكل خاناتها وصورها، وباقي اللقطات زي ما هي. 🟢 = مش موجودة دلوقتي (غالبًا دي اللي اتمسحت).</div>'+
+  old.map((s,i)=>'<div style="border-top:1px dashed #334155;padding:8px 0;display:flex;gap:8px;align-items:center"><div style="flex:1;font-size:13px">'+(have.has(key(s))?'⚪':'🟢')+' <b>لقطة '+(i+1)+'</b> • '+(s.dur||'')+'ث<br>'+CORE.esc((s.desc||'').slice(0,90))+'</div><button class="b g" data-pi="'+i+'">رجّعها</button></div>').join('')+'<button class="b" data-a="x" style="width:100%;margin-top:10px">إغلاق</button></div>';
+ document.body.appendChild(o);o.onclick=e=>{const t=e.target;if(t===o||t.dataset.a==='x'){o.remove();return}if(t.dataset.pi===undefined)return;const i=+t.dataset.pi,s=JSON.parse(JSON.stringify(old[i]));
+  if(have.has(key(s))&&!confirm('اللقطة دي موجودة دلوقتي. تضيف نسخة تانية منها؟'))return;st.snap('قبل ترجيع لقطة',true);const at=Math.min(i,cur.length);cur.splice(at,0,s);P.shots=cur;if('focus' in P)P.focus=at;st.save();o.remove();done&&done();CORE.toast('♻️ رجعت لقطة '+(at+1)+' مكانها ✓',4000)}};
 CORE.histBox=function(st,onRestore){const l=st.hist();let o=$('coreHist');if(o)o.remove();o=document.createElement('div');o.id='coreHist';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
  o.innerHTML='<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:75vh;overflow:auto;padding:12px;color:#fff"><b>🕘 سجل النسخ</b><div class="m" style="margin:4px 0 8px">بيتحفظ لوحده. الاسترجاع بيحفظ الحالي الأول.</div><button class="b g" data-a="now" style="width:100%">📸 احفظ نسخة دلوقتي</button>'+
- (l.length?l.map(m=>'<div style="border-top:1px dashed #334155;margin-top:8px;padding-top:8px;display:flex;gap:8px;align-items:center"><div style="flex:1;font-size:13px">'+new Date(m.ts).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})+' • '+CORE.esc(m.why||'')+'</div><button class="b" data-r="'+m.ts+'">استرجع</button></div>').join(''):'<div class="m">لسه مفيش نسخ.</div>')+'<button class="b" data-a="x" style="width:100%;margin-top:10px">إغلاق</button></div>';
+ (l.length?l.map(m=>'<div style="border-top:1px dashed #334155;margin-top:8px;padding-top:8px;display:flex;gap:8px;align-items:center"><div style="flex:1;font-size:13px">'+new Date(m.ts).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})+' • '+CORE.esc(m.why||'')+'</div>'+((()=>{try{return (JSON.parse(m.raw).shots||[]).length&&st.get().shots?'<button class="b" data-sh="'+m.ts+'">♻️ لقطة</button>':''}catch(e){return ''}})())+'<button class="b" data-r="'+m.ts+'">استرجع</button></div>').join(''):'<div class="m">لسه مفيش نسخ.</div>')+'<button class="b" data-a="x" style="width:100%;margin-top:10px">إغلاق</button></div>';
  document.body.appendChild(o);o.onclick=e=>{const t=e.target;if(t===o||t.dataset.a==='x'){o.remove();return}if(t.dataset.a==='now'){st.snap('يدوي',true);CORE.toast('اتحفظت ✓');CORE.histBox(st,onRestore);return}
+  if(t.dataset.sh){o.remove();CORE.shotPick(st,t.dataset.sh,onRestore);return}
   if(t.dataset.r&&confirm('ترجع للنسخة دي؟')){if(st.restore(t.dataset.r)){o.remove();onRestore&&onRestore();CORE.toast('اترجعت ✓')}}}};
 })();
 
