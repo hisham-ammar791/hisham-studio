@@ -191,17 +191,28 @@ CORE.wrapPR(PR,p);
   const E=kind==='v'&&s.fm==='end'?' والنهاية':'';
   return ORDER.replace("${E}",E)+'\n\n'+L+(extra.filter(Boolean).length?'\n'+extra.filter(Boolean).join('\n'):'')+'\n\n'+FINAL};
  const _t1=PR.shotP,_t2=PR.imgP;PR.shotP=i=>tidy(i,_t1(i),'v');PR.imgP=i=>tidy(i,_t2(i),'i')}
-/* 🎬 الفريق الإبداعي الكامل في أول أمر الفيديو (الصور بيرفعها المستخدم بنفسه، الاستوديو مش بيرفع صور ولا باكدج) */
-{const TEAM=`أنت فريق إبداعي عالمي كامل بيشتغل على اللقطة دي كأنها من فيلم بيتنافس في مهرجان دولي: مخرج، ومدير تصوير، ومصمم إضاءة، ومهندس صوت ومؤثرات، ومونتير، ومشرف راكور واستمرارية.
-- المخرج: لقطة واحدة بحدث واحد واضح، والإحساس الدرامي يوصل من غير كلام زيادة.
-- مدير التصوير: حجم اللقطة والعدسة وحركة الكاميرا زي المكتوب بالظبط، حركة هادية من غير اهتزاز.
-- مصمم الإضاءة: نفس اتجاه ولون الإضاءة اللي في الصورة المرفقة.
-- مهندس الصوت: الصوت المكتوب بس، ولو مفيش حوار يبقى من غير كلام ولا تعليق صوتي ولا موسيقى، أصوات طبيعية خفيفة بس.
-- المونتير: اللقطة تبدأ من تكوين الصورة المرفقة بالظبط وتخلص بشكل يصلح بداية للقطة اللي بعدها.
-- مشرف الراكور: نفس الوشوش والسن والملابس والمكان زي الصور المرفقة.
-الصور (الشخصيات والمكان وصورة البداية) أنا برفعها بنفسي مع الأمر ده: هي المرجع الوحيد. ما تعيدش تصميم أي حاجة فيها، وما تغيّرش أي تفصيلة مش مكتوبة تحت.
+/* 🎬 الفريق الإبداعي الكامل في أول أمر الصورة وأمر الفيديو (الصور بيرفعها المستخدم بنفسه، الاستوديو مش بيرفع صور ولا باكدج).
+   الأدوار هنا مكتوبة بحيث ما تتعارضش مع باقي الأمر: كل دور بيحيل للبند المكتوب تحت، والتغيير المقصود في الشكل أو الخلفية مسموح. */
+{const REFS=`الصور المرجعية (الشخصيات والمكان${'${S}'}) أنا برفعها بنفسي مع الأمر ده، وهي المرجع الأعلى. ما تعيدش تصميم أي حاجة فيها، وما تغيّرش أي تفصيلة، إلا التغيير المقصود لو مكتوب صراحة تحت.`;
+ const VTEAM=`أنت فريق إبداعي عالمي كامل بينفّذ اللقطة دي بمستوى فيلم بيتنافس في مهرجان دولي:
+- المخرج: حدث واحد واضح في اللقطة، والإحساس يوصل بالتمثيل وتعبير الوش، من غير مبالغة.
+- مدير التصوير: حجم اللقطة والعدسة وحركة الكاميرا زي البنود المكتوبة تحت بالظبط، من غير اهتزاز ولا زووم زيادة.
+- مصمم الإضاءة: اتجاه ولون الإضاءة زي صورة البداية والبند المكتوب تحت.
+- مهندس الصوت: الصوت المكتوب في AUDIO والحوار بس. أي صوت مش مكتوب (كلام، تعليق صوتي، موسيقى) ما يتضافش.
+- المونتير: اللقطة تبدأ من تكوين صورة البداية بالظبط، وتخلص على وضع يصلح بداية للقطة اللي بعدها.
+- مشرف الراكور: نفس الوشوش والسن والملابس والمكان والإكسسوارات طول اللقطة.
+`+REFS.replace('${S}','وصورة البداية')+`
 
-`;const _tm=PR.shotP;PR.shotP=i=>TEAM+_tm(i)}
+`;
+ const ITEAM=`أنت فريق صورة عالمي كامل بيعمل صورة البداية للقطة دي بمستوى فيلم بيتنافس في مهرجان دولي:
+- المصمم والمخرج: لحظة واحدة متجمّدة بتحكي اللقطة، والإحساس واضح في الوش ولغة الجسم.
+- مدير التصوير: حجم الكادر والزاوية وارتفاع الكاميرا والعدسة زي البنود المكتوبة تحت بالظبط، ومكان كل شخصية واتجاه نظرها زي الوصف.
+- مصمم الإضاءة: إضاءة واقعية متسقة مع المكان والبند المكتوب تحت، بملمس بشرة طبيعي.
+- مشرف الراكور: نفس الوشوش والسن والملابس والمكان زي الصور المرجعية.
+`+REFS.replace('${S}','')+`
+
+`;
+ const _tm=PR.shotP,_ti=PR.imgP;PR.shotP=i=>VTEAM+_tm(i);PR.imgP=i=>ITEAM+_ti(i)}
 /* ---------- العرض ---------- */
 function lookAt(i){const sh=p().shots;if(sh[i]&&(sh[i].look||'').trim())return sh[i].look.trim();for(let j=i-1;j>=0;j--){const x=sh[j];if((x.look||'').trim())return x.lookKeep?x.look.trim():''}return ''}
 const thumb=s=>s.img||CORE.frameImg(s.frame)||'';
@@ -270,13 +281,13 @@ function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"
  ${CORE.castFrames(P).length?`<label class="l">🖼️ مرجع الكادر</label><select data-si="${i}" data-sf="frame"><option value="">—</option>${CORE.castFrames(P).map(f=>`<option value="${f.id}"${f.id===s.frame?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}${p().focus===i?'':(s.img?`<img src="${s.img}" alt="">`:(s.frame&&CORE.frameImg(s.frame)?`<img src="${CORE.frameImg(s.frame)}" alt="" style="opacity:.8">`:''))}
  <div><label class="b" style="display:inline-block">🖼️ ${s.img?'غيّر':'ارفع'} صورة البداية<input type="file" accept="image/*" data-img="${i}" hidden></label>${i>0?`<label class="b g" style="display:inline-block;margin-inline-start:6px">🎞️ ارفع فيديو اللقطة ${i} (آخر كادر تلقائي)<input type="file" accept="video/*" data-vid="${i}" hidden></label>`:''}
  <button class="b${s.done?' on':''}" data-a="done" data-i="${i}">✓ ${s.done?'اتنفذت':'تمت'}</button></div>
- ${imgBadge(i)}${CORE.frameBox(P,i)}${refPick(i)}<button class="b" data-a="split2" data-i="${i}" style="width:100%;margin-top:6px">✂️ قسّم اللقطة لاتنين (بداية ← وسط ← نهاية)</button><div class="m" style="margin-top:8px">🎬 أمر واحد كامل بالفريق الإبداعي. الصور ارفعها أنت بنفسك في التطبيق مع الأمر.</div>${pair('shotP:'+i,'أمر الفيديو الكامل (إنجليزي)')}${CORE.flowShotBtn(i)}</div>`}
+ ${imgBadge(i)}${CORE.frameBox(P,i)}${refPick(i)}<button class="b" data-a="split2" data-i="${i}" style="width:100%;margin-top:6px">✂️ قسّم اللقطة لاتنين (بداية ← وسط ← نهاية)</button><div class="m" style="margin-top:8px">🎬 أمر الصورة وأمر الفيديو مكتوبين بالفريق الإبداعي. الصور ارفعها أنت بنفسك في التطبيق مع الأمر.</div>${pair('imgP:'+i,'🖼️ أمر صورة البداية (إنجليزي)')}${pair('shotP:'+i,'🎬 أمر الفيديو الكامل (إنجليزي)')}${CORE.flowShotBtn(i)}</div>`}
 function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
  if(P.sendMode&&P.shots.length){const i=Math.min(P.sendIdx,P.shots.length-1),s=P.shots[i];
   return `<div class="c"><div class="hd"><b>▶ وضع الإرسال لـ ${esc(CORE.targetName())}: لقطة ${i+1} من ${P.shots.length}</b><button class="b" data-a="exitSend" style="margin:0">خروج</button></div>
   <div class="m">1) ارفع الصورة بنفسك في التطبيق  2) انسخ أمر الفيديو  3) تمت ✓</div>${imgBadge(i)}
   ${(s.img||CORE.frameImg(s.frame))?`<img src="${s.img||CORE.frameImg(s.frame)}" style="max-width:100%;border-radius:10px;margin-top:8px">`:'<div class="m">مفيش صورة بداية للقطة دي (ارفعها أو اختار مرجع كادر).</div>'}
-  <button class="b bl" data-a="shotP:${i}" style="width:100%">📋 انسخ أمر الفيديو الكامل (إنجليزي)</button>${CORE.flowShotBtn(i,true)}
+  <button class="b" data-a="imgP:${i}" style="width:100%">🖼️ انسخ أمر صورة البداية (إنجليزي)</button>  <button class="b bl" data-a="shotP:${i}" style="width:100%">📋 انسخ أمر الفيديو الكامل (إنجليزي)</button>${CORE.flowShotBtn(i,true)}
   <button class="b g" data-a="nextSend" style="width:100%">✓ تمت والتالي</button>
   <div class="m" style="margin-top:8px">${esc(PR.shotP(i)).replace(/\n/g,'<br>')}</div></div>`}
  const n=P.shots.length,V=P.view||'board',F=n&&P.focus!=null&&P.focus<n?P.focus:null;
