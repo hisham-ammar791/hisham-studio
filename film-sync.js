@@ -41,7 +41,7 @@ function sugCard(){const P=p(),L=P.sug||[];if(!L.length)return '';
  const row=(x,k)=>{if(x.lib)return `<div style="border:1px solid #334155;border-radius:10px;padding:8px;margin-top:6px"><b>📚 المكتبة: ${esc(x.lib.name)}</b><div class="m">هيتحدّث: ${esc(x.lib.labels.join('، '))}</div><div class="m">${esc(Object.values(x.lib.set).join(' • ')).slice(0,400)}</div><div class="row" style="margin:4px 0 0"><button class="b g" data-sg="ok" data-k="${k}" style="margin:0;flex:2">✓ نفّذ</button><button class="b" data-sg="no" data-k="${k}" style="margin:0;flex:1">✗ سيبه</button></div></div>`;
   const s=p().shots[x.i]||{},mine=s.mine&&s.mine[x.f];
   return `<div style="border:1px solid ${mine?'#f59e0b':'#334155'};background:${mine?'#2a1a05':'transparent'};border-radius:10px;padding:8px;margin-top:6px">
-  <b>لقطة ${x.i+1} • ${LB[x.f]}</b>${mine?'<div style="color:#fbbf24;font-size:13px">⚠️ ده كان تعديلك بإيدك. اتأكد قبل ما تنفّذ</div>':''}
+  <b>لقطة ${SLBL(x.i)} • ${LB[x.f]}</b>${mine?'<div style="color:#fbbf24;font-size:13px">⚠️ ده كان تعديلك بإيدك. اتأكد قبل ما تنفّذ</div>':''}
   ${x.why?`<div class="m">السبب: ${esc(x.why)}</div>`:''}
   <div style="font-size:13px;margin-top:4px;color:#fca5a5"><s>${esc(x.o)||'(فاضي)'}</s></div><div style="font-size:14px;color:#86efac">${esc(show(x.f,x.n))}</div>
   <div class="row" style="margin:4px 0 0"><button class="b g" data-sg="ok" data-k="${k}" style="margin:0;flex:2">✓ نفّذ</button><button class="b" data-sg="no" data-k="${k}" style="margin:0;flex:1">✗ سيبه</button><button class="b" data-sg="go" data-k="${k}" style="margin:0;flex:1">👁️</button></div></div>`};
@@ -124,29 +124,40 @@ function fmWhy(i){const sh=p().shots,s=sh[i],nx=sh[i+1];if(!s)return '';const mc
  const re=/<details style="margin-top:6px"><summary[^>]*>👥 مراجعة الفريق[\s\S]*?<\/details>/,m=h.match(re);let tb='';
  if(m){h=h.replace(re,'');tb=m[0].replace('👥 مراجعة الفريق','👥 مراجعة الفريق (آخر خطوة، بعد تعديلاتك)').replace('📥 رد الفريق (بيملا كل اللقطات ويحدّث المكتبة)','📥 الصق رد الفريق أو المزامنة (بيطلع اقتراحات، ومفيش حاجة بتتغيّر غير بـ«نفّذ»)').replace('✅ املا كل اللقطات من النسخة المعدّلة','📝 طلّع الاقتراحات').replace('<details style="margin-top:6px">','<details class="c" style="margin-top:10px;border-color:#38bdf8"'+(P.teamB?' open':'')+'>')}
  return sugCard()+confCard()+h+tb}}
+/* ---------- ترقيم 5أ و5ب ---------- */
+function SLBL(i){const sh=p().shots||[];let n=0;for(let j=0;j<=i&&j<sh.length;j++){if(!(sh[j].half==='b'&&sh[j-1]&&sh[j-1].half==='a'))n++}
+ const s=sh[i]||{};return n+(s.half==='a'&&sh[i+1]&&sh[i+1].half==='b'?'أ':s.half==='b'&&sh[i-1]&&sh[i-1].half==='a'?'ب':'')}
+window.__slbl=SLBL;
+
 /* ---------- تقسيم لنصفين: صورة المنتصف = نهاية الأول وبداية التاني ---------- */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a="split2"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
- const P=p(),i=+b.dataset.i,s0=P.shots[i];if(!s0)return;
- let mid=prompt('اللحظة اللي النص الأول هيخلص عليها والتاني هيبدأ منها (دي صورة المنتصف):',(s0.sec2||s0.act||s0.desc||'').slice(0,140));mid=(mid||'').trim();if(!mid)return;
- st.snap('قبل تقسيم لقطة',true);
+let splitAt=null;
+function doSplit(i,mid){const P=p(),s0=P.shots[i];if(!s0||!mid)return;st.snap('قبل تقسيم لقطة',true);
  const d=+s0.dur||4,wholeEnd=s0.fm==='end'&&!s0.endImg&&(s0.endDesc||'').trim(),cl=o=>JSON.parse(JSON.stringify(o||{}));
  const A=Object.assign({},s0,{dur:Math.max(1,Math.ceil(d/2)),end:mid,fm:'end',endDesc:mid,endImg:s0.endImg||'',done:false,half:'a',emo:cl(s0.emo),mine:cl(s0.mine),lookKeep:!!(s0.look||s0.lookKeep)});
  const B=Object.assign({},s0,{dur:Math.max(1,Math.floor(d/2)),start:mid,img:'',imgMode:'',frame:s0.frame||'',look:'',lookKeep:s0.lookKeep,fm:wholeEnd?'end':'',endDesc:wholeEnd?s0.endDesc:'',endImg:'',done:false,half:'b',emo:cl(s0.emo),mine:cl(s0.mine)});
  if(s0.refC)B.refC=s0.refC.slice();if(s0.refP)B.refP=s0.refP.slice();
- P.shots.splice(i,1,A,B);if(typeof ED!=='undefined')ED.clear();st.save();goFocus(i);
- if(A.endImg){toast('✂️ اتقسمت. صورة النهاية اللي كانت مرفوعة بقت صورة المنتصف: نهاية النص الأول وبداية التاني',6000)}
- else{toast('✂️ اتقسمت. بطلب صورة المنتصف دلوقتي…',3500);setTimeout(()=>{const x=document.querySelector('[data-ef="'+i+'"]');x&&x.click()},500)}},true);
+ P.shots.splice(i,1,A,B);splitAt=null;if(typeof ED!=='undefined')ED.clear();st.save();goFocus(i);
+ toast(A.endImg?'✂️ اتقسمت لـ '+SLBL(i)+' و'+SLBL(i+1)+'. صورة النهاية اللي كانت مرفوعة بقت صورة المنتصف':'✂️ اتقسمت لـ '+SLBL(i)+' و'+SLBL(i+1)+'. اطلب صورة المنتصف أو ارفعها',6000)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="split2"],[data-a="splitGo"],[data-a="splitNo"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const i=+b.dataset.i,a=b.dataset.a;
+ if(a==='split2'){splitAt=i;render();setTimeout(()=>{const t=document.querySelector('[data-splitmid="'+i+'"]');if(t){t.scrollIntoView({block:'center'});t.focus()}},60);return}
+ if(a==='splitNo'){splitAt=null;render();return}
+ const t=document.querySelector('[data-splitmid="'+i+'"]'),v=(t&&t.value||'').trim();if(!v){toast('اكتب لحظة المنتصف الأول',3000);return}doSplit(i,v)},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.si!==undefined&&t.dataset.sf==='endDesc'){const s=p().shots[+t.dataset.si];if(s){s.endDesc=t.value;st.save()}}});
 
 /* تسميات النصفين */
-{const _sc2=shotCard;shotCard=function(s,i){let h=_sc2(s,i);
- h=h.replace('✂️ قسّم اللقطة لاتنين (بداية ← وسط ← نهاية)','✂️ قسّم لنصفين واطلب صورة المنتصف');
- if(s.half==='a')h=h.replace('آخر لحظة في اللقطة (هتخلص على إيه بالظبط)','لحظة المنتصف (النص الأول بيخلص عليها والتاني بيبدأ منها)').replace('📤 اطلب صورة النهاية (مع صورة البداية والمراجع)','📤 اطلب صورة المنتصف (نهاية النص الأول وبداية التاني)').replace(/🖼️ (غيّر|ارفع) صورة النهاية/,'🖼️ $1 صورة المنتصف');
- if(s.half==='b')h=h.replace('🎞️ مراجع الإطار','🎞️ مراجع الإطار • بداية النص ده هي صورة المنتصف. اختار: بداية بس، أو بداية ونهاية');
+{const _sc2=shotCard;shotCard=function(s,i){let h=_sc2(s,i);const L=SLBL(i);
+ h=h.replace(/<b>لقطة \d+<\/b>/,'<b>لقطة '+L+'</b>');
+ const box=`<div style="border:1px dashed #a78bfa;border-radius:10px;padding:8px;margin-top:6px"><label class="l" style="margin-top:0">✂️ لحظة المنتصف (النص ${L}أ بيخلص عليها، و${L}ب بيبدأ منها)</label><textarea rows="3" data-splitmid="${i}" placeholder="مثال: الشباك اتقفل على صوابعه والولد قاعد على الأرض ماسك إيده">${esc((s.sec2||s.act||'').slice(0,140))}</textarea><div class="row" style="margin:6px 0 0"><button class="b g" data-a="splitGo" data-i="${i}" style="margin:0;flex:2">✂️ قسّم</button><button class="b" data-a="splitNo" data-i="${i}" style="margin:0;flex:1">إلغاء</button></div></div>`;
+ h=h.replace(/<button class="b" data-a="split2"[^>]*>[^<]*<\/button>/,splitAt===i?box:`<button class="b" data-a="split2" data-i="${i}" style="width:100%;margin-top:6px">✂️ قسّم لنصفين (${L}أ و${L}ب) بصورة منتصف</button>`);
+ if(s.half==='a')h=h.replace('آخر لحظة في اللقطة (هتخلص على إيه بالظبط)','لحظة المنتصف (النص ده بيخلص عليها والتاني بيبدأ منها)').replace('📤 اطلب صورة النهاية (مع صورة البداية والمراجع)','📤 اطلب صورة المنتصف').replace(/🖼️ (غيّر|ارفع) صورة النهاية/,'🖼️ $1 صورة المنتصف');
+ if(s.half==='b')h=h.replace('🎞️ مراجع الإطار','🎞️ مراجع الإطار • اختار: بداية بس، أو بداية ونهاية');
  const sh=p().shots,pa=sh[i-1],nb=sh[i+1];
- if(s.half==='a'&&nb&&nb.half==='b'){h=h.replace(/<b>لقطة (\d+)<\/b>/,'<b>لقطة $1 • ✂️ النص الأول</b>').replace(/<button class="b" data-a="split2"[^>]*>[^<]*<\/button>/,'').replace(/<div class="m" style="color:#c4b5fd;margin-top:6px">🎞️[^<]*<\/div>/,`<div class="m" style="color:#c4b5fd;margin-top:6px">✂️ ده النص الأول: بيخلص على صورة المنتصف. النص التاني هو لقطة ${i+2} بعدها على طول.</div><button class="b" data-a="fGo" data-i="${i+1}" style="width:100%;margin-top:6px">⬅️ روح للنص التاني (لقطة ${i+2})</button>`)}
- if(s.half==='b'&&pa&&pa.half==='a'){h=h.replace(/<b>لقطة (\d+)<\/b>/,'<b>لقطة $1 • ✂️ النص التاني</b>').replace(/<button class="b" data-a="split2"[^>]*>[^<]*<\/button>/,'');
-  const mid=!s.img&&s.imgMode!=='new'&&pa.endImg;h=h.replace(/<div class="m" style="color:#c4b5fd;margin-top:6px">🎞️/,`${mid?`<div class="m" style="margin-top:6px">🖼️ صورة البداية = صورة المنتصف من لقطة ${i}:</div><img src="${pa.endImg}" alt="" style="max-width:100%;border-radius:8px">`:`<div class="m" style="color:#fcd34d;margin-top:6px">🖼️ لسه مفيش صورة منتصف في لقطة ${i}. ارفعها هناك وهتبقى بداية النص ده.</div>`}<button class="b" data-a="fGo" data-i="${i-1}" style="width:100%;margin-top:6px">➡️ ارجع للنص الأول (لقطة ${i})</button>$&`)}
+ if(s.half==='a'&&nb&&nb.half==='b'){h=h.replace(/<button class="b" data-a="split2"[^>]*>[^<]*<\/button>/,'').replace(/<div class="m" style="color:#c4b5fd;margin-top:6px">🎞️[^<]*<\/div>/,`<div class="m" style="color:#c4b5fd;margin-top:6px">✂️ ده النص الأول: بيخلص على صورة المنتصف.</div><button class="b" data-a="fGo" data-i="${i+1}" style="width:100%;margin-top:6px">⬅️ روح للقطة ${SLBL(i+1)}</button>`)}
+ if(s.half==='b'&&pa&&pa.half==='a'){h=h.replace(/<button class="b" data-a="split2"[^>]*>[^<]*<\/button>/,'');
+  const mid=!s.img&&s.imgMode!=='new'&&pa.endImg;h=h.replace(/<div class="m" style="color:#c4b5fd;margin-top:6px">🎞️/,`${mid?`<div class="m" style="margin-top:6px">🖼️ صورة البداية = صورة المنتصف من لقطة ${SLBL(i-1)}:</div><img src="${pa.endImg}" alt="" style="max-width:100%;border-radius:8px">`:`<div class="m" style="color:#fcd34d;margin-top:6px">🖼️ لسه مفيش صورة منتصف في لقطة ${SLBL(i-1)}. ارفعها هناك وهتبقى بداية النص ده.</div>`}<button class="b" data-a="fGo" data-i="${i-1}" style="width:100%;margin-top:6px">➡️ ارجع للقطة ${SLBL(i-1)}</button>$&`)}
  return h}}
+{const _fh=focusHTML;focusHTML=function(i){const n=p().shots.length;return _fh(i).replace(new RegExp('لقطة '+(i+1)+' من '+n,'g'),'لقطة '+SLBL(i)).replace(/>▶ (\d+)</,(m,k)=>'>▶ '+SLBL(+k-1)+'<').replace(/>(\d+) ◀</,(m,k)=>'>'+SLBL(+k-1)+' ◀<')}}
+{const _gh=gridHTML;gridHTML=function(){return _gh().replace(/(data-gi="(\d+)"[\s\S]*?font-size:12px">)(\d+)/g,(m,a,gi)=>a+SLBL(+gi))}}
 
 render();
 })();
