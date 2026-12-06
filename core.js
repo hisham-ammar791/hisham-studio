@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-autosplit2';
+const CORE=window.CORE={};CORE.VER='html-refpick';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1077,9 +1077,20 @@ C.wrapPR=function(PR,getP){const sv=PR.shotP,si=PR.imgP,se=PR.shotEn;
  if(si)PR.imgP=i=>C.fitImage(si(i),getP().aspect);
  if(se)PR.shotEn=i=>se(i).replace(/Google Flow/g,C.targetName())};
 /* 🎬 حزمة اللقطة: مراجع الشخصيات والمكان اللي في اللقطة + إرسال الأمر بالإنجليزي مع الصور */
-C.shotCast=function(P,s){const txt=[s.desc,s.lyric,s.start,s.act,s.end].join(' '),ch=C.castChars(P).filter(Boolean),pl=C.castPlaces(P).filter(Boolean);
- const inC=ch.filter(c=>c.name&&txt.includes(c.name.split(' ')[0])),inP=pl.filter(x=>x.name&&txt.includes(x.name.split(' ')[0]));
- return {chars:inC.length?inC:ch,places:inP.length?inP:pl.slice(0,1)}};
+/* اختيار مراجع اللقطة: اختيارك بإيدك (s.refC / s.refP) أولًا، وإلا اختيار ذكي بالاسم الكامل وبحاضر/فلاش باك */
+const PASTX=/فلاش\s*باك|الماضي|ماضي|من\s*\d+\s*سنة|الجد\s*الشاب|الجد\s*\(الشاب|الطفل\s*(في\s*الماضي|ابن)|سبع\s*سنين|فلاش/i,PASTN=/شاب|الماضي|ماضي|صغير|الطفل/;
+const ARB='\\u0600-\\u06FF',wordRx=w=>new RegExp('(^|[^'+ARB+'])[وبلكفس]{0,2}'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\u0600-\u06FF])');
+C.verChar=(P,c)=>{const v=C.verOf(c,(P.cast&&P.cast.ver||{})[c.id]);return v&&v.img?Object.assign({},c,{img:v.img,_ver:v}):c};
+C.shotCast=function(P,s){const txt=[s.desc,s.lyric,s.start,s.act,s.sec2,s.end,s.look].join(' '),all=(C.lib&&C.lib.chars||[]).filter(c=>c&&c.name),allP=(C.lib&&C.lib.places||[]).filter(x=>x&&x.name);
+ if(Array.isArray(s.refC)||Array.isArray(s.refP)){return {chars:(s.refC||[]).map(id=>all.find(c=>c.id===id)).filter(Boolean).map(c=>C.verChar(P,c)),places:(s.refP||[]).map(id=>allP.find(x=>x.id===id)).filter(Boolean)}}
+ const ch=C.castChars(P).filter(Boolean),pl=C.castPlaces(P).filter(Boolean),past=PASTX.test(txt),base=n=>n.replace(/\s*\(.*?\)\s*/g,' ').trim();
+ const root=n=>{const w=base(n).split(' ')[0].replace(/^ال/,'');return w.length>1?new RegExp('(^|[^\\u0600-\\u06FF])(ال)?'+w+'(ه|ها|هم|ي|ك)?(?![\\u0600-\\u06FF])'):null};
+ let inC=ch.filter(c=>{const r=root(c.name);return wordRx(c.name).test(txt)||wordRx(base(c.name)).test(txt)||(r&&r.test(txt))});
+ const grp={};inC.forEach(c=>{const k=base(c.name);(grp[k]=grp[k]||[]).push(c)});
+ inC=inC.filter(c=>{const g=grp[base(c.name)];if(g.length<2)return true;const isP=PASTN.test(c.name);return past?isP:!isP});
+ const first=new Set();inC=inC.filter(c=>{if(first.has(c.id))return false;first.add(c.id);return true});
+ const GEN=/^(بيت|شقة|ال|في|من|و|غرفة|صالة)$/,sc=x=>x.name.replace(/[()]/g,' ').split(/\s+/).filter(w=>w.length>1&&!GEN.test(w)).reduce((n,w)=>n+(wordRx(w).test(txt)?1:0),0),ranked=pl.map(x=>[x,sc(x)]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]),inP=ranked.length?[ranked[0][0]]:[];
+ return {chars:inC.length?inC:ch.filter(c=>!PASTN.test(c.name)||past).slice(0,3),places:inP.length?inP:pl.slice(0,1)}};
 /* 🎯 اختيار زاوية المرجع المناسبة للقطة لوحده (من طقم الهوية) */
 const ANG=[['side','جانبي',/جانبي|بروفايل|profile|side view|ينظر (إلى |ل)?(ال)?(يمين|يسار|شمال)|بيبص (ل)?(ال)?(يمين|يسار|شمال)|نظره (ل)?(ال)?(يمين|يسار|شمال)/i],['q34','ثلاثة أرباع',/ثلاثة أرباع|3\/4|three-?quarter/i],['face','وش قريب',/قريب|كلوز|close|ماكرو|macro|وجه|دمع|عيون|عينيه/i],['full','جسم كامل',/واسع|عام|كامل|wide|full|يمشي|بيمشي|يجري|بيجري|يقف|واقف/i]];
 C.shotAngles=function(c,s){const R=c.refs||{},t=[s.cam,s.desc,s.start,s.act,s.move,s.end,s.sec2].join(' '),o=[];
