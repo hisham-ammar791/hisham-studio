@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-sharefix';
+const CORE=window.CORE={};CORE.VER='html-sharefix2';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -224,6 +224,8 @@ C.pkgWeb=async function(txt,files){await C.copy(txt,'اتنسخ الأمر ✓')
 C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
  C.shareRetry(txt,files)};
+/* بيحوّل الصور لـJPEG عادي بحجم معقول (بعض الموبايلات بترفض PNG/WEBP الكبيرة أو أنواع تانية) */
+C.jpgFiles=async function(files){const out=[];for(const f of files){try{const u=URL.createObjectURL(f),im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u}),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));out.push(new File([b],String(out.length+1).padStart(2,'0')+'-ref.jpg',{type:'image/jpeg'}))}catch(e){out.push(f)}}return out};
 /* لو المشاركة فشلت (غالبًا لأن الترجمة أخدت وقت فالمتصفح لغى الإذن): زرار تاني يبعت بضغطة جديدة، ولو برضه فشل يبعت الصور لوحدها والأمر في الحافظة */
 C.shareRetry=function(txt,files){let o=document.getElementById('shRetry');if(o)o.remove();o=document.createElement('div');o.id='shRetry';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000b;display:flex;align-items:flex-end';
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b>📦 الأمر اتنسخ ✓ و${files.length} صورة جاهزين</b><div style="font-size:13px;color:#94a3b8;margin:4px 0 10px">دوس الزرار عشان تختار التطبيق. لو التطبيق استلم الصور من غير الأمر، الصق الأمر (هو في الحافظة).</div>
@@ -231,7 +233,7 @@ C.shareRetry=function(txt,files){let o=document.getElementById('shRetry');if(o)o
  <button data-sr="web" style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit">💾 احفظ الصور على الموبايل بدل كده</button>
  <button data-sr="x" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-family:inherit">إلغاء</button></div>`;
  o.onclick=async e=>{const b=e.target.closest('[data-sr]');if(!b&&e.target!==o)return;o.remove();const k=b&&b.dataset.sr;if(!k||k==='x')return;if(k==='web')return C.pkgWeb(txt,files);
-  const tries=[{files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'},{files}];
+  const T=txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)',J=await C.jpgFiles(files),tries=[{files,text:T},{files:J,text:T},{files:J},{files:J.slice(0,4),text:T}];
   for(const d of tries){try{if(navigator.canShare&&!navigator.canShare(d))continue;await navigator.share(d);return}catch(err){if(err&&err.name==='AbortError')return}}
   C.toast('المتصفح رفض يبعت الصور: هحفظها لك على الموبايل والأمر في الحافظة',5000);C.pkgWeb(txt,files)};document.body.appendChild(o)};
 /* المحرر */
