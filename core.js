@@ -169,7 +169,7 @@ const dn=k=>C.pick(DIALECTS,k)[1];
 C.castTxt=function(P){const s=C.selOf(P),ch=s.chars.map(id=>get('chars',id)),pl=s.places.map(id=>get('places',id)),fr=s.frames.map(id=>get('frames',id)),pr=s.props.map(id=>get('props',id));let t='';
  if(ch.length)t+='الشخصيات (الشكل والصوت ثابتين في كل لقطة ومشهد، بدون أي تغيير):\n'+ch.map(c=>{const v=C.verOf(c,(P.cast.ver||{})[c.id]);return '- '+c.name+': '+C.charLook(c)+((c.op||'').trim()?' | ⚠️ رأي المالك (أولوية قصوى وبيتفوق على أي وصف تاني): '+c.op.trim():'')+(v?' | 👔 النسخة في العمل ده «'+v.name+'»: '+(v.desc||'')+' (اللبس بس اللي بيتغير، الوش والملامح زي ما هي)':'')+((c.lock||'').trim()?' | 🔒 ثوابت ممنوع تتغير: '+c.lock.trim():'')+((c.dna||'').trim()?' | 🧬 IDENTITY TOKEN (use these exact words, never vary them): '+c.dna.trim():'')+((c.handle||'').trim()?' | محفوظة في المنصة باسم '+c.handle.trim()+' (استعمل الشخصية المحفوظة دي)':'')+(c.voice?' | الصوت: '+c.voice:'')+((c.voiceEn||'').trim()?' | Voice (use exactly): '+c.voiceEn.trim():'')+(c.dialect?' | اللهجة: '+dn(c.dialect):'')+(c.tone?' | الأداء: '+c.tone:'')}).join('\n')+'\n';
  if(pr.length)t+='الأدوات والإكسسوارات (شكلها ثابت في كل لقطة تظهر فيها):\n'+pr.map(p=>'- '+p.name+': '+(p.desc||'')+(p.owner?' (مع '+p.owner+')':'')).join('\n')+'\n';
- if(pl.length)t+='الأماكن (ثابتة):\n'+pl.map(p=>'- '+p.name+': '+[p.desc,p.layout&&'التوزيع: '+p.layout,p.doors&&'الأبواب والنوافذ: '+p.doors,p.light&&'الإضاءة: '+p.light,p.fixed&&'ثابت: '+p.fixed,p.exits&&'الدخول والخروج: '+p.exits].filter(v=>(v||'').trim()).join(' | ')).join('\n')+'\n';
+ if(pl.length)t+='الأماكن (ثابتة):\n'+pl.map(p=>'- '+p.name+((v=>v?': '+v:'')([p.desc,p.layout&&'التوزيع: '+p.layout,p.doors&&'الأبواب والنوافذ: '+p.doors,p.light&&'الإضاءة: '+p.light,p.fixed&&'ثابت: '+p.fixed,p.exits&&'الدخول والخروج: '+p.exits].filter(v=>(v||'').trim()).join(' | ')))).join('\n')+'\n';
  if(fr.length)t+='مراجع الكادر (صور مرفقة، التزم بأماكن الشخصيات فيها):\n'+fr.map(f=>'- '+f.name+': '+(f.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join(' و')+((get('places',f.place)||{}).name?' في '+get('places',f.place).name:'')+(f.angle?'، زاوية '+C.pick(ANGLES,f.angle)[1]:'')+(f.note?'، '+f.note:'')).join('\n')+'\n';
  return t};
 C.castVoices=function(P){const s=C.selOf(P);return s.chars.map(id=>get('chars',id)).filter(c=>c.voice||c.voiceEn||c.dialect||c.tone).map(c=>'- '+c.name+': '+[c.voice,c.voiceEn&&'Voice (EN): '+c.voiceEn,c.dialect&&'لهجة '+dn(c.dialect),c.tone].filter(Boolean).join('، ')).join('\n')};
@@ -1393,7 +1393,8 @@ C.wrapPR=function(PR,getP){const a=PR.shotP,b=PR.imgP;
  if(b)PR.imgP=i=>b(i)+'\n'+C.lockTxt(getP());
  _w(PR,getP);myPR=PR};
 C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
- const base=(myPR&&myPR.imgP?myPR.imgP(i):'').replace(/the exact first frame/i,'the exact LAST frame').replace('(اللحظة الأولى)','(قبل آخر لحظة)');
+ const ep=(s.endDesc||s.end||'').trim();
+ const base=(myPR&&myPR.imgP?myPR.imgP(i):'').replace(/the exact first frame/i,'the exact LAST frame').replace('(اللحظة الأولى)','(قبل آخر لحظة)').replace(/\nوضع البداية: [^\n]*/,ep?'\nوضع النهاية (اللحظة المطلوبة في الصورة دي): '+ep:'');
  return 'IMPORTANT: this is the LAST frame (end frame) of shot '+(i+1)+', not the first.\n'+((s.endDesc||'').trim()?'آخر لحظة في اللقطة: '+s.endDesc.trim():'آخر لحظة بعد ما الحركة تخلص: '+(s.move||s.desc||''))+'\n'+(st?'صورة البداية المرفقة هي أول كادر في نفس اللقطة: نفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو نتيجة الحركة.\n':'')+base};
 /* خانة الإطارات جوه كارت اللقطة */
 C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==='end',sug=!s.fm&&C.needEnd(s);
