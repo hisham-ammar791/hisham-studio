@@ -137,6 +137,12 @@ canvas{width:100%;height:150px;background:#0b0d11;border-radius:8px;border:1px s
     <p class="note">علّم الموضعين وبس. الأداة بتقيس سرعة الأغنية، وبتختار طول المقدمة والنهاية بالمازورة، وبتقص على الإيقاع. ولو اللحام مش هيطلع نضيف، بتستخدم Fade بدله.</p>
     <div class="row"><button id="bProPrev">▶ اسمع النتيجة</button><button class="ok" id="bProCut">✨ طبّق القص الاحترافي</button></div>
     <div class="msg" id="mCut" style="white-space:pre-line"></div>
+    <div id="cutResult" style="display:none;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px">
+      <b>🎧 النتيجة بعد القص</b>
+      <div class="note" id="cutLen"></div>
+      <audio id="cutAudio" controls style="width:100%;margin:6px 0"></audio>
+      <button class="pri" id="bCutDl" style="width:100%">⬇ حمّل النتيجة (WAV)</button>
+    </div>
   </div>
   <p class="note" style="margin-top:10px">أو اظبط بإيدك:</p>
   <label>طريقة القص</label>
@@ -658,7 +664,7 @@ lbl();draw();
 // ================= ✂️ تقصير المقدمة والنهاية =================
 let cutHist=[],vStart=null,vEnd=null;
 const cutMsg=(t,e)=>{msg('mCut',t,e);if(t)$('mCut').scrollIntoView({block:'nearest',behavior:'smooth'});};
-function cutReset(){cutHist=[];vStart=vEnd=null;$('iVS').value='';$('iVE').value='';cutMsg('');}
+function cutReset(){hideResult();cutHist=[];vStart=vEnd=null;$('iVS').value='';$('iVE').value='';cutMsg('');}
 ['fInst','fVoc'].forEach(id=>$(id).addEventListener('change',cutReset));
 function setMark(which,t){t=Math.max(0,Math.min(dur,t));if(which==='s'){vStart=t;$('iVS').value=t.toFixed(1);}else{vEnd=t;$('iVE').value=t.toFixed(1);}}
 $('bVStart').onclick=()=>{if(!voc)return cutMsg('حمّل الأغنية الأول.',true);setMark('s',curPos());cutMsg('✔ الغنا بيبدأ عند '+fmt(vStart));};
@@ -735,17 +741,24 @@ function runCut(kind,apply){if(rec)return;cutMsg('⏳ بحسب أنسب مكان
       const me={srcs:[src],t0,from:0,to:(b-a)/SR,main:false};playing=me;src.onended=()=>{if(playing===me){playing=null;draw();}};
       cutMsg('▶ معاينة (لسه ما اتطبّقش). '+planText(p)+'. للإيقاف دوس «وقّف» في خطوة 2.');return;}
     cutHist.push({inst,voc,hist,vStart,vEnd,kind});if(cutHist.length>2)cutHist.shift();
-    const removed=p.join!=null?p.D:p.from;inst=ni;voc=nv;hist=[];
+    const oldLen=dur,removed=p.join!=null?p.D:p.from;inst=ni;voc=nv;hist=[];
     if(kind==='intro'){const sh=removed/SR;setMark('s',vStart-sh);if(vEnd!=null)vEnd=Math.max(0,vEnd-sh),$('iVE').value=vEnd.toFixed(1);}
-    afterCut();cutMsg('✔ '+planText(p)+'. الطول الجديد '+fmt(dur)+'. '+(p.fadeOut?'خلّي «Fade» الخرجة في خطوة 5 على صفر عشان ما يتكررش. ':'')+'اعمل الماستر من خطوة 5 وبعدين صدّر.');
+    afterCut();setTimeout(()=>showResult(oldLen),50);cutMsg('✔ '+planText(p)+'. الطول الجديد '+fmt(dur)+'. '+(p.fadeOut?'خلّي «Fade» الخرجة في خطوة 5 على صفر عشان ما يتكررش. ':'')+'اعمل الماستر من خطوة 5 وبعدين صدّر.');
   }catch(e){cutMsg(typeof e==='string'?e:'حصلت مشكلة (غالبًا الذاكرة). اقفل التطبيقات التانية وجرّب تاني.',true);}},60);}
-function afterCut(){ver++;mast=null;mixCache=null;take=null;takeProc=null;$('fTake').value='';abMode='before';abLbl();cursor=0;calcDur();
+function afterCut(){hideResult();ver++;mast=null;mixCache=null;take=null;takeProc=null;$('fTake').value='';abMode='before';abLbl();cursor=0;calcDur();
   sel={s:Math.min(10,dur*0.25),e:Math.min(dur,Math.min(10,dur*0.25)+5)};view={a:0,b:dur};syncInputs();draw();}
 $('bIntroPrev').onclick=()=>runCut('intro',false);$('bIntroCut').onclick=()=>runCut('intro',true);
 $('bOutroPrev').onclick=()=>runCut('outro',false);$('bOutroCut').onclick=()=>runCut('outro',true);
 $('bCutUndo').onclick=()=>{const h=cutHist.pop();if(!h)return cutMsg('مفيش قص أتراجع عنه.',true);stop();inst=h.inst;voc=h.voc;hist=h.hist;
   vStart=h.vStart;vEnd=h.vEnd;$('iVS').value=vStart==null?'':vStart.toFixed(1);$('iVE').value=vEnd==null?'':vEnd.toFixed(1);afterCut();cutMsg('↶ رجّعت اللي اتقص.');};
 
+// ---- خانة النتيجة ----
+let cutBlob=null;
+function hideResult(){const a=$('cutAudio');a.pause();if(a.src)URL.revokeObjectURL(a.src);a.removeAttribute('src');a.load();cutBlob=null;$('cutResult').style.display='none';}
+function showResult(oldLen){hideResult();cutBlob=wavBlob(mixdown());$('cutAudio').src=URL.createObjectURL(cutBlob);
+  $('cutLen').textContent='الطول كان '+fmt(oldLen)+' وبقى '+fmt(dur);$('cutResult').style.display='block';$('cutResult').scrollIntoView({block:'nearest',behavior:'smooth'});}
+$('bCutDl').onclick=()=>{if(cutBlob)dl(cutBlob,'song-cut.wav');};
+$('cutAudio').onplay=()=>stop();
 // ---- القص الاحترافي بضغطة ----
 function proPlan(kind,I,V0,E0){const m=mixdownOf(I.inst,I.voc),N=m[0].length,end=songEnd(m),x=new Float32Array(N);for(let i=0;i<N;i++)x[i]=(m[0][i]+m[1][i])*0.5;
   const beat=beatSec(x),bar=Math.round(beat*4*SR),sec=v=>Math.floor(v*SR),bpm=60/beat;
@@ -793,7 +806,8 @@ function runPro(apply){if(rec)return;if(!voc)return cutMsg('حمّل الأغن�
     cutHist.push({inst,voc,hist,vStart,vEnd});if(cutHist.length>2)cutHist.shift();
     inst=cur.inst;voc=cur.voc;hist=[];vStart=vs;vEnd=ve;$('iVS').value=vs==null?'':vs.toFixed(1);$('iVE').value=ve==null?'':ve.toFixed(1);
     const oldLen=dur;$('rFout').value=0;mlbl();afterCut();
-    cutMsg('✔ خلص القص الاحترافي. الطول كان '+fmt(oldLen)+' وبقى '+fmt(dur)+'.\n'+lines.join('\n')+'\nخلّيت Fade الخرجة في الماستر على صفر. دوس «تشغيل» في خطوة 2 تسمعها، وصدّر من خطوة 6.');
+    setTimeout(()=>showResult(oldLen),50);
+    cutMsg('✔ خلص القص الاحترافي. الطول كان '+fmt(oldLen)+' وبقى '+fmt(dur)+'.\n'+lines.join('\n')+'\nخلّيت Fade الخرجة في الماستر على صفر. اسمعها وحمّلها من خانة «النتيجة» تحت.');
   }catch(e){cutMsg('حصلت مشكلة (غالبًا الذاكرة). اقفل التطبيقات التانية وجرّب تاني.',true);}},60);}
 $('bProPrev').onclick=()=>runPro(false);$('bProCut').onclick=()=>runPro(true);
 </script>
