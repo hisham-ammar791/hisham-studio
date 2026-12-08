@@ -126,6 +126,32 @@ canvas{width:100%;height:150px;background:#0b0d11;border-radius:8px;border:1px s
   <div class="msg" id="m4"></div>
 </div>
 
+<div class="card" id="cutCard">
+  <h2><span class="n">✂️</span>تقصير موسيقى المقدمة والنهاية</h2>
+  <p class="note">اسمع الأغنية، وأول ما الغنا يبدأ دوس «الغنا بيبدأ هنا»، وأول ما آخر كلمة تخلص دوس «الغنا بيخلص هنا». (أو المس المكان على الموجة في خطوة 2 وبعدين دوس الزرار.)</p>
+  <div class="row"><button id="bVStart">🎤 الغنا بيبدأ هنا</button><input class="num" id="iVS" type="number" step="0.1" min="0" placeholder="ثانية">
+  <button id="bVEnd">🏁 الغنا بيخلص هنا</button><input class="num" id="iVE" type="number" step="0.1" min="0" placeholder="ثانية"></div>
+  <div class="row" style="margin-top:6px"><button id="bVAuto">🤖 اكتشف تلقائي (لازم ملف الموسيقى المنفصل)</button></div>
+  <div style="border:1px solid var(--acc);border-radius:10px;padding:10px;margin-top:8px">
+    <b>🎬 القص الاحترافي (مُستحسن)</b>
+    <p class="note">علّم الموضعين وبس. الأداة بتقيس سرعة الأغنية، وبتختار طول المقدمة والنهاية بالمازورة، وبتقص على الإيقاع. ولو اللحام مش هيطلع نضيف، بتستخدم Fade بدله.</p>
+    <div class="row"><button id="bProPrev">▶ اسمع النتيجة</button><button class="ok" id="bProCut">✨ طبّق القص الاحترافي</button></div>
+  </div>
+  <p class="note" style="margin-top:10px">أو اظبط بإيدك:</p>
+  <label>طريقة القص</label>
+  <select id="sCutMode" class="num" style="width:100%;text-align:right;direction:rtl">
+    <option value="smart">وصل ذكي على الإيقاع (بيحافظ على أول الأغنية وقفلتها الأصلية)</option>
+    <option value="fade">قص مع دخول/خروج تدريجي (Fade)</option></select>
+  <div class="sl"><label>طول المقدمة المطلوب (قبل الغنا)</label><span></span></div>
+  <div class="sl"><input type="range" id="rIntro" min="2" max="20" value="8"><span id="vIntro">8 ث</span></div>
+  <div class="row"><button id="bIntroPrev">▶ اسمع المقدمة الجديدة</button><button class="ok" id="bIntroCut">✂️ طبّق على المقدمة</button></div>
+  <div class="sl"><label>طول النهاية المطلوب (بعد الغنا)</label><span></span></div>
+  <div class="sl"><input type="range" id="rOutro" min="3" max="25" value="10"><span id="vOutro">10 ث</span></div>
+  <div class="row"><button id="bOutroPrev">▶ اسمع النهاية الجديدة</button><button class="ok" id="bOutroCut">✂️ طبّق على النهاية</button></div>
+  <div class="row" style="margin-top:8px"><button id="bCutUndo">↶ تراجع عن آخر قص</button></div>
+  <div class="msg" id="mCut" style="white-space:pre-line"></div>
+</div>
+
 <div class="card">
   <h2><span class="n">5</span>🎚️ مهندس الصوت: الماستر النهائي</h2>
   <p class="note">بيعمل شغل مهندس الماستر: ينضّف، يوازن الترددات، يهدّي حرف السين، يضغط الديناميك، ويرفع العلوّ لمستوى المنصات من غير تشويه، ويعمل دخلة وخرجة ناعمة.</p>
@@ -628,6 +654,148 @@ $('bGem').onclick=async()=>{if(!voc){msg('m7','حمّل الأغنية الأو�
   catch(e){msg('m7','✔ البرومبت متنسخ. افتح جيميناي وارفع الأغنية والصق البرومبت.');}};
 applyPreset();abLbl();
 lbl();draw();
+
+// ================= ✂️ تقصير المقدمة والنهاية =================
+let cutHist=[],vStart=null,vEnd=null;
+const cutMsg=(t,e)=>msg('mCut',t,e);
+function cutReset(){cutHist=[];vStart=vEnd=null;$('iVS').value='';$('iVE').value='';cutMsg('');}
+['fInst','fVoc'].forEach(id=>$(id).addEventListener('change',cutReset));
+function setMark(which,t){t=Math.max(0,Math.min(dur,t));if(which==='s'){vStart=t;$('iVS').value=t.toFixed(1);}else{vEnd=t;$('iVE').value=t.toFixed(1);}}
+$('bVStart').onclick=()=>{if(!voc)return cutMsg('حمّل الأغنية الأول.',true);setMark('s',curPos());cutMsg('✔ الغنا بيبدأ عند '+fmt(vStart));};
+$('bVEnd').onclick=()=>{if(!voc)return cutMsg('حمّل الأغنية الأول.',true);setMark('e',curPos());cutMsg('✔ الغنا بيخلص عند '+fmt(vEnd));};
+$('iVS').onchange=()=>{vStart=$('iVS').value===''?null:Math.max(0,+$('iVS').value);};
+$('iVE').onchange=()=>{vEnd=$('iVE').value===''?null:Math.max(0,+$('iVE').value);};
+$('rIntro').oninput=()=>$('vIntro').textContent=$('rIntro').value+' ث';
+$('rOutro').oninput=()=>$('vOutro').textContent=$('rOutro').value+' ث';
+$('bVAuto').onclick=()=>{if(!voc||!inst)return cutMsg('الاكتشاف التلقائي محتاج ملف الغنا المنفصل وملف الموسيقى. حدد المكان بإيدك بالزرارين اللي فوق.',true);
+  const h=Math.floor(SR*0.05),n=Math.floor(vlen()/h),e=new Float32Array(n);let mx=0;
+  for(let i=0;i<n;i++){e[i]=(rmsRange(voc[0],i*h,(i+1)*h)+rmsRange(voc[1],i*h,(i+1)*h))/2;if(e[i]>mx)mx=e[i];}
+  const on=i=>{let c=0;for(let k=i;k<i+8&&k<n;k++)if(e[k]>mx*0.08)c++;return c>=6;};
+  let a=0;while(a<n&&!on(a))a++;let b=n-8;while(b>0&&!on(b))b--;
+  if(a>=n)return cutMsg('مش لاقي غنا واضح. حدده بإيدك.',true);
+  let z=Math.min(n-1,b+7);while(z>0&&e[z]<=mx*0.08)z--;
+  setMark('s',a*h/SR);setMark('e',(z+1)*h/SR);cutMsg('✔ الغنا من '+fmt(vStart)+' لحد '+fmt(vEnd)+'. اتأكد بودنك قبل القص.');};
+
+// آخر عينة فيها صوت
+function songEnd(m){let b=m[0].length;while(b>0&&Math.abs(m[0][b-1])<0.003&&Math.abs(m[1][b-1])<0.003)b--;return b;}
+// طول النبضة بالثواني (من تكرار بدايات الضربات)
+function beatSec(x){const h=Math.round(SR*0.01),n=Math.floor(x.length/h),env=new Float32Array(n);let prev=0;
+  for(let i=0;i<n;i++){let s=0;for(let j=i*h;j<(i+1)*h;j++)s+=x[j]*x[j];const v=Math.log(Math.sqrt(s/h)+1e-3);env[i]=Math.max(0,v-prev);prev=v;}
+  let mean=0;for(const v of env)mean+=v;mean/=n||1;for(let i=0;i<n;i++)env[i]-=mean;
+  const fr=h/SR,ac=l=>{let s=0;for(let i=l;i<n;i++)s+=env[i]*env[i-l];return s/Math.max(1,n-l);};
+  let best=-1e9,bl=Math.round(0.6/fr);
+  for(let l=Math.round(0.33/fr);l<=Math.round(1.0/fr);l++){const bpm=60/(l*fr),w=Math.exp(-0.5*Math.pow(Math.log2(bpm/105)/0.9,2)),v=(ac(l)+0.5*ac(2*l)+0.25*ac(4*l))*w;if(v>best){best=v;bl=l;}}
+  const y0=ac(4*bl-1),y1=ac(4*bl),y2=ac(4*bl+1),den=y0-2*y1+y2,d=den<0?Math.max(-1,Math.min(1,0.5*(y0-y2)/den)):0;
+  return (4*bl+d)*fr/4;}
+// أنسب نقطة وصل: بنقارن الصوت عند c و c+D
+function corr(x,a,b,len,step){let s=0,p=0,q=0;for(let i=0;i<len;i+=step){const u=x[a+i]||0,v=x[b+i]||0;s+=u*v;p+=u*u;q+=v*v;}return p&&q?s/Math.sqrt(p*q):0;}
+function bestJoin(x,cMin,cMax,D,lim){const w=Math.floor(SR*0.3),half=w>>1;let best={r:-2,c:cMin,D};
+  const cs=Math.max(1,Math.floor(SR*0.1)),ls=Math.floor(SR*0.002),L=Math.floor(SR*0.05);
+  for(let c=cMin;c<=cMax;c+=cs)for(let l=-L;l<=L;l+=ls){const d=D+l;if(c+d+half>lim)continue;const r=corr(x,c-half,c+d-half,w,16);if(r>best.r)best={r,c,D:d};}
+  const c0=best.c,d0=best.D;let fine={r:-2,c:c0,D:d0};
+  for(let l=-ls;l<=ls;l++){const r=corr(x,c0-half,c0+d0+l-half,w,2);if(r>fine.r)fine={r,c:c0,D:d0+l};}
+  return fine;}
+// خطة القص: بترجع الأجزاء اللي هتفضل
+function planCut(kind){if(!voc)throw 'حمّل الأغنية الأول.';
+  const m=mixdown(),N=m[0].length,end=songEnd(m),smart=$('sCutMode').value==='smart';
+  const x=new Float32Array(N);for(let i=0;i<N;i++)x[i]=(m[0][i]+m[1][i])*0.5;
+  const T=Math.floor(+$(kind==='intro'?'rIntro':'rOutro').value*SR);
+  let V;if(kind==='intro'){if(vStart==null)throw 'حدد الأول «الغنا بيبدأ هنا».';V=Math.floor(vStart*SR);if(V>N)throw 'نقطة بداية الغنا بعد آخر الأغنية.';if(V-T<SR)throw 'المقدمة أصلًا قريبة من الطول ده. قلّل الطول المطلوب.';}
+  else{if(vEnd==null)throw 'حدد الأول «الغنا بيخلص هنا».';V=Math.floor(vEnd*SR);if(end-V-T<SR)throw 'النهاية أصلًا قريبة من الطول ده. قلّل الطول المطلوب.';}
+  if(!smart){if(kind==='intro')return{kind,from:V-T,to:N,fadeIn:Math.min(Math.floor(SR*1.5),Math.floor(T*0.5))};
+    return{kind,from:0,to:V+T,fadeOut:Math.min(Math.floor(SR*6),Math.floor(T*0.7))};}
+  const beat=beatSec(x),bar=Math.round(beat*4*SR),want=kind==='intro'?V-T:end-V-T;
+  const lo=kind==='intro'?Math.floor(SR*0.5):V+Math.floor(SR*0.8);
+  const lim=kind==='intro'?V-Math.floor(SR*Math.max(0.6,beat)):end-Math.floor(SR*1.5);
+  let k=Math.max(1,Math.round(want/bar));while(k>0&&lo+k*bar>lim-Math.floor(SR*0.2))k--;
+  if(!k)throw 'المساحة أصغر من مازورة كاملة. جرّب «قص مع Fade».';
+  const D=k*bar,room=lim-D-Math.floor(SR*0.2);
+  const mid=kind==='intro'?Math.floor((V-D)*0.5):V+Math.floor((end-D-V)*0.5);
+  let cMin=Math.max(lo,mid-bar),cMax=Math.min(room,mid+bar);if(cMax<cMin){cMin=lo;cMax=Math.max(lo,room);}
+  const j=bestJoin(x,cMin,cMax,D,lim);
+  return{kind,join:j.c,D:j.D,r:j.r,bars:k,bpm:60/beat};}
+function applyPlan(chs,p){if(!chs)return null;
+  return chs.map(a=>{
+    if(p.join!=null){const f=Math.floor(SR*0.08),h=f>>1,c=p.join,D=p.D,n=Math.max(0,a.length-D),o=new Float32Array(n);
+      for(let i=0;i<n;i++){if(i<c-h)o[i]=a[i];else if(i>=c+h)o[i]=a[i+D]||0;else{const w=(i-(c-h))/f,u=a[i]||0,v=a[i+D]||0;
+        o[i]=p.r>0.5?u*(1-w)+v*w:u*Math.cos(w*Math.PI/2)+v*Math.sin(w*Math.PI/2);}}
+      return o;}
+    const o=a.slice(p.from,Math.min(a.length,p.to)),n=o.length;
+    if(p.fadeIn)for(let i=0;i<Math.min(p.fadeIn,n);i++)o[i]*=Math.pow(Math.sin(i/p.fadeIn*Math.PI/2),2);
+    if(p.fadeOut){const e=Math.min(n,p.to-p.from);for(let i=0;i<Math.min(p.fadeOut,e);i++)o[e-1-i]*=Math.pow(Math.sin(i/p.fadeOut*Math.PI/2),2);}
+    return o;});}
+function planText(p){return p.join!=null?'وصل ذكي: اتشال '+(p.D/SR).toFixed(1)+' ث ('+p.bars+' مازورة تقريبًا، سرعة '+Math.round(p.bpm)+' BPM)، نقطة اللحام عند '+fmt(p.join/SR)+(p.r<0.3?' · ⚠️ الجزئين مش متشابهين قوي، اسمع اللحام كويس أو جرّب Fade':''):(p.kind==='intro'?'اتشال '+(p.from/SR).toFixed(1)+' ث من الأول مع دخول تدريجي':'الأغنية هتقفل عند '+fmt(p.to/SR)+' مع خروج تدريجي');}
+function runCut(kind,apply){if(rec)return;cutMsg('⏳ بحسب أنسب مكان للقص…');stop();
+  setTimeout(()=>{try{const p=planCut(kind),ni=applyPlan(inst,p),nv=applyPlan(voc,p);
+    if(!apply){const save=[inst,voc];inst=ni;voc=nv;calcDur();const m=mixdown(),n=m[0].length;[inst,voc]=save;calcDur();
+      let a,b;if(kind==='intro'){a=0;b=Math.min(n,Math.floor(vStart*SR)-(p.join!=null?p.D:p.from)+4*SR);}
+      else{a=Math.max(0,Math.floor((vEnd-4)*SR));b=n;}
+      AC();const buf=ctx.createBuffer(2,b-a,SR);buf.getChannelData(0).set(m[0].subarray(a,b));buf.getChannelData(1).set(m[1].subarray(a,b));
+      const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);const t0=ctx.currentTime+0.05;src.start(t0);
+      const me={srcs:[src],t0,from:0,to:(b-a)/SR,main:false};playing=me;src.onended=()=>{if(playing===me){playing=null;draw();}};
+      cutMsg('▶ معاينة (لسه ما اتطبّقش). '+planText(p)+'. للإيقاف دوس «وقّف» في خطوة 2.');return;}
+    cutHist.push({inst,voc,hist,vStart,vEnd,kind});if(cutHist.length>2)cutHist.shift();
+    const removed=p.join!=null?p.D:p.from;inst=ni;voc=nv;hist=[];
+    if(kind==='intro'){const sh=removed/SR;setMark('s',vStart-sh);if(vEnd!=null)vEnd=Math.max(0,vEnd-sh),$('iVE').value=vEnd.toFixed(1);}
+    afterCut();cutMsg('✔ '+planText(p)+'. الطول الجديد '+fmt(dur)+'. '+(p.fadeOut?'خلّي «Fade» الخرجة في خطوة 5 على صفر عشان ما يتكررش. ':'')+'اعمل الماستر من خطوة 5 وبعدين صدّر.');
+  }catch(e){cutMsg(typeof e==='string'?e:'حصلت مشكلة (غالبًا الذاكرة). اقفل التطبيقات التانية وجرّب تاني.',true);}},60);}
+function afterCut(){ver++;mast=null;mixCache=null;take=null;takeProc=null;$('fTake').value='';abMode='before';abLbl();cursor=0;calcDur();
+  sel={s:Math.min(10,dur*0.25),e:Math.min(dur,Math.min(10,dur*0.25)+5)};view={a:0,b:dur};syncInputs();draw();}
+$('bIntroPrev').onclick=()=>runCut('intro',false);$('bIntroCut').onclick=()=>runCut('intro',true);
+$('bOutroPrev').onclick=()=>runCut('outro',false);$('bOutroCut').onclick=()=>runCut('outro',true);
+$('bCutUndo').onclick=()=>{const h=cutHist.pop();if(!h)return cutMsg('مفيش قص أتراجع عنه.',true);stop();inst=h.inst;voc=h.voc;hist=h.hist;
+  vStart=h.vStart;vEnd=h.vEnd;$('iVS').value=vStart==null?'':vStart.toFixed(1);$('iVE').value=vEnd==null?'':vEnd.toFixed(1);afterCut();cutMsg('↶ رجّعت اللي اتقص.');};
+
+// ---- القص الاحترافي بضغطة ----
+function proPlan(kind,I,V0,E0){const m=mixdownOf(I.inst,I.voc),N=m[0].length,end=songEnd(m),x=new Float32Array(N);for(let i=0;i<N;i++)x[i]=(m[0][i]+m[1][i])*0.5;
+  const beat=beatSec(x),bar=Math.round(beat*4*SR),sec=v=>Math.floor(v*SR),bpm=60/beat;
+  // طول المقدمة/النهاية: 4 مازورات، في حدود معقولة (8 ثواني تقريبًا للمقدمة و10 للنهاية)
+  let tb=4;const mn=kind==='intro'?6:8,mx=kind==='intro'?12:15;while(tb*bar<sec(mn))tb+=2;while(tb>2&&tb*bar>sec(mx))tb-=2;
+  const V=sec(kind==='intro'?V0:E0),have=kind==='intro'?V:end-V,want=have-tb*bar;
+  if(want<bar*0.75)return null; // أصلًا قصيرة
+  const lo=kind==='intro'?sec(0.5):V+sec(0.8),lim=kind==='intro'?V-sec(Math.max(0.6,beat)):end-sec(1.5),k0=want/bar;
+  let best=null;
+  for(let k=Math.max(1,Math.floor(k0)-2);k<=Math.ceil(k0)+2;k++){const D=k*bar,room=lim-D-sec(0.2);if(room<lo)continue;
+    const mid=lo+Math.floor((room-lo)*0.5),j=bestJoin(x,Math.max(lo,mid-bar),Math.min(room,mid+bar),D,lim);
+    // الأفضلية للجمل الموسيقية الكاملة (4 أو 2 مازورة)
+    const score=j.r+(k%4===0?0.15:k%2===0?0.07:0)-0.08*Math.abs(k-k0);
+    if(!best||score>best.score)best={kind,join:j.c,D:j.D,r:j.r,bars:k,bpm,score};}
+  if(best&&best.r>=0.35)return best;
+  // Fade على حدود المازورة
+  if(kind==='intro'){const from=snapHit(x,V-tb*bar,beat);if(from<sec(0.5))return null;return{kind,from,to:N,fadeIn:Math.min(Math.round(beat*2*SR),V-from>>1),bpm,bars:tb};}
+  const to=Math.min(end,V+tb*bar);return{kind,from:0,to,fadeOut:Math.min(bar*2,Math.floor((to-V)*0.8)),bpm,bars:tb};}
+function mixdownOf(i,v){const a=inst,b=voc;inst=i;voc=v;const m=mixdown();inst=a;voc=b;return m;}
+// أقرب ضربة قوية للنقطة المطلوبة
+function snapHit(x,p,beat){const h=Math.round(SR*0.01),R=Math.round(beat*0.5*SR);let best=0,at=p,prev=null;
+  for(let a=Math.max(0,p-R);a<p+R&&a+h<x.length;a+=h){let e=0;for(let j=a;j<a+h;j++)e+=x[j]*x[j];e=Math.sqrt(e/h);if(prev!==null&&e-prev>best){best=e-prev;at=a;}prev=e;}
+  return Math.max(0,at-Math.round(SR*0.015));}
+function runPro(apply){if(rec)return;if(!voc)return cutMsg('حمّل الأغنية الأول.',true);
+  if(vStart==null&&vEnd==null)return cutMsg('علّم «الغنا بيبدأ هنا» و«الغنا بيخلص هنا» الأول.',true);
+  if(vStart!=null&&vEnd!=null&&vEnd<=vStart)return cutMsg('نهاية الغنا لازم تكون بعد بدايته. راجع الرقمين.',true);
+  if(Math.max(vStart||0,vEnd||0)>dur)return cutMsg('فيه رقم أكبر من طول الأغنية. راجعه.',true);
+  stop();cutMsg('⏳ بقيس الإيقاع وبختار أنسب قص…');
+  setTimeout(()=>{try{let cur={inst,voc},vs=vStart,ve=vEnd;const lines=[];let done=0;
+    // النهاية الأول عشان توقيت البداية ما يتحركش
+    for(const kind of ['outro','intro']){const name=kind==='intro'?'المقدمة':'النهاية';
+      if((kind==='intro'?vs:ve)==null){lines.push('• '+name+': ما علّمتش موضعها، فسبتها.');continue;}
+      const p=proPlan(kind,cur,vs,ve);if(!p){lines.push('• '+name+': قصيرة أصلًا، فسبتها زي ما هي.');continue;}
+      cur={inst:applyPlan(cur.inst,p),voc:applyPlan(cur.voc,p)};done++;
+      if(kind==='intro'){const sh=(p.join!=null?p.D:p.from)/SR;vs-=sh;if(ve!=null)ve-=sh;}
+      lines.push('• '+name+': '+planText(p));}
+    if(!done)return cutMsg(lines.join('\n'));
+    if(!apply){const m=mixdownOf(cur.inst,cur.voc),n=m[0].length,parts=[];
+      if(vs!=null)parts.push([0,Math.min(n,Math.floor((vs+4)*SR))]);if(ve!=null)parts.push([Math.max(0,Math.floor((ve-4)*SR)),n]);
+      const gap=SR,len=parts.reduce((t,q)=>t+q[1]-q[0],0)+gap*(parts.length-1);AC();const buf=ctx.createBuffer(2,len,SR);let o=0;
+      for(const[a,b]of parts){for(let c=0;c<2;c++)buf.getChannelData(c).set(m[c].subarray(a,b),o);o+=b-a+gap;}
+      const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);const t0=ctx.currentTime+0.05;src.start(t0);
+      const me={srcs:[src],t0,from:0,to:len/SR,main:false};playing=me;src.onended=()=>{if(playing===me){playing=null;draw();}};
+      return cutMsg('▶ معاينة: المقدمة الجديدة، وبعدها سكتة ثانية، وبعدها النهاية. لسه ما اتطبّقش.\n'+lines.join('\n'));}
+    cutHist.push({inst,voc,hist,vStart,vEnd});if(cutHist.length>2)cutHist.shift();
+    inst=cur.inst;voc=cur.voc;hist=[];vStart=vs;vEnd=ve;$('iVS').value=vs==null?'':vs.toFixed(1);$('iVE').value=ve==null?'':ve.toFixed(1);
+    $('rFout').value=0;mlbl();afterCut();
+    cutMsg('✔ خلص القص الاحترافي. الطول الجديد '+fmt(dur)+'.\n'+lines.join('\n')+'\nخلّيت Fade الخرجة في الماستر على صفر. اسمع الأغنية، وبعدين اعمل الماستر من خطوة 5.');
+  }catch(e){cutMsg('حصلت مشكلة (غالبًا الذاكرة). اقفل التطبيقات التانية وجرّب تاني.',true);}},60);}
+$('bProPrev').onclick=()=>runPro(false);$('bProCut').onclick=()=>runPro(true);
 </script>
 <script src="fieldtools.js"></script>
 </body>
