@@ -136,6 +136,7 @@ canvas{width:100%;height:150px;background:#0b0d11;border-radius:8px;border:1px s
     <b>🎬 القص الاحترافي (مُستحسن)</b>
     <p class="note">علّم الموضعين وبس. الأداة بتقيس سرعة الأغنية، وبتختار طول المقدمة والنهاية بالمازورة، وبتقص على الإيقاع. ولو اللحام مش هيطلع نضيف، بتستخدم Fade بدله.</p>
     <div class="row"><button id="bProPrev">▶ اسمع النتيجة</button><button class="ok" id="bProCut">✨ طبّق القص الاحترافي</button></div>
+    <div class="msg" id="mCut" style="white-space:pre-line"></div>
   </div>
   <p class="note" style="margin-top:10px">أو اظبط بإيدك:</p>
   <label>طريقة القص</label>
@@ -149,7 +150,6 @@ canvas{width:100%;height:150px;background:#0b0d11;border-radius:8px;border:1px s
   <div class="sl"><input type="range" id="rOutro" min="3" max="25" value="10"><span id="vOutro">10 ث</span></div>
   <div class="row"><button id="bOutroPrev">▶ اسمع النهاية الجديدة</button><button class="ok" id="bOutroCut">✂️ طبّق على النهاية</button></div>
   <div class="row" style="margin-top:8px"><button id="bCutUndo">↶ تراجع عن آخر قص</button></div>
-  <div class="msg" id="mCut" style="white-space:pre-line"></div>
 </div>
 
 <div class="card">
@@ -657,7 +657,7 @@ lbl();draw();
 
 // ================= ✂️ تقصير المقدمة والنهاية =================
 let cutHist=[],vStart=null,vEnd=null;
-const cutMsg=(t,e)=>msg('mCut',t,e);
+const cutMsg=(t,e)=>{msg('mCut',t,e);if(t)$('mCut').scrollIntoView({block:'nearest',behavior:'smooth'});};
 function cutReset(){cutHist=[];vStart=vEnd=null;$('iVS').value='';$('iVE').value='';cutMsg('');}
 ['fInst','fVoc'].forEach(id=>$(id).addEventListener('change',cutReset));
 function setMark(which,t){t=Math.max(0,Math.min(dur,t));if(which==='s'){vStart=t;$('iVS').value=t.toFixed(1);}else{vEnd=t;$('iVE').value=t.toFixed(1);}}
@@ -782,7 +782,7 @@ function runPro(apply){if(rec)return;if(!voc)return cutMsg('حمّل الأغن�
       cur={inst:applyPlan(cur.inst,p),voc:applyPlan(cur.voc,p)};done++;
       if(kind==='intro'){const sh=(p.join!=null?p.D:p.from)/SR;vs-=sh;if(ve!=null)ve-=sh;}
       lines.push('• '+name+': '+planText(p));}
-    if(!done)return cutMsg(lines.join('\n'));
+    if(!done)return cutMsg('⚠️ ما اتقصّش حاجة. المواضع اللي علّمتها: البداية '+(vStart==null?'—':fmt(vStart))+' · النهاية '+(vEnd==null?'—':fmt(vEnd))+' · طول الأغنية '+fmt(dur)+'\n'+lines.join('\n'),true);
     if(!apply){const m=mixdownOf(cur.inst,cur.voc),n=m[0].length,parts=[];
       if(vs!=null)parts.push([0,Math.min(n,Math.floor((vs+4)*SR))]);if(ve!=null)parts.push([Math.max(0,Math.floor((ve-4)*SR)),n]);
       const gap=SR,len=parts.reduce((t,q)=>t+q[1]-q[0],0)+gap*(parts.length-1);AC();const buf=ctx.createBuffer(2,len,SR);let o=0;
@@ -792,8 +792,8 @@ function runPro(apply){if(rec)return;if(!voc)return cutMsg('حمّل الأغن�
       return cutMsg('▶ معاينة: المقدمة الجديدة، وبعدها سكتة ثانية، وبعدها النهاية. لسه ما اتطبّقش.\n'+lines.join('\n'));}
     cutHist.push({inst,voc,hist,vStart,vEnd});if(cutHist.length>2)cutHist.shift();
     inst=cur.inst;voc=cur.voc;hist=[];vStart=vs;vEnd=ve;$('iVS').value=vs==null?'':vs.toFixed(1);$('iVE').value=ve==null?'':ve.toFixed(1);
-    $('rFout').value=0;mlbl();afterCut();
-    cutMsg('✔ خلص القص الاحترافي. الطول الجديد '+fmt(dur)+'.\n'+lines.join('\n')+'\nخلّيت Fade الخرجة في الماستر على صفر. اسمع الأغنية، وبعدين اعمل الماستر من خطوة 5.');
+    const oldLen=dur;$('rFout').value=0;mlbl();afterCut();
+    cutMsg('✔ خلص القص الاحترافي. الطول كان '+fmt(oldLen)+' وبقى '+fmt(dur)+'.\n'+lines.join('\n')+'\nخلّيت Fade الخرجة في الماستر على صفر. دوس «تشغيل» في خطوة 2 تسمعها، وصدّر من خطوة 6.');
   }catch(e){cutMsg('حصلت مشكلة (غالبًا الذاكرة). اقفل التطبيقات التانية وجرّب تاني.',true);}},60);}
 $('bProPrev').onclick=()=>runPro(false);$('bProCut').onclick=()=>runPro(true);
 </script>
