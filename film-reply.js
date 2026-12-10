@@ -1,7 +1,7 @@
 /* استلام رد الذكاء: من قائمة «مشاركة» أو بزرار «الصق ونفّذ»، وتقليل الأزرار.
    بيشتغل فوق film.html بعد film-sync.js: بيستخدم p و st و render و pair و s2 و applyTeam و applyParse و HDR و toast و esc. */
 (()=>{
-const NAMES={ideas:'الأفكار',write:'السيناريو',team:'رد الفريق',teamBoard:'رد الفريق',shots:'اللقطات',epSum:'ملخص الحلقة'};
+const NAMES={ideas:'الأفكار',write:'السيناريو',team:'رد الفريق',teamBoard:'رد الفريق',shots:'اللقطات',epSum:'ملخص الحلقة',fix:'توحيد الخانات'};
 let want=null;
 
 /* زرار واحد للأمر: بينسخه ويفتح قائمة المشاركة */
@@ -37,6 +37,7 @@ function put(fn,k,t){const P=p(),done=()=>{P.pend=null;st.save();render();window
  if(fn==='shots'){const add=k>0&&P.shots.length>0;
   if(!add&&P.shots.length&&!confirm('هتتبدّل الـ'+P.shots.length+' لقطة باللي في الرد. القديم بيتحفظ في السجل 🕘. كمّل؟'))return;
   P.step=2;P.paste=t;st.save();render();applyParse(add);if(!P.paste){P.pend=null;st.save();bar()}return}
+ if(fn==='fix'){applyFix(t);return}
  if(fn==='team'){P.step=0;P.teamR=t;P.pend=null;st.save();render();applyTeam('teamR');return}
  if(fn==='teamBoard'){P.step=2;P.teamB=t;P.pend=null;st.save();render();const b=document.querySelector('[data-a="teamBApply"]');if(b)b.click();return}
  const f={ideas:'idea',write:'script',epSum:'epSum'}[fn];
@@ -57,6 +58,52 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp]'
  if(b.dataset.rp==='x'){p().pend=null;st.save();bar();return}
  let t='';try{t=await navigator.clipboard.readText()}catch(x){}
  if(t.trim())deliver(t);else manual()});
+
+/* زرار المزامنة مع الصورة اتشال (مش شغال) */
+{const _sc=shotCard;shotCard=function(s,i){return _sc(s,i).replace(/<button class="b bl" data-a="syncSend"[^>]*>[^<]*<\/button>/,'')}}
+
+/* أي تعديل في خانة: باقي الخانات (في اللقطة واللقطات التانية) تتظبط عليه */
+const FL=[['dur','المدة'],['lyric','الحوار'],['desc','المشهد'],['cam','الكاميرا'],['move','الحركة'],['light','الإضاءة'],['start','البداية'],['act','الفعل'],['sec2','ثانوي'],['end','النهاية'],['env','البيئة'],['sfx','الصوت'],['look','تغيير الشكل'],['bgChg','تعديل الخلفية']];
+const SNAP={};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="edOn"],[data-a="edOff"]');if(!b)return;const i=+b.dataset.i,s=p().shots[i];if(!s)return;
+ if(b.dataset.a==='edOn'){SNAP[i]=JSON.parse(JSON.stringify(s));return}
+ const o=SNAP[i];delete SNAP[i];if(!o)return;
+ const ch=FL.filter(([k])=>String(o[k]??'').trim()!==String(s[k]??'').trim());if(!ch.length)return;
+ const P=p(),all=P.shots.map((x,j)=>shotFull(x,j)).join('\n\n');
+ const txt=`أنت مشرف راكور وسيناريست في فيلم عالمي. المخرج عدّل خانات في لقطة ${i+1}، والتعديل ده قرار نهائي ممنوع يرجع:
+${ch.map(([k,l])=>'- '+l+': كانت «'+String(o[k]??'').trim()+'» وبقت «'+String(s[k]??'').trim()+'»').join('\n')}
+
+المطلوب: ظبّط كل الخانات التانية في لقطة ${i+1} عشان تمشي مع التعديل (مين بيعمل إيه لمين، البداية والفعل والنهاية، الحوار، الإحساس، الكاميرا، الصوت). وبعدين شوف اللقطات التانية: أي لقطة بتتعارض مع التعديل (رد فعل، بداية بتكمّل من النهاية، حوار، إحساس) ظبّطها هي كمان. ما تغيّرش أي حاجة مالهاش علاقة بالتعديل.
+
+ارجع بس اللقطات اللي اتغيّرت (لقطة ${i+1} دايمًا معاهم)، كل واحدة بالصيغة دي كاملة ومن غير أي كلام قبلها أو بعدها، وبنفس أرقامها:
+لقطة رقمها | المدة | الحوار أو بدون
+المشهد: ...
+الكاميرا: ...
+الحركة: ...
+الإضاءة: ...
+حركة الكاميرا: ...
+العدسة: ...
+الإحساس: ...
+البداية: ...
+الفعل: ...
+ثانوي: ...
+النهاية: ...
+البيئة: ...
+الصوت: ...
+تغيير الشكل: ...
+
+${PR.ctx()}
+كل اللقطات (بعد التعديل):
+${all}`;
+ want={fn:'fix',k:i};CORE.send(txt);setTimeout(()=>toast('ابعته لـ ChatGPT، وانسخ الرد، وارجع اضغط «📥 الصق ونفّذ»',6000),900)},true);
+
+function applyFix(t){const P=p(),re=new RegExp(HDR.source,'gim'),idx=[];let m;while((m=re.exec(t)))idx.push([m.index,m[0]]);
+ const L=idx.map(([a,h],k)=>{const n=+((h.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/)||[0])[0]);return [n,parseShots(t.slice(a,(idx[k+1]||[t.length])[0]))[0]]}).filter(([n,x])=>x&&n>=1&&n<=P.shots.length);
+ if(!L.length){alert('ما لقيتش لقطات بأرقامها في الرد («لقطة 5 | ...»)');return}
+ st.snap('قبل توحيد الخانات',true);
+ L.forEach(([n,x])=>{const o=P.shots[n-1];['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','refC','refP','bgChg','half','mine','sc'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});
+  if(!x.dmove&&o.dmove)x.dmove=o.dmove;if(!x.dlens&&o.dlens)x.dlens=o.dlens;if(!Object.keys(x.emo||{}).length&&o.emo)x.emo=o.emo;P.shots[n-1]=x});
+ P.pend=null;P.step=2;st.save();render();toast('✓ اتظبطت '+L.map(([n])=>'لقطة '+n).join('، ')+' (القديم في السجل 🕘)',5000)}
 
 /* رد وصل من قائمة «مشاركة» (بيخزنه sw.js) */
 let busy=false;
