@@ -56,7 +56,8 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
    <div><label class="l">المقاس</label><select id="aspect"><option value="">الفريق يقترح</option><option value="9:16">9:16 رأسي</option><option value="16:9">16:9 عرضي</option><option value="1:1">1:1 مربع</option><option value="4:5">4:5 بوست</option></select></div></div>
   <label class="l">المنتج أو البراند (لو فيه)</label><input id="product" placeholder="مثال: صابونة عسل (براند خاص بيا)">
   <label class="l">الجمهور</label><input id="aud" placeholder="مثال: ستات 25–45 في مصر بيحبوا المنتجات الطبيعية">
-  <label class="l">ملاحظات للفريق</label><textarea id="notes" rows="2" placeholder="مثال: النهاية بصرية من غير حوار، والصوت جزء من الحكاية"></textarea>
+  <label class="l">📌 بريف المشروع (اختياري: قصير، 5 إلى 6 أسطر. بيتفوق على الدستور في الأسلوب بس)</label><textarea id="brief" rows="4" placeholder="مثال: «هبد طبي»: الشعار، المدة، الشخصيات بأكوادها، قواعد الصيدلي"></textarea>
+ <label class="l">ملاحظات للفريق</label><textarea id="notes" rows="2" placeholder="مثال: النهاية بصرية من غير حوار، والصوت جزء من الحكاية"></textarea>
  </details>
 </div>
 
@@ -81,7 +82,16 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 <script src="core.js"></script>
 <script>
 (function(){const C=CORE,$=id=>document.getElementById(id),esc=C.esc,K='hs_ebda3';
-const F=['wname','idea','kind','goal','sec','aspect','product','aud','notes','raw'];
+const F=['wname','idea','kind','goal','sec','aspect','product','aud','notes','brief','raw'];
+const CONST_VER='v1.0',CONST=`دستور الاستوديو (${CONST_VER}):
+1. المنهج: صمّم ← اختبر ← ثبّت ← أنتج.
+2. راجع كل لقطة إخراجيًا قبل أي توليد، واستبدل الصعبة بأبسط منها لو المعنى واحد.
+3. الأصل: لقطة بسيطة بفعل واحد وحركة كاميرا واحدة، والاستثناء بقرار المخرج بعد تقدير المخاطر.
+4. العناصر المعتمدة (شخصيات، أماكن، أصوات) لا تتغير إلا بموافقتي.
+5. النصوص والشعارات تتضاف في المونتاج، ولا تتولد داخل الصورة.
+6. لو الفشل اتكرر بنفس السبب، وقّف التوليد وغيّر الحل: كادر أبسط أو قطع أو حل مونتاجي.
+7. لا معلومة طبية بدون مصدر موثوق، ولا حقوق أو علامات تجارية بدون إذن. (ما فيش بريف يتفوق على السلامة الطبية والحقوق.)
+8. كن محددًا بالأرقام والألوان واتجاهات الكاميرا، بدون كلام عام.`;
 let S={done:{}};try{S=Object.assign({done:{}},JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
 const save=()=>{F.forEach(k=>S[k]=$(k).value);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 F.forEach(k=>{if(S[k]!=null)$(k).value=S[k]});
@@ -92,6 +102,9 @@ function prompt(){const v=k=>$(k).value.trim(),ex=[v('kind')&&'نوع العمل
  return `أنت «الاستوديو الإبداعي»: فريق إنتاج عالمي كامل بيشتغل مع بعض على فيلم قصير أو إعلان فيديو بالذكاء الاصطناعي:
 المدير الإبداعي (قائد الفريق وصاحب القرار)، وسيناريست محترف، ومخرج عالمي، ومهندس إضاءة ومدير تصوير وتلوين، ومهندس صوت، وملحن ومؤلف موسيقي، ومونتير، ومصمم جرافيك، وكاتب محتوى، ومهندس برومبت لأدوات الفيديو، ومشرف استمرارية، وناقد.
 مبدأ الشغل: صمّم ← اختبر ← ثبّت ← أنتج. ممنوع سيناريو طويل قبل ما نتأكد إن أصعب اللقطات بتتولد بثبات.
+
+${CONST}
+${v('brief')?'\nبريف المشروع (بيتفوق على الدستور في الأسلوب فقط):\n'+v('brief')+'\n':''}
 
 الفكرة من هشام:
 """
