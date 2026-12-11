@@ -1869,7 +1869,7 @@ async function prune(root,files){const man=await C.idb.get('workman');if(!man||m
  const base=root.name===ROOT?root:await root.getDirectoryHandle(ROOT,{create:true});
  for(const [key,v] of Object.entries(man.files)){if(keep.has(key)||!alive.has(v.id))continue;const P=key.split('/'),name=P.pop(),D=[base];
   try{for(const p of P)D.push(await D[D.length-1].getDirectoryHandle(p));await D[D.length-1].removeEntry(name);n++;
-   for(let i=P.length;i>0;i--){try{await D[i-1].removeEntry(P[i-1])}catch(e){break}}}catch(e){}
+   for(let i=P.length;i>0;i--){try{await D[i-1].removeEntry(P[i-1])}catch(e){break}}}catch(e){if(!e||e.name!=='NotFoundError')continue}
   delete man.files[key]}
  await C.idb.set('workman',man);return n}
 /* 🔄 التحديث التلقائي */
