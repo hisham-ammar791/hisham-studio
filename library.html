@@ -73,7 +73,7 @@ function workBar(){const W=C.workList(),all=['chars','places','props','frames'].
  $('wk').innerHTML=o('*','كل الأعمال ('+all.length+')')+W.map(([n,c])=>o(n,n+' ('+c+')')).join('')+(none?o(C.NOWORK,C.NOWORK+' ('+none+')'):'');
  $('wnames').innerHTML=W.map(([n])=>`<option value="${esc(n)}">`).join('');
  $('wsel').textContent=selMode?'✕ إلغاء التحديد':'☑️ حدّد وانقل لعمل';$('wmove').style.display=selMode?'':'none';$('wfold').style.display=C.canFolder()?'':'none';
- $('winfo').textContent=selMode?'محدد: '+sel.size:C.canFolder()?'بيتحفظ في فولدر «استوديو هشام»، وجواه فولدر لكل عمل.':'المتصفح ده مش بيسمح باختيار فولدر، فهينزل ملف مضغوط جواه فولدر لكل عمل.';
+ $('winfo').textContent=selMode?'محدد: '+sel.size:C.canFolder()?'بيتحفظ في فولدر «استوديو هشام»، وجواه فولدر لكل عمل. وبعد أول حفظ بيتحدّث مع أي تعديل.':'المتصفح ده مش بيسمح باختيار فولدر، فهينزل ملف مضغوط جواه فولدر لكل عمل.';
  DP.wname=work&&work!==C.NOWORK?work:''}
 function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Boolean).length;return [x.img?'🖼️ '+(1+r):'بدون صورة',(x.vers||[]).length?'👔 '+x.vers.length:'',C.framesOf('chars',x.id).length?'🖼️ كادر '+C.framesOf('chars',x.id).length:'',(x.voiceEn||x.voice)?'🗣️':'',x.hasAudio?'🎙️':'',x.dialect?C.pick(C.DIALECTS,x.dialect)[1]:''].filter(Boolean).join(' • ')}
  if(t==='frames')return (x.chars||[]).map(id=>(C.lib.chars.find(c=>c.id===id)||{}).name).filter(Boolean).join(' + ');

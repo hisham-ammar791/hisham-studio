@@ -1824,9 +1824,9 @@ const REFL={side:'جانبي',q34:'ثلاثة أرباع',full:'الجسم كا�
 const dataBlob=async u=>{try{return await (await fetch(u)).blob()}catch(e){return null}};
 const ext=b=>/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':'jpg';
 /* بيرجّع [{path:[عمل,نوع],name,blob}] */
-C.workFiles=async function(only){await C.libReady();const out=[],used=new Set();
- const push=async(path,base,e,blob)=>{if(!blob)return;let nm=base+'.'+e,k=2;while(used.has(path.join('/')+'/'+nm.toLowerCase()))nm=base+' '+(k++)+'.'+e;used.add(path.join('/')+'/'+nm.toLowerCase());out.push({path,name:nm,blob})};
- for(const t of KINDS)for(const x of C.lib[t]||[]){const W=(x.works||[]).length?x.works:[NONE];
+C.workFiles=async function(only){await C.libReady();const out=[],used=new Set();let cur='';
+ const push=async(path,base,e,blob)=>{if(!blob)return;let nm=base+'.'+e,k=2;while(used.has(path.join('/')+'/'+nm.toLowerCase()))nm=base+' '+(k++)+'.'+e;used.add(path.join('/')+'/'+nm.toLowerCase());out.push({path,name:nm,blob,id:cur})};
+ for(const t of KINDS)for(const x of C.lib[t]||[]){cur=x.id;const W=(x.works||[]).length?x.works:[NONE];
   for(const w of W){if(only&&w!==only)continue;const p=[clean(w),clean(w)+' - '+DIR[t]],n=clean(x.name);
    if(x.img){const b=await dataBlob(x.img);await push(p,n,b?ext(b):'jpg',b)}
    for(const [k,v] of Object.entries(x.refs||{}))if(v){const b=await dataBlob(v);await push(p,n+' - '+clean(REFL[k]||k),b?ext(b):'jpg',b)}
@@ -1855,8 +1855,36 @@ async function folder(ask){if(!C.canFolder())return null;if(dirH&&await allowed(
 async function write(root,files){let base=root.name===ROOT?root:await root.getDirectoryHandle(ROOT,{create:true});
  /* .nomedia = المعرض في أندرويد ما يعرضش صور الفولدر ده */
  let hidden=false;try{const h=await base.getFileHandle('.nomedia',{create:true});hidden=h.name==='.nomedia'}catch(e){}
- for(const f of files){let d=base;for(const p of f.path)d=await d.getDirectoryHandle(p,{create:true});const h=await d.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f.blob);await w.close()}
+ /* سجل بالملفات اللي الاستوديو كتبها: بنعدّل المتغير بس، وما بنلمسش حاجة إنت حطيتها */
+ const man=(await C.idb.get('workman'))||{},old=man.root===root.name?man.files||{}:{},now=Object.assign({},old);
+ for(const f of files){let d=base;for(const p of f.path)d=await d.getDirectoryHandle(p,{create:true});const key=f.path.concat(f.name).join('/'),sig=f.blob.size+':'+CRC(new Uint8Array(await f.blob.arrayBuffer()));
+  let same=false;if(old[key]&&old[key].sig===sig){try{same=(await (await d.getFileHandle(f.name)).getFile()).size===f.blob.size}catch(e){}}
+  if(!same){const h=await d.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f.blob);await w.close()}
+  if(f.id)now[key]={sig,id:f.id}}
+ await C.idb.set('workman',{root:root.name,files:now});
  return hidden}
+/* ملف قديم لعنصر لسه موجود (اتنقل لعمل تاني أو اتغير اسمه) بيتشال. العنصر الممسوح من المكتبة ملفاته بتفضل */
+async function prune(root,files){const man=await C.idb.get('workman');if(!man||man.root!==root.name)return 0;
+ const keep=new Set(files.map(f=>f.path.concat(f.name).join('/'))),alive=new Set(files.map(f=>f.id));let n=0;
+ const base=root.name===ROOT?root:await root.getDirectoryHandle(ROOT,{create:true});
+ for(const [key,v] of Object.entries(man.files)){if(keep.has(key)||!alive.has(v.id))continue;const P=key.split('/'),name=P.pop(),D=[base];
+  try{for(const p of P)D.push(await D[D.length-1].getDirectoryHandle(p));await D[D.length-1].removeEntry(name);n++;
+   for(let i=P.length;i>0;i--){try{await D[i-1].removeEntry(P[i-1])}catch(e){break}}}catch(e){}
+  delete man.files[key]}
+ await C.idb.set('workman',man);return n}
+/* 🔄 التحديث التلقائي */
+let chain=Promise.resolve(),timer=null;
+const dirty=v=>{try{if(v===undefined)return !!localStorage.getItem('hs_folder_dirty');v?localStorage.setItem('hs_folder_dirty','1'):localStorage.removeItem('hs_folder_dirty')}catch(e){return false}};
+function syncBtn(show){let b=document.getElementById('wsync');if(!show){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='wsync';b.textContent='🔄 حدّث فولدر الاستوديو';
+ b.style.cssText='position:fixed;left:12px;bottom:84px;z-index:60;background:#10b981;color:#04130d;border:0;border-radius:24px;padding:10px 14px;font-family:inherit;font-weight:700;font-size:14px;box-shadow:0 4px 14px #0008';
+ b.onclick=async()=>{if(!dirH||!await allowed(dirH)){C.toast('لازم تدوس «سماح» عشان الفولدر يتحدث',5000);return}if(await C.syncFolder())C.toast('✓ فولدر الاستوديو اتحدث',4000)};document.body.appendChild(b)}
+C.syncFolder=function(){return chain=chain.then(async()=>{if(!C.canFolder())return false;dirH=dirH||await C.idb.get('workdir');if(!dirH)return false;
+  let ok=false;try{ok=(await dirH.queryPermission({mode:'readwrite'}))==='granted'}catch(e){}
+  if(!ok){syncBtn(dirty());return false}
+  await C.libReady();const F=await C.workFiles(null);if(!F.length)return false;dirty(false);await write(dirH,F);await prune(dirH,F);syncBtn(false);return true}).catch(e=>{dirty(true);syncBtn(true);return false})};
+const later=()=>{clearTimeout(timer);timer=setTimeout(()=>C.syncFolder(),1500)};
+const libSave=C.libSave;C.libSave=function(){const r=libSave.apply(this,arguments);dirty(true);later();return r};
+setTimeout(()=>C.libReady().then(later),0);
 /* only = اسم عمل (أو NONE)، فاضي = كل الأعمال */
 C.saveWork=async function(only,forceZip){
  if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};const hidden=await write(root,F);return {n:F.length,how:'folder',hidden,where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
