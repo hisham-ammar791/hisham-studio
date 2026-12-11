@@ -178,7 +178,7 @@ function refs(P){const t=find(P,/المراجع/);if(!t)return {chars:[],places:
    if(!name||/في الخلفية|مش في الفوكس/.test(desc)&&cur==='chars'&&desc.length<40)return;if(out[cur].some(x=>x.name===name))return;out[cur].push({name,desc})})});
  return out}
 function info(){if(!S.plan)return null;const P=S.plan,card=find(P,/بطاقة/),lock=find(P,/التثبيت/);
- const raw=$('raw').value,kind=$('kind').value||kindOf(field(card,'النوع'))||kindGuess(raw),pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
+ const raw=$('raw').value,kind=S.kindFix||kindOf(field(card,'النوع'))||$('kind').value||kindGuess(raw),pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
  return {P,card,kind,genre:mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600)),emo:mapOf(EMO,field(card,'الإحساس')),visual:mapOf(VIS,field(lock,'الشكل'))||mapOf(VIS,all.slice(0,1500))||((mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))&&mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))!=='comedy')?'cine':''),sec:+$('sec').value||numOf(field(card,'المدة'))||secAny(all),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||aspAny(all)||'9:16'),
   product:$('product').value.trim()||(/^بدون/.test(pr)?'':pr),aud:$('aud').value.trim()||field(card,'الجمهور'),
   lock:{palette:field(lock,'الألوان'),light:field(lock,'الإضاءة'),look:field(lock,'الشكل'),sound:field(lock,'الصوت'),product:!!($('product').value.trim()||(pr&&!/^بدون/.test(pr)))}}}
@@ -187,7 +187,7 @@ function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.i
  const crit=find(S.plan,/الناقد/),score=(crit.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d+(?:\.\d+)?)\s*(?:\/|من)\s*10/)||[])[1];
  box.innerHTML=`<div class="c" style="border-color:#10b981">
  <div class="step">③ الخطة${score?` <span class="pill">🧐 ${score}/10</span>`:''}</div>
- <div><span class="pill">${N[0]} ${N[1]}</span>${I.sec?`<span class="pill">⏱️ ${I.sec} ث</span>`:''}<span class="pill">📐 ${esc(I.aspect)}</span>${I.product?`<span class="pill">🏷️ ${esc(I.product)}</span>`:''}</div>
+ <div><select id="kindFix" class="pill" style="max-width:70%"><option value="">${N[0]} ${N[1]}</option>${Object.keys(NS).filter(k=>k!==I.kind).map(k=>`<option value="${k}">${NS[k][0]} غيّر لـ ${NS[k][1]}</option>`).join('')}</select>${I.sec?`<span class="pill">⏱️ ${I.sec} ث</span>`:''}<span class="pill">📐 ${esc(I.aspect)}</span>${I.product?`<span class="pill">🏷️ ${esc(I.product)}</span>`:''}</div>
  ${S.plan.order.filter(k=>!/خريطة/.test(k)).map(k=>`<details class="sec"${/الفكرة|الاختبار|الإطارات/.test(k)?' open':''}><summary><h4 style="display:inline">${esc(k)}</h4></summary><div>${esc(S.plan.sec[k])}</div></details>`).join('')}
  </div>
  <div class="c" style="border-color:#f59e0b"><div class="step">④ خريطة التنفيذ (${dn}/${st.length})</div>
@@ -208,7 +208,7 @@ function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.i
  if(fa)fa.onclick=()=>{const t=$('newPlanR').value;if(!t.trim()){alert('الصق الخطة المعدّلة الأول');return}const P=parse(t);if(P.order.length<4||!P.order.some(k=>/النبضات/.test(k))){alert('الرد مش خطة كاملة (مفيهوش عناوين «## …» كفاية). اطلب منه الخطة كاملة بنفس الصيغة.');return}
   if(!confirm('تستبدل الخطة الحالية بالمعدّلة؟ (تقدر ترجّع القديمة)'))return;S.prevPlan=planTxt();S.plan=P;S.done={};S.newPlanR='';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();C.toast('🛠️ اتبدّلت الخطة بالمعدّلة ✓ جاهزة للتنفيذ',3500)};
  if(fu)fu.onclick=()=>{const old=parse(S.prevPlan);if(!old.order.length)return;S.plan=old;S.prevPlan='';S.done={};try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();C.toast('↩️ رجعت الخطة القديمة')};
- const g=$('go');if(g)g.onclick=go;const pk=$('pickKind');if(pk)pk.onclick=()=>{const d=$('kind').closest('details');if(d)d.open=true;$('kind').scrollIntoView({block:'center',behavior:'smooth'});$('kind').focus()};$('cpPlan').onclick=()=>C.copy(planTxt(),'اتنسخت الخطة ✓');
+ const kf=$('kindFix');if(kf)kf.onchange=()=>{if(kf.value){S.kindFix=kf.value;save();render();C.toast('اتغيّر النوع ✓')}};const g=$('go');if(g)g.onclick=go;const pk=$('pickKind');if(pk)pk.onclick=()=>{const d=$('kind').closest('details');if(d)d.open=true;$('kind').scrollIntoView({block:'center',behavior:'smooth'});$('kind').focus()};$('cpPlan').onclick=()=>C.copy(planTxt(),'اتنسخت الخطة ✓');
  $('critic').onclick=()=>C.send(`أنت ناقد أفلام إعلانية وعضو لجنة تحكيم في مهرجانات عالمية لأفلام الذكاء الاصطناعي. قيّم الخطة دي من غير مجاملة: تقييم من 10، وهل الهوك هيوقف اللي بيقلّب الريلز، وهل الفكرة مفهومة من غير صوت، وأضعف نقطة، وأهم 3 تعديلات بالترتيب، ومخاطر التوليد. ولو فيه لقطة محتاجة «بداية ونهاية» ومش متعلّمة، قول.\n\n${planTxt()}`)}
 function fixPrompt(){const c=($('criticR')||{}).value||S.criticR||'';if(!c.trim()){alert('الصق رد الناقد الأول في خانة «رد الناقد»');return ''}
  return `أنت المدير الإبداعي لفريق إنتاج عالمي (سيناريست، مخرج، إضاءة، صوت، مونتير، جرافيك، مهندس برومبت، استمرارية). دي خطة عمل ورد ناقد عليها.
@@ -239,7 +239,7 @@ function go(){const I=info();if(!I)return;if(!NS[I.kind]){alert('اختار «ن
 const need=()=>{if(!$('idea').value.trim()){alert('اكتب الفكرة الأول');$('idea').focus();return false}save();return true};
 $('copy').onclick=()=>{if(need())C.copy(prompt(),'اتنسخ أمر الفريق ✓ الصقه في Gemini أو ChatGPT')};
 $('send').onclick=()=>{if(need())C.send(prompt())};
-$('read').onclick=()=>{const t=$('raw').value;if(!t.trim()){alert('الصق رد الفريق الأول');return}const P=parse(t);if(!P.order.length){alert('مش لاقي عناوين «## …» في الرد. استخدم أمر الفريق من هنا.');return}S.plan=P;S.done={};save();render();C.toast('✨ الخطة جاهزة ✓');setTimeout(()=>$('planBox').scrollIntoView({block:'start',behavior:'smooth'}),80)};
+$('read').onclick=()=>{const t=$('raw').value;if(!t.trim()){alert('الصق رد الفريق الأول');return}const P=parse(t);if(!P.order.length){alert('مش لاقي عناوين «## …» في الرد. استخدم أمر الفريق من هنا.');return}S.plan=P;S.done={};S.kindFix='';save();render();C.toast('✨ الخطة جاهزة ✓');setTimeout(()=>$('planBox').scrollIntoView({block:'start',behavior:'smooth'}),80)};
 function agentUi(){const k=C.gemKey&&C.gemKey();$('agent').style.display=k?'':'none';$('agHint').innerHTML=k?'الفريق ممكن يشتغل هنا على طول، أو ابعت الأمر لأي تطبيق والصق الرد.':'ابعت الأمر لـ Gemini أو ChatGPT، والصق الرد تحت.'}
 agentUi();
 $('agent').onclick=async()=>{if(!need())return;const b=$('agent');b.disabled=true;try{const o=await C.gemRun([prompt()],m=>{b.textContent=String(m).split('\n')[0]});$('raw').value=o;save();$('read').click()}catch(e){C.toast('⚠️ '+e.message,5000)}b.disabled=false;b.textContent='🤖 الفريق يخطط دلوقتي (Gemini)'};
