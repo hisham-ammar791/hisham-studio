@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro29';
+const CORE=window.CORE={};CORE.VER='html-pro30';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -196,7 +196,7 @@ const CREF=[['img','⭐ الرئيسية Master (أمامي، الجسم كام�
 const PREF=[['img','⭐ الرئيسية Master (لقطة عامة)','MASTER LOCATION REFERENCE: wide establishing view of the whole space, no people, clear layout'],['a2','زاوية تانية','reverse angle of the same space, no people'],['a3','زاوية تالتة','another angle showing the entrances and the main light sources, no people']];
 const bibleTxt=(x,L)=>L.filter(([k])=>!['name','voiceEn'].includes(k)&&(x[k]||'').trim()).map(([k,l])=>l+': '+x[k].trim()).join('\n');
 C.charLook=c=>(c.look||'').trim()||[c.age,c.face,c.features,c.skin,c.hair,c.body,c.costume,c.acc].filter(v=>(v||'').trim()).join('، ');
-const bibleFmt=L=>L.map(([,l])=>l+': ...').join('\n');
+const bibleFmt=L=>{C._asked=L.map(a=>a[0]);return L.map(([,l])=>l+': ...').join('\n')+'\n'+'التزم بأسماء البنود حرفيًا بالظبط وبنفس الترتيب، وما تغيّرش أي اسم، وكل بند في سطر واحد، بدون جداول ولا فقرات ولا مقدمة.'};
 C.bibleCharPrompt=(seed,x)=>`أنت مصمم شخصيات ومخرج فني لأفلام ومسلسلات الرسوم والذكاء الاصطناعي. كوّن شخصية جديدة من الفكرة دي، وابني لها ملف هوية ثابت (Character Bible) يتعمل منه مراجع إنتاج ويفضل ثابت في كل اللقطات:
 """
 ${seed||'(اقترح أنت)'}
@@ -217,7 +217,8 @@ C.imgDescPrompt=(t,x)=>{const ks=t==='chars'?['role','age','face','features','sk
  return C.libRole(t==='chars'?'char':'place')+`الصورة المرفقة هي المرجع الرئيسي (Master) ${t==='chars'?'للشخصية':'للمكان'}${x&&x.name?' «'+x.name+'»':''}. اوصف اللي ظاهر فيها بالظبط، ومتخترعش ولا تضيف أي تفصيلة مش موجودة في الصورة. أي بند مش ظاهر اكتب له: غير ظاهر.
 قواعد: وصف قابل للرسم بأرقام وألوان محددة (العمر التقريبي بالرقم، لون كل قطعة، موضع كل عنصر يمين/شمال بالنسبة للكاميرا). ${t==='chars'?'«الثوابت» هي العناصر المقفولة (LOCKED) اللي ممنوع تتغير في أي لقطة إلا بقرار إخراجي: الوجه والعمر والملابس المميزة والعلامة المميزة. «الشكل المختصر» سطر واحد يتحط في كل أوامر الفيديو. «المرن» ما يتغير إلا بقرار المخرج، و«المتغير حسب اللقطة» طبيعي يختلف من لقطة للتانية (تعبير، حركة، زاوية).':'«العناصر الثابتة» هي المقفولة (LOCKED): توزيع الأثاث والكاونتر والأرفف والإضاءة العامة، ممنوع تتغير في أي لقطة إلا بقرار إخراجي. «المرن» ما يتغير إلا بقرار المخرج، و«المتغير حسب اللقطة» طبيعي يختلف من لقطة للتانية (زاوية، تعبير، حركة).'}
 اكتب الناتج بالشكل ده بالظبط، كل بند في سطر، ومن غير أي كلام قبله أو بعده:
-${L.map(([,l])=>l+': ...').join('\n')}`};
+${(C._asked=L.map(a=>a[0]),L.map(([,l])=>l+': ...').join('\n'))}
+التزم بأسماء البنود حرفيًا بالظبط وبنفس الترتيب، وما تغيّرش أي اسم، وكل بند في سطر واحد، بدون جداول ولا فقرات ولا مقدمة.`};
 C.refPrompt=(t,x,k)=>{const L=t==='chars'?CREF:PREF,r=L.find(z=>z[0]===k)||L[0],master=k==='img';
  return C.libQual(C.libRole(t==='chars'?'char':'place')+`Create ONE image. ${r[2]}. ${t==='chars'?'Plain light grey studio background, even soft lighting, the character centered and fully visible.':'Even, natural lighting that matches the light sources described.'}
 ${master?'':(t==='chars'?'The attached image is the approved MASTER reference: this is the exact same character. Preserve face identity, facial proportions, eye shape, nose structure, skin tone, hair style, body proportions, costume and signature accessories exactly. Do not redesign anything. If the written description below conflicts with the attached master image (clothing, accessories, hair), the attached image wins and the conflicting text is ignored.':'The attached image is the approved MASTER location reference: keep the same architecture, furniture layout, colors, materials, doors, windows and light sources exactly.')+'\n'}${t==='chars'?'Character':'Location'}: ${x.name||''}
@@ -302,7 +303,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   if(a==='bible'||a==='bible!'){const tx=(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')C.send(tx);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
   if(a==='parse'||a==='opapply'){const v=(o.querySelector(a==='opapply'?'[data-bp2]':'[data-bp]').value||'').replace(/\r/g,'');if(!v.trim()){alert('الصق رد ChatGPT الأول');return}const LL=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length);let cur=null,n=0;const got={};
    v.split('\n').forEach(l=>{const c=l.replace(/\*\*/g,'').replace(/^\s*[-•*#]+\s*/,'');const m=LL.find(([,lb])=>c.trim().startsWith(lb)&&/^\s*(?:\([^)]*\))?\s*[:：]/.test(c.trim().slice(lb.length)));if(m){cur=m[0];got[cur]=c.replace(/^[^:：]*[:：]\s*/,'').trim();n++}else if(cur&&c.trim())got[cur]+=' '+c.trim()});
-   if(!n){alert('مش لاقي البنود. لازم الرد يكون «البند: القيمة» زي الأمر.');return}Object.entries(got).forEach(([k,val])=>{if(/^[.\s]*$/.test(val))return;x[k]=val;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=val});if(a==='opapply'){x.dna='';const b2=o.querySelector('[data-bp2]');if(b2)b2.value=''}C.toast('اتملت '+n+' خانة ✓ راجعها واضغط حفظ'+(a==='opapply'?' (والبصمة القديمة اتمسحت، اطلب الجديدة من 🧬)':''),5000);return}
+   if(!n){alert('مش لاقي البنود. لازم الرد يكون «البند: القيمة» زي الأمر.');return}Object.entries(got).forEach(([k,val])=>{if(/^[.\s]*$/.test(val))return;x[k]=val;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=val});const miss=a==='parse'?(C._asked||[]).filter(k=>!(got[k]&&!/^[.\s]*$/.test(got[k]))).map(k=>(LL.find(z=>z[0]===k)||[,k])[1]):[];if(a==='opapply'){x.dna='';const b2=o.querySelector('[data-bp2]');if(b2)b2.value=''}C.toast('اتملت '+n+' خانة ✓'+(miss.length?' ناقص (املاه يدوي): '+miss.join('، ')+'.':'')+' راجعها واضغط حفظ'+(a==='opapply'?' (والبصمة القديمة اتمسحت، اطلب الجديدة من 🧬)':''),5000);return}
   if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.sendFiles(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
   if(a.startsWith('rdel:')){const k=a.split(':')[1];delete x.refs[k];const im=o.querySelector('[data-rimg="'+k+'"]');if(im)im.style.display='none';b.remove();return}
   if(a==='aexp'){C.idb.get('voice:'+x.id).then(v=>{if(!v||!v.blob)return;const u=URL.createObjectURL(v.blob),l=document.createElement('a');l.href=u;l.download=v.name||('voice-'+(x.name||'')+'.mp3');document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)});return}
