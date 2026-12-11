@@ -1860,28 +1860,31 @@ async function write(root,files){tell(0,files.length);let base=root.name===ROOT?
  let hidden=false;try{const h=await limit(base.getFileHandle('.nomedia',{create:true}));hidden=h.name==='.nomedia'}catch(e){}
  /* سجل بالملفات اللي الاستوديو كتبها: بنعدّل المتغير بس، وما بنلمسش حاجة إنت حطيتها */
  const man=(await C.idb.get('workman'))||{},old=man.root===root.name?man.files||{}:{},now=Object.assign({},old);
- const dirs=new Map();let i=0,fail=0,row=0,err=null;
+ const dirs=new Map();let i=0,fail=0,row=0,err=null,stuck=0;
  for(const f of files){try{let d=base,at='';for(const p of f.path){at+='/'+p;if(!dirs.has(at))dirs.set(at,await limit(d.getDirectoryHandle(p,{create:true})));d=dirs.get(at)}
    const key=f.path.concat(f.name).join('/'),sig=f.blob.size+':'+CRC(new Uint8Array(await f.blob.arrayBuffer()));
    let same=false;if(old[key]&&old[key].sig===sig){try{same=(await limit((await limit(d.getFileHandle(f.name))).getFile())).size===f.blob.size}catch(e){}}
    if(!same){const h=await limit(d.getFileHandle(f.name,{create:true})),w=await limit(h.createWritable());await limit(w.write(f.blob));await limit(w.close())}
-   if(f.id)now[key]={sig,id:f.id};row=0}
+   if(f.id)now[key]={sig,id:f.id};row=0;
+   if(f.path[f.path.length-1]==='الوصف'){const up=dirs.get(f.path.slice(0,-1).map(v=>'/'+v).join(''))||base;
+    let mine=false;try{const t=await limit((await limit((await limit(up.getFileHandle(f.name))).getFile())).text());mine=t.split('\r\n')[0]===(await f.blob.text()).split('\r\n')[0]}catch(e){}
+    if(mine){try{await limit(up.removeEntry(f.name));delete now[f.path.slice(0,-1).concat(f.name).join('/')]}catch(e){stuck++}}}}
   catch(e){fail++;err=e;if(++row>=3)break}
   tell(++i,files.length);if(i%10===0)await C.idb.set('workman',{root:root.name,files:now})}
  await C.idb.set('workman',{root:root.name,files:now});
  if(row>=3||(fail&&fail===files.length))throw err;
- return {hidden,fail}}
+ return {hidden,fail,stuck}}
 /* حفظ واحد في المرة */
 const queue=job=>{const p=chain.then(job);chain=p.catch(()=>{});return p};
 /* ملف قديم لعنصر لسه موجود (اتنقل لعمل تاني أو اتغير اسمه) بيتشال. العنصر الممسوح من المكتبة ملفاته بتفضل */
 async function prune(root,files){const man=await C.idb.get('workman');if(!man||man.root!==root.name)return 0;
- const keep=new Set(files.map(f=>f.path.concat(f.name).join('/'))),alive=new Set(files.map(f=>f.id));let n=0;
+ const keep=new Set(files.map(f=>f.path.concat(f.name).join('/'))),alive=new Set(files.map(f=>f.id));let n=0,stuck=0;
  const base=root.name===ROOT?root:await root.getDirectoryHandle(ROOT,{create:true});
  for(const [key,v] of Object.entries(man.files)){if(keep.has(key)||!alive.has(v.id))continue;const P=key.split('/'),name=P.pop(),D=[base];
   try{for(const p of P)D.push(await D[D.length-1].getDirectoryHandle(p));await D[D.length-1].removeEntry(name);n++;
-   for(let i=P.length;i>0;i--){try{await D[i-1].removeEntry(P[i-1])}catch(e){break}}}catch(e){if(!e||e.name!=='NotFoundError')continue}
+   for(let i=P.length;i>0;i--){try{await D[i-1].removeEntry(P[i-1])}catch(e){break}}}catch(e){if(!e||e.name!=='NotFoundError'){stuck++;continue}}
   delete man.files[key]}
- await C.idb.set('workman',man);return n}
+ await C.idb.set('workman',man);return stuck}
 /* 🔄 التحديث التلقائي */
 let chain=Promise.resolve(),timer=null;
 const dirty=v=>{try{if(v===undefined)return !!localStorage.getItem('hs_folder_dirty');v?localStorage.setItem('hs_folder_dirty','1'):localStorage.removeItem('hs_folder_dirty')}catch(e){return false}};
@@ -1897,7 +1900,7 @@ const libSave=C.libSave;C.libSave=function(){const r=libSave.apply(this,argument
 setTimeout(()=>C.libReady().then(()=>{if(dirty())later()}),0);
 /* only = اسم عمل (أو NONE)، فاضي = كل الأعمال */
 C.saveWork=async function(only,forceZip){
- if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};const r=await queue(()=>write(root,F));return {n:F.length-r.fail,fail:r.fail,how:'folder',hidden:r.hidden,where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
+ if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};const r=await queue(async()=>{const r=await write(root,F);if(!r.fail){try{r.stuck+=await prune(root,only?await C.workFiles(null):F)}catch(e){}}return r});return {n:F.length-r.fail,fail:r.fail,stuck:r.stuck,how:'folder',hidden:r.hidden,where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
   catch(e){if(e&&e.name==='AbortError')return null;if(dirH)throw e}}
  const F=await C.workFiles(only);if(!F.length)return {n:0};const name=(only?ROOT+' - '+clean(only):ROOT)+'.zip';download(await C.zip(F),name);return {n:F.length,how:'zip',where:name}};
 /* صور التنفيذ: جوه فولدر العمل لو متاح، وإلا باسم العمل في أول اسم الملف */
