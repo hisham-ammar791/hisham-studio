@@ -1832,7 +1832,7 @@ C.workFiles=async function(only){await C.libReady();const out=[],used=new Set();
    for(const [k,v] of Object.entries(x.refs||{}))if(v){const b=await dataBlob(v);await push(p,n+' - '+clean(REFL[k]||k),b?ext(b):'jpg',b)}
    for(const v of x.vers||[])if(v.img){const b=await dataBlob(v.img);await push(p,n+' - '+clean(v.name),b?ext(b):'jpg',b)}
    const L=[x.name].concat(Object.entries(LB).filter(([k])=>String(x[k]||'').trim()).map(([k,l])=>l+': '+String(x[k]).trim()),(x.vers||[]).map(v=>'نسخة «'+v.name+'»: '+(v.desc||'')));
-   await push(p,n,'txt',new Blob(['﻿'+L.join('\r\n')],{type:'text/plain'}));
+   await push(p.concat('الوصف'),n,'txt',new Blob(['﻿'+L.join('\r\n')],{type:'text/plain'}));
    if(t==='chars'&&x.hasAudio){const a=await C.idb.get('voice:'+x.id);if(a&&a.blob)await push(p,n+' - صوت',(String(a.name||'').match(/\.(\w{2,4})$/)||[0,'mp3'])[1],a.blob)}}}
  return out};
 /* ملف مضغوط بسيط (من غير ضغط) بأسماء عربي */
