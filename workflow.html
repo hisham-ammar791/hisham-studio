@@ -77,6 +77,9 @@ function render(){
  h+=`<div class="card"><h2>اللقطات</h2><div class="m">اضغط على اللقطة عشان تغيّر حالتها: ⚪ لم تبدأ ← 🟡 اتولدت ← 🔵 اتراجعت ← ✅ معتمدة</div>
  <div style="display:flex;gap:6px;margin-top:8px"><input id="cnt" type="number" min="1" max="60" placeholder="عدد اللقطات (25 إلى 30)" value="${e.shots.length||''}"><button id="mk">اعمل القايمة</button></div>
  <div id="shots" style="margin-top:6px">${e.shots.map((s,i)=>`<div class="shot" data-i="${i}"><span>${SH[s][0]}</span><b>${i+1}</b></div>`).join('')}</div></div>`;
+ h+=`<div class="card"><h2>🩺 أوامر الفريق</h2><div class="m">بتجهز الأمر وتفتح المشاركة، اختار تطبيق Claude وابعت. البريف بيتضاف تلقائي من خانة بريف المشروع في «إبداع».</div>
+ <textarea id="myth" rows="2" placeholder="الخرافة الطبية للحلقة، مثل: الكركديه بيعالج الضغط نهائيًا">${esc(e.myth||'')}</textarea>
+ <button id="hb" class="primary">🩺 حلقة هبد</button><button id="sr">🔍 راجع اللقطات</button></div>`;
  h+=`<div class="card"><h2>📦 حزمة المونتاج</h2><div class="m">بتنسخ طلب جاهز لجيمناي: يتفرج على اللقطات ويكتب خطة مونتاج بالتوقيتات بشكل ثابت. بعدها ابعت لي الخطة واللقطات وأنا أراجعها وأنفذها.</div><button id="pk" class="primary">📋 انسخ حزمة المونتاج</button></div>`;
  h+=`<div class="card"><h2>ملاحظات</h2><textarea id="note" rows="3" placeholder="أي ملاحظة على الحلقة دي">${esc(e.note||'')}</textarea></div>`;
  $('body').innerHTML=h;
@@ -84,8 +87,13 @@ function render(){
  $('body').querySelectorAll('.shot').forEach(d=>d.onclick=()=>{const i=+d.dataset.i;e.shots[i]=(e.shots[i]+1)%4;save();render()});
  $('mk').onclick=()=>{const n=Math.max(0,Math.min(60,+$('cnt').value||0));if(!n)return;if(e.shots.length&&e.shots.some(s=>s>0)&&!confirm('ده هيغيّر عدد اللقطات. اللقطات الحالية تفضل زي ما هي لحد العدد الجديد.'))return;e.shots=Array.from({length:n},(_,i)=>e.shots[i]||0);save();render()};
  $('note').oninput=()=>{e.note=$('note').value;save()};
+ $('myth').oninput=()=>{e.myth=$('myth').value;save()};
+ $('hb').onclick=()=>{const m=(e.myth||'').trim();if(!m){toast('اكتب الخرافة الأول');return}send('هبد حلقة: '+m+'\nاسم الحلقة: '+e.name+briefTxt())};
+ $('sr').onclick=()=>{if(!e.shots.length){toast('اعمل قايمة اللقطات الأول');return}send('راجع اللقطات للحلقة «'+e.name+'»'+(e.myth?'\nالخرافة: '+e.myth:'')+'\nحالة اللقطات:\n'+e.shots.map((x,i)=>'لقطة '+(i+1)+': '+SH[x][1]).join('\n')+'\nاكتب الجدول بالبنود: رقم اللقطة، الحكم، السبب، البديل. التزم بالعناوين حرفيًا.'+briefTxt())};
  $('pk').onclick=()=>copy(pack(e),'اتنسخت الحزمة ✓ الصقها في جيمناي ومعاها اللقطات');
 }
+function briefTxt(){try{const b=(JSON.parse(localStorage.getItem('hs_ebda3')||'{}').brief||'').trim();return b?'\nبريف المشروع:\n'+b:''}catch(x){return ''}}
+async function send(t){copy(t,'اتنسخ الأمر ✓');if(navigator.share){try{await navigator.share({text:t.length<=15000?t:'الصق الأمر هنا (اتنسخ)'})}catch(x){}}}
 function pack(e){
  const st=e.shots.map((s,i)=>'لقطة '+(i+1)+': '+SH[s][1]).join('\n');
  return `أنت مونتير محترف. شاهد اللقطات المرفقة لحلقة «${e.name}» من مسلسل «هبد طبي» (9:16، من دقيقتين إلى 3).
