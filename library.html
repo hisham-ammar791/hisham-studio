@@ -128,7 +128,7 @@ function move(add){const n=$('wname').value.trim();if(!sel.size){C.toast('حدّ
  ['chars','places','props','frames'].forEach(t=>(C.lib[t]||[]).forEach(x=>{if(!sel.has(x.id))return;x.works=add?C.splitWorks((x.works||[]).concat(n).join(',')):[n];x._ts=Date.now();k++}));
  C.libSave();selMode=false;sel.clear();DP.cast={};render();C.toast('✓ '+k+' بقوا في «'+n+'»',4000)}
 $('wmv').onclick=()=>move(false);$('wadd').onclick=()=>move(true);
-async function dev(zip){try{const r=await C.saveWork(work,zip);if(!r)return;if(!r.n){C.toast('مفيش حاجة تتحفظ');return}C.toast(r.how==='folder'?'✓ اتحفظ '+r.n+' ملف في: '+r.where:'✓ نزل «'+r.where+'» في التنزيلات. فكّه تلاقي فولدر لكل عمل.',7000)}catch(err){alert('الحفظ ما نجحش: '+(err.message||err))}}
+async function dev(zip){try{const r=await C.saveWork(work,zip);if(!r)return;if(!r.n){C.toast('مفيش حاجة تتحفظ');return}C.toast(r.how==='folder'?'✓ اتحفظ '+r.n+' ملف في: '+r.where+(/Android/i.test(navigator.userAgent)&&!r.hidden?' (ما قدرتش أخفيهم من المعرض)':''):'✓ نزل «'+r.where+'» في التنزيلات. فكّه تلاقي فولدر لكل عمل.',7000)}catch(err){alert('الحفظ ما نجحش: '+(err.message||err))}}
 $('wsave').onclick=()=>dev(false);$('wzip').onclick=()=>dev(true);
 $('wpick').onclick=async()=>{try{await C.pickFolder();C.toast('✓ اتغير فولدر الحفظ')}catch(e){}};
 C.libReady().then(()=>C.tagFromSaved()).then(()=>{render();check()});render();

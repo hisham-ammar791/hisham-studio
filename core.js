@@ -1853,10 +1853,13 @@ async function allowed(h){try{const o={mode:'readwrite'};if((await h.queryPermis
 C.pickFolder=async function(){const h=await window.showDirectoryPicker({id:'hstudio',mode:'readwrite'});dirH=h;await C.idb.set('workdir',h);return h};
 async function folder(ask){if(!C.canFolder())return null;if(dirH&&await allowed(dirH))return dirH;return ask?C.pickFolder():null}
 async function write(root,files){let base=root.name===ROOT?root:await root.getDirectoryHandle(ROOT,{create:true});
- for(const f of files){let d=base;for(const p of f.path)d=await d.getDirectoryHandle(p,{create:true});const h=await d.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f.blob);await w.close()}}
+ /* .nomedia = المعرض في أندرويد ما يعرضش صور الفولدر ده */
+ let hidden=false;try{const h=await base.getFileHandle('.nomedia',{create:true});hidden=h.name==='.nomedia'}catch(e){}
+ for(const f of files){let d=base;for(const p of f.path)d=await d.getDirectoryHandle(p,{create:true});const h=await d.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f.blob);await w.close()}
+ return hidden}
 /* only = اسم عمل (أو NONE)، فاضي = كل الأعمال */
 C.saveWork=async function(only,forceZip){
- if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};await write(root,F);return {n:F.length,how:'folder',where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
+ if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};const hidden=await write(root,F);return {n:F.length,how:'folder',hidden,where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
   catch(e){if(e&&e.name==='AbortError')return null}}
  const F=await C.workFiles(only);if(!F.length)return {n:0};const name=(only?ROOT+' - '+clean(only):ROOT)+'.zip';download(await C.zip(F),name);return {n:F.length,how:'zip',where:name}};
 /* صور التنفيذ: جوه فولدر العمل لو متاح، وإلا باسم العمل في أول اسم الملف */
