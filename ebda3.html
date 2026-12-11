@@ -162,7 +162,7 @@ const field=(t,k)=>{const m=String(t||'').match(new RegExp('^[\\s\\-•]*'+k+'\\
 const numOf=t=>{const m=String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/);return m?+m[0]:0};
 function kindOf(t){t=t||'';return /إعلان/.test(t)?'ad':/فيلم|مسلسل/.test(t)?'film':/أغنية|كليب/.test(t)?'song':/وثائقي|برنامج|بودكاست/.test(t)?'doc':/محتوى/.test(t)?'content':/متنوع/.test(t)?'misc':''}
 /* لو مفيش «النوع:» — ندوّر في أول الرد، والإعلان لازم يتقال صريح */
-function kindGuess(t){t=String(t||'').slice(0,600);return /فيلم|مسلسل|دراما|حلقة|قصة قصيرة/.test(t)?'film':/أغنية|كليب/.test(t)?'song':/وثائقي|بودكاست/.test(t)?'doc':/إعلان|براند/.test(t)?'ad':''}
+function kindGuess(t){t=String(t||'').slice(0,600);return /فيلم|مسلسل|دراما|حلقة|حلقات|سلسلة|مشهد|شخصيات|سيناريو|قصة قصيرة/.test(t)?'film':/أغنية|كليب/.test(t)?'song':/وثائقي|بودكاست/.test(t)?'doc':/إعلان|براند/.test(t)?'ad':''}
 const enNum=t=>String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const secAny=t=>{const m=enNum(t).match(/(\d{1,4})\s*(?:ثانية|ثواني|ث(?![\u0600-\u06FF]))/);return m?+m[1]:0};
 const aspAny=t=>{const m=enNum(t).match(/\b(9:16|16:9|1:1|4:5)\b/);return m?m[1]:''};
@@ -178,7 +178,7 @@ function refs(P){const t=find(P,/المراجع/);if(!t)return {chars:[],places:
    if(!name||/في الخلفية|مش في الفوكس/.test(desc)&&cur==='chars'&&desc.length<40)return;if(out[cur].some(x=>x.name===name))return;out[cur].push({name,desc})})});
  return out}
 function info(){if(!S.plan)return null;const P=S.plan,card=find(P,/بطاقة/),lock=find(P,/التثبيت/);
- const raw=$('raw').value,kind=S.kindFix||kindOf(field(card,'النوع'))||$('kind').value||kindGuess(raw),pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
+ const raw=$('raw').value,kind=S.kindFix||kindOf(field(card,'النوع'))||kindGuess(raw+'\n'+$('idea').value)||$('kind').value,pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
  return {P,card,kind,genre:mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600)),emo:mapOf(EMO,field(card,'الإحساس')),visual:mapOf(VIS,field(lock,'الشكل'))||mapOf(VIS,all.slice(0,1500))||((mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))&&mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))!=='comedy')?'cine':''),sec:+$('sec').value||numOf(field(card,'المدة'))||secAny(all),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||aspAny(all)||'9:16'),
   product:$('product').value.trim()||(/^بدون/.test(pr)?'':pr),aud:$('aud').value.trim()||field(card,'الجمهور'),
   lock:{palette:field(lock,'الألوان'),light:field(lock,'الإضاءة'),look:field(lock,'الشكل'),sound:field(lock,'الصوت'),product:!!($('product').value.trim()||(pr&&!/^بدون/.test(pr)))}}}
