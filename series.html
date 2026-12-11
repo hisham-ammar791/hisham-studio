@@ -75,14 +75,6 @@ function render(){const s=cur();$('sel').innerHTML=S.list.map(x=>`<option value=
  <button class="b" id="cp" style="width:100%">📋 انسخ «الكتاب الثابت» كنص</button>
  <button class="b r" id="rm">🗑️ امسح السلسلة</button></div>`}
 const box=$('box');
-/* من «إبداع»: قسم «التثبيت» = الألوان والإضاءة والشكل والصوت، والفكرة = عالم المسلسل */
-function fromEbda3(){let E=null;try{E=JSON.parse(localStorage.getItem('hs_ebda3')||'null')}catch(e){}
- if(!E||!(E.plan||E.idea))return null;const P=E.plan||{order:[],sec:{}},key=(P.order||[]).find(k=>/التثبيت/.test(k)),txt=key?P.sec[key]:'';
- const field=k=>{const m=String(txt||'').match(new RegExp('^[\\s\\-•]*'+k+'\\s*[:：]\\s*([^\\n]+)','m'));return m?m[1].trim():''};
- return {name:String(E.wname||'').trim(),idea:String(E.idea||'').trim(),lock:{palette:field('الألوان'),light:field('الإضاءة'),look:field('الشكل'),sound:field('الصوت')},all:[E.idea,E.raw,(P.order||[]).map(k=>P.sec[k]).join('\n')].join('\n')}}
-/* العناصر المتسجلة باسم العمل، أو المذكورة بالاسم في الخطة */
-function addCast(s,work,text){let n=0;['chars','places'].forEach(t=>(C.lib[t]||[]).forEach(x=>{const nm=String(x.name||'').trim();
-  if(((work&&(x.works||[]).includes(work))||(text&&nm.length>2&&text.includes(nm)))&&!s[t].includes(x.id)){s[t].push(x.id);n++}}));return n}
 function bible(s){const L=s.lock;return 'الكتاب الثابت للمسلسل «'+s.name+'» (إلزامي في كل حلقة ولقطة):\n'+(s.bible?s.bible+'\n':'')+LF.filter(([k])=>L[k]).map(([k,t])=>t.replace(/^\S+ /,'')+': '+L[k]).join('\n')}
 $('new').onclick=()=>{const nm=prompt('اسم المسلسل؟');if(!nm)return;const id='s'+Date.now();S.list.push({id,name:nm,bible:'',lock:{},chars:[],places:[],eps:[]});S.cur=id;save();render()};
 $('sel').onchange=e=>{S.cur=e.target.value;save();render()};
@@ -90,11 +82,11 @@ box.addEventListener('input',e=>{const s=cur();if(!s)return;const d=e.target.dat
 box.addEventListener('change',e=>{const s=cur(),d=e.target.dataset;if(!s||!d.pk)return;s[d.pk]=s[d.pk].filter(x=>x!==e.target.value);if(e.target.checked)s[d.pk].push(e.target.value);save()});
 let upI=-1;
 box.addEventListener('click',async e=>{const s=cur(),b=e.target.closest('button');if(!s||!b)return;const d=b.dataset;
- if(b.id==='imE'){const E=fromEbda3();if(!E){alert('مفيش خطة في «إبداع» على الجهاز ده. افتح إبداع (أو هاتها من Drive) وبعدين ارجع هنا.');return}
+ if(b.id==='imE'){const E=C.fromEbda3();if(!E){alert('مفيش خطة في «إبداع» على الجهاز ده. افتح إبداع (أو هاتها من Drive) وبعدين ارجع هنا.');return}
   const got=LF.filter(([k])=>E.lock[k]);if(got.some(([k])=>s.lock[k]&&s.lock[k]!==E.lock[k])&&!confirm('فيه خانات مكتوبة. أبدّلها باللي في إبداع'+(E.name?' («'+E.name+'»)':'')+'؟'))return;
-  got.forEach(([k])=>s.lock[k]=E.lock[k]);let w=0;if(!(s.bible||'').trim()&&E.idea){s.bible=E.idea;w=1}await C.libReady();const n=addCast(s,E.name,E.all);save();render();
+  got.forEach(([k])=>s.lock[k]=E.lock[k]);let w=0;if(!(s.bible||'').trim()&&E.idea){s.bible=E.idea;w=1}await C.libReady();const n=C.addCast(s,E.name,E.all);save();render();
   C.toast(got.length||w||n?'✓ من «'+(E.name||'إبداع')+'»: '+got.length+' خانة ثابتة'+(w?' + الفكرة':'')+' + '+n+' شخصية/مكان':'مفيش جديد أجيبه من خطة إبداع',6000);return}
- if(b.id==='imC'){const w=$('imW').value;await C.libReady();const n=addCast(s,w,'');save();render();C.toast(n?'✓ اتعلّم على '+n+' من «'+w+'»':'متعلّم عليهم كلهم بالفعل',4000);return}
+ if(b.id==='imC'){const w=$('imW').value;await C.libReady();const n=C.addCast(s,w,'');save();render();C.toast(n?'✓ اتعلّم على '+n+' من «'+w+'»':'متعلّم عليهم كلهم بالفعل',4000);return}
  if(b.id==='addEp'){s.eps.push({title:'',sum:'',img:''});save();render();return}
  if(d.del!=null){if(confirm('تمسح الحلقة دي؟')){s.eps.splice(+d.del,1);save();render()}return}
  if(d.up!=null){upI=+d.up;$('fl').click();return}

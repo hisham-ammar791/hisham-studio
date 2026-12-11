@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro17';
+const CORE=window.CORE={};CORE.VER='html-pro18';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -179,7 +179,7 @@ C.frameImg=id=>(get('frames',id)||{}).img||'';
 /* الكارت */
 C.castCard=function(P){const s=C.selOf(P);
  const row=(t,x)=>`<div style="border-top:1px dashed var(--border);padding:6px 0"><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-cc="${t}:${x.id}" ${s[t].includes(x.id)?'checked':''} style="width:22px;height:22px">${x.img?`<img src="${x.img}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div style="width:44px;height:44px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">'+T[t][0].split(' ')[0]+'</div>'}<div style="flex:1;min-width:0;font-size:14px"><b style="display:block;white-space:normal;word-break:break-word">${esc(x.name||'بدون اسم')}</b><div class="m" style="font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(t==='chars'?[(C.charLook(x)||'').slice(0,70),x.voice&&'🗣️ '+x.voice,x.dialect&&dn(x.dialect),x.hasAudio&&'🎙️',(x.refs&&Object.values(x.refs).filter(Boolean).length)?'🖼️ '+(1+Object.values(x.refs).filter(Boolean).length)+' مرجع':''].filter(Boolean).join(' • ')||C.charLook(x):(t==='places'||t==='props')?x.desc:(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join('، '))}</div></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-right:30px">${(t==='chars'||t==='places')&&!x.img?`<button class="b bl" data-ca="refgen:${t}:${x.id}" style="margin:0" title="ابعت أمر صورة المرجع لتطبيق">🎨</button>`:''}${t==='chars'||t==='places'?`<label class="b" style="margin:0" title="ارفع صورة من الموبايل أو الكمبيوتر">📷 ارفع<input type="file" accept="image/*" data-qimg="${t}:${x.id}" hidden></label>`:''}<button class="b" data-ca="more" data-n="${(t==='chars'?1:0)+2+(x.img?1:0)}" style="margin:0;border:1.5px solid #f59e0b;color:#f59e0b" title="فيه أزرار مخفية">⋯ +${(t==='chars'?1:0)+2+(x.img?1:0)}</button><span class="rmore" style="display:none;gap:6px;flex-wrap:wrap">${t==='chars'?`<button class="b${x.dna?' g':''}" data-ca="kit:chars:${x.id}" style="margin:0" title="طقم الهوية والبصمة">🧬</button>`:''}<button class="b g" data-ca="pkg:${t}:${x.id}" style="margin:0" title="باكدج: الأمر بدور الخبير + الصور + الصوت، لأي أداة">📦</button><button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button>${x.img?`<button class="b r" data-ca="rmimg:${t}:${x.id}" style="margin:0" title="احذف الصورة">🗑️ الصورة</button>`:''}</span></div>${t==='chars'&&(x.vers||[]).length&&s[t].includes(x.id)?`<div style="display:flex;gap:6px;align-items:center;padding:0 0 6px 30px;font-size:13px">👔 النسخة في العمل ده<select data-cv="${x.id}" style="flex:1;padding:5px"><option value="">الأساسية</option>${x.vers.map(v=>`<option value="${v.id}"${(s.ver||{})[x.id]===v.id?' selected':''}>${esc(v.name||'')}</option>`).join('')}</select></div>`:''}</div>`;
- return `<div class="c"><h3 id="castCard">👥 الشخصيات والأماكن والأدوات والكادرات</h3><div class="m">علّم اللي في العمل ده. المكتبة مشتركة بين كل الاستوديوهات، وأي شخصية أو مكان بيتعمل هنا بيتحفظ فيها لوحده.</div>
+ return `<div class="c"><h3 id="castCard">👥 الشخصيات والأماكن والأدوات والكادرات</h3><div class="m">علّم اللي في العمل ده. المكتبة مشتركة بين كل الاستوديوهات، وأي شخصية أو مكان بيتعمل هنا بيتحفظ فيها لوحده.</div>${C.impBar?C.impBar():''}
  <div style="border:1px solid #10b981;border-radius:12px;padding:8px;margin-top:8px"><b>🔍 طلّع الشخصيات والأماكن من القصة</b><div class="m">① ابعت الأمر (فيه قصتك وأسماء المكتبة) ← ② الصق الرد ← ③ اللي موجود في المكتبة بيتعلّم لوحده، والجديد بيتضاف للمكتبة بملفه كامل. وبعدها اضغط 🎨 جنب أي واحد من غير صورة.</div>
  <div style="display:flex;gap:6px"><button class="b bl" data-ca="xsend" style="flex:2;margin:0">📤 ① ابعت أمر الاستخراج</button><button class="b" data-ca="xcopy" style="flex:1;margin:0">📋 انسخه</button></div>
  <textarea data-xr rows="3" placeholder="② الصق الرد هنا" style="margin-top:6px"></textarea><button class="b g" data-ca="xparse" style="width:100%">✓ ③ ضيفهم للعمل والمكتبة</button></div>
@@ -1909,4 +1909,29 @@ C.pkgWeb=async function(txt,files){const n=C.workName();if(!n)return pkg(txt,fil
  const named=files.map((f,i)=>new File([f],String(i+1).padStart(2,'0')+'-'+f.name,{type:f.type}));
  if(dirH){try{if(await allowed(dirH)){await queue(()=>write(dirH,named.map(f=>({path:[clean(n),clean(n)+' - للتنفيذ'],name:f.name,blob:f}))));await C.copy(txt,'اتنسخ الأمر ✓');C.toast('✓ الصور في '+ROOT+'/'+clean(n)+'، والأمر في الحافظة',7000);return}}catch(e){}}
  return pkg(txt,files.map(f=>new File([f],clean(n)+' - '+f.name,{type:f.type})))};
+})();
+
+/* ================= استيراد من «إبداع» ومن شخصيات أي عمل: في كل الأقسام ================= */
+(function(){const C=window.CORE;
+C.fromEbda3=function(){let E=null;try{E=JSON.parse(localStorage.getItem('hs_ebda3')||'null')}catch(e){}
+ if(!E||!(E.plan||E.idea))return null;const P=E.plan||{order:[],sec:{}},order=P.order||[],find=rx=>{const k=order.find(x=>rx.test(x));return k?P.sec[k]:''},txt=find(/التثبيت/);
+ const field=k=>{const m=String(txt||'').match(new RegExp('^[\\s\\-•]*'+k+'\\s*[:：]\\s*([^\\n]+)','m'));return m?m[1].trim():''};
+ const name=String(E.wname||'').trim(),full=order.map(k=>'## '+k+'\n'+P.sec[k]).join('\n\n');
+ return {name,idea:String(E.idea||'').trim(),story:[find(/الفكرة/),find(/النبضات/)].filter(Boolean).join('\n\n').slice(0,2500),plan:full?(name?'# '+name+'\n\n':'')+full:'',
+  lock:{palette:field('الألوان'),light:field('الإضاءة'),look:field('الشكل'),sound:field('الصوت')},all:[E.idea,E.raw,full].join('\n')}};
+/* العناصر المتسجلة باسم العمل، أو المذكورة بالاسم في الخطة */
+C.addCast=function(s,work,text){let n=0;['chars','places'].forEach(t=>(C.lib[t]||[]).forEach(x=>{const nm=String(x.name||'').trim();
+  if(((work&&(x.works||[]).includes(work))||(text&&nm.length>2&&text.includes(nm)))&&!s[t].includes(x.id)){s[t].push(x.id);n++}}));return n};
+C.impBar=function(){const W=C.workList?C.workList():[];
+ return `<div style="margin-top:8px"><button class="b" data-imp="e" style="width:100%;margin:0">✨ هات المعلومات من «إبداع»</button>${W.length?`<div style="display:flex;gap:6px;margin-top:6px"><select data-impw style="flex:1;min-width:0">${W.map(([w,c])=>`<option value="${C.esc(w)}">${C.esc(w)} (${c})</option>`).join('')}</select><button class="b" data-imp="c" style="margin:0;flex:1">⬇️ هات شخصيات وأماكن العمل</button></div>`:''}</div>`};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-imp]');if(!b||!C._castP)return;await C.libReady();const P=C._castP(),s=C.selOf(P);
+ if(b.dataset.imp==='c'){const w=b.parentNode.querySelector('[data-impw]').value,n=C.addCast(s,w,'');C._castS();C._castR();C.toast(n?'✓ اتضاف للعمل '+n+' من «'+w+'»':'متعلّم عليهم كلهم بالفعل',4000);return}
+ const E=C.fromEbda3();if(!E){alert('مفيش خطة في «إبداع» على الجهاز ده. افتح إبداع (أو هاتها من Drive) وبعدين ارجع هنا.');return}
+ const L=Object.assign({on:false},P.lock||{}),keys=Object.keys(E.lock).filter(k=>E.lock[k]);
+ const replace=!keys.some(k=>L[k]&&L[k]!==E.lock[k])||confirm('الألوان أو الإضاءة أو الأسلوب أو الصوت مكتوبين هنا. أبدّلهم باللي في إبداع'+(E.name?' («'+E.name+'»)':'')+'؟');
+ let n=0;keys.forEach(k=>{if(replace||!L[k]){L[k]=E.lock[k];n++}});P.lock=L;let got=n?['الشكل الثابت']:[];
+ const story=E.story||E.idea;for(const k of ['idea','topic'])if(typeof P[k]==='string'&&!P[k].trim()&&story){P[k]=story;got.push('الفكرة');break}
+ if(E.plan&&!P.ebda){P.ebda=E.plan;got.push('الخطة')}
+ const c=C.addCast(s,E.name,E.all);if(c)got.push(c+' شخصية/مكان');C._castS();C._castR();
+ C.toast(got.length?'✓ من «'+(E.name||'إبداع')+'»: '+got.join(' + '):'مفيش جديد أجيبه من خطة إبداع',6000)});
 })();
