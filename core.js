@@ -1827,7 +1827,7 @@ const ext=b=>/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':'jpg';
 C.workFiles=async function(only){await C.libReady();const out=[],used=new Set();
  const push=async(path,base,e,blob)=>{if(!blob)return;let nm=base+'.'+e,k=2;while(used.has(path.join('/')+'/'+nm.toLowerCase()))nm=base+' '+(k++)+'.'+e;used.add(path.join('/')+'/'+nm.toLowerCase());out.push({path,name:nm,blob})};
  for(const t of KINDS)for(const x of C.lib[t]||[]){const W=(x.works||[]).length?x.works:[NONE];
-  for(const w of W){if(only&&w!==only)continue;const p=[clean(w),DIR[t]],n=clean(x.name);
+  for(const w of W){if(only&&w!==only)continue;const p=[clean(w),clean(w)+' - '+DIR[t]],n=clean(x.name);
    if(x.img){const b=await dataBlob(x.img);await push(p,n,b?ext(b):'jpg',b)}
    for(const [k,v] of Object.entries(x.refs||{}))if(v){const b=await dataBlob(v);await push(p,n+' - '+clean(REFL[k]||k),b?ext(b):'jpg',b)}
    for(const v of x.vers||[])if(v.img){const b=await dataBlob(v.img);await push(p,n+' - '+clean(v.name),b?ext(b):'jpg',b)}
@@ -1863,6 +1863,6 @@ C.saveWork=async function(only,forceZip){
 const pkg=C.pkgWeb;
 C.pkgWeb=async function(txt,files){const n=C.workName();if(!n)return pkg(txt,files);
  const named=files.map((f,i)=>new File([f],String(i+1).padStart(2,'0')+'-'+f.name,{type:f.type}));
- if(dirH){try{if(await allowed(dirH)){await write(dirH,named.map(f=>({path:[clean(n),'للتنفيذ'],name:f.name,blob:f})));await C.copy(txt,'اتنسخ الأمر ✓');C.toast('✓ الصور في '+ROOT+'/'+clean(n)+'/للتنفيذ، والأمر في الحافظة',7000);return}}catch(e){}}
+ if(dirH){try{if(await allowed(dirH)){await write(dirH,named.map(f=>({path:[clean(n),clean(n)+' - للتنفيذ'],name:f.name,blob:f})));await C.copy(txt,'اتنسخ الأمر ✓');C.toast('✓ الصور في '+ROOT+'/'+clean(n)+'، والأمر في الحافظة',7000);return}}catch(e){}}
  return pkg(txt,files.map(f=>new File([f],clean(n)+' - '+f.name,{type:f.type})))};
 })();
