@@ -1852,17 +1852,27 @@ C.canFolder=()=>typeof window.showDirectoryPicker==='function';
 async function allowed(h){try{const o={mode:'readwrite'};if((await h.queryPermission(o))==='granted')return true;return (await h.requestPermission(o))==='granted'}catch(e){return false}}
 C.pickFolder=async function(){const h=await window.showDirectoryPicker({id:'hstudio',mode:'readwrite'});dirH=h;await C.idb.set('workdir',h);return h};
 async function folder(ask){if(!C.canFolder())return null;if(dirH&&await allowed(dirH))return dirH;return ask?C.pickFolder():null}
-async function write(root,files){let base=root.name===ROOT?root:await root.getDirectoryHandle(ROOT,{create:true});
+/* أي عملية على الجهاز لها مهلة، عشان الحفظ ما يعلّقش على طول */
+const limit=(p,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(Object.assign(new Error('الجهاز ما ردّش'),{name:'TimeoutError'})),ms||30000);p.then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)})});
+C.onSave=null;const tell=(i,n)=>{try{C.onSave&&C.onSave(i,n)}catch(e){}};
+async function write(root,files){tell(0,files.length);let base=root.name===ROOT?root:await limit(root.getDirectoryHandle(ROOT,{create:true}));
  /* .nomedia = المعرض في أندرويد ما يعرضش صور الفولدر ده */
- let hidden=false;try{const h=await base.getFileHandle('.nomedia',{create:true});hidden=h.name==='.nomedia'}catch(e){}
+ let hidden=false;try{const h=await limit(base.getFileHandle('.nomedia',{create:true}));hidden=h.name==='.nomedia'}catch(e){}
  /* سجل بالملفات اللي الاستوديو كتبها: بنعدّل المتغير بس، وما بنلمسش حاجة إنت حطيتها */
  const man=(await C.idb.get('workman'))||{},old=man.root===root.name?man.files||{}:{},now=Object.assign({},old);
- for(const f of files){let d=base;for(const p of f.path)d=await d.getDirectoryHandle(p,{create:true});const key=f.path.concat(f.name).join('/'),sig=f.blob.size+':'+CRC(new Uint8Array(await f.blob.arrayBuffer()));
-  let same=false;if(old[key]&&old[key].sig===sig){try{same=(await (await d.getFileHandle(f.name)).getFile()).size===f.blob.size}catch(e){}}
-  if(!same){const h=await d.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f.blob);await w.close()}
-  if(f.id)now[key]={sig,id:f.id}}
+ const dirs=new Map();let i=0,fail=0,row=0,err=null;
+ for(const f of files){try{let d=base,at='';for(const p of f.path){at+='/'+p;if(!dirs.has(at))dirs.set(at,await limit(d.getDirectoryHandle(p,{create:true})));d=dirs.get(at)}
+   const key=f.path.concat(f.name).join('/'),sig=f.blob.size+':'+CRC(new Uint8Array(await f.blob.arrayBuffer()));
+   let same=false;if(old[key]&&old[key].sig===sig){try{same=(await limit((await limit(d.getFileHandle(f.name))).getFile())).size===f.blob.size}catch(e){}}
+   if(!same){const h=await limit(d.getFileHandle(f.name,{create:true})),w=await limit(h.createWritable());await limit(w.write(f.blob));await limit(w.close())}
+   if(f.id)now[key]={sig,id:f.id};row=0}
+  catch(e){fail++;err=e;if(++row>=3)break}
+  tell(++i,files.length);if(i%10===0)await C.idb.set('workman',{root:root.name,files:now})}
  await C.idb.set('workman',{root:root.name,files:now});
- return hidden}
+ if(row>=3||(fail&&fail===files.length))throw err;
+ return {hidden,fail}}
+/* حفظ واحد في المرة */
+const queue=job=>{const p=chain.then(job);chain=p.catch(()=>{});return p};
 /* ملف قديم لعنصر لسه موجود (اتنقل لعمل تاني أو اتغير اسمه) بيتشال. العنصر الممسوح من المكتبة ملفاته بتفضل */
 async function prune(root,files){const man=await C.idb.get('workman');if(!man||man.root!==root.name)return 0;
  const keep=new Set(files.map(f=>f.path.concat(f.name).join('/'))),alive=new Set(files.map(f=>f.id));let n=0;
@@ -1878,22 +1888,22 @@ const dirty=v=>{try{if(v===undefined)return !!localStorage.getItem('hs_folder_di
 function syncBtn(show){let b=document.getElementById('wsync');if(!show){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='wsync';b.textContent='🔄 حدّث فولدر الاستوديو';
  b.style.cssText='position:fixed;left:12px;bottom:84px;z-index:60;background:#10b981;color:#04130d;border:0;border-radius:24px;padding:10px 14px;font-family:inherit;font-weight:700;font-size:14px;box-shadow:0 4px 14px #0008';
  b.onclick=async()=>{if(!dirH||!await allowed(dirH)){C.toast('لازم تدوس «سماح» عشان الفولدر يتحدث',5000);return}if(await C.syncFolder())C.toast('✓ فولدر الاستوديو اتحدث',4000)};document.body.appendChild(b)}
-C.syncFolder=function(){return chain=chain.then(async()=>{if(!C.canFolder())return false;dirH=dirH||await C.idb.get('workdir');if(!dirH)return false;
+C.syncFolder=function(){return queue(async()=>{if(!C.canFolder())return false;dirH=dirH||await C.idb.get('workdir');if(!dirH)return false;
   let ok=false;try{ok=(await dirH.queryPermission({mode:'readwrite'}))==='granted'}catch(e){}
   if(!ok){syncBtn(dirty());return false}
-  await C.libReady();const F=await C.workFiles(null);if(!F.length)return false;dirty(false);await write(dirH,F);await prune(dirH,F);syncBtn(false);return true}).catch(e=>{dirty(true);syncBtn(true);return false})};
+  await C.libReady();const F=await C.workFiles(null);if(!F.length)return false;dirty(false);const r=await write(dirH,F);if(r.fail)dirty(true);else await prune(dirH,F);syncBtn(!!r.fail);return !r.fail}).catch(e=>{dirty(true);syncBtn(true);return false})};
 const later=()=>{clearTimeout(timer);timer=setTimeout(()=>C.syncFolder(),1500)};
 const libSave=C.libSave;C.libSave=function(){const r=libSave.apply(this,arguments);dirty(true);later();return r};
-setTimeout(()=>C.libReady().then(later),0);
+setTimeout(()=>C.libReady().then(()=>{if(dirty())later()}),0);
 /* only = اسم عمل (أو NONE)، فاضي = كل الأعمال */
 C.saveWork=async function(only,forceZip){
- if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};const hidden=await write(root,F);return {n:F.length,how:'folder',hidden,where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
-  catch(e){if(e&&e.name==='AbortError')return null}}
+ if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};const r=await queue(()=>write(root,F));return {n:F.length-r.fail,fail:r.fail,how:'folder',hidden:r.hidden,where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
+  catch(e){if(e&&e.name==='AbortError')return null;if(dirH)throw e}}
  const F=await C.workFiles(only);if(!F.length)return {n:0};const name=(only?ROOT+' - '+clean(only):ROOT)+'.zip';download(await C.zip(F),name);return {n:F.length,how:'zip',where:name}};
 /* صور التنفيذ: جوه فولدر العمل لو متاح، وإلا باسم العمل في أول اسم الملف */
 const pkg=C.pkgWeb;
 C.pkgWeb=async function(txt,files){const n=C.workName();if(!n)return pkg(txt,files);
  const named=files.map((f,i)=>new File([f],String(i+1).padStart(2,'0')+'-'+f.name,{type:f.type}));
- if(dirH){try{if(await allowed(dirH)){await write(dirH,named.map(f=>({path:[clean(n),clean(n)+' - للتنفيذ'],name:f.name,blob:f})));await C.copy(txt,'اتنسخ الأمر ✓');C.toast('✓ الصور في '+ROOT+'/'+clean(n)+'، والأمر في الحافظة',7000);return}}catch(e){}}
+ if(dirH){try{if(await allowed(dirH)){await queue(()=>write(dirH,named.map(f=>({path:[clean(n),clean(n)+' - للتنفيذ'],name:f.name,blob:f}))));await C.copy(txt,'اتنسخ الأمر ✓');C.toast('✓ الصور في '+ROOT+'/'+clean(n)+'، والأمر في الحافظة',7000);return}}catch(e){}}
  return pkg(txt,files.map(f=>new File([f],clean(n)+' - '+f.name,{type:f.type})))};
 })();

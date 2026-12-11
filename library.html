@@ -73,7 +73,7 @@ function workBar(){const W=C.workList(),all=['chars','places','props','frames'].
  $('wk').innerHTML=o('*','كل الأعمال ('+all.length+')')+W.map(([n,c])=>o(n,n+' ('+c+')')).join('')+(none?o(C.NOWORK,C.NOWORK+' ('+none+')'):'');
  $('wnames').innerHTML=W.map(([n])=>`<option value="${esc(n)}">`).join('');
  $('wsel').textContent=selMode?'✕ إلغاء التحديد':'☑️ حدّد وانقل لعمل';$('wmove').style.display=selMode?'':'none';$('wfold').style.display=C.canFolder()?'':'none';
- $('winfo').textContent=selMode?'محدد: '+sel.size:C.canFolder()?'بيتحفظ في فولدر «استوديو هشام»، وجواه فولدر لكل عمل. وبعد أول حفظ بيتحدّث مع أي تعديل.':'المتصفح ده مش بيسمح باختيار فولدر، فهينزل ملف مضغوط جواه فولدر لكل عمل.';
+ $('winfo').textContent=selMode?'محدد: '+sel.size:C.canFolder()?'مكان الحفظ: فولدر «استوديو هشام»، وجواه فولدر لكل عمل.':'المتصفح ده مش بيسمح باختيار فولدر، فهينزل ملف مضغوط جواه فولدر لكل عمل.';
  DP.wname=work&&work!==C.NOWORK?work:''}
 function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Boolean).length;return [x.img?'🖼️ '+(1+r):'بدون صورة',(x.vers||[]).length?'👔 '+x.vers.length:'',C.framesOf('chars',x.id).length?'🖼️ كادر '+C.framesOf('chars',x.id).length:'',(x.voiceEn||x.voice)?'🗣️':'',x.hasAudio?'🎙️':'',x.dialect?C.pick(C.DIALECTS,x.dialect)[1]:''].filter(Boolean).join(' • ')}
  if(t==='frames')return (x.chars||[]).map(id=>(C.lib.chars.find(c=>c.id===id)||{}).name).filter(Boolean).join(' + ');
@@ -128,7 +128,12 @@ function move(add){const n=$('wname').value.trim();if(!sel.size){C.toast('حدّ
  ['chars','places','props','frames'].forEach(t=>(C.lib[t]||[]).forEach(x=>{if(!sel.has(x.id))return;x.works=add?C.splitWorks((x.works||[]).concat(n).join(',')):[n];x._ts=Date.now();k++}));
  C.libSave();selMode=false;sel.clear();DP.cast={};render();C.toast('✓ '+k+' بقوا في «'+n+'»',4000)}
 $('wmv').onclick=()=>move(false);$('wadd').onclick=()=>move(true);
-async function dev(zip){try{const r=await C.saveWork(work,zip);if(!r)return;if(!r.n){C.toast('مفيش حاجة تتحفظ');return}C.toast(r.how==='folder'?'✓ اتحفظ '+r.n+' ملف في: '+r.where+(/Android/i.test(navigator.userAgent)&&!r.hidden?' (ما قدرتش أخفيهم من المعرض)':''):'✓ نزل «'+r.where+'» في التنزيلات. فكّه تلاقي فولدر لكل عمل.',7000)}catch(err){alert('الحفظ ما نجحش: '+(err.message||err))}}
+let busy=false;const state=t=>{$('winfo').textContent=t};
+async function dev(zip){if(busy)return;busy=true;$('wsave').disabled=true;state('⏳ استنى، بحضّر الملفات…');
+ C.onSave=(i,n)=>state('⏳ بحفظ '+i+' من '+n+' … ما تقفلش الصفحة');
+ try{const r=await C.saveWork(work,zip);if(!r){state('اتلغى الحفظ');return}
+ state(r.n?'✅ تم الحفظ: '+r.n+' ملف، الساعة '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+(r.fail?'. ❌ ما اتحفظش '+r.fail+'، دوس احفظ تاني':''):(r.fail?'❌ ما اتحفظش حاجة':'مفيش حاجة تتحفظ'));if(!r.n){C.toast('مفيش حاجة تتحفظ');return}C.toast(r.how==='folder'?'✓ اتحفظ '+r.n+' ملف في: '+r.where+(/Android/i.test(navigator.userAgent)&&!r.hidden?' (ما قدرتش أخفيهم من المعرض)':''):'✓ نزل «'+r.where+'» في التنزيلات. فكّه تلاقي فولدر لكل عمل.',7000)}catch(err){state('❌ الحفظ وقف. دوس «📂 غيّر فولدر الحفظ» واختار Pictures، وبعدين احفظ تاني.');alert('الحفظ ما نجحش: '+(err.message||err))}
+ finally{busy=false;$('wsave').disabled=false;C.onSave=null}}
 $('wsave').onclick=()=>dev(false);$('wzip').onclick=()=>dev(true);
 $('wpick').onclick=async()=>{try{await C.pickFolder();C.toast('✓ اتغير فولدر الحفظ')}catch(e){}};
 C.libReady().then(()=>C.tagFromSaved()).then(()=>{render();check()});render();
