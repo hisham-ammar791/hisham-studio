@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro28';
+const CORE=window.CORE={};CORE.VER='html-pro29';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -280,7 +280,6 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  if(t==='props')body+=f('desc','الوصف الثابت (الشكل، اللون، الحجم، الخامة، أي كتابة عليها)',3,'مثال: علبة دوا بيضا عليها شريط أزرق ولوجو صيدلية Dr/H')+f('owner','مع مين أو فين بتظهر (اختياري)',0,'مثال: في إيد فهيم / على الكاونتر')+f('lock','🔒 المقفول LOCKED (ما يتغيرش أبدًا)',2,'مثال: الشكل واللون والشريط الأزرق واللوجو')+f('flex','المرن FLEXIBLE (يتغير بقرار إخراجي)',2)+f('vary','المتغير حسب اللقطة VARIABLE',2,'مثال: الزاوية ومكانها في اللقطة');
  if(t==='frames')body+=`<label class="l">مين في الكادر</label>${C.lib.chars.map(c=>`<label style="display:inline-flex;gap:4px;margin:4px 8px 0 0;align-items:center"><input type="checkbox" data-fc="${c.id}" ${(x.chars||[]).includes(c.id)?'checked':''} style="width:auto">${esc(c.name)}</label>`).join('')||'<div class="m">ضيف شخصيات الأول</div>'}<label class="l">المكان</label><select data-e="place"><option value="">—</option>${C.lib.places.map(p=>`<option value="${p.id}"${p.id===x.place?' selected':''}>${esc(p.name)}</option>`).join('')}</select><label class="l">الزاوية</label><select data-e="angle">${opts([['','—']].concat(ANGLES),x.angle)}</select>`+f('note','مين واقف فين (اختياري)',2,'مثال: فهيم ورا الكاونتر يمين، والزبون قدامه شمال');
  x.worksTxt=(x.works||[]).join('، ');body+=f('worksTxt','🎬 تابع لأنهي عمل (لو أكتر من واحد افصل بفاصلة)',0,'مثال: هبد طبي');
- if(t!=='frames')body+=f('code','🔖 كود الأصل (اختياري، بيتحط في الأوامر)',0,t==='chars'?'CHAR-FAHIM':t==='places'?'LOC-PHARMACY':'PROP-BOX');
  body+=f('tags','🏷️ كلمات للبحث (اختياري، أي كلام تدوّر بيه)',0,t==='props'?'مثال: ابتسامة، سنان، إعلان أسنان':'مثال: صيدلي، عجوز، كوميدي');
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:12px;color:#fff"><b>${id?'تعديل':'إضافة'} ${T[t][1]}</b>${body}
  ${L?'':`<label class="l">🖼️ الصورة ${t==='frames'?'(صورة المرجع)':'(مرجع)'}</label>${x.img?`<img src="${x.img}" style="max-width:100%;border-radius:10px">`:''}<input type="file" accept="image/*" data-eimg>`}
@@ -337,11 +336,11 @@ const slug=v=>String(v||'').trim().replace(/^@/,'').replace(/\s+/g,'_');
 C.verOf=(x,vid)=>(x&&vid&&(x.vers||[]).find(v=>v.id===vid))||null;
 /* وصف العنصر الكامل (بيدخل في الباكدج وفي توسيع الأكواد) */
 C.itemDesc=function(t,x,ver){const L=[];
- if(t==='chars'){L.push('CHARACTER «'+x.name+'»'+(x.code?' ['+x.code+']':'')+' — identical in every shot:',bibleTxt(x,CB)||C.charLook(x));
+ if(t==='chars'){L.push('CHARACTER «'+x.name+'»'+' — identical in every shot:',bibleTxt(x,CB)||C.charLook(x));
   if(ver)L.push('VERSION «'+ver.name+'» (changes ONLY this, face and identity stay the same): '+(ver.desc||''));
   if((x.voiceEn||'').trim())L.push('Voice (use exactly): '+x.voiceEn.trim());else if(x.voice)L.push('Voice: '+x.voice);if(x.dialect)L.push('Dialect: '+dn(x.dialect))}
- else if(t==='places'){L.push('LOCATION «'+x.name+'»'+(x.code?' ['+x.code+']':'')+' — same layout, furniture, colors and light sources in every shot:',bibleTxt(x,LB)||x.desc||'');if(ver)L.push('VARIANT «'+ver.name+'»: '+(ver.desc||''))}
- else if(t==='props'){L.push('PROP «'+x.name+'»'+(x.code?' ['+x.code+']':'')+' — same shape, color, size and markings every time:',x.desc||'');if((x.lock||'').trim())L.push('LOCKED (never changes): '+x.lock.trim());if((x.flex||'').trim())L.push('FLEXIBLE (only by director decision): '+x.flex.trim());if((x.vary||'').trim())L.push('VARIABLE by shot: '+x.vary.trim());if(x.owner)L.push('Usually with / at: '+x.owner);if(ver)L.push('VARIANT «'+ver.name+'»: '+(ver.desc||''))}
+ else if(t==='places'){L.push('LOCATION «'+x.name+'»'+' — same layout, furniture, colors and light sources in every shot:',bibleTxt(x,LB)||x.desc||'');if(ver)L.push('VARIANT «'+ver.name+'»: '+(ver.desc||''))}
+ else if(t==='props'){L.push('PROP «'+x.name+'»'+' — same shape, color, size and markings every time:',x.desc||'');if((x.lock||'').trim())L.push('LOCKED (never changes): '+x.lock.trim());if((x.flex||'').trim())L.push('FLEXIBLE (only by director decision): '+x.flex.trim());if((x.vary||'').trim())L.push('VARIABLE by shot: '+x.vary.trim());if(x.owner)L.push('Usually with / at: '+x.owner);if(ver)L.push('VARIANT «'+ver.name+'»: '+(ver.desc||''))}
  else{const pl=get('places',x.place);L.push('FRAME REFERENCE «'+x.name+'»: '+(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join(' + ')+(pl?' in '+pl.name:'')+(x.angle?', angle: '+C.pick(ANGLES,x.angle)[1]:'')+(x.note?'. Staging: '+x.note:''))}
  return L.filter(v=>(v||'').trim()).join('\n')};
 
