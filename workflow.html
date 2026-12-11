@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورك فلو الحلقة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#10141c;color:#eef1f6;line-height:1.6}
+main{max-width:720px;margin:auto;padding:14px}
+h1{font-size:1.3rem;margin:6px 0}h2{font-size:1.05rem;margin:0 0 8px}
+.card{background:#1a2130;border:1px solid #2c3650;border-radius:12px;padding:14px;margin:12px 0}
+input,select,textarea{width:100%;background:#0e1320;color:inherit;border:1px solid #37425f;border-radius:8px;padding:9px;font:inherit}
+textarea{resize:vertical}
+button,.btn{display:inline-block;background:#2f3a56;color:#fff;border:0;border-radius:8px;padding:9px 13px;margin:6px 0 0 4px;font:inherit;cursor:pointer;text-decoration:none}
+.primary{background:#0f8a6d}.warn{color:#ffcf6b}.ok{color:#6fe0bd}.m{color:#aab4cc;font-size:.85rem}
+.st{display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:8px 0}
+.st:first-of-type{border-top:0}.st input[type=checkbox]{width:22px;height:22px;flex:none}
+.st .t{flex:1}.gate{border-color:#f59e0b}
+.next{background:#0f3d33;border:1px solid #0f8a6d;border-radius:12px;padding:12px;margin:12px 0}
+.shot{display:inline-flex;flex-direction:column;align-items:center;width:62px;margin:4px;padding:6px 0;background:#0e1320;border:1px solid #37425f;border-radius:10px;cursor:pointer;font-size:.8rem}
+.shot b{font-size:1.2rem}
+</style>
+</head>
+<body>
+<main>
+<a class="btn" href="index.html">↩ الرئيسية</a>
+<h1>🧭 ورك فلو الحلقة</h1>
+<div class="m">خطوات الحلقة بالترتيب، ومتابعة كل لقطة. الاستوديو بيمسك الخيط، والتنفيذ بتختاره إنت في أدواتك.</div>
+
+<div class="card">
+ <label class="m">الحلقة</label>
+ <select id="ep"></select>
+ <div style="display:flex;gap:6px;margin-top:8px"><input id="newName" placeholder="اسم حلقة جديدة، مثل: الكركديه السحري"><button id="add" class="primary">➕</button></div>
+ <button id="del" style="background:#7f1d1d">🗑️ امسح الحلقة دي</button>
+</div>
+
+<div id="body"></div>
+</main>
+<script>
+const K='hs_workflow',$=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STAGES=[
+ ['idea','1. الفكرة والادعاء الشعبي المراد تصحيحه','ebda3.html','✨ إبداع'],
+ ['med','2. مراجعة طبية للادعاء من مصدر موثوق (اعتماد إلزامي)','','',1],
+ ['script','3. السيناريو بالنبضات الزمنية','ebda3.html','✨ إبداع'],
+ ['review','4. مراجعة اللقطات إخراجيًا قبل أي توليد (اعتماد)','ebda3.html','✨ إبداع',1],
+ ['test','5. اختبار أصعب لقطتين','film.html','🎬 الأفلام'],
+ ['gen','6. توليد اللقطات من المراجع المعتمدة','library.html','📚 المكتبة'],
+ ['edit','7. المونتاج: خطة جيمناي ثم تنفيذ كلود','montage.html','🎞️ المونتاج'],
+ ['final','8. مراجعة نهائية قبل التصدير (نص، صوت، استمرارية، طبي)','',''],
+ ['pub','9. النشر والريلز','content.html','⚡ محتوى سريع']];
+const SH=[['⚪','لم تبدأ'],['🟡','اتولدت'],['🔵','اتراجعت'],['✅','معتمدة']];
+let S;try{S=JSON.parse(localStorage.getItem(K)||'')}catch(e){}
+if(!S||!Array.isArray(S.eps))S={eps:[],cur:''};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const cur=()=>S.eps.find(e=>e.id===S.cur)||S.eps[0];
+function copy(t,msg){const done=()=>toast(msg||'اتنسخ ✓');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fb(t,done))}else fb(t,done)}
+function fb(t,done){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){alert('انسخ النص يدويًا:\n'+t)}a.remove()}
+function toast(m){let d=$('tt');if(!d){d=document.createElement('div');d.id='tt';d.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f8a6d;color:#fff;padding:10px 16px;border-radius:10px;z-index:9';document.body.appendChild(d)}d.textContent=m;d.style.display='block';setTimeout(()=>d.style.display='none',2500)}
+function nextStep(e){
+ const g=e.gates||{};
+ for(const [k,l] of STAGES){if(!e.stages[k]){
+   if(k==='gen'&&!(e.stages.med&&e.stages.review))return 'قبل التوليد لازم تعتمد: مراجعة الادعاء طبيًا ومراجعة اللقطات.';
+   return 'الخطوة الجاية: '+l}}
+ const n=e.shots.findIndex(s=>s<3);
+ return n>=0?'كل الخطوات خلصت. باقي لقطات غير معتمدة، ابدأ بلقطة '+(n+1)+'.':'الحلقة جاهزة. راجع التصدير وانشر.'}
+function render(){
+ const e=cur(),sel=$('ep');
+ sel.innerHTML=S.eps.map(x=>`<option value="${x.id}" ${x.id===(e&&e.id)?'selected':''}>${esc(x.name)}</option>`).join('')||'<option>مفيش حلقات، أضف واحدة</option>';
+ $('del').style.display=e?'':'none';
+ if(!e){$('body').innerHTML='';return}
+ const done=STAGES.filter(s=>e.stages[s[0]]).length,ap=e.shots.filter(s=>s===3).length;
+ let h=`<div class="next"><b>🧭 ${esc(nextStep(e))}</b><div class="m">الخطوات: ${done}/${STAGES.length}${e.shots.length?' · اللقطات المعتمدة: '+ap+'/'+e.shots.length:''}</div></div>`;
+ h+='<div class="card"><h2>الخطوات</h2>'+STAGES.map(([k,l,href,hl,gate])=>`<div class="st ${gate?'gate':''}"><input type="checkbox" data-s="${k}" ${e.stages[k]?'checked':''}><div class="t">${l}</div>${href?`<a class="btn" href="${href}">${hl}</a>`:''}</div>`).join('')+'</div>';
+ h+=`<div class="card"><h2>اللقطات</h2><div class="m">اضغط على اللقطة عشان تغيّر حالتها: ⚪ لم تبدأ ← 🟡 اتولدت ← 🔵 اتراجعت ← ✅ معتمدة</div>
+ <div style="display:flex;gap:6px;margin-top:8px"><input id="cnt" type="number" min="1" max="60" placeholder="عدد اللقطات (25 إلى 30)" value="${e.shots.length||''}"><button id="mk">اعمل القايمة</button></div>
+ <div id="shots" style="margin-top:6px">${e.shots.map((s,i)=>`<div class="shot" data-i="${i}"><span>${SH[s][0]}</span><b>${i+1}</b></div>`).join('')}</div></div>`;
+ h+=`<div class="card"><h2>📦 حزمة المونتاج</h2><div class="m">بتنسخ طلب جاهز لجيمناي: يتفرج على اللقطات ويكتب خطة مونتاج بالتوقيتات بشكل ثابت. بعدها ابعت لي الخطة واللقطات وأنا أراجعها وأنفذها.</div><button id="pk" class="primary">📋 انسخ حزمة المونتاج</button></div>`;
+ h+=`<div class="card"><h2>ملاحظات</h2><textarea id="note" rows="3" placeholder="أي ملاحظة على الحلقة دي">${esc(e.note||'')}</textarea></div>`;
+ $('body').innerHTML=h;
+ $('body').querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{e.stages[c.dataset.s]=c.checked;save();render()});
+ $('body').querySelectorAll('.shot').forEach(d=>d.onclick=()=>{const i=+d.dataset.i;e.shots[i]=(e.shots[i]+1)%4;save();render()});
+ $('mk').onclick=()=>{const n=Math.max(0,Math.min(60,+$('cnt').value||0));if(!n)return;if(e.shots.length&&e.shots.some(s=>s>0)&&!confirm('ده هيغيّر عدد اللقطات. اللقطات الحالية تفضل زي ما هي لحد العدد الجديد.'))return;e.shots=Array.from({length:n},(_,i)=>e.shots[i]||0);save();render()};
+ $('note').oninput=()=>{e.note=$('note').value;save()};
+ $('pk').onclick=()=>copy(pack(e),'اتنسخت الحزمة ✓ الصقها في جيمناي ومعاها اللقطات');
+}
+function pack(e){
+ const st=e.shots.map((s,i)=>'لقطة '+(i+1)+': '+SH[s][1]).join('\n');
+ return `أنت مونتير محترف. شاهد اللقطات المرفقة لحلقة «${e.name}» من مسلسل «هبد طبي» (9:16، من دقيقتين إلى 3).
+اكتب خطة مونتاج بالتوقيتات. التزم بأسماء البنود حرفيًا وبنفس الترتيب، كل بند في سطر، بدون جداول ولا مقدمة:
+ترتيب اللقطات: رقم كل لقطة مرتبة
+مدة كل لقطة بالثواني: لقطة رقم: من-إلى
+نقاط القطع: أين يتم القطع ولماذا
+الانتقالات: نوعها بين كل لقطتين
+الصوت: متى يدخل الحوار والمؤثرات والصمت
+النصوص على الشاشة: النص وتوقيته ومكانه (ختم «هبد» أحمر، بطاقة «الحقيقة» خضراء)
+حدود المشاهد: حدود كل مشهد بالثواني حتى لا يظهر فلاش من لقطة أخرى
+ملاحظات: أي لقطة ضعيفة أو غير متسقة
+قاعدة: لا تغيّر معنى أي جملة طبية. التصحيح العلمي لازم يظهر بوضوح قبل النهاية.
+حالة اللقطات:
+${st}`}
+$('ep').onchange=()=>{S.cur=$('ep').value;save();render()};
+$('add').onclick=()=>{const n=$('newName').value.trim();if(!n)return;const e={id:'e'+Date.now(),name:n,stages:{},shots:[],note:''};S.eps.push(e);S.cur=e.id;$('newName').value='';save();render()};
+$('del').onclick=()=>{const e=cur();if(!e)return;if(!confirm('تمسح حلقة «'+e.name+'»؟'))return;S.eps=S.eps.filter(x=>x.id!==e.id);S.cur=(S.eps[0]||{}).id||'';save();render()};
+render();
+</script>
+</body>
+</html>
