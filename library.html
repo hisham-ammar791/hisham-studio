@@ -45,7 +45,11 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 </div>
 <input id="q" placeholder="🔎 دوّر بأي كلام: عمو فهيم مريض، شقة عمو فهيم، ابتسامة، فقاعات صابون…" style="margin-top:10px;border-color:#38bdf8;font-size:16px">
 <div id="res"></div>
-<div id="browse"><div class="tabs" id="tabs"></div>
+<div id="browse"><div class="c" style="border-color:#10b981"><b>🎬 العمل</b><select id="wk" style="margin-top:6px"></select>
+ <div class="bar" style="margin-top:8px"><button class="b g" id="wsave">📁 احفظ على الجهاز</button><button class="b" id="wsel">☑️ حدّد وانقل لعمل</button></div>
+ <div class="bar" id="wfold" style="margin-top:6px;display:none"><button class="b" id="wpick">📂 غيّر فولدر الحفظ</button><button class="b" id="wzip">🗜️ نزّله ملف مضغوط</button></div>
+ <div id="wmove" style="display:none;margin-top:8px"><input id="wname" list="wnames" placeholder="اسم العمل"><datalist id="wnames"></datalist><div class="bar" style="margin-top:6px"><button class="b g" id="wmv">↪️ انقل</button><button class="b" id="wadd">➕ ضيفه كمان</button><button class="b" id="wall">تحديد الكل</button></div></div>
+ <div class="m" id="winfo" style="margin-top:6px"></div></div><div class="tabs" id="tabs"></div>
 <div class="grid" id="grid" style="margin-top:10px"></div>
 <label class="b" id="bulk" style="display:none;text-align:center;width:100%;margin-top:10px;border-color:#f59e0b">📥 ارفع صور كتير مرة واحدة (كل صورة تبقى عنصر، واسم الملف اسمه)<input type="file" accept="image/*" multiple id="bulkIn" hidden></label>
 <button class="b g" id="addBtn" style="width:100%;margin-top:12px"></button></div>
@@ -61,17 +65,27 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 (function(){const C=CORE,esc=C.esc,$=C.$;
 const T=[['chars','👤 الشخصيات','شخصية جديدة','👤'],['places','📍 الأماكن','مكان جديد','📍'],['props','🧰 الأشياء والصور','شيء أو صورة جديدة','🧰'],['frames','🖼️ مراجع الكادر','مرجع كادر جديد','🖼️']];
 let tab=new URLSearchParams(location.search).get('tab')||'chars';if(!T.some(x=>x[0]===tab))tab='chars';
-const DP={cast:{}};
+const DP={cast:{},wname:''};let work=null,selMode=false;const sel=new Set();try{work=localStorage.getItem('hs_lib_work')}catch(e){}
+const inWork=x=>work===null||(work===C.NOWORK?!(x.works||[]).length:(x.works||[]).includes(work));
+function workBar(){const W=C.workList(),all=['chars','places','props','frames'].reduce((a,k)=>a.concat(C.lib[k]||[]),[]),none=all.filter(x=>!(x.works||[]).length).length;
+ if(work!==null&&work!==C.NOWORK&&!W.some(w=>w[0]===work))work=null;
+ const o=(v,l)=>`<option value="${esc(v)}"${(work===null?'*':work)===v?' selected':''}>${esc(l)}</option>`;
+ $('wk').innerHTML=o('*','كل الأعمال ('+all.length+')')+W.map(([n,c])=>o(n,n+' ('+c+')')).join('')+(none?o(C.NOWORK,C.NOWORK+' ('+none+')'):'');
+ $('wnames').innerHTML=W.map(([n])=>`<option value="${esc(n)}">`).join('');
+ $('wsel').textContent=selMode?'✕ إلغاء التحديد':'☑️ حدّد وانقل لعمل';$('wmove').style.display=selMode?'':'none';$('wfold').style.display=C.canFolder()?'':'none';
+ $('winfo').textContent=selMode?'محدد: '+sel.size:C.canFolder()?'بيتحفظ في فولدر «استوديو هشام»، وجواه فولدر لكل عمل.':'المتصفح ده مش بيسمح باختيار فولدر، فهينزل ملف مضغوط جواه فولدر لكل عمل.';
+ DP.wname=work&&work!==C.NOWORK?work:''}
 function meta(t,x){if(t==='chars'){const r=Object.values(x.refs||{}).filter(Boolean).length;return [x.img?'🖼️ '+(1+r):'بدون صورة',(x.vers||[]).length?'👔 '+x.vers.length:'',C.framesOf('chars',x.id).length?'🖼️ كادر '+C.framesOf('chars',x.id).length:'',(x.voiceEn||x.voice)?'🗣️':'',x.hasAudio?'🎙️':'',x.dialect?C.pick(C.DIALECTS,x.dialect)[1]:''].filter(Boolean).join(' • ')}
  if(t==='frames')return (x.chars||[]).map(id=>(C.lib.chars.find(c=>c.id===id)||{}).name).filter(Boolean).join(' + ');
  return [(x.vers||[]).length?'👔 '+x.vers.length:'',t==='places'&&C.framesOf('places',x.id).length?'🖼️ كادر '+C.framesOf('places',x.id).length:'',(x.desc||'').slice(0,60)].filter(Boolean).join(' • ')}
 function render(){const L=C.lib,q=($('q').value||'').trim();
  $('cnt').textContent=L.chars.length+' شخصية • '+L.places.length+' مكان • '+L.props.length+' شيء';
- $('tabs').innerHTML=T.map(([k,l])=>`<button class="b${k===tab?' on':''}" data-tab="${k}">${l} (${(L[k]||[]).length})</button>`).join('');
+ workBar();
+ $('tabs').innerHTML=T.map(([k,l])=>`<button class="b${k===tab?' on':''}" data-tab="${k}">${l} (${(L[k]||[]).filter(inWork).length})</button>`).join('');
  if(q){$('browse').style.display='none';$('res').innerHTML=C.libSearchHtml(q,false);C.libSearchAud($('res'));sync();return}$('browse').style.display='';$('res').innerHTML='';$('bulk').style.display=tab==='props'?'block':'none';
- const tt=T.find(x=>x[0]===tab),items=L[tab]||[];
+ const tt=T.find(x=>x[0]===tab),items=(L[tab]||[]).filter(inWork);
  $('grid').innerHTML=items.map(x=>`<div class="it">${(x.img||(x.vers||[]).find(v=>v.img))?`<img class="im" src="${x.img||x.vers.find(v=>v.img).img}" alt="">`:`<div class="im">${tt[3]}</div>`}
-  <b>${esc(x.name||'بدون اسم')}</b>${x.tags?`<span class="code">🏷️ ${esc(x.tags)}</span>`:''}<div class="m" style="font-size:12px">${esc(meta(tab,x))}</div>
+  ${selMode?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pick="${x.id}" ${sel.has(x.id)?'checked':''} style="width:22px;height:22px">حدّد</label>`:''}<b>${esc(x.name||'بدون اسم')}</b>${(x.works||[]).length?`<span style="font-size:12px;color:#38bdf8">🎬 ${esc(x.works.join('، '))}</span>`:''}${x.tags?`<span class="code">🏷️ ${esc(x.tags)}</span>`:''}<div class="m" style="font-size:12px">${esc(meta(tab,x))}</div>
   <div class="acts"><button class="b g" data-ca="pkg:${tab}:${x.id}">📦 باكدج</button><button class="b" data-ca="edit:${tab}:${x.id}">✏️</button>${tab==='chars'?`<button class="b" data-ca="voice:chars:${x.id}" title="الصوت">🗣️</button>`:''}${tab!=='frames'?`<button class="b" data-ca="vers:${tab}:${x.id}" title="نسخ: لبس أو سن أو شكل تاني">👔</button>`:''}</div></div>`).join('')||`<div class="m">لسه فاضية. ابدأ بـ «${tt[2]}».</div>`;
  $('addBtn').textContent='➕ '+tt[2];$('addBtn').dataset.ca='add:'+tab;
  sync()}
@@ -96,7 +110,7 @@ $('q').oninput=render;
 /* 📥 صور كتير مرة واحدة: كل صورة شيء جديد، واسم الملف هو الاسم وكلمات البحث */
 $('bulkIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;let n=0;
  for(const f of fs){const img=await C.shrinkImg(f,900);if(!img)continue;const name=f.name.replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ').trim()||'صورة';C.lib.props.push({id:'r'+Date.now()+n,name,desc:'',tags:name,img,_ts:Date.now()});n++}
- C.libSave();render();C.toast('✓ اتضاف '+n+' صورة. اكتب لكل واحدة كلمات بحث من ✏️ لو محتاج',5000)};
+ if(DP.wname)C.lib.props.slice(-n).forEach(x=>x.works=[DP.wname]);C.libSave();render();C.toast('✓ اتضاف '+n+' صورة. اكتب لكل واحدة كلمات بحث من ✏️ لو محتاج',5000)};
 /* أدوار المكتبة */
 function roles(){const R=C.libRoles(),N=C.LR_NAMES;$('roles').innerHTML=Object.keys(C.LR_DEF).map(k=>`<label class="l">${esc(N[k])}</label><input data-lr="${k}" value="${esc(R[k][1]===C.LR_DEF[k][1]?'':R[k][1])}" placeholder="${esc(C.LR_DEF[k][1])}" style="direction:ltr">`).join('')}
 $('rSave').onclick=()=>{const m={};document.querySelectorAll('[data-lr]').forEach(i=>{const v=i.value.trim();if(v)m[i.dataset.lr]=['',v]});try{localStorage.setItem('hs_libRoles',JSON.stringify(m))}catch(e){}C.toast('اتحفظت الأدوار ✓')};
@@ -105,7 +119,19 @@ roles();
 /* قبل ما تعدّل: لو فيه نسخة أحدث على Drive من جهاز تاني */
 async function check(){try{const t=JSON.parse(sessionStorage.getItem('hs_gd_tok')||'{}');if(!t.tok||Date.now()>t.exp-60000)return;const f=await C.libDriveInfo();if(!f)return;
  const s=+localStorage.getItem('hs_lib_sync')||0;if(Date.parse(f.modifiedTime)>s+5000){const w=$('warn');w.style.display='block';w.innerHTML='⚠️ فيه نسخة من المكتبة على Drive أحدث من اللي هنا (اتعدلت من جهاز تاني '+new Date(f.modifiedTime).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+'). اضغط «⬇️ هات من Drive» ← دمج قبل ما تعدّل.'}}catch(e){}}
-C.libReady().then(()=>{render();check()});render();
+const keep=()=>{try{if(work===null)localStorage.removeItem('hs_lib_work');else localStorage.setItem('hs_lib_work',work)}catch(e){}};
+$('wk').onchange=e=>{work=e.target.value==='*'?null:e.target.value;DP.cast={};sel.clear();keep();render()};
+$('wsel').onclick=()=>{selMode=!selMode;sel.clear();render()};
+$('grid').addEventListener('change',e=>{const id=e.target.dataset.pick;if(!id)return;e.target.checked?sel.add(id):sel.delete(id);$('winfo').textContent='محدد: '+sel.size});
+$('wall').onclick=()=>{(C.lib[tab]||[]).filter(inWork).forEach(x=>sel.add(x.id));render()};
+function move(add){const n=$('wname').value.trim();if(!sel.size){C.toast('حدّد عناصر الأول');return}if(!n){C.toast('اكتب اسم العمل');return}let k=0;
+ ['chars','places','props','frames'].forEach(t=>(C.lib[t]||[]).forEach(x=>{if(!sel.has(x.id))return;x.works=add?C.splitWorks((x.works||[]).concat(n).join(',')):[n];x._ts=Date.now();k++}));
+ C.libSave();selMode=false;sel.clear();DP.cast={};render();C.toast('✓ '+k+' بقوا في «'+n+'»',4000)}
+$('wmv').onclick=()=>move(false);$('wadd').onclick=()=>move(true);
+async function dev(zip){try{const r=await C.saveWork(work,zip);if(!r)return;if(!r.n){C.toast('مفيش حاجة تتحفظ');return}C.toast(r.how==='folder'?'✓ اتحفظ '+r.n+' ملف في: '+r.where:'✓ نزل «'+r.where+'» في التنزيلات. فكّه تلاقي فولدر لكل عمل.',7000)}catch(err){alert('الحفظ ما نجحش: '+(err.message||err))}}
+$('wsave').onclick=()=>dev(false);$('wzip').onclick=()=>dev(true);
+$('wpick').onclick=async()=>{try{await C.pickFolder();C.toast('✓ اتغير فولدر الحفظ')}catch(e){}};
+C.libReady().then(()=>C.tagFromSaved()).then(()=>{render();check()});render();
 window.addEventListener('beforeunload',e=>{if(localStorage.getItem('hs_lib_dirty')){e.preventDefault();e.returnValue=''}});
 })();
 </script>

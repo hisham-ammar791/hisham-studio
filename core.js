@@ -268,6 +268,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  if(t==='places')body+=gen+f('desc','الوصف الثابت المختصر (بيدخل في كل أمر)',2)+f('style','الأسلوب البصري',0)+`<details style="margin-top:8px"><summary style="font-weight:700">📘 ملف المكان (Location Bible)</summary>`+LB.filter(([k])=>!['name','desc','style'].includes(k)).map(([k,l])=>f(k,l,2)).join('')+`</details>`+refs;
  if(t==='props')body+=f('desc','الوصف الثابت (الشكل، اللون، الحجم، الخامة، أي كتابة عليها)',3,'مثال: علبة دوا بيضا عليها شريط أزرق ولوجو صيدلية Dr/H')+f('owner','مع مين أو فين بتظهر (اختياري)',0,'مثال: في إيد فهيم / على الكاونتر');
  if(t==='frames')body+=`<label class="l">مين في الكادر</label>${C.lib.chars.map(c=>`<label style="display:inline-flex;gap:4px;margin:4px 8px 0 0;align-items:center"><input type="checkbox" data-fc="${c.id}" ${(x.chars||[]).includes(c.id)?'checked':''} style="width:auto">${esc(c.name)}</label>`).join('')||'<div class="m">ضيف شخصيات الأول</div>'}<label class="l">المكان</label><select data-e="place"><option value="">—</option>${C.lib.places.map(p=>`<option value="${p.id}"${p.id===x.place?' selected':''}>${esc(p.name)}</option>`).join('')}</select><label class="l">الزاوية</label><select data-e="angle">${opts([['','—']].concat(ANGLES),x.angle)}</select>`+f('note','مين واقف فين (اختياري)',2,'مثال: فهيم ورا الكاونتر يمين، والزبون قدامه شمال');
+ x.worksTxt=(x.works||[]).join('، ');body+=f('worksTxt','🎬 تابع لأنهي عمل (لو أكتر من واحد افصل بفاصلة)',0,'مثال: هبد طبي');
  body+=f('tags','🏷️ كلمات للبحث (اختياري، أي كلام تدوّر بيه)',0,t==='props'?'مثال: ابتسامة، سنان، إعلان أسنان':'مثال: صيدلي، عجوز، كوميدي');
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:12px;color:#fff"><b>${id?'تعديل':'إضافة'} ${T[t][1]}</b>${body}
  ${L?'':`<label class="l">🖼️ الصورة ${t==='frames'?'(صورة المرجع)':'(مرجع)'}</label>${x.img?`<img src="${x.img}" style="max-width:100%;border-radius:10px">`:''}<input type="file" accept="image/*" data-eimg>`}
@@ -298,7 +299,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   if(a==='sheet'&&t==='props'){C.copy(C.propRefPrompt(x),'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='sheet'){C.copy(t==='chars'?`Character reference sheet, full body front view + 3/4 view + side view + close-up face, neutral pose, plain light grey background, consistent design. Character: ${x.name}. Look (Arabic description, translate faithfully): ${x.look||''}. No text, no watermark.`:t==='props'?`Product/prop reference image on a plain light grey background, front and 3/4 view, true colors and scale details. Prop: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No watermark.`:`Wide establishing reference image of a location, no people, clear layout. Location: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No text, no watermark.`,'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='del'){if(!confirm('تمسح «'+(x.name||'')+'» من المكتبة؟ (هيتشال من كل الاستوديوهات)'))return;C.lib[t]=C.lib[t].filter(y=>y.id!==x.id);C.libSave();C.idb.del('voice:'+x.id);o.remove();C._castR&&C._castR();return}
-  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
+  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x.works=C.splitWorks(x.worksTxt);delete x.worksTxt;x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
    if(!id&&C._castP){const P=C._castP();C.selOf(P)[t].push(x.id);C._castS&&C._castS()}o.remove();C.toast('اتحفظ ✓');C._castR&&C._castR()}}}
 /* ================= 📚 مكتبة الإنتاج (Production Bible): أدوار الخبراء + أكواد @ + نسخ + باكدج لأي أداة + حفظ Drive والكمبيوتر ================= */
 const KINDS=['chars','places','props','frames'];
@@ -473,6 +474,7 @@ C.libSearchHtml=function(q,inWork){const H=C.libQuery(q);if(!q.trim())return '<d
   const F=(h.frames||[]).filter(f=>f.img).slice(0,4),on=P&&(P[t]||[]).includes(x.id),pv=P&&t==='chars'?(P.ver||{})[x.id]:'';
   return `<div style="border:1px solid #334155;border-radius:12px;padding:8px;margin-top:8px;background:#0f172a">
   <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">${esc(x.name)}${v?' <span style="color:#a78bfa">← 👔 '+esc(v.name)+'</span>':''}</b><span class="m" style="font-size:12px">${KT[t]}</span></div>
+  ${(x.works||[]).length?`<div style="font-size:12px;color:#38bdf8">🎬 ${esc(x.works.join('، '))}</div>`:''}
   ${v&&v.desc?`<div class="m" style="font-size:12px">${esc(v.desc)}</div>`:''}
   ${I.length?`<div style="display:flex;gap:6px;overflow-x:auto;margin-top:6px">${I.slice(0,6).map(([k,src,l])=>`<div style="text-align:center;font-size:11px;color:#94a3b8;flex:none"><img src="${src}" data-big="${k}" style="width:86px;height:86px;object-fit:cover;border-radius:8px;display:block">${esc(l)}</div>`).join('')}</div>`:'<div class="m" style="font-size:12px">مفيش صور لسه.</div>'}
   ${F.length?`<div class="m" style="font-size:12px;margin-top:6px">🖼️ ${h.frMatch?'الكادر المناسب':'كادرات '+(t==='chars'?'هو فيها':'فيه')}:</div><div style="display:flex;gap:6px;overflow-x:auto">${F.map(f=>`<div style="text-align:center;font-size:11px;color:#94a3b8;flex:none"><img src="${f.img}" style="width:86px;height:86px;object-fit:cover;border-radius:8px;display:block">${esc(f.name||'')}</div>`).join('')}</div>`:''}
@@ -1765,4 +1767,102 @@ C.libSyncTxt=ch=>ch.length?'\n\n🔄 وهتتحدّث بطاقات المكتب�
 C.libSync=function(ch){if(!ch||!ch.length)return 0;ch.forEach(c=>{const x=(C.lib[c.t]||[]).find(y=>y.id===c.id);if(!x)return;Object.assign(x,c.set);x._ts=Date.now()});C.libSave();C._castR&&C._castR();return ch.length};
 /* باقي الاستوديوهات اللي بتستعمل teamApply العام */
 const _ta=C.teamApply;C.teamApply=(st,render)=>{const P=st.get(),v=(P.teamR||'').trim(),ch=v?C.libFromText(P,v):[];if(ch.length&&confirm('رد الفريق غيّر وصف:'+C.libSyncTxt(ch).replace(/^[^\n]*\n[^\n]*\n/,'\n')+'\n\nتحدّث بطاقاتهم في المكتبة؟')){C.libSync(ch);C.toast('🔄 اتحدّثت '+ch.length+' بطاقة في المكتبة ✓',3500)}return _ta(st,render)};
+})();
+
+/* ================= 🎬 كل عمل لوحده: وسم الأعمال، البحث بالسن، والحفظ في فولدرات على الجهاز ================= */
+(function(){const C=window.CORE,KINDS=['chars','places','props','frames'];
+const DIR={chars:'شخصيات',places:'أماكن',props:'حاجات',frames:'كادرات'},NONE='من غير عمل',ROOT='استوديو هشام';
+C.NOWORK=NONE;
+const clean=s=>String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+|\.+$/g,'').slice(0,60)||'بدون اسم';
+C.splitWorks=s=>[...new Set(String(s||'').split(/[،,]/).map(v=>v.trim()).filter(Boolean))];
+const nameOf=P=>String((P&&(P.wname||P.title||P.bName))||'').trim();
+C.workName=()=>C._castDummy||!C._castP?'':nameOf(C._castP());
+C.workList=()=>{const m=new Map();KINDS.forEach(k=>(C.lib[k]||[]).forEach(x=>(x.works||[]).forEach(w=>m.set(w,(m.get(w)||0)+1))));return [...m].sort((a,b)=>a[0].localeCompare(b[0],'ar'))};
+/* بيعلّم عناصر العمل الحالي باسمه. old = الاسم القديم لو المستخدم غيّر الاسم بإيده */
+C.tagWorks=function(P,old){const n=nameOf(P);if(!n||!P||!P.cast)return 0;let ch=0;
+ KINDS.forEach(k=>(P.cast[k]||[]).forEach(id=>{const x=(C.lib[k]||[]).find(y=>y.id===id);if(!x)return;let w=x.works||[];
+  if(old&&old!==n&&w.includes(old))w=w.filter(v=>v!==old);if(!w.includes(n))w=w.concat(n);
+  if(w.join('|')!==(x.works||[]).join('|')){x.works=w;x._ts=Date.now();ch++}}));
+ if(ch)C.libSave();return ch};
+const bind=C.bindCast;
+C.bindCast=function(getP,save,render){const tag=()=>{if(!C._castDummy)C.libReady().then(()=>C.tagWorks(getP()))};
+ bind(getP,function(){const r=save.apply(this,arguments);tag();return r},render);setTimeout(()=>{try{tag()}catch(e){}},0)};
+let was='';
+document.addEventListener('focusin',e=>{if(e.target.id==='wName')was=e.target.value.trim()});
+document.addEventListener('change',e=>{if(e.target.id!=='wName'||!C._castP||C._castDummy)return;const o=was;was=e.target.value.trim();C.libReady().then(()=>C.tagWorks(C._castP(),o))});
+/* الأعمال المحفوظة على الجهاز من قبل: لو عنصر من غير عمل ومستخدم في عمل ليه اسم، ياخد اسمه */
+C.tagFromSaved=async function(){await C.libReady();let ch=0;const seen=new Set();
+ const look=raw=>{let P;try{P=typeof raw==='string'?JSON.parse(raw):raw}catch(e){return}const n=nameOf(P);if(!n||!P.cast)return;
+  KINDS.forEach(k=>(P.cast[k]||[]).forEach(id=>{const x=(C.lib[k]||[]).find(y=>y.id===id);if(!x||((x.works||[]).length&&!seen.has(id))||(x.works||[]).includes(n))return;x.works=(x.works||[]).concat(n);x._ts=Date.now();seen.add(id);ch++}))};
+ try{for(let i=0;i<localStorage.length;i++){const v=localStorage.getItem(localStorage.key(i));if(v&&v[0]==='{'&&v.includes('"cast"'))look(v)}}catch(e){}
+ try{for(const k of await C.idb.keys()){const v=await C.idb.get(k);if(typeof v==='string'&&v[0]==='{'&&v.includes('"cast"'))look(v)}}catch(e){}
+ if(ch)C.libSave();return ch};
+/* 🔎 «راجل في السبعين»: بحث بالسن والنوع في كل الأعمال */
+const AN=v=>String(v||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const DEC=[[20,'عشرين'],[30,'(?:تلاتين|ثلاثين)'],[40,'(?:اربعين|اربعيني)'],[50,'خمسين'],[60,'ستين'],[70,'سبعين'],[80,'(?:تمانين|ثمانين)']];
+const decRx=s=>new RegExp('(?:^|\\s|\\()(?:ال|بال|فال|لل)?'+s+'(?:ي|يه|يات|ات)?(?=$|\\s|\\)|،|,|\\.)');
+const wordAge=t=>{for(const [n,s] of DEC)if(decRx(s).test(t))return n;return null};
+function ageX(x){let m=AN(x.age).match(/\d{1,3}/);if(m)return +m[0];const t=AN([x.age,x.name,x.look,x.voice].join(' '));
+ m=t.match(/(\d{1,2})\s*(?:سنه|عام)/)||t.match(/(?:سن|عمر[ه]?)\D{0,6}(\d{1,2})/);if(m)return +m[1];const w=wordAge(t);if(w)return w+5;
+ if(/عجوز|مسن/.test(t))return 70;if(/(^|\s)طفل/.test(t))return 8;if(/مراهق/.test(t))return 16;if(/(^|\s)(شاب|شابه)(\s|$|،)/.test(t))return 25;return null}
+const FEM=/(^|\s)(امراه|مراه|ست|سيده|بنت|فتاه|شابه|طفله|عجوزه|مسنه|ام|جده|حاجه|مدام)(\s|$|،|,)/,MAL=/(^|\s)(رجل|راجل|شاب|ولد|اب|جد|عمو|عم|حاج|استاذ|شيخ)(\s|$|،|,)/;
+const femOf=x=>{const t=AN([x.name,x.look,x.voice].join(' '));const f=t.search(FEM),m=t.search(MAL);return f<0?false:m<0||f<m};
+C.ageQuery=function(q){const t=AN(q);let lo=null,hi=null;const d=wordAge(t),m=t.match(/(?:^|\s)(\d{2})(?:\s|$)/);
+ if(d){lo=d;hi=d+9}else if(m){lo=+m[1]-+m[1]%10;hi=lo+9}else if(/عجوز|مسن/.test(t)){lo=60;hi=120}else return null;
+ const male=/(^|\s)(رجل|راجل)(\s|$)/.test(t),fem=/(^|\s)(ست|امراه|سيده|عجوزه|مسنه)(\s|$)/.test(t);
+ const rest=t.split(/\s+/).filter(w=>w.length>2&&!/^(رجل|راجل|ست|امراه|سيده|شخص|عنده|عندها|سنه|عام|في|من|عجوز|عجوزه|مسن|مسنه)$/.test(w)&&wordAge(w)===null&&!/^\d+$/.test(w));
+ return {lo,hi,male,fem,rest}};
+const query=C.libQuery;
+C.libQuery=function(q){const a=C.ageQuery(q);if(!a)return query(q);
+ const H=(C.lib.chars||[]).filter(x=>{const g=ageX(x);if(g===null||g<a.lo||g>a.hi)return false;const f=femOf(x);return !(a.male&&f)&&!(a.fem&&!f)})
+  .map(x=>{const blob=AN([x.name,x.look,x.costume,x.features,x.tags,(x.works||[]).join(' ')].join(' '));return {t:'chars',x,ver:null,frames:C.framesOf('chars',x.id),frMatch:false,expr:false,sc:10+a.rest.filter(w=>blob.includes(w)).length}});
+ return H.length?H.sort((p,r)=>r.sc-p.sc).slice(0,40):query(q)};
+/* 📁 الحفظ على الجهاز */
+const enc=new TextEncoder();
+const LB={age:'العمر',look:'الشكل',desc:'الوصف',style:'الأسلوب البصري',voice:'الصوت',voiceEn:'Voice (EN)',tone:'النبرة',costume:'الملابس',features:'الملامح',layout:'التصميم',light:'الإضاءة',owner:'مع مين',note:'ملاحظة',tags:'كلمات البحث',op:'رأيي'};
+const REFL={side:'جانبي',q34:'ثلاثة أرباع',full:'الجسم كامل',a2:'زاوية تانية',a3:'زاوية تالتة',expr:'تعبيرات'};
+const dataBlob=async u=>{try{return await (await fetch(u)).blob()}catch(e){return null}};
+const ext=b=>/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':'jpg';
+/* بيرجّع [{path:[عمل,نوع],name,blob}] */
+C.workFiles=async function(only){await C.libReady();const out=[],used=new Set();
+ const push=async(path,base,e,blob)=>{if(!blob)return;let nm=base+'.'+e,k=2;while(used.has(path.join('/')+'/'+nm.toLowerCase()))nm=base+' '+(k++)+'.'+e;used.add(path.join('/')+'/'+nm.toLowerCase());out.push({path,name:nm,blob})};
+ for(const t of KINDS)for(const x of C.lib[t]||[]){const W=(x.works||[]).length?x.works:[NONE];
+  for(const w of W){if(only&&w!==only)continue;const p=[clean(w),DIR[t]],n=clean(x.name);
+   if(x.img){const b=await dataBlob(x.img);await push(p,n,b?ext(b):'jpg',b)}
+   for(const [k,v] of Object.entries(x.refs||{}))if(v){const b=await dataBlob(v);await push(p,n+' - '+clean(REFL[k]||k),b?ext(b):'jpg',b)}
+   for(const v of x.vers||[])if(v.img){const b=await dataBlob(v.img);await push(p,n+' - '+clean(v.name),b?ext(b):'jpg',b)}
+   const L=[x.name].concat(Object.entries(LB).filter(([k])=>String(x[k]||'').trim()).map(([k,l])=>l+': '+String(x[k]).trim()),(x.vers||[]).map(v=>'نسخة «'+v.name+'»: '+(v.desc||'')));
+   await push(p,n,'txt',new Blob(['﻿'+L.join('\r\n')],{type:'text/plain'}));
+   if(t==='chars'&&x.hasAudio){const a=await C.idb.get('voice:'+x.id);if(a&&a.blob)await push(p,n+' - صوت',(String(a.name||'').match(/\.(\w{2,4})$/)||[0,'mp3'])[1],a.blob)}}}
+ return out};
+/* ملف مضغوط بسيط (من غير ضغط) بأسماء عربي */
+const CRC=(()=>{const T=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;T[n]=c>>>0}return b=>{let c=0xffffffff;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return (c^0xffffffff)>>>0}})();
+C.zip=async function(files){const parts=[],cen=[];let off=0;const d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+ const rec=(size,f)=>{const a=new Uint8Array(size),v=new DataView(a.buffer);f(v,a);return a};
+ for(const f of files){const nm=enc.encode(f.path.concat(f.name).join('/')),data=new Uint8Array(await f.blob.arrayBuffer()),crc=CRC(data);
+  const head=(v,o)=>{v.setUint16(o,20,true);v.setUint16(o+2,0x800,true);v.setUint16(o+4,0,true);v.setUint16(o+6,tm,true);v.setUint16(o+8,dt,true);v.setUint32(o+10,crc,true);v.setUint32(o+14,data.length,true);v.setUint32(o+18,data.length,true);v.setUint16(o+22,nm.length,true)};
+  parts.push(rec(30,v=>{v.setUint32(0,0x04034b50,true);head(v,4)}),nm,data);
+  cen.push(rec(46,v=>{v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);head(v,6);v.setUint32(42,off,true)}),nm);off+=30+nm.length+data.length}
+ const size=cen.reduce((a,p)=>a+p.length,0);
+ return new Blob(parts.concat(cen,[rec(22,v=>{v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,size,true);v.setUint32(16,off,true)})]),{type:'application/zip'})};
+const download=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+/* فولدر الجهاز (لو المتصفح بيسمح) */
+let dirH=null;C.idb.get('workdir').then(h=>{dirH=h||null});
+C.canFolder=()=>typeof window.showDirectoryPicker==='function';
+async function allowed(h){try{const o={mode:'readwrite'};if((await h.queryPermission(o))==='granted')return true;return (await h.requestPermission(o))==='granted'}catch(e){return false}}
+C.pickFolder=async function(){const h=await window.showDirectoryPicker({id:'hstudio',mode:'readwrite'});dirH=h;await C.idb.set('workdir',h);return h};
+async function folder(ask){if(!C.canFolder())return null;if(dirH&&await allowed(dirH))return dirH;return ask?C.pickFolder():null}
+async function write(root,files){let base=root.name===ROOT?root:await root.getDirectoryHandle(ROOT,{create:true});
+ for(const f of files){let d=base;for(const p of f.path)d=await d.getDirectoryHandle(p,{create:true});const h=await d.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f.blob);await w.close()}}
+/* only = اسم عمل (أو NONE)، فاضي = كل الأعمال */
+C.saveWork=async function(only,forceZip){
+ if(!forceZip&&C.canFolder()){try{const root=await folder(true);if(root){const F=await C.workFiles(only);if(!F.length)return {n:0};await write(root,F);return {n:F.length,how:'folder',where:(root.name===ROOT?ROOT:root.name+'/'+ROOT)+(only?'/'+clean(only):'')}}}
+  catch(e){if(e&&e.name==='AbortError')return null}}
+ const F=await C.workFiles(only);if(!F.length)return {n:0};const name=(only?ROOT+' - '+clean(only):ROOT)+'.zip';download(await C.zip(F),name);return {n:F.length,how:'zip',where:name}};
+/* صور التنفيذ: جوه فولدر العمل لو متاح، وإلا باسم العمل في أول اسم الملف */
+const pkg=C.pkgWeb;
+C.pkgWeb=async function(txt,files){const n=C.workName();if(!n)return pkg(txt,files);
+ const named=files.map((f,i)=>new File([f],String(i+1).padStart(2,'0')+'-'+f.name,{type:f.type}));
+ if(dirH){try{if(await allowed(dirH)){await write(dirH,named.map(f=>({path:[clean(n),'للتنفيذ'],name:f.name,blob:f})));await C.copy(txt,'اتنسخ الأمر ✓');C.toast('✓ الصور في '+ROOT+'/'+clean(n)+'/للتنفيذ، والأمر في الحافظة',7000);return}}catch(e){}}
+ return pkg(txt,files.map(f=>new File([f],clean(n)+' - '+f.name,{type:f.type})))};
 })();
