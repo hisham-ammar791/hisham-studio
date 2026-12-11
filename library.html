@@ -39,7 +39,7 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 <header><a href="index.html" title="الرئيسية">↩</a><h1>📚 مكتبة الإنتاج</h1><span class="m" id="cnt"></span></header>
 <main>
 <div class="c" style="border-color:#38bdf8"><div class="m">زي شركات الإنتاج: كل شخصية ومكان وشيء ليه ملف ثابت (Bible) فيه صوره ووصفه وصوته ونسخه، وكود بيتكتب في أي لقطة. كل الاستوديوهات بتسحب من هنا، وأي تعديل بيظهر فيهم كلهم.</div>
- <div class="bar" style="margin-top:8px"><button class="b g" data-lb="dsave">☁️ احفظ على Drive</button><button class="b" data-lb="dload">⬇️ هات من Drive</button><button class="b" data-lb="fsave">📤 تصدير المكتبة (ملف للكمبيوتر)</button><label class="b" style="text-align:center">📥 رفع ملف مكتبة<input type="file" accept=".json,application/json" id="fopen" hidden></label></div>
+ <div class="bar" style="margin-top:8px"><button class="b g" data-lb="dsave">☁️ احفظ على Drive</button><button class="b" data-lb="dload">⬇️ هات من Drive</button><button class="b" data-lb="fsave">📤 ملف نقل لجهاز تاني (مش للفتح)</button><label class="b" style="text-align:center">📥 رفع ملف مكتبة<input type="file" accept=".json,application/json" id="fopen" hidden></label></div>
  <div class="m" id="sync" style="margin-top:6px"></div>
  <div id="warn"></div>
 </div>
@@ -97,7 +97,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tab]
  const a=d.lb;b.disabled=true;
  try{if(a==='dsave'){if(await C.libToDrive())C.toast('☁️ المكتبة اتحفظت على Drive ✓');$('warn').style.display='none'}
   if(a==='dload'){const m=await ask();if(m){const r=await C.libFromDrive(m);if(r){C.toast(m==='replace'?'✓ المكتبة اتبدلت بنسخة Drive':'✓ اتضاف '+r.add+' واتحدّث '+r.upd,4000);$('warn').style.display='none'}}}
-  if(a==='fsave'){const n=await C.libToFile();if(n)C.toast('💾 اتحفظت: '+n,4000)}}
+  if(a==='fsave'){const n=await C.libToFile();if(n)C.toast('💾 نزل: '+n+' . ده ملف نقل: ما تفتحوش، افتحه من جوه المكتبة على الجهاز التاني. لو عايز تشوف الصور دوس «احفظ على الجهاز»',9000)}}
  catch(err){alert(err.message||err)}finally{b.disabled=false;render()}});
 function ask(){return new Promise(res=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b>إزاي أجيب النسخة؟</b>
