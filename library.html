@@ -46,6 +46,8 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 <input id="q" placeholder="🔎 دوّر بأي كلام: عمو فهيم مريض، شقة عمو فهيم، ابتسامة، فقاعات صابون…" style="margin-top:10px;border-color:#38bdf8;font-size:16px">
 <div id="res"></div>
 <div id="browse"><div class="c" style="border-color:#10b981"><b>🎬 العمل</b><select id="wk" style="margin-top:6px"></select>
+ <div id="wchips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+ <input id="lq" placeholder="🔎 دوّر في التبويب ده باسم الشخصية أو المكان أو العمل" style="margin-top:8px">
  <div class="bar" style="margin-top:8px"><button class="b g" id="wsave">📁 احفظ على الجهاز</button><button class="b" id="wsel">☑️ حدّد وانقل لعمل</button></div>
  <div class="bar" id="wfold" style="margin-top:6px;display:none"><button class="b" id="wpick">📂 غيّر فولدر الحفظ</button><button class="b" id="wzip">🗜️ نزّله ملف مضغوط</button></div>
  <div id="wmove" style="display:none;margin-top:8px"><input id="wname" list="wnames" placeholder="اسم العمل"><datalist id="wnames"></datalist><div class="bar" style="margin-top:6px"><button class="b g" id="wmv">↪️ انقل</button><button class="b" id="wadd">➕ ضيفه كمان</button><button class="b" id="wall">تحديد الكل</button></div></div>
@@ -72,6 +74,7 @@ function workBar(){const W=C.workList(),all=['chars','places','props','frames'].
  const o=(v,l)=>`<option value="${esc(v)}"${(work===null?'*':work)===v?' selected':''}>${esc(l)}</option>`;
  $('wk').innerHTML=o('*','كل الأعمال ('+all.length+')')+W.map(([n,c])=>o(n,n+' ('+c+')')).join('')+(none?o(C.NOWORK,C.NOWORK+' ('+none+')'):'');
  $('wnames').innerHTML=W.map(([n])=>`<option value="${esc(n)}">`).join('');
+ $('wchips').innerHTML=[['*','الكل ('+all.length+')']].concat(W.map(([n,c])=>[n,n+' ('+c+')'])).concat(none?[[C.NOWORK,C.NOWORK+' ('+none+')']]:[]).map(([v,l])=>`<button class="b${(work===null?'*':work)===v?' on':''}" data-wchip="${esc(v)}">${esc(l)}</button>`).join('');
  $('wsel').textContent=selMode?'✕ إلغاء التحديد':'☑️ حدّد وانقل لعمل';$('wmove').style.display=selMode?'':'none';$('wfold').style.display=C.canFolder()?'':'none';
  $('winfo').textContent=selMode?'محدد: '+sel.size:C.canFolder()?'مكان الحفظ: فولدر «استوديو هشام»، وجواه فولدر لكل عمل.':'المتصفح ده مش بيسمح باختيار فولدر، فهينزل ملف مضغوط جواه فولدر لكل عمل.';
  DP.wname=work&&work!==C.NOWORK?work:''}
@@ -83,7 +86,7 @@ function render(){const L=C.lib,q=($('q').value||'').trim();
  workBar();
  $('tabs').innerHTML=T.map(([k,l])=>`<button class="b${k===tab?' on':''}" data-tab="${k}">${l} (${(L[k]||[]).filter(inWork).length})</button>`).join('');
  if(q){$('browse').style.display='none';$('res').innerHTML=C.libSearchHtml(q,false);C.libSearchAud($('res'));sync();return}$('browse').style.display='';$('res').innerHTML='';$('bulk').style.display=tab==='props'?'block':'none';
- const tt=T.find(x=>x[0]===tab),items=(L[tab]||[]).filter(inWork);
+ const tt=T.find(x=>x[0]===tab),lq=($('lq').value||'').trim().toLowerCase(),items=(L[tab]||[]).filter(inWork).filter(x=>!lq||[x.name,x.tags,x.desc,(x.works||[]).join(' ')].join(' ').toLowerCase().includes(lq));
  $('grid').innerHTML=items.map(x=>`<div class="it">${(x.img||(x.vers||[]).find(v=>v.img))?`<img class="im" src="${x.img||x.vers.find(v=>v.img).img}" alt="">`:`<div class="im">${tt[3]}</div>`}
   ${selMode?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pick="${x.id}" ${sel.has(x.id)?'checked':''} style="width:22px;height:22px">حدّد</label>`:''}<b>${esc(x.name||'بدون اسم')}</b>${(x.works||[]).length?`<span style="font-size:12px;color:#38bdf8">🎬 ${esc(x.works.join('، '))}</span>`:''}${x.tags?`<span class="code">🏷️ ${esc(x.tags)}</span>`:''}<div class="m" style="font-size:12px">${esc(meta(tab,x))}</div>
   <div class="acts"><button class="b g" data-ca="pkg:${tab}:${x.id}">📦 باكدج</button><button class="b" data-ca="edit:${tab}:${x.id}">✏️</button>${tab==='chars'?`<button class="b" data-ca="voice:chars:${x.id}" title="الصوت">🗣️</button>`:''}${tab!=='frames'?`<button class="b" data-ca="vers:${tab}:${x.id}" title="نسخ: لبس أو سن أو شكل تاني">👔</button>`:''}</div></div>`).join('')||`<div class="m">لسه فاضية. ابدأ بـ «${tt[2]}».</div>`;
@@ -121,6 +124,8 @@ async function check(){try{const t=JSON.parse(sessionStorage.getItem('hs_gd_tok'
  const s=+localStorage.getItem('hs_lib_sync')||0;if(Date.parse(f.modifiedTime)>s+5000){const w=$('warn');w.style.display='block';w.innerHTML='⚠️ فيه نسخة من المكتبة على Drive أحدث من اللي هنا (اتعدلت من جهاز تاني '+new Date(f.modifiedTime).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+'). اضغط «⬇️ هات من Drive» ← دمج قبل ما تعدّل.'}}catch(e){}}
 const keep=()=>{try{if(work===null)localStorage.removeItem('hs_lib_work');else localStorage.setItem('hs_lib_work',work)}catch(e){}};
 $('wk').onchange=e=>{work=e.target.value==='*'?null:e.target.value;DP.cast={};sel.clear();keep();render()};
+$('lq').oninput=()=>render();
+$('wchips').onclick=e=>{const b=e.target.closest('[data-wchip]');if(!b)return;const v=b.dataset.wchip;work=v==='*'?null:v;DP.cast={};sel.clear();keep();render()};
 $('wsel').onclick=()=>{selMode=!selMode;sel.clear();render()};
 $('grid').addEventListener('change',e=>{const id=e.target.dataset.pick;if(!id)return;e.target.checked?sel.add(id):sel.delete(id);$('winfo').textContent='محدد: '+sel.size});
 $('wall').onclick=()=>{(C.lib[tab]||[]).filter(inWork).forEach(x=>sel.add(x.id));render()};
