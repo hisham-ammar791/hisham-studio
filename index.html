@@ -102,7 +102,7 @@ document.getElementById('bkDrive').onclick=async e=>{const b=e.target;b.disabled
 document.getElementById('bkDriveIn').onclick=async()=>{bkMsg('⏳ بجيب النسخ…');let l;try{l=await CORE.backupList()}catch(x){bkMsg('⚠️ '+x.message);return}if(!l){bkMsg('');return}if(!l.length){bkMsg('مفيش نسخ على Drive لسه');return}bkMsg('اختار النسخة:');
  document.getElementById('bkList').innerHTML=l.slice(0,15).map(x=>'<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #1f2a44;padding:6px 0"><span style="flex:1;font-size:13px">'+E(x.name.replace(/\.json$/,''))+'</span><button data-bk="'+x.id+'" style="padding:6px 10px;border-radius:8px;border:0;background:#10b981;font-family:inherit">رجّعها</button></div>').join('')};
 document.getElementById('bkList').onclick=async e=>{const b=e.target.closest('[data-bk]');if(!b)return;if(!confirm('ترجّع النسخة دي؟ هتستبدل الشغل الحالي على الجهاز ده (الأعمال والمكتبة).'))return;
- try{const r=await CORE.backupFromDrive(b.dataset.bk,document.getElementById('bkMedia').checked,bkMsg);alert('اترجعت ✓ ('+r.keys+' عنصر'+(r.media?' + '+r.media+' ملف مونتاج':'')+')');location.reload()}catch(x){bkMsg('⚠️ '+x.message)}};
+ try{const r=await CORE.backupFromDrive(b.dataset.bk,document.getElementById('bkMedia').checked,bkMsg);alert('اترجعت ✓ ('+r.keys+' عنصر'+(r.media?' + '+r.media+' ملف مونتاج':'')+')'+(r.failed?'\n⚠️ '+r.failed+' ملف مونتاج ما اتحفظش (المساحة أو النت). جرّب «رجّع» تاني.':''));location.reload()}catch(x){bkMsg('⚠️ '+x.message)}};
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 <script src="fieldtools.js"></script>
