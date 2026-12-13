@@ -1,10 +1,10 @@
 {
-  "id": "/hisham-studio/agency.html",
+  "id": "agency.html",
   "name": "وكالة هشام عمار — Marketing OS",
   "short_name": "الوكالة",
   "description": "دراسة السوق والخطة والتسعير والهوية البصرية لعملاء القطاع الصحي",
-  "start_url": "/hisham-studio/agency.html",
-  "scope": "/hisham-studio/agency.html",
+  "start_url": "agency.html",
+  "scope": "agency.html",
   "display": "standalone",
   "orientation": "portrait",
   "lang": "ar",

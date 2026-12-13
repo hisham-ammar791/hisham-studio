@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro34';
+const CORE=window.CORE={};CORE.VER='html-pro35';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1175,7 +1175,7 @@ C.gemSpeed=()=>localStorage.getItem('hs_gemspeed')||'fast';
 C.setGemKey=k=>{try{if(k)localStorage.setItem(KK,k.trim());else localStorage.removeItem(KK);localStorage.removeItem(MK)}catch(e){}};
 /* بيختار أحدث موديل Flash متاح للمفتاح ده، عشان أسماء الموديلات بتتغير */
 C.gemModels=async function(){try{const c=JSON.parse(localStorage.getItem(MK)||'null');if(c&&Date.now()-c.t<864e5&&Array.isArray(c.l))return c.l}catch(e){}
- const r=await fetch(BASE+'/models?pageSize=200&key='+encodeURIComponent(C.gemKey()));if(!r.ok)throw new Error(r.status===400||r.status===403?'المفتاح مش صحيح أو مش مفعّل. اتأكد إنك نسخته كامل من aistudio.google.com/apikey':'Gemini رد بخطأ '+r.status);
+ const r=await fetch(BASE+'/models?pageSize=200',{headers:{'x-goog-api-key':C.gemKey()}});if(!r.ok)throw new Error(r.status===400||r.status===403?'المفتاح مش صحيح أو مش مفعّل. اتأكد إنك نسخته كامل من aistudio.google.com/apikey':'Gemini رد بخطأ '+r.status);
  const L=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/tts|image|live|audio|embed|exp|8b/i.test(m.name));
  const ver=n=>{const x=n.match(/(\d+(?:\.\d+)?)/);return x?+x[1]:0},rank=n=>(/lite/.test(n)?2:0)+(/preview/.test(n)?1:0);L.sort((a,b)=>(rank(a.name)-rank(b.name))||(ver(b.name)-ver(a.name)));
  const l=L.map(m=>m.name).slice(0,7);if(!l.length)l.push('models/gemini-2.5-flash');try{localStorage.setItem(MK,JSON.stringify({l,t:Date.now()}))}catch(e){}return l};
@@ -1193,8 +1193,8 @@ C.gemRun=async function(parts,onStep,opt){opt=opt||{};if(!C.gemKey())throw new E
   if(SP!=='deep'&&!noThink[model]&&!opt._noThink){if(vv>=3)gc.thinkingConfig={thinkingLevel:SP==='fast'?'low':'medium'};else if(vv>=2.5)gc.thinkingConfig={thinkingBudget:SP==='fast'?0:1024}}
   const body=Object.assign({systemInstruction:{parts:[{text:(opt.sys===false?'':C.CREW||'')+(opt.sysExtra?'\n'+opt.sysExtra:'')}]},contents:(opt.history||[]).map(h=>({role:h.role,parts:[{text:h.text}]})).concat([{role:'user',parts:P}]),generationConfig:gc},useSearch?{tools:[{google_search:{}}]}:{});
   let got=0;const ac=new AbortController(),t0=Date.now(),lim=opt.timeout||180000,tk=setInterval(()=>{const sec=Math.round((Date.now()-t0)/1000);if(got)return;onStep&&onStep('🤖 الفريق بيفكر… '+sec+' ثانية ('+model.replace('models/','')+')'+(sec>25?' — الطلبات الكبيرة بتاخد وقت':''))},1000),to=setTimeout(()=>ac.abort(),lim);
-  const url=BASE+'/'+model+(stream?':streamGenerateContent?alt=sse&key=':':generateContent?key=')+encodeURIComponent(C.gemKey());
-  let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal})}catch(e){clearInterval(tk);clearTimeout(to);if(e&&e.name==='AbortError')throw new Error('Gemini اتأخر أكتر من '+Math.round(lim/60000)+' دقايق ومردّش. جرّب تاني، أو قسّم الطلب لحاجة أصغر.');throw new Error('مفيش نت أو Gemini مش بيرد')}
+  const url=BASE+'/'+model+(stream?':streamGenerateContent?alt=sse':':generateContent');
+  let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':C.gemKey()},body:JSON.stringify(body),signal:ac.signal})}catch(e){clearInterval(tk);clearTimeout(to);if(e&&e.name==='AbortError')throw new Error('Gemini اتأخر أكتر من '+Math.round(lim/60000)+' دقايق ومردّش. جرّب تاني، أو قسّم الطلب لحاجة أصغر.');throw new Error('مفيش نت أو Gemini مش بيرد')}
   if(r.ok&&stream){let txt='',meta=null,fin='',all='';try{const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const {done,value}=await rd.read();if(done)break;const ch=dec.decode(value,{stream:true});all+=ch;buf+=ch;let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;try{const o=JSON.parse(line.slice(5));const c=(o.candidates||[])[0]||{};((c.content&&c.content.parts)||[]).forEach(p=>{if(!p.thought&&p.text)txt+=p.text});if(c.groundingMetadata)meta=c.groundingMetadata;if(c.finishReason)fin=c.finishReason}catch(e){}}
      if(txt){got=1;const w=txt.trim().split(/\s+/).length;onStep&&onStep('✍️ الفريق بيكتب… '+w+' كلمة'+(opt.preview!==false?'\n'+txt.slice(-160):''))}}}
@@ -1327,11 +1327,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ask]
 /* فحص الاتصال: بيوري كل موديل رد بإيه بالظبط */
 C.gemDiag=async function(){const L=[];const k=C.gemKey();L.push('النسخة: '+C.VER+' • المفتاح: '+(k?k.slice(0,6)+'…'+k.slice(-4)+' ('+k.length+' حرف)':'مش متحط'));
  if(!k)return '<div class="m">'+L.join('<br>')+'</div>';let models=[];
- try{const r=await fetch(BASE+'/models?pageSize=200&key='+encodeURIComponent(k));const j=await r.json().catch(()=>({}));if(!r.ok){L.push('❌ قايمة الموديلات: '+r.status+' '+esc(((j.error||{}).message||'').slice(0,140)));return '<div class="m" style="direction:rtl">'+L.join('<br>')+'</div>'}
+ try{const r=await fetch(BASE+'/models?pageSize=200',{headers:{'x-goog-api-key':k}});const j=await r.json().catch(()=>({}));if(!r.ok){L.push('❌ قايمة الموديلات: '+r.status+' '+esc(((j.error||{}).message||'').slice(0,140)));return '<div class="m" style="direction:rtl">'+L.join('<br>')+'</div>'}
   models=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/tts|image|live|audio|embed|exp|8b/i.test(m.name)).map(m=>m.name);L.push('✓ الموديلات المتاحة: '+models.length)}catch(e){L.push('❌ مفيش اتصال بجوجل: '+esc(e.message));return '<div class="m">'+L.join('<br>')+'</div>'}
  try{localStorage.removeItem(MK)}catch(e){}
  for(const m of models.slice(0,6)){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000),t0=Date.now();
-  try{const r=await fetch(BASE+'/'+m+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'رد بكلمة واحدة: تمام'}]}]}),signal:ac.signal});clearTimeout(to);const j=await r.json().catch(()=>({}));
+  try{const r=await fetch(BASE+'/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:[{text:'رد بكلمة واحدة: تمام'}]}]}),signal:ac.signal});clearTimeout(to);const j=await r.json().catch(()=>({}));
    L.push((r.ok?'✅ ':'❌ ')+m.replace('models/','')+' — '+(r.ok?'شغال ('+((Date.now()-t0)/1000).toFixed(1)+' ث)':r.status+' '+esc(((j.error||{}).message||'').slice(0,120))))}
   catch(e){clearTimeout(to);L.push('❌ '+m.replace('models/','')+' — '+(e.name==='AbortError'?'اتأخر أكتر من 25 ثانية':esc(e.message)))}}
  return '<div class="m" style="direction:ltr;text-align:left;white-space:pre-wrap;font-size:12px">'+L.join('\n')+'</div><div class="m">ابعت صورة من النتيجة دي.</div>'};

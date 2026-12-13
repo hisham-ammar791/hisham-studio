@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Pre-upload check for hisham-studio. Run: python3 tools/check.py
+Exit code 1 if anything is wrong."""
+import glob, os, re, subprocess, sys, tempfile
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+problems = []
+
+sw = open('sw.js', encoding='utf-8').read()
+files = re.findall(r"'([^']+)'", re.search(r"const FILES = \[(.*?)\];", sw, re.S).group(1))
+for f in files:
+    if f != './' and not os.path.exists(f):
+        problems.append(f'sw.js FILES lists a missing file: {f}')
+pages = sorted(glob.glob('*.html'))
+scripts = sorted(j for j in glob.glob('*.js') if j != 'sw.js')
+for f in pages + scripts:
+    if f not in files:
+        problems.append(f'{f} is not in sw.js FILES (will not work offline)')
+
+def node_check(code, label):
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as t:
+        t.write(code)
+    r = subprocess.run(['node', '--check', t.name], capture_output=True, text=True)
+    os.unlink(t.name)
+    if r.returncode:
+        problems.append(f'syntax error in {label}: ' + ' | '.join(r.stderr.strip().splitlines()[:3]))
+
+for j in scripts + ['sw.js']:
+    node_check(open(j, encoding='utf-8').read(), j)
+for h in pages:
+    text = open(h, encoding='utf-8').read()
+    for i, m in enumerate(re.finditer(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', text, re.S)):
+        if len(m.group(1).strip()) > 20:
+            node_check(m.group(1), f'{h} script #{i}')
+    for r in set(re.findall(r'(?:src|href)=["\']([^"\'#?:$]+\.(?:js|html|png|woff2|webmanifest|pdf))["\']', text)):
+        if not os.path.exists(r.lstrip('./')):
+            problems.append(f'{h} refers to a missing file: {r}')
+
+for j in scripts + pages:
+    text = open(j, encoding='utf-8').read()
+    if re.search(r"generativelanguage[^'\"`]*[?&]key=|BASE\+[^;]*[?&]key=", text):
+        problems.append(f'{j}: Gemini key placed in the URL (use the x-goog-api-key header)')
+
+core = open('core.js', encoding='utf-8').read()
+ver = re.search(r"CORE\.VER='([^']+)'", core)
+print('core version:', ver.group(1) if ver else '?', '| sw cache:', re.search(r"CACHE = '([^']+)'", sw).group(1))
+if problems:
+    print('\nPROBLEMS:'); [print(' -', p) for p in problems]; sys.exit(1)
+print('OK: no problems found')
