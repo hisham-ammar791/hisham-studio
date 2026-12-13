@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>🎞️ فيديو مرجعي</title>
+<style>
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{--bg:#090d16;--card:#131c2e;--panel:#1e293b;--accent:#38bdf8;--text:#f8fafc;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;background:#090d16ee;z-index:5;border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0;flex:1}header a{color:#fff;text-decoration:none;font-size:20px}
+main{padding:0 12px;max-width:820px;margin:auto}
+.c{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+.m{color:var(--muted);font-size:13px;line-height:1.7}
+.step{font-weight:700;font-size:15px;margin-bottom:4px}
+label.l{display:block;font-size:13px;color:#cbd5e1;margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px;font-family:inherit;font-size:15px}
+textarea{resize:vertical;max-width:100%}
+.b{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px;cursor:pointer;margin-top:6px}
+.b.g{background:#10b981;border-color:#10b981;color:#04130d;font-weight:700}
+.b.bl{background:#1d4ed8;border-color:#1d4ed8}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tools label{display:flex;align-items:center;gap:6px;background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:14px;cursor:pointer}
+.tools input{width:20px;height:20px}
+.gate{border-color:#f59e0b}
+.gi{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px dashed var(--border)}
+.gi:first-of-type{border-top:0}.gi input{width:22px;height:22px;flex:none}
+#ready{display:none;background:#0f3d33;border:1px solid #10b981;border-radius:12px;padding:10px;margin-top:8px;font-weight:700}
+details summary{cursor:pointer;color:#cbd5e1;font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<header><a href="index.html" title="الرئيسية">↩</a><h1>🎞️ فيديو مرجعي</h1></header>
+<main>
+<div class="c" style="border-color:#38bdf8"><div class="m">ابدأ من فيديو بيعجبك. الاستوديو يجهّز أمرًا يطلب من الذكاء تحليل المرجع، واقتراح ٣ اتجاهات مختلفة عنه، ومسار أدوات صريح، وتقدير تكلفة، وعيّنة قبل الإنتاج الكامل. من غير مفاتيح ولا خدمات مدفوعة: الأمر بيتبعت للتطبيق اللي تختاره.</div></div>
+
+<div class="c">
+ <div class="step">١. المرجع</div>
+ <label class="l">نوع المرجع</label>
+ <select id="kind"><option>ريلز أو شورت</option><option>إعلان</option><option>كليب أغنية</option><option>وثائقي أو فيديو شرح</option><option>فيلم قصير</option></select>
+ <label class="l">رابط المرجع (اختياري)</label>
+ <input id="link" placeholder="https://..." style="direction:ltr">
+ <label class="l">الصق نص المرجع أو وصف اللي شفته فيه</label>
+ <textarea id="txt" rows="4" placeholder="الكلام اللي بيتقال، أو وصفك للقطات والإيقاع والصوت. بعض التطبيقات ما بتفتحش الروابط، فالنص بيضمن إن التحليل يمشي."></textarea>
+ <label class="l">إيه اللي عجبك فيه؟ (اختياري)</label>
+ <input id="like" placeholder="مثلًا: الهوك في أول ٣ ثواني، أو إيقاع القطع">
+</div>
+
+<div class="c">
+ <div class="step">٢. مشروعك أنت</div>
+ <label class="l">موضوع فيديوك</label>
+ <textarea id="topic" rows="3" placeholder="مثلًا: ريلز عن خرافة طبية شائعة، أو إعلان للصيدلية"></textarea>
+ <div class="row">
+  <div><label class="l">المقاس</label><select id="aspect"><option>9:16</option><option>16:9</option><option>1:1</option></select></div>
+  <div><label class="l">المدة بالثواني</label><input id="dur" inputmode="numeric" placeholder="مثلًا: 45"></div>
+ </div>
+ <label class="l">الأدوات اللي عندك</label>
+ <div class="tools" id="tools"></div>
+ <label class="l">أقصى ميزانية بالائتمان (اختياري)</label>
+ <input id="budget" inputmode="numeric" placeholder="مثلًا: 500">
+</div>
+
+<div class="c">
+ <div class="step">٣. ابعت للذكاء</div>
+ <div class="row"><button class="b g" id="send1">📤 حلّل واقترح</button><button class="b" id="copy1">📋 انسخ</button></div>
+ <details><summary>معاينة الأمر وتعديله</summary><textarea id="pv" rows="10" style="direction:rtl"></textarea></details>
+</div>
+
+<div class="c">
+ <div class="step">٤. بعد ما الذكاء يرد</div>
+ <div class="m">اختار الاتجاه اللي عجبك، والصق الرد، وبعدين اطلب العيّنة: أصعب اللقطات تتجرب قبل أي إنتاج كامل.</div>
+ <label class="l">الاتجاه المعتمد</label>
+ <select id="pick"><option>1</option><option>2</option><option>3</option></select>
+ <label class="l">الصق رد الذكاء</label>
+ <textarea id="reply" rows="4" placeholder="الصق الرد كله هنا"></textarea>
+ <div class="row"><button class="b g" id="send2">📤 اطلب العيّنة</button><button class="b" id="copy2">📋 انسخ</button></div>
+</div>
+
+<div class="c gate">
+ <div class="step">✅ بوابة الاعتماد قبل الإنتاج الكامل</div>
+ <div class="m">ما تبدأش التوليد الكامل قبل ما كل نقطة تتعلّم.</div>
+ <div id="gate"></div>
+ <div id="ready">✓ جاهز للإنتاج. ابدأ التوليد على اللقطات المعتمدة.</div>
+ <button class="b" id="gclear" style="color:#fca5a5">↺ ابدأ بوابة جديدة</button>
+</div>
+</main>
+<script src="core.js"></script>
+<script>
+(function(){const C=CORE,$=C.$,K='hs_refvid';
+const TOOLS=[['Flow (Veo)',1],['Seedance',1],['حلول',1],['Suno',1],['صور ChatGPT',0],['Canva',0]];
+const GATE=['اخترت اتجاهًا واحدًا واضحًا','العيّنة اتولدت وراجعتها','ثبات الشخصية والمنتج متحقق في العيّنة','الأسعار والائتمان مطابقة لصفحة الأداة الرسمية','مش بنسخ أحداث المرجع ولا عباراته','لا نصوص عربية جوه توليد الفيديو (تُضاف في المونتاج)'];
+let S={};try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+S.f=S.f||{};S.t=S.t||TOOLS.map(t=>t[1]);S.g=S.g||[];
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const F=['kind','link','txt','like','topic','aspect','dur','budget','pick','reply'];
+F.forEach(id=>{if(S.f[id]!=null)$(id).value=S.f[id];$(id).addEventListener('input',()=>{S.f[id]=$(id).value;save();preview()})});
+$('tools').innerHTML=TOOLS.map((t,i)=>`<label><input type="checkbox" data-t="${i}" ${S.t[i]?'checked':''}>${t[0]}</label>`).join('');
+$('tools').onchange=e=>{const i=e.target.dataset.t;if(i==null)return;S.t[i]=e.target.checked?1:0;save();preview()};
+function gate(){$('gate').innerHTML=GATE.map((g,i)=>`<label class="gi"><input type="checkbox" data-g="${i}" ${S.g[i]?'checked':''}><span>${C.esc(g)}</span></label>`).join('');
+ $('ready').style.display=GATE.every((_,i)=>S.g[i])?'block':'none'}
+$('gate').onchange=e=>{const i=e.target.dataset.g;if(i==null)return;S.g[i]=e.target.checked?1:0;save();gate()};
+$('gclear').onclick=()=>{S.g=[];save();gate()};
+const v=id=>($(id).value||'').trim();
+function tools(){return TOOLS.filter((_,i)=>S.t[i]).map(t=>t[0]).join('، ')||'غير محددة'}
+function p1(){return `أنت فريق إنتاج عالمي: مخرج وسيناريست ومصور ومونتير ومهندس صوت ومدير إنتاج وناقد. مهمتك تحليل فيديو مرجعي وبناء خطة إنتاج لمشروعي تختلف عنه، ولا تنسخه.
+
+المرجع:
+- النوع: ${v('kind')}
+- الرابط: ${v('link')||'لا يوجد'}
+- ما يعجبني فيه: ${v('like')||'لم أحدد'}
+- نص المرجع أو وصفه: ${v('txt')||'لا يوجد'}
+(إن لم تستطع فتح الرابط فقل ذلك في سطر واحد، ولا تخمّن محتواه، واعتمد على النص أعلاه فقط.)
+
+مشروعي:
+- الموضوع: ${v('topic')||'غير محدد'}
+- المقاس: ${v('aspect')} • المدة: ${v('dur')?v('dur')+' ثانية':'مفتوحة'}
+- الأدوات المتاحة عندي: ${tools()}
+- أقصى ميزانية بالائتمان: ${v('budget')||'غير محددة'}
+
+المطلوب بهذا الترتيب:
+1) تحليل المرجع: الهوك في أول 3 ثوانٍ، والبنية بالثواني، وإيقاع القطع (متوسط طول اللقطة)، والأسلوب البصري والألوان والإضاءة، والصوت والموسيقى، وسبب نجاحه، وأضعف نقطة فيه. اكتب «غير معروف» لأي شيء لا تراه ولا تستنتجه.
+2) ثلاثة اتجاهات مختلفة فعلًا لمشروعي (ليست تنويعات شكلية). لكل اتجاه: الفكرة في سطر، والهوك، والتحول، والخاتمة، ودرجة صعوبة التوليد (سهل/متوسط/صعب) وسببها. كل اتجاه يأخذ من المرجع ما ينجح (الإيقاع والبنية) ولا ينسخ أحداثه ولا شخصياته ولا عباراته.
+3) مسار الأدوات الصريح لكل اتجاه: أي لقطات تُنفَّذ بأي أداة من أدواتي ولماذا، وما الذي لا يمكن تنفيذه بصدق بأدواتي وما بديله.
+4) تقدير التكلفة بالائتمان: عدد اللقطات × عدد المحاولات × سعر التوليد، مع هامش 30 إلى 50% للقطات الصعبة. لا تخترع أسعارًا: إن لم تعرف السعر الحالي فاكتب المعادلة فقط، وذكّرني بمطابقة الأسعار مع صفحة الأداة الرسمية.
+5) العيّنة: أصعب 3 لقطات في كل اتجاه أجرّبها قبل الإنتاج الكامل، ومعيار النجاح لكل لقطة، وبديلها لو فشلت.
+6) توصيتك: اتجاه واحد وسبب واحد، وأكبر خطر عليه.
+
+قواعد: لا مجاملة. لا تضع نصوصًا عربية داخل توليد الفيديو (تُضاف في المونتاج). اكتب بالعربية المصرية المهذبة. اختم بسؤال واحد فقط.`}
+function p2(){return `اعتمدت الاتجاه رقم ${v('pick')} من خطتك. هذا ردك السابق للرجوع إليه:
+
+${v('reply')||'(لم يُلصق الرد)'}
+
+المطلوب الآن مرحلة العيّنة فقط، ولا تكتب الفيلم كله:
+1) أصعب 3 لقطات في هذا الاتجاه. لكل لقطة: برومبت جاهز بالإنجليزية للأداة الأنسب من أدواتي (${tools()}) داخل مربع كود، مع كتلة وصف ثابتة للشخصية أو المنتج تُنسخ حرفيًا، وسطر عربي مختصر، ونوع الإطار (بداية فقط أو بداية ونهاية)، ومعيار النجاح، والبديل لو فشلت.
+2) قائمة فحص الثبات بعد التوليد: الوجه، الملابس، الإضاءة، المكان، العنصر الرئيسي.
+3) ما سأقرره بعد رؤية العيّنة: أثبّت أم أعدّل أم أغيّر الأداة.
+
+قواعد: لا نصوص عربية داخل توليد الفيديو. لا تنسخ من المرجع. اختم بسؤال واحد فقط.`}
+function preview(){$('pv').value=p1()}
+function need1(){if(!v('txt')&&!v('link')){C.toast('حط رابط المرجع أو الصق نصه');return false}if(!v('topic')){C.toast('اكتب موضوع فيديوك');return false}return true}
+function need2(){if(!v('reply')){C.toast('الصق رد الذكاء الأول');return false}return true}
+const out1=()=>($('pv').value||'').trim()||p1();
+$('send1').onclick=()=>{if(need1())C.send(out1())};
+$('copy1').onclick=()=>{if(need1())C.copy(out1(),'اتنسخ الأمر ✓')};
+$('send2').onclick=()=>{if(need2())C.send(p2())};
+$('copy2').onclick=()=>{if(need2())C.copy(p2(),'اتنسخ الأمر ✓')};
+window.__refvid={p1,p2};
+gate();preview();
+})();
+</script>
+</body>
+</html>
