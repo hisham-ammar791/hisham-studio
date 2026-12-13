@@ -98,7 +98,7 @@ function save(){try{localStorage.setItem(STORE,JSON.stringify(P))}catch(e){}}
 function openDB(){return new Promise(res=>{try{const r=indexedDB.open('vss',1);
  r.onupgradeneeded=()=>r.result.createObjectStore('f');
  r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
-function putFile(k,b){files[k]=b;if(db)try{db.transaction('f','readwrite').objectStore('f').put(b,k)}catch(e){}}
+function putFile(k,b){files[k]=b;if(db)try{db.transaction('f','readwrite').objectStore('f').put(b,k)}catch(e){console.warn('[hs] putFile',k,e)}}
 function delFile(k){delete files[k];if(db)try{db.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}}
 function loadFiles(){return new Promise(res=>{if(!db)return res();
  const c=db.transaction('f').objectStore('f').openCursor();

@@ -1106,7 +1106,7 @@ async function fullBackup(){toast('جارٍ تجهيز النسخة الاحتي
  const nm='نسخة-الاستوديو-'+new Date().toISOString().slice(0,10)+'.json';const f=new File([JSON.stringify(d)],nm,{type:'application/json'});stamp();bkHide();
  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:nm}).catch(()=>{});return}
  const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=nm;l.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('تم تنزيل النسخة — ارفعها إلى Drive')}
-async function restoreData(d){try{await pjSaveCur()}catch(e){}
+async function restoreData(d){try{await pjSaveCur()}catch(e){console.warn('[hs] save current before restore',e)}
  // Other projects: add the missing ones, and replace a local copy only when the backup's copy is newer.
  try{const ts=r=>{try{return +JSON.parse(r)._ts||0}catch(e){return 0}};for(const n in d.projs||{}){const cur=await pjGet(n);if(!cur||ts(d.projs[n])>ts(cur))await pjPut(n,d.projs[n])}
   let inc='';try{inc=JSON.parse(d.project||'{}').projName||''}catch(e){}
@@ -1215,7 +1215,7 @@ setTimeout(()=>snTake('عند الفتح'),20000);setInterval(()=>snTake('تلق
 /* ---- استرجاع آخر نسخة من المخزن الكبير ---- */
 svGetIdb().then(raw=>{let o=null;try{o=raw&&JSON.parse(raw)}catch(e){}
  if(o&&(o._ts||0)>(SV.loadTs||0)&&(S._ts||0)<=(SV.loadTs||0)){S=fromSaved(o);SV.ready=true;save();try{if(document.body.classList.contains('ezon'))ezRender();else{renderChars();renderShots()}}catch(e){}toast('اترجعت آخر نسخة محفوظة ✓')}else{SV.ready=true;svFlush()}});
-document.addEventListener('click',e=>{try{const c=gdCfg();if(c.auto==='1'&&c.cid&&c.linked&&!gdOK()&&!GD.busy&&GD.dirty&&Date.now()-(GD.lastTry||0)>120000){GD.lastTry=Date.now();gdConnect().then(ok=>{if(ok)gdUpload()})}}catch(x){}},true);
+document.addEventListener('click',e=>{try{const c=gdCfg();if(c.auto==='1'&&c.cid&&c.linked&&!gdOK()&&!GD.busy&&GD.dirty&&Date.now()-(GD.lastTry||0)>120000){GD.lastTry=Date.now();gdConnect().then(ok=>{if(ok)gdUpload()}).catch(x=>console.warn('[hs] auto Drive upload',x))}}catch(x){}},true);
 /* ---------- backup reminder ---------- */
 function bkHide(){const b=$('bkBar');if(b)b.remove()}
 function bkLater(){try{localStorage.setItem('studio_bkSnooze',Date.now()+3*864e5)}catch(e){}bkHide()}
@@ -3433,7 +3433,7 @@ function pjName(){return S.projName||(S.projName='المشروع الأساسي'
 function pjList(){let a=[];try{a=JSON.parse(localStorage.getItem('ez_projlist')||'[]')}catch(e){}if(!a.includes(pjName()))a.unshift(pjName());return a}
 function pjSetList(a){try{localStorage.setItem('ez_projlist',JSON.stringify(a))}catch(e){}}
 async function pjSaveCur(){save();await pjPut(pjName(),JSON.stringify(S));const a=pjList();pjSetList(a)}
-async function pjLoadRaw(raw){try{const o=JSON.parse(raw);o._ts=Date.now();raw=JSON.stringify(o)}catch(e){}try{await svPutIdb(raw)}catch(e){}try{localStorage.setItem(LS,raw)}catch(e){}try{localStorage.setItem('ez_step','0');localStorage.setItem('ez_cur','0');localStorage.removeItem('ez_undo')}catch(e){}location.reload()}
+async function pjLoadRaw(raw){try{const o=JSON.parse(raw);o._ts=Date.now();raw=JSON.stringify(o)}catch(e){}let ok1=false,ok2=false;try{await svPutIdb(raw);ok1=true}catch(e){console.warn('[hs] pjLoadRaw idb',e)}try{localStorage.setItem(LS,raw);ok2=true}catch(e){console.warn('[hs] pjLoadRaw ls',e)}if(!ok1&&!ok2){alert('⚠️ مقدرتش أحفظ المشروع (المساحة ممتلئة). ما عملتش إعادة تحميل عشان ما تخسرش شغلك. خد نسخة احتياطية الأول.');return}try{localStorage.setItem('ez_step','0');localStorage.setItem('ez_cur','0');localStorage.removeItem('ez_undo')}catch(e){}location.reload()}
 async function pjSwitch(n){if(!n||n===pjName())return;try{await pjSaveCur()}catch(e){alert('تعذر حفظ المشروع الحالي');return}const raw=await pjGet(n);if(!raw){alert('المشروع ده مش موجود');return}pjLoadRaw(raw)}
 async function pjNew(){const n=(prompt('اسم المشروع الجديد (مثال: إعلان إيجي سمايل)')||'').trim();if(!n)return;if(pjList().includes(n)){alert('فيه مشروع بنفس الاسم');return}
  try{await pjSaveCur()}catch(e){alert('تعذر حفظ المشروع الحالي');return}
