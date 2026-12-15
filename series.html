@@ -71,7 +71,7 @@ function render(){const s=cur();$('sel').innerHTML=S.list.map(x=>`<option value=
  <div class="c"><div class="step">4) ابدأ الحلقة الجاية (${n+1})</div>
  <label class="l">فكرة الحلقة</label><textarea rows="3" id="idea" placeholder="اكتب فكرة الحلقة"></textarea>
  <div class="m">${last?'✅ آخر لقطة من الحلقة '+n+' هتبقى بداية اللقطة الأولى.':'⚠️ مفيش صورة آخر لقطة، الحلقة هتبدأ من مرجع الشخصيات بس.'}</div>
- <button class="b v" id="go" style="width:100%">🎬 افتح استوديو الأفلام بالكتاب الجاهز</button>
+ ${last?'<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="cl" style="width:auto">🔒 استمرارية تامة: الحلقة تبدأ من نفس الوضع والمكان بدون أي تغيير</label>':''}<button class="b v" id="go" style="width:100%">🎬 افتح استوديو الأفلام بالكتاب الجاهز</button>
  <button class="b" id="cp" style="width:100%">📋 انسخ «الكتاب الثابت» كنص</button>
  <button class="b r" id="rm">🗑️ امسح السلسلة</button></div>`}
 const box=$('box');
@@ -96,7 +96,7 @@ box.addEventListener('click',async e=>{const s=cur(),b=e.target.closest('button'
  if(b.id==='rm'){if(confirm('تمسح السلسلة بكل حلقاتها؟')){S.list=S.list.filter(x=>x!==s);S.cur=(S.list[0]||{}).id||'';save();render()}return}
  if(b.id==='go'){const idea=($('idea').value||'').trim();if(!idea){alert('اكتب فكرة الحلقة الأول');return}
   const last=s.eps.length?s.eps[s.eps.length-1].img:'';
-  const H={ns:'film',name:s.name+' ح'+(s.eps.length+1),data:{series:s.name,bible:bible(s),eps:s.eps.map(x=>x.sum).filter(Boolean),lock:Object.assign({on:true},s.lock),chars:s.chars,places:s.places,idea,cont:last}};
+  const H={ns:'film',name:s.name+' ح'+(s.eps.length+1),data:{series:s.name,bible:bible(s),eps:s.eps.map(x=>x.sum).filter(Boolean),lock:Object.assign({on:true},s.lock),chars:s.chars,places:s.places,idea,cont:last,contLock:!!($('cl')&&$('cl').checked)}};
   try{localStorage.setItem('hs_series_go',JSON.stringify(H))}catch(x){alert('الصورة كبيرة، جرّب آخر لقطة أصغر');return}location.href='film.html?from=series'}});
 $('fl').onchange=async e=>{const f=e.target.files[0],s=cur();e.target.value='';if(!f||!s||upI<0)return;s.eps[upI].img=await C.shrinkImg(f,720);save();render()};
 setTimeout(render,0);C.lib&&render();window.addEventListener('load',()=>setTimeout(render,600))

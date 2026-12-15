@@ -1570,7 +1570,7 @@ const _w=C.work;C.work=function(o){_w(o);if(new URLSearchParams(location.search)
   o.st.snap('قبل حلقة سلسلة',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
   if('form' in o.def)X.form='episode';
   if('series' in o.def)X.series=D.series||'';if('bible' in o.def)X.bible=D.bible||'';if('eps' in o.def)X.eps=D.eps||[];
-  if('idea' in o.def)X.idea=D.idea||'';X.wname=H.name||'';X.lock=Object.assign({on:true},D.lock||{});X.cont=D.cont||'';
+  if('idea' in o.def)X.idea=D.idea||'';X.wname=H.name||'';X.lock=Object.assign({on:true},D.lock||{});X.cont=D.cont||'';X.contLock=!!D.contLock;
   X.cast=Object.assign({chars:[],places:[],props:[],frames:[],ver:{}},{chars:D.chars||[],places:D.places||[]});
   if('charIds' in o.def)X.charIds=(D.chars||[]).slice();
   o.st.set(X);try{localStorage.removeItem('hs_series_go')}catch(e){}
