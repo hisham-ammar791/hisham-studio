@@ -134,7 +134,7 @@ let splitAt=null;
 function doSplit(i,mid){const P=p(),s0=P.shots[i];if(!s0||!mid)return;st.snap('قبل تقسيم لقطة',true);
  const d=+s0.dur||4,wholeEnd=s0.fm==='end'&&!s0.endImg&&(s0.endDesc||'').trim(),cl=o=>JSON.parse(JSON.stringify(o||{}));
  const A=Object.assign({},s0,{dur:Math.max(1,Math.ceil(d/2)),end:mid,fm:'end',endDesc:mid,endImg:s0.endImg||'',done:false,half:'a',emo:cl(s0.emo),mine:cl(s0.mine),lookKeep:!!(s0.look||s0.lookKeep)});
- const B=Object.assign({},s0,{dur:Math.max(1,Math.floor(d/2)),start:mid,img:'',imgMode:'',frame:s0.frame||'',look:'',lookKeep:s0.lookKeep,fm:wholeEnd?'end':'',endDesc:wholeEnd?s0.endDesc:'',endImg:'',done:false,half:'b',emo:cl(s0.emo),mine:cl(s0.mine)});
+ const B=Object.assign({},s0,{dur:Math.max(1,Math.floor(d/2)),start:mid,contLock:false,img:'',imgMode:'',frame:s0.frame||'',look:'',lookKeep:s0.lookKeep,fm:wholeEnd?'end':'',endDesc:wholeEnd?s0.endDesc:'',endImg:'',done:false,half:'b',emo:cl(s0.emo),mine:cl(s0.mine)});
  if(s0.refC)B.refC=s0.refC.slice();if(s0.refP)B.refP=s0.refP.slice();
  P.shots.splice(i,1,A,B);splitAt=null;if(typeof ED!=='undefined')ED.clear();st.save();goFocus(i);
  toast(A.endImg?'✂️ اتقسمت لـ '+SLBL(i)+' و'+SLBL(i+1)+'. صورة النهاية اللي كانت مرفوعة بقت صورة المنتصف':'✂️ اتقسمت لـ '+SLBL(i)+' و'+SLBL(i+1)+'. اطلب صورة المنتصف أو ارفعها',6000)}
