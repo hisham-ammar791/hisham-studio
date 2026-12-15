@@ -329,7 +329,7 @@ Shots:
 ${rows.join('\n')}`}
 $('deepCopy').onclick=async()=>{if(!P.shots.length){$('msg').textContent='قسّم الاسكريبت الأول.';return}
  try{await navigator.clipboard.writeText(deepPrompt());$('msg').textContent='اتنسخ ✅ ابعته لمساعد بيتصفح الإنترنت.'}catch(e){prompt('انسخ الأمر:',deepPrompt())}};
-$('deepShare').onclick=()=>{if(!P.shots.length)return;if(navigator.share)navigator.share({text:deepPrompt()}).catch(()=>{});else $('deepCopy').onclick()};
+$('deepShare').onclick=()=>{if(!P.shots.length){$('msg').textContent='الصق الاسكريبت وحوّله للقطات الأول';return}if(navigator.share)navigator.share({text:deepPrompt()}).catch(()=>{});else $('deepCopy').onclick()};
 $('bulkUp').onchange=e=>{let n=0,k=0;
  [...e.target.files].forEach(f=>{
   if(!f.type){const t=/\.(mp4|mov|webm)$/i.test(f.name)?'video/mp4':/\.png$/i.test(f.name)?'image/png':/\.webp$/i.test(f.name)?'image/webp':/\.(jpe?g)$/i.test(f.name)?'image/jpeg':'';if(t){const nf=new Blob([f],{type:t});nf.name=f.name;f=nf}}

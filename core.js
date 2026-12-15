@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro37';
+const CORE=window.CORE={};CORE.VER='html-pro38';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1355,7 +1355,7 @@ const G=[['works','🎬 الأعمال الحالية في كل الاستودي
  ['lib','👥 مكتبة الشخصيات والأماكن والأدوات والكادرات','بصورها وأصواتها',1],
  ['content','⚡ أفكار وردود وسجل أداء وبراندات المحتوى السريع','',1],
  ['learn','🪝 بنك الهوكات وسجل الدروس','',1],
- ['old','🧰 الاستوديو الكامل القديم','حلقاته وشخصياته وصوره. مش بتدخل في النسخة دي؛ احفظها الأول من زر 🧹 الأحمر جوه الاستوديو القديم',0]];
+ ['old','🧰 بيانات الاستوديو القديم','حلقاته وصوره القديمة (صفحته اتشالت). الشخصيات والأماكن اللي اتنقلت للمكتبة الجديدة مش بتتمسح',0]];
 const RX={works:/^hs_(film|ad|song|doc|montage|content)$|^hs_(hist_|dirty_|ts~|media_)/,lib:/^hs_lib$/,content:/^hs_cs_/,learn:/^hs_(hooks|lessons)$/,
  old:/^(studio5s_v2|ez_cur|ez_paste|ez_projlist|ez_step|ez_undo|studio_shortundo|studio_bkProg|studio_bkSnooze|studio_lastBackup|studio_(?:charlib|proplib|placelib)_v1)$/};
 const OLDDB=['ez_state','studio_charimg','ez_imgs','ez_projs'];
