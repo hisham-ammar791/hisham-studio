@@ -99,7 +99,7 @@ function parseShots(t){const re=new RegExp(HDR.source,'gim'),idx=[];let m;while(
   const g=(...ks)=>{for(const k of ks){const l=lines.find(x=>new RegExp('^[\\-•\\s]*'+k+'\\s*[:：]').test(x));if(l)return l.replace(/^[^:：]*[:：]\s*/,'').trim()}return ''};
   const none=v=>/^\s*(بدون|لا يوجد|لا شيء|لا|none|-|—)\s*[.)(]*\s*$/i.test(v||'')?'':(v||'');
   let dur=num(h[0]||'');if(!dur)dur=4;
-  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),img:'',done:false}})}
+  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),img:'',done:false,...(k>0&&/^\s*تام/.test(g('استمرارية','الاستمرارية'))?{contLock:true,imgMode:'last'}:{})}})}
 
 
 /* ---------- صورة البداية + الاستمرار ---------- */
