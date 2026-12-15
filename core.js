@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro38';
+const CORE=window.CORE={};CORE.VER='html-pro39';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1185,10 +1185,10 @@ C.gemModel=async()=>(await C.gemModels())[0];
 const nice=(st,msg)=>st>=500?'كل موديلات Gemini زحمة دلوقتي. جرّب كمان دقيقتين.':st===429||/quota|RESOURCE_EXHAUSTED|rate/i.test(msg)?'الحد المجاني لـ Gemini خلص دلوقتي. استنى دقيقة وجرّب تاني، ولو فضل كده جرّب بكرة.':st===403||/API key|PERMISSION/i.test(msg)?'المفتاح مش شغال (اتأكد إنه صح ومفعّل).':st>=500?'سيرفر Gemini مشغول. جرّب تاني بعد شوية.':msg;
 C.b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 /* parts: نص أو {blob} أو {b64,mime} */
-C.gemRun=async function(parts,onStep,opt){opt=opt||{};if(!C.gemKey())throw new Error('حط مفتاح Gemini الأول');onStep&&onStep('🤖 بختار الموديل…');await C.gemModels();const P=[];let size=0;
+C.gemRun=async function(parts,onStep,opt){const T0=Date.now();opt=opt||{};if(!C.gemKey())throw new Error('حط مفتاح Gemini الأول');onStep&&onStep('🤖 بختار الموديل…');await C.gemModels();const P=[];let size=0;
  for(const x of parts){if(typeof x==='string')P.push({text:x});else if(x.blob){const d=await C.b64(x.blob);size+=d.length;P.push({inline_data:{mime_type:x.blob.type||x.mime||'application/octet-stream',data:d}})}else if(x.b64){size+=x.b64.length;P.push({inline_data:{mime_type:x.mime,data:x.b64}})}}
  if(size>95e6)throw new Error('الملفات كبيرة أوي على الإيجنت (أكتر من 95 ميجا). قصّر الأغنية أو قلل الفيديوهات');
- const models=await C.gemModels();let j=null,lastErr='',model='',useSearch=!!opt.search;const SP=C.gemSpeed(),stream=opt.stream!==false&&!!(window.ReadableStream&&window.TextDecoder);
+ let models=await C.gemModels();let j=null,lastErr='',model='',useSearch=!!opt.search;const SP=C.gemSpeed();if(SP==='fast'){const lt=models.filter(n=>/lite/i.test(n));models=lt.concat(models.filter(n=>!/lite/i.test(n)))}const stream=opt.stream!==false&&!!(window.ReadableStream&&window.TextDecoder);
  const noThink=(()=>{try{return JSON.parse(localStorage.getItem('hs_gemnothink')||'{}')}catch(e){return {}}})();
  for(let mi=0;mi<models.length&&!j;mi++){model=models[mi];onStep&&onStep('🤖 الفريق بيشتغل… ('+model.replace('models/','')+')');
   const gc={temperature:opt.temp==null?.6:opt.temp,maxOutputTokens:SP==='fast'?8192:16384};const vv=(model.match(/(\d+(?:\.\d+)?)/)||[0,0])[1]*1;
@@ -1213,6 +1213,7 @@ C.gemRun=async function(parts,onStep,opt){opt=opt||{};if(!C.gemKey())throw new E
   if(r.status===404||r.status===429||(r.status===400&&/not (found|supported)/i.test(m))||(r.status===403&&/billing|paid|free tier/i.test(m))){if(r.status===404){try{localStorage.removeItem(MK)}catch(e){}}continue}
   throw new Error(lastErr)}
  if(!j)throw new Error(lastErr||'Gemini ما ردّش');
+ C.lastGem={model:model.replace('models/',''),sec:Math.round((Date.now()-T0)/100)/10};try{onStep&&onStep('✅ خلص في '+C.lastGem.sec+' ثانية ('+C.lastGem.model+')')}catch(e){}
  const cand=(j.candidates||[])[0]||{},t=cand.content;let out=t&&t.parts?t.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''):'';if(!out.trim())throw new Error('Gemini ما ردّش (ممكن المحتوى اتمنع أو الحد المجاني خلص)');
  const G=cand.groundingMetadata&&cand.groundingMetadata.groundingChunks;if(opt.search&&G&&G.length){const seen={};const L=G.map(g=>g.web).filter(w=>w&&w.uri&&!seen[w.uri]&&(seen[w.uri]=1)).slice(0,12);if(L.length)out+='\n\nالمصادر اللي اتبحث فيها:\n'+L.map(w=>'- '+(w.title||'')+': '+w.uri).join('\n')}
  return out};
