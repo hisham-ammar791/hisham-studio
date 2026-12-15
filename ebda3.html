@@ -49,6 +49,8 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
  <label class="l">اسم العمل</label><input id="wname" placeholder="مثال: المنتج اللي حلم يبقى نجم">
  <label class="l">الفكرة (بأي شكل، سطر أو صفحة)</label>
  <textarea id="idea" rows="6" placeholder="مثال: صابونة عسل مهملة على رف مزدحم، بتحلم إنها تبقى نجمة، والرف يتحول لعالم العسل والطبيعة، والعبوة تتشكل منه وترجع للرف وهي النجمة الوحيدة المنورة."></textarea>
+ <div class="row" style="align-items:end;margin-top:10px"><div><label class="l">📂 قالب جاهز</label><select id="tpl"></select></div><div style="display:flex;gap:6px"><button class="b" id="tplSave" type="button">💾 احفظ كقالب</button><button class="b" id="tplDel" type="button">🗑️</button></div></div>
+ <label style="display:flex;gap:8px;margin-top:10px;align-items:center;font-size:14px"><input type="checkbox" id="one"> 📦 أمر واحد: الخطة والمراجعة واللقطات في رد واحد</label>
  <details style="margin-top:10px"><summary class="m" style="font-size:14px">⚙️ إضافات (اختياري، الفريق يقترح لو فاضية)</summary>
   <div class="row"><div><label class="l">نوع العمل</label><select id="kind"><option value="">الفريق يقترح</option><option value="ad">📣 إعلان</option><option value="film">🎬 فيلم أو مسلسل</option><option value="song">🎼 أغنية أو كليب</option><option value="doc">🎙️ برنامج أو وثائقي</option><option value="content">⚡ محتوى سريع</option><option value="misc">✨ متنوع</option></select></div>
    <div><label class="l">الهدف</label><select id="goal"><option value="">الفريق يقترح</option><option>معرض أعمال (إعلان تجريبي)</option><option>إعلان هينزل فعلًا</option><option>مسابقة أفلام ذكاء اصطناعي دولية</option><option>محتوى للصفحة</option></select></div></div>
@@ -273,7 +275,19 @@ ${ex?ex+'\n':''}${devBlock()}
 ${(gSel().length||mSel().length)?'## أدوات الحبكة\nسطر لكل أداة: الأداة | الزرع (ث) | الحصاد (ث) | إزاي تظهر بصريًا من غير كتابة\n':''}## المخاطر
 أهم 3 مخاطر (تقنية أو قانونية) وحل كل واحد.
 ## تقييم الناقد
-تقييم الفكرة من 10، وأقوى نقطة، وأضعف نقطة، وأهم تعديل.`}
+تقييم الفكرة من 10، وأقوى نقطة، وأضعف نقطة، وأهم تعديل.${S.one?ONE:''}`}
+const ONE=`
+
+## اللقطات النهائية
+(أمر واحد: قبل ما تكتب أي حاجة راجع الخطة بنفسك بقراءات السيناريست والمخرج ومهندس الإضاءة والصوت، واصلح أي ثغرة بدل ما تكتفي بذكرها، وفي «تقييم الناقد» اذكر بس اللي اتصلح. وبعد كده اكتب كل اللقطات هنا، كل لقطة بالشكل ده بالظبط وبنفس الأسماء:)
+لقطة 1 | المدة بالثواني | الاسم: الجملة المنطوقة (أو بدون)
+المشهد: وصف بصري محدد (مين فين، وضعه، قدامه إيه، بيبص فين)
+الكاميرا: واسعة أو متوسطة أو قريبة وحركتها
+الحركة: الحركة الوحيدة ومقدارها
+الإضاءة: ...
+الصوت: ...
+استمرارية: تامة لو اللقطة بتبدأ من آخر كادر اللي قبلها بنفس الوضع والمكان، وإلا عادية
+(ولا تكتب أي كلام برا ===بداية=== و===نهاية===)`;
 
 /* قراءة الخطة */
 function parse(t){const b=C.between(t)||t,sec={},order=[];let cur=null;
@@ -366,6 +380,7 @@ ${c.trim().slice(0,6000)}
 function planTxt(){if(!S.plan)return '';return ($('wname').value.trim()?'# '+$('wname').value.trim()+'\n\n':'')+S.plan.order.map(k=>'## '+k+'\n'+S.plan.sec[k]).join('\n\n')}
 function go(){const I=info();if(!I)return;if(!NS[I.kind]){alert('اختار «نوع العمل» الأول (فيلم ولا إعلان…)');return}const v=k=>$(k).value.trim(),idea=[find(I.P,/الفكرة/),find(I.P,/النبضات/)].filter(Boolean).join('\n\nالنبضات:\n').slice(0,2500)||v('idea');
  const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt(),genre:I.genre||undefined,lang:/صامت|بدون حوار|بلا حوار|silent/i.test(planTxt()+' '+$('raw').value)?'silent':undefined,satire:(I.genre&&I.genre!=='comedy')?'none':undefined,visual:I.visual||undefined,emo:I.emo||undefined,refs:refs(I.P)};
+ {const sh=find(I.P,/النهائية/);if(/لقطة\s*[\d٠-٩]/.test(sh))D.shots=sh.trim()}
  try{localStorage.setItem('hs_ebda3_go',JSON.stringify({ns:I.kind,name:v('wname'),data:D}))}catch(e){alert('المساحة مليانة، الخطة ما اتنقلتش');return}
  location.href=NS[I.kind][2]+'?from=ebda3'}
 
@@ -375,6 +390,20 @@ document.addEventListener('change',e=>{const d=e.target.dataset||{};
  if(d.g!==undefined){const a=gSel().filter(x=>x!==d.g);if(e.target.checked)a.push(d.g);S.gen=a;S.mech=mSel().filter(n=>DVM.some(x=>x[1]===n&&(x[0]==='all'||x[0]==='bld'||a.includes(x[0]))));save();devRender()}
  if(d.m!==undefined){const a=mSel().filter(x=>x!==d.m);if(e.target.checked)a.push(d.m);S.mech=a;save()}});
 const devNeed=()=>{if(!$('idea').value.trim()){alert('اكتب الفكرة الأول');$('idea').focus();return false}save();return true};
+
+/* 📂 القوالب */
+const TK='hs_ebda3_tpl',TPL0={'هبد طبي — حلقة جديدة':{kind:'film',sec:'150',aspect:'9:16',aud:'جمهور مصري عام',brief:'«هبد طبي»: كوميديا توعية صحية بالعامية المصرية. عمو فهيم (واثق بوصفات شعبية) ضد Dr/H (صيدلي هادئ) في صيدليته. كل حلقة تفنّد خرافة طبية واحدة. الشعار: «العلم مش بالعافية.. اسأل قبل ما تهبد». المدة من 2 إلى 3 دقايق. لا معلومة طبية بدون مصدر موثوق.',notes:'كوميديا هادئة من غير سخرية من المرضى، والمعلومة الطبية الصح واضحة في الآخر.',_gen:['com'],_mech:[]}};
+const TF=['kind','goal','sec','aspect','product','aud','notes','brief','dpow'];
+const tplUser=()=>{try{return JSON.parse(localStorage.getItem(TK)||'{}')||{}}catch(e){return {}}};
+const tplAll=()=>Object.assign({},TPL0,tplUser());
+function tplRender(){const o=$('tpl');if(!o)return;const A=tplAll();o.innerHTML='<option value="">— من غير قالب —</option>'+Object.keys(A).map(n=>'<option>'+C.esc(n)+'</option>').join('')}
+$('tpl').onchange=function(){const n=this.value;if(!n)return;const t=tplAll()[n];if(!t)return;TF.forEach(k=>{if($(k))$(k).value=t[k]||''});
+ S.gen=(t._gen||[]).filter(x=>x in DVG);S.mech=t._mech||[];devRender();save();C.toast('📂 اتحمّل قالب «'+n+'» ✓ اكتب الفكرة بس')};
+$('tplSave').onclick=()=>{const n=(window.prompt('اسم القالب؟ (بيحفظ النوع والمدة والمقاس والبريف والملاحظات والأدوات، من غير الفكرة)')||'').trim();if(!n)return;if(TPL0[n]){alert('الاسم ده محجوز لقالب جاهز، اختار اسم تاني');return}
+ const t={};TF.forEach(k=>{t[k]=$(k)?$(k).value:''});t._gen=gSel().slice();t._mech=mSel().slice();const U=tplUser();U[n]=t;try{localStorage.setItem(TK,JSON.stringify(U))}catch(e){alert('المساحة مليانة، القالب ما اتحفظش');return}tplRender();$('tpl').value=n;C.toast('💾 اتحفظ القالب «'+n+'» ✓')};
+$('tplDel').onclick=()=>{const n=$('tpl').value;if(!n)return;if(TPL0[n]){alert('ده قالب جاهز، مش بيتمسح');return}if(!confirm('تمسح القالب «'+n+'»؟'))return;const U=tplUser();delete U[n];try{localStorage.setItem(TK,JSON.stringify(U))}catch(e){}tplRender()};
+tplRender();
+$('one').checked=!!S.one;$('one').onchange=function(){S.one=this.checked;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 $('devSend').onclick=()=>{if(devNeed())C.send(devPrompt())};
 $('devCopy').onclick=()=>{if(devNeed())C.copy(devPrompt(),'اتنسخ أمر التطوير ✓ الصقه في Gemini أو ChatGPT')};
 $('devUse').onclick=()=>{const t=$('devR').value.trim();if(!t){alert('الصق رد التطوير الأول');return}

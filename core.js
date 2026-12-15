@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro39';
+const CORE=window.CORE={};CORE.VER='html-pro41';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1536,7 +1536,7 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
   if(!confirm('تبدأ عمل جديد من خطة «إبداع»'+(H.name?': '+H.name:'')+'؟'+(has?'\n(الشغل الحالي هيتحفظ في سجل النسخ 🕘)':'')))return;
   o.st.snap('قبل خطة إبداع',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
   ['idea','topic','title','sec','aspect','kind','bName','bCat','bAudience'].forEach(k=>{if(k in o.def&&D[k]!=null&&D[k]!=='')X[k]=D[k]});
-  if('script' in o.def&&!(X.script||'').trim()){const sc=C.planScript(D.plan);if(sc)X.script=sc}X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';
+  if('script' in o.def&&!(X.script||'').trim()){const sc=C.planScript(D.plan);if(sc)X.script=sc}X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';let gotShots=false;if(D.shots&&'paste' in o.def&&!(X.paste||'').trim()){X.paste=D.shots;gotShots=true}
   if(D.genre&&C.GENRES.some(g=>g[0]===D.genre))X.genre=D.genre;if(D.visual&&C.VISUALS.some(v=>v[0]===D.visual)&&'visual' in o.def)X.visual=D.visual;if(D.lang&&C.LANGS.some(v=>v[0]===D.lang)&&'lang' in o.def)X.lang=D.lang;if(D.satire&&C.SATIRE.some(v=>v[0]===D.satire)&&'satire' in o.def)X.satire=D.satire;if(D.emo)X.emo=D.emo;if(D.hook)X.hook=D.hook;
   /* الشخصيات والأماكن: مسودات في المكتبة، ومتعلّمة في العمل */
   let nc=0;const R=D.refs||{};if((R.chars||[]).length||(R.places||[]).length){try{await C.libReady()}catch(e){}
@@ -1545,7 +1545,7 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
    (R.places||[]).forEach((it,i)=>add('places',it,(n,d)=>({id:'p'+Date.now()+'_'+i,name:n,desc:d,img:'',draft:true})));
    if(nc)C.libSave();X.cast=cast;C._castR&&C._castR()}
   o.st.set(X);try{localStorage.removeItem('hs_ebda3_go')}catch(e){}
-  o.render();C._wbar&&C._wbar();C.toast('✨ اتنقلت خطة إبداع ✓'+(nc?' و'+nc+' مسودة في المكتبة (ضيف صورها)':'')+' كمّل من هنا',4500)},350)};
+  o.render();C._wbar&&C._wbar();C.toast('✨ اتنقلت خطة إبداع ✓'+(gotShots?' واللقطات في خانة الرد، دوس تحويل':'')+(nc?' و'+nc+' مسودة في المكتبة (ضيف صورها)':'')+' كمّل من هنا',4500)},350)};
 })();
 
 /* ===== تحصين البرومبتات: ذيل ثابت يمنع أشهر أعطال التوليد ===== */
