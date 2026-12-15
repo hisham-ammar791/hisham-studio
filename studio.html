@@ -2561,7 +2561,7 @@ function shotCardHTML(s,i){
   ${(s.gesture==='custom'&&!((charById(s.cid)||{}).vo))?`<input data-i="${i}" data-f="custom" placeholder="الحركة بالعربية، مثال: يعقد ذراعيه ويبتسم بسخرية" value="${esc(s.custom)}">`:''}
   ${((charById(s.cid)||{}).vo)?'':`<input class="adv" data-i="${i}" data-f="lookAr" style="border-color:#f59e0b" value="${esc(s.lookAr||'')}" placeholder="👕 تغيير مؤقت في الشكل لهذه اللقطة (اختياري): قميص جديد، ضمادة بعد حادثة…">`}
   <textarea rows="2" data-i="${i}" data-f="descAr" ${((charById(s.cid)||{}).vo)?'style="border-color:#38bdf8" ':''}placeholder="${((charById(s.cid)||{}).vo)?'👁️ ما يظهر على الشاشة في هذه اللقطة (مطلوب) — مثال: واجهة الصيدلية مضيئة ليلًا والناس تمر':'وصف اللقطة بالعربية (اختياري) — يدخل في أمر الفيديو ويُترجم. مثال: فهيم يفتح الدرج ويخرج علبة دواء'}">${esc(s.descAr||'')}</textarea>
-  <div class="frbox adv"><strong>🏷️ اسم ملف هذه اللقطة:</strong> <span dir="ltr" id="fn${i}">${esc(videoName(i))}</span> <button type="button" class="mini" onclick="copyText(videoName(${i}),'تم نسخ اسم الملف ✓ — سمِّ به الفيديو عند التحميل')">📋 نسخ الاسم</button></div>
+  <div class="frbox adv"><strong>🏷️ اسم ملف هذه اللقطة:</strong> <span dir="ltr">${esc(videoName(i))}</span> <button type="button" class="mini" onclick="copyText(videoName(${i}),'تم نسخ اسم الملف ✓ — سمِّ به الفيديو عند التحميل')">📋 نسخ الاسم</button></div>
   <div class="adv">${rewriteBox(i)}</div>
   <div class="adv">${frameBox(i)}</div>
   <label style="margin-top:6px">🧍 وضع البداية والثبات (مثال: القطة نائمة ملتفة ولا تتحرك):</label>
