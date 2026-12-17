@@ -841,5 +841,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator
  b&&b.addEventListener('click',e=>{e.preventDefault();b.textContent='⏳ بحدّث…';refresh()});
  fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/hisham-studio-v(\d+)/);if(m&&+m[1]>BUILD){n.style.display='block';n.innerHTML='<button class="b g" style="width:100%">🆕 فيه تحديث جديد (v'+m[1]+') — اضغط هنا</button>';n.firstChild.addEventListener('click',refresh)}else if(m){document.getElementById('verTxt').textContent='نسخة v'+BUILD+' ✓ آخر نسخة'}}).catch(()=>{})})();
 </script>
+<script src="mapbtn.js"></script>
 </body>
 </html>

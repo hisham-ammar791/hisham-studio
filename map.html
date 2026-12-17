@@ -26,6 +26,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 header{padding:26px 0 8px}
 header h1{font-size:clamp(30px,6vw,48px);font-weight:800}
 header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.pk{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:30px;min-height:40px;padding:0 14px;font-weight:600}
+.pk[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:18px 0}
 @media(max-width:760px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .st{position:relative;border:0;border-radius:16px;padding:14px 14px 12px;min-height:118px;text-align:start;color:#fff;background:var(--c);display:flex;flex-direction:column;gap:2px;transition:transform .15s, opacity .15s}
@@ -42,8 +45,9 @@ header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
 <div class="wrap">
 <header>
 <a href="index.html" style="color:var(--mute);text-decoration:none;font-size:14px">🏠 الرئيسية</a>
-<h1>🗺️ خريطة الإنتاج</h1>
-<p>اضغط على الخطوة اللي إنت فيها، وهتعرف الخطوة الجاية وتبدأها إزاي. وفي أي وقت في المحادثة اكتب «خريطة» وأنا أقولك إنت فين.</p>
+<h1 id="gTitle">🗺️ خريطة الإنتاج</h1>
+<p id="gSub"></p>
+<div class="pick" id="pick"></div>
 </header>
 <p class="hint">الخطوات الباهتة خلصت. «توقف» يعني محتاج موافقتك قبل ما نكمّل.</p>
 <div class="map" id="map"></div>
@@ -94,22 +98,11 @@ header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
 <style>
 footer{padding-top:30px;padding-bottom:40px;color:var(--mute);font-size:14px}
 </style>
-<div class="wrap"><footer>«أفلامي» يشغّل الخط كله بنقاط توقف. «خريطة» يقولك إنت فين. التوليد دايمًا بإيدك في أدواتك.</footer></div>
+<div class="wrap"><footer>كل صفحة في الاستوديو فيها زرار 🗺️ فوق يفتح خريطتها. في Claude: «أفلامي» يشغّل الخط كله، و«خريطة» يقولك إنت فين.</footer></div>
 
+<script src="guides.js"></script>
 <script>
 {
-const S=[
-{t:"الفكرة",w:"أفكار · جدوى",c:"#7b3fe4",in:"موضوع أو مشكلة أو منتج",out:"فكرة واحدة مختارة ومفحوصة: تتنفذ ولا لأ",how:"اكتب «أفكار» ومعاها الموضوع. بعد ما تختار، اكتب «جدوى» والصق الفكرة.",go:"ebda3.html"},
-{t:"السيناريو",w:"سيناريو",c:"#3c4fe0",in:"الفكرة المختارة والمدة والمنصة",out:"سيناريو بالمشاهد والحوار",how:"اكتب «سيناريو» والصق الفكرة، وقول المدة (مثلًا 60 ثانية) والمقاس 9:16.",go:"ebda3.html"},
-{t:"التقسيم",w:"تقسيم · معركة",c:"#1f7fd6",in:"السيناريو",out:"قائمة لقطات بمدة وحوار وبرومبت لكل لقطة",how:"اكتب «تقسيم» والصق السيناريو. لو فيه خناقة أو مطاردة اكتب «معركة» للجزء ده.",go:"film.html"},
-{t:"المراجع",w:"كاركتر شيت · المكان · الغرض",c:"#0e9aa7",in:"الشخصيات والأماكن والأغراض من قائمة اللقطات",out:"صور مرجعية من ChatGPT لكل شخصية ومكان وغرض",how:"لكل شخصية «كاركتر شيت»، ولكل مكان «المكان» (A وB)، ولأي غرض متكرر «الغرض». ولّد الصور في ChatGPT.",go:"library.html"},
-{t:"المراجعة",w:"راجع اللقطات",c:"#12a36b",in:"قائمة اللقطات والمراجع",out:"لقطات مبسّطة وقرار اعتماد",how:"اكتب «راجع اللقطات» والصق القائمة كلها قبل ما تصرف أي كريديت.",go:"film.html"},
-{t:"التوليد",w:"بإيدك في Seedance",c:"#e2a400",stop:1,in:"البرومبتات المعتمدة والمراجع",out:"ملفات اللقطات",how:"توقف: وافق على القائمة الأول. بعدها ولّد كل لقطة في Seedance من toolshus وارفع المراجع معاها.",go:"workflow.html"},
-{t:"التشخيص",w:"تشخيص",c:"#e0483a",nw:1,in:"اللقطة اللي طلعت غلط وبرومبتها",out:"سبب الفشل وأصغر تعديل",how:"ارفع اللقطة الغلط، والصق برومبتها، واكتب «تشخيص». أو استخدم الأداة تحت.",go:"#diag"},
-{t:"الاستمرارية",w:"استمرارية",c:"#d63384",in:"اللقطات المتتالية بالترتيب",out:"أماكن انقطاع الربط وإصلاحها",how:"ارفع اللقطات بالترتيب واكتب «استمرارية».",go:""},
-{t:"المونتاج",w:"مونتاج",c:"#8a4b2a",in:"اللقطات المعتمدة والصوت",out:"خطة مونتاج وقطع وصوت ولون",how:"اكتب «مونتاج» وارفع اللقطات أو اذكر ترتيبها.",go:"montage.html"},
-{t:"النشر",w:"محتوى",c:"#3d3d46",in:"الفيديو النهائي",out:"نص النشر والهاشتاجات وموعد النشر",how:"اكتب «محتوى» وقول المنصة واسم الفيديو.",go:"content.html"}];
-
 const D=[
 {s:"الوش اتغيّر",c:["مرجع الوش ضعيف أو بعيد","الوش صغير في الكادر","لقطة طويلة أو التفات كامل"],f:["ارفع كاركتر شيت بوش كبير","قرّب الكادر","قصّر اللقطة وخلي اللفة نص لفة"]},
 {s:"إيد أو صوابع مشوهة",c:["حركة إيد معقدة أو سريعة","الإيد ماسكة غرض من غير مرجع"],f:["فعل إيد واحد بسيط وأبطأ","خبّي الإيد أو اقطع قبلها","مرجع الغرض"]},
@@ -127,38 +120,45 @@ const D=[
 const L=[["إعادة","مرة واحدة بنفس البرومبت","#12a36b"],["تبسيط","شيل كلام زيادة","#0e9aa7"],["تقوية المرجع","صورة أوضح وأقرب","#1f7fd6"],["تقصير","مدة أقل","#3c4fe0"],["تقسيم","لقطتين بدل واحدة","#7b3fe4"],["تغيير الأداة","آخر حل","#e0483a"]];
 
 const $=i=>document.getElementById(i);
-let cur=0;try{const v=+localStorage.getItem("hs_map_step");if(v>=0&&v<S.length)cur=v}catch(e){}
-function save(){try{localStorage.setItem("hs_map_step",cur)}catch(e){}}
-
+const PAL=['#7b3fe4','#3c4fe0','#1f7fd6','#0e9aa7','#12a36b','#e2a400','#e0483a','#d63384','#8a4b2a','#3d3d46','#6d28d9'];
+const G=window.GUIDES||[];
+let g=G[0],S=[],cur=0;
+const key=()=>g.k==='production'?'hs_map_step':'hs_map_'+g.k;
+function load(){S=g.steps.map((x,i)=>Object.assign({c:PAL[i%PAL.length]},x));cur=0;try{const v=localStorage.getItem(key());if(v!==null&&+v>=0&&+v<S.length)cur=+v}catch(e){}}
+function save(){try{localStorage.setItem(key(),cur)}catch(e){}}
+function pick(k){g=G.find(x=>x.k===k)||G[0];load();
+ $('gTitle').textContent=g.i+' '+(g.k==='production'?'خريطة الإنتاج':'خريطة '+g.n);
+ $('gSub').textContent=g.k==='production'?'من الفكرة للنشر. اضغط على الخطوة اللي إنت فيها، وهتعرف الجاية وتبدأها إزاي. في Claude اكتب «خريطة» وأنا أقولك إنت فين.':'خطوات '+g.n+' بالترتيب وبأسماء الأزرار اللي في الصفحة. اضغط على الخطوة اللي إنت فيها.';
+ $('pick').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===g.k));
+ $('diag').style.display=g.diag?'':'none';
+ drawMap();drawHere();}
+$('pick').innerHTML=G.map(x=>`<button class="pk" data-k="${x.k}" aria-pressed="false">${x.i} ${x.n}</button>`).join('');
+$('pick').addEventListener('click',e=>{const b=e.target.closest('.pk');if(b){location.hash=b.dataset.k}});
+function route(){const h=location.hash.slice(1);if(h==='diag')return;pick(G.some(x=>x.k===h)?h:'production');const b=$('pick').querySelector('[aria-pressed="true"]');b&&b.scrollIntoView({block:'nearest',inline:'center'})}
+addEventListener('hashchange',route);
 function drawMap(){
-$("map").innerHTML=S.map((s,i)=>`<button class="st ${i<cur?"done":""} ${i==cur?"now":""}" style="--c:${s.c}" data-i="${i}" aria-current="${i==cur?"step":"false"}">${s.stop?'<span class="stop">توقف</span>':""}${s.nw?'<span class="new">جديد</span>':""}<span class="n">${i+1}</span><span class="t">${s.t}</span><span class="w">${s.w}</span></button>`).join("");
+$('map').innerHTML=S.map((s,i)=>`<button class="st ${i<cur?"done":""} ${i==cur?"now":""}" style="--c:${s.c}" data-i="${i}" aria-current="${i==cur?"step":"false"}">${s.stop?'<span class="stop">توقف</span>':""}${s.nw?'<span class="new">جديد</span>':""}<span class="n">${i+1}</span><span class="t">${s.t}</span><span class="w">${s.w||''}</span></button>`).join("");
 }
 function drawHere(){
 const s=S[cur],n=S[cur+1];
 const h=$("here");h.style.setProperty("--cc",s.c);
-h.innerHTML=`<div><div class="lab">إنت في الخطوة ${cur+1} من ${S.length}</div><h2>${s.t}</h2>
-<div class="lab" style="margin-top:10px">تبدأ إزاي</div><p style="margin:4px 0">${s.how}</p>
-<div class="trig"><b>${s.w.split(" · ")[0]}</b><button class="copy" id="cp">انسخ الكلمة</button>${s.go?`<a class="copy" style="display:inline-flex;align-items:center;text-decoration:none;background:${s.c};color:#fff" href="${s.go}">افتح في الاستوديو</a>`:""}</div>
-<div class="lab" style="margin-top:12px">محتاج معاك</div><p style="margin:2px 0">${s.in}</p>
-<div class="lab" style="margin-top:8px">هتطلع بـ</div><p style="margin:2px 0">${s.out}</p></div>
+const word=g.word?s.w.split(" · ")[0]:'';
+const go=s.go||(g.page?g.page:'');
+h.innerHTML=`<div><div class="lab">إنت في الخطوة ${cur+1} من ${S.length}${s.w?' • '+s.w:''}</div><h2>${s.t}</h2>
+<div class="lab" style="margin-top:10px">تعملها إزاي</div><p style="margin:4px 0">${s.how}</p>
+${s.tip?`<p style="margin:6px 0;color:#fcd34d">⚠️ ${s.tip}</p>`:''}
+<div class="trig">${word?`<b>${word}</b><button class="copy" id="cp">انسخ الكلمة</button>`:''}${go?`<a class="copy" style="display:inline-flex;align-items:center;text-decoration:none;background:${s.c};color:#fff" href="${go}">${go==='#diag'?'افتح التشخيص':'افتح الصفحة'}</a>`:''}</div>
+<div class="lab" style="margin-top:12px">هتطلع بـ</div><p style="margin:2px 0">${s.out}</p></div>
 <div><div class="next" style="--nc:${n?n.c:"var(--ink)"}"><div class="lab">الخطوة الجاية</div>
-<div class="nt">${n?n.t:"خلصت الخط كله"}</div><p style="margin:4px 0 0">${n?n.how:"الفيديو جاهز. ابدأ فكرة جديدة من الخطوة 1."}</p></div>
+<div class="nt">${n?n.t:"خلصت كل الخطوات"}</div><p style="margin:4px 0 0">${n?n.how:"تمام. ابدأ عمل جديد من الخطوة 1، أو ارجع لخريطة الإنتاج."}</p></div>
 <div class="nav"><button id="prev">رجوع خطوة</button><button id="fw">خلصت، اللي بعدها</button></div></div>`;
-$("cp").onclick=e=>{navigator.clipboard?.writeText(s.w.split(" · ")[0]).then(()=>e.target.textContent="اتنسخت",()=>{})};
-$("prev").onclick=()=>go(cur-1);$("fw").onclick=()=>go(cur+1);
+const cp=$("cp");if(cp)cp.onclick=e=>{navigator.clipboard?.writeText(word).then(()=>e.target.textContent="اتنسخت",()=>{})};
+$("prev").onclick=()=>go2(cur-1);$("fw").onclick=()=>go2(cur+1);
 $("prev").disabled=cur==0;$("fw").disabled=cur==S.length-1;
 }
-function go(i){if(i<0||i>=S.length)return;cur=i;save();drawMap();drawHere()}
-$("map").addEventListener("click",e=>{const b=e.target.closest(".st");if(b)go(+b.dataset.i)});
-
-$("chips").innerHTML=D.map((d,i)=>`<button class="chip" aria-pressed="false" data-i="${i}">${d.s}</button>`).join("");
-$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;
-document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x==b));
-const d=D[+b.dataset.i];
-$("res").innerHTML=`<div class="box"><h3>السبب الغالب</h3><ul>${d.c.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="box"><h3>جرّب بالترتيب</h3><ol>${d.f.map(x=>`<li>${x}</li>`).join("")}</ol></div>`});
-$("ladder").innerHTML=L.map((r,i)=>`<div class="rung" style="--c:${r[2]}">${i+1}. ${r[0]}<span>${r[1]}</span></div>`).join("");
-
-drawMap();drawHere();
+function go2(i){if(i<0||i>=S.length)return;cur=i;save();drawMap();drawHere()}
+$("map").addEventListener("click",e=>{const b=e.target.closest(".st");if(b)go2(+b.dataset.i)});
+route();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>

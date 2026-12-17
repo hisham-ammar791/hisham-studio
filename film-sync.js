@@ -118,11 +118,11 @@ function fmWhy(i){const sh=p().shots,s=sh[i],nx=sh[i+1];if(!s)return '';const mc
 
 /* ---------- تركيب في الصفحة ---------- */
 {const _sc=shotCard;shotCard=function(s,i){const h=_sc(s,i),k=h.indexOf('<button class="b" data-a="split2"');
- const add=`<div class="m" style="color:#c4b5fd;margin-top:6px">${esc(fmWhy(i))}</div><button class="b bl" data-a="syncSend" data-i="${i}" style="width:100%;margin-top:6px">🔄 مزامنة اللقطة مع صورتها المعتمدة</button>`;
+ const add=`<div class="m" style="color:#c4b5fd;margin-top:6px">${esc(fmWhy(i))}</div>`;
  return k>=0?h.slice(0,k)+add+h.slice(k):h+add}}
 {const _s2=s2;s2=function(){const P=p();let h=_s2();if(P.sendMode||!P.shots.length)return h;
  const re=/<details style="margin-top:6px"><summary[^>]*>👥 مراجعة الفريق[\s\S]*?<\/details>/,m=h.match(re);let tb='';
- if(m){h=h.replace(re,'');tb=m[0].replace('👥 مراجعة الفريق','👥 مراجعة الفريق (آخر خطوة، بعد تعديلاتك)').replace('📥 رد الفريق (بيملا كل اللقطات ويحدّث المكتبة)','📥 الصق رد الفريق أو المزامنة (بيطلع اقتراحات، ومفيش حاجة بتتغيّر غير بـ«نفّذ»)').replace('✅ املا كل اللقطات من النسخة المعدّلة','📝 طلّع الاقتراحات').replace('<details style="margin-top:6px">','<details class="c" style="margin-top:10px;border-color:#38bdf8"'+(P.teamB?' open':'')+'>')}
+ if(m){h=h.replace(re,'');tb=m[0].replace('👥 مراجعة الفريق','👥 مراجعة الفريق (آخر خطوة، بعد تعديلاتك)').replace('📥 رد الفريق (بيملا كل اللقطات ويحدّث المكتبة)','📥 الصق رد الفريق (بيطلع اقتراحات، ومفيش حاجة بتتغيّر غير بـ«نفّذ»)').replace('✅ املا كل اللقطات من النسخة المعدّلة','📝 طلّع الاقتراحات').replace('<details style="margin-top:6px">','<details class="c" style="margin-top:10px;border-color:#38bdf8"'+(P.teamB?' open':'')+'>')}
  return sugCard()+confCard()+h+tb}}
 /* ---------- ترقيم 5أ و5ب ---------- */
 function SLBL(i){const sh=p().shots||[];let n=0;for(let j=0;j<=i&&j<sh.length;j++){if(!(sh[j].half==='b'&&sh[j-1]&&sh[j-1].half==='a'))n++}
