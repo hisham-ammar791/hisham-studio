@@ -33,6 +33,7 @@ a.c:active{background:#162036}
 <body>
 <h1>🎬 استوديو الإخراج الذكي</h1>
 <div class="sub">اختار الأداة. كل أداة لها واجهة لوحدها، والشخصيات والأماكن والحفظ مشتركين بينهم.</div>
+<a class="c wide" id="mapCard" href="map.html" style="margin-bottom:10px;min-height:0;border:2px solid #7b3fe4"><div style="display:flex;align-items:center;gap:10px"><div class="i">🗺️</div><div style="flex:1"><b style="margin:0">خريطة الإنتاج — إنت فين؟</b><span id="mapNow">من الفكرة للنشر في ١٠ خطوات. اضغط وحدد خطوتك.</span></div></div><div id="mapBar" style="display:flex;gap:4px;margin-top:10px"></div></a>
 <a class="c wide" href="agency.html" style="margin-bottom:10px;min-height:0;background:linear-gradient(135deg,#f5d27a,#d4a24c 55%,#b8862f);border:0;color:#1a1300"><div style="display:flex;align-items:center;gap:10px"><div class="i">💼</div><div style="flex:1"><b style="margin:0">افتح الوكالة</b><span style="color:#3b2a06">عملاء القطاع الصحي: دراسة السوق، الخطة، التسعير، الهوية البصرية.</span><div id="agClient" style="font-size:12.5px;font-weight:700;margin-top:4px"></div></div></div></a>
 <a class="c wide" href="ebda3.html" style="margin-bottom:10px;min-height:0;background:linear-gradient(135deg,#4c1d95,#7c3aed 60%,#a78bfa);border:0;color:#fff"><div style="display:flex;align-items:center;gap:10px"><div class="i">✨</div><div style="flex:1"><b style="margin:0">إبداع — ابدأ من هنا</b><span style="color:#ede9fe">اكتب الفكرة، والفريق الإبداعي يخطط: اللقطات والاختبار والتثبيت والأدوات اللي تنفّذ.</span></div></div></a>
 <a class="c wide" href="workflow.html" style="margin-bottom:10px;min-height:0"><div style="display:flex;align-items:center;gap:10px"><div class="i">🧭</div><div style="flex:1"><b style="margin:0">ورك فلو الحلقة</b><span>خطوات الحلقة بالترتيب ومتابعة كل لقطة، وإيه الخطوة الجاية.</span></div></div></a>
@@ -77,6 +78,10 @@ async function todayPost(){const el=document.getElementById('todayCard');let P={
  if(!l.length){el.style.display='none';return}el.style.display='block';
  el.innerHTML='<b>📌 منشور النهارده</b>'+l.map(r=>'<div style="margin-top:6px;font-size:14px;line-height:1.7">'+(r.done?'✅ ':'')+'<span style="color:#fcd34d">'+E(r.fmt)+'</span> • '+E(r.idea)+(r.hook?'<div style="color:#fde68a">«'+E(r.hook)+'»</div>':'')+'</div>').join('')+'<span style="color:#38bdf8;font-size:13px">افتح الخطة ←</span>'}
 function agClient(){const el=document.getElementById('agClient');try{const d=JSON.parse(localStorage.getItem('agencyOS_v1')||'{}'),c=d.clients&&d.clients[d.current],n=d.clients?Object.keys(d.clients).length:0;el.textContent=c?'👤 العميل الحالي: '+(c.name||'بدون اسم')+(n>1?' • '+n+' عملاء':''):''}catch(e){el.textContent=''}}
+function mapCard(){const N=['الفكرة','السيناريو','التقسيم','المراجع','المراجعة','التوليد','التشخيص','الاستمرارية','المونتاج','النشر'],C=['#7b3fe4','#3c4fe0','#1f7fd6','#0e9aa7','#12a36b','#e2a400','#e0483a','#d63384','#8a4b2a','#3d3d46'];let c=-1;try{const v=localStorage.getItem('hs_map_step');if(v!==null&&+v>=0&&+v<N.length)c=+v}catch(e){}
+ document.getElementById('mapBar').innerHTML=N.map((n,i)=>'<div title="'+n+'" style="flex:1;height:'+(i===c?14:8)+'px;align-self:center;border-radius:6px;background:'+C[i]+';opacity:'+(c<0||i>=c?1:.35)+'"></div>').join('');
+ if(c>=0)document.getElementById('mapNow').innerHTML='إنت في: <b style="display:inline;color:'+C[c]+';font-size:14px">'+N[c]+'</b> ('+(c+1)+' من '+N.length+')'+(N[c+1]?' • الجاية: '+N[c+1]:' • خلصت ✓')}
+mapCard();window.addEventListener('pageshow',mapCard);
 agClient();window.addEventListener('pageshow',agClient);
 todayPost();window.addEventListener('pageshow',todayPost);
 window.HSROLE&&HSROLE.card(document.getElementById('roleCard'));

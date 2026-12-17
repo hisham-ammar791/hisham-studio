@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خريطة الإنتاج</title>
+<meta name="claude:search" content="خريطة مرشدة لخط إنتاج الفيديو المولّد بالذكاء الاصطناعي من الفكرة حتى النشر، في عشر خطوات ملونة. تضغط على الخطوة التي أنت فيها فتظهر الخطوة الجاية وكلمة البدء وما تلصقه. فيها أداة تشخيص سبب فشل اللقطة وسلم الإصلاح. تشبه خريطة طريق أو لوحة مراحل إنتاج فيلم.">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#090d16;--ink:#e5e7eb;--mute:#94a3b8;--line:#1f2a44;--card:#111827;--acc:#38bdf8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Cairo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 0 8px}
+header h1{font-size:clamp(30px,6vw,48px);font-weight:800}
+header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:18px 0}
+@media(max-width:760px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{position:relative;border:0;border-radius:16px;padding:14px 14px 12px;min-height:118px;text-align:start;color:#fff;background:var(--c);display:flex;flex-direction:column;gap:2px;transition:transform .15s, opacity .15s}
+.st .n{font-size:13px;opacity:.85;font-weight:700}
+.st .t{font-size:20px;font-weight:800;line-height:1.2}
+.st .w{font-size:13px;opacity:.92;margin-top:auto}
+.st.done{opacity:.45}
+.st.now{transform:scale(1.03);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--c)}
+.st.now::after{content:"أنا هنا";position:absolute;top:-11px;inset-inline-start:12px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:1px 10px;border-radius:20px}
+.st .stop{position:absolute;top:10px;inset-inline-end:10px;font-size:11px;font-weight:700;background:#fff;color:#18181c;border-radius:20px;padding:0 8px}
+.st .new{position:absolute;top:10px;inset-inline-end:10px;font-size:11px;font-weight:700;background:#18181c;color:#fff;border-radius:20px;padding:0 8px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 6px}
+</style>
+<div class="wrap">
+<header>
+<a href="index.html" style="color:var(--mute);text-decoration:none;font-size:14px">🏠 الرئيسية</a>
+<h1>🗺️ خريطة الإنتاج</h1>
+<p>اضغط على الخطوة اللي إنت فيها، وهتعرف الخطوة الجاية وتبدأها إزاي. وفي أي وقت في المحادثة اكتب «خريطة» وأنا أقولك إنت فين.</p>
+</header>
+<p class="hint">الخطوات الباهتة خلصت. «توقف» يعني محتاج موافقتك قبل ما نكمّل.</p>
+<div class="map" id="map"></div>
+</div>
+
+<style>
+.here{background:var(--card);border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;border-inline-start:8px solid var(--cc)}
+@media(max-width:760px){.here{grid-template-columns:minmax(0,1fr)}}
+.here h2{font-size:clamp(24px,4.5vw,34px);font-weight:800}
+.lab{font-size:13px;color:var(--mute);font-weight:700}
+.here ul{margin:6px 0 0;padding-inline-start:20px}
+.trig{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.trig b{font-size:22px;background:var(--bg);border:2px solid var(--cc);border-radius:12px;padding:2px 14px}
+.copy{border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--ink);color:var(--bg);font-weight:700}
+.next{border-radius:16px;padding:14px;background:var(--bg);border:1px solid var(--line)}
+.next .nt{font-size:20px;font-weight:800;color:var(--nc)}
+.nav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.nav button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+</style>
+<div class="wrap"><section class="here" id="here" aria-live="polite"></section></div>
+
+<style>
+.diag{padding-top:34px;padding-bottom:10px}
+.diag h2{font-size:clamp(24px,4.5vw,34px);font-weight:800}
+.diag>p{color:var(--mute);margin:6px 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:30px;min-height:44px;padding:0 16px;font-weight:600}
+.chip[aria-pressed=true]{background:#e0483a;border-color:#e0483a;color:#fff}
+.res{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}
+@media(max-width:760px){.res{grid-template-columns:minmax(0,1fr)}}
+.box{border-radius:16px;padding:16px;background:var(--card)}
+.box h3{font-size:18px;margin-bottom:6px}
+.box ol,.box ul{margin:0;padding-inline-start:20px}
+.ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:16px}
+@media(max-width:760px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rung{border-radius:14px;padding:12px;color:#fff;font-weight:700;background:var(--c)}
+.rung span{display:block;font-size:13px;font-weight:400;opacity:.92}
+</style>
+<div class="wrap diag" id="diag">
+<h2>اللقطة فشلت؟ اعرف السبب</h2>
+<p>اختار اللي حصل في اللقطة، وهتلاقي السبب الغالب وأصغر تعديل. أو ابعت اللقطة والبرومبت واكتب «تشخيص».</p>
+<div class="chips" id="chips"></div>
+<div class="res" id="res"></div>
+<h3 style="margin-top:26px;font-size:20px">سلم الإصلاح: ابدأ من الأرخص</h3>
+<div class="ladder" id="ladder"></div>
+</div>
+
+<style>
+footer{padding-top:30px;padding-bottom:40px;color:var(--mute);font-size:14px}
+</style>
+<div class="wrap"><footer>«أفلامي» يشغّل الخط كله بنقاط توقف. «خريطة» يقولك إنت فين. التوليد دايمًا بإيدك في أدواتك.</footer></div>
+
+<script>
+{
+const S=[
+{t:"الفكرة",w:"أفكار · جدوى",c:"#7b3fe4",in:"موضوع أو مشكلة أو منتج",out:"فكرة واحدة مختارة ومفحوصة: تتنفذ ولا لأ",how:"اكتب «أفكار» ومعاها الموضوع. بعد ما تختار، اكتب «جدوى» والصق الفكرة.",go:"ebda3.html"},
+{t:"السيناريو",w:"سيناريو",c:"#3c4fe0",in:"الفكرة المختارة والمدة والمنصة",out:"سيناريو بالمشاهد والحوار",how:"اكتب «سيناريو» والصق الفكرة، وقول المدة (مثلًا 60 ثانية) والمقاس 9:16.",go:"ebda3.html"},
+{t:"التقسيم",w:"تقسيم · معركة",c:"#1f7fd6",in:"السيناريو",out:"قائمة لقطات بمدة وحوار وبرومبت لكل لقطة",how:"اكتب «تقسيم» والصق السيناريو. لو فيه خناقة أو مطاردة اكتب «معركة» للجزء ده.",go:"film.html"},
+{t:"المراجع",w:"كاركتر شيت · المكان · الغرض",c:"#0e9aa7",in:"الشخصيات والأماكن والأغراض من قائمة اللقطات",out:"صور مرجعية من ChatGPT لكل شخصية ومكان وغرض",how:"لكل شخصية «كاركتر شيت»، ولكل مكان «المكان» (A وB)، ولأي غرض متكرر «الغرض». ولّد الصور في ChatGPT.",go:"library.html"},
+{t:"المراجعة",w:"راجع اللقطات",c:"#12a36b",in:"قائمة اللقطات والمراجع",out:"لقطات مبسّطة وقرار اعتماد",how:"اكتب «راجع اللقطات» والصق القائمة كلها قبل ما تصرف أي كريديت.",go:"film.html"},
+{t:"التوليد",w:"بإيدك في Seedance",c:"#e2a400",stop:1,in:"البرومبتات المعتمدة والمراجع",out:"ملفات اللقطات",how:"توقف: وافق على القائمة الأول. بعدها ولّد كل لقطة في Seedance من toolshus وارفع المراجع معاها.",go:"workflow.html"},
+{t:"التشخيص",w:"تشخيص",c:"#e0483a",nw:1,in:"اللقطة اللي طلعت غلط وبرومبتها",out:"سبب الفشل وأصغر تعديل",how:"ارفع اللقطة الغلط، والصق برومبتها، واكتب «تشخيص». أو استخدم الأداة تحت.",go:"#diag"},
+{t:"الاستمرارية",w:"استمرارية",c:"#d63384",in:"اللقطات المتتالية بالترتيب",out:"أماكن انقطاع الربط وإصلاحها",how:"ارفع اللقطات بالترتيب واكتب «استمرارية».",go:""},
+{t:"المونتاج",w:"مونتاج",c:"#8a4b2a",in:"اللقطات المعتمدة والصوت",out:"خطة مونتاج وقطع وصوت ولون",how:"اكتب «مونتاج» وارفع اللقطات أو اذكر ترتيبها.",go:"montage.html"},
+{t:"النشر",w:"محتوى",c:"#3d3d46",in:"الفيديو النهائي",out:"نص النشر والهاشتاجات وموعد النشر",how:"اكتب «محتوى» وقول المنصة واسم الفيديو.",go:"content.html"}];
+
+const D=[
+{s:"الوش اتغيّر",c:["مرجع الوش ضعيف أو بعيد","الوش صغير في الكادر","لقطة طويلة أو التفات كامل"],f:["ارفع كاركتر شيت بوش كبير","قرّب الكادر","قصّر اللقطة وخلي اللفة نص لفة"]},
+{s:"إيد أو صوابع مشوهة",c:["حركة إيد معقدة أو سريعة","الإيد ماسكة غرض من غير مرجع"],f:["فعل إيد واحد بسيط وأبطأ","خبّي الإيد أو اقطع قبلها","مرجع الغرض"]},
+{s:"الحركة ما حصلتش",c:["أكتر من فعل في لقطة واحدة","الفعل مكتوب في آخر البرومبت"],f:["فعل واحد في اللقطة","حط الفعل في أول جملة","قسّم اللقطة لاتنين"]},
+{s:"الكاميرا غلط",c:["أوامر كاميرا متضاربة","حركة الكاميرا وحركة الشخص كبار مع بعض"],f:["حركة كاميرا واحدة في أول البرومبت","ثبّت الكاميرا لو الشخص بيتحرك كتير"]},
+{s:"المكان اتغيّر",c:["مفيش مرجع مكان","وصف المكان مختلف بين اللقطات"],f:["مرجع المكان A وB","نفس جملة وصف المكان في كل لقطة"]},
+{s:"غرض اتبدّل",c:["الغرض من غير مرجع","الغرض بيتحرك بسرعة"],f:["«الغرض» بنسخ حالاته","وصف ثابت للغرض في كل لقطة"]},
+{s:"كتابة أو لافتات غريبة",c:["ذكر لافتة أو شاشة أو ورقة أو كتاب مفتوح"],f:["شيل أي ذكر للكتابة","أسطح سادة","الكتابة تتحط في المونتاج"]},
+{s:"موسيقى أو صوت زيادة",c:["مفيش وصف صوت","كلمات مزاج زي ملحمي أو درامي"],f:["حدد أصوات حقيقية في المشهد","اكتب بدون موسيقى"]},
+{s:"الحوار مقطوع",c:["كلام أكتر من كلمتين في الثانية","أكتر من متكلم في لقطة"],f:["قصّر الجملة أو طوّل المدة","متكلم واحد في اللقطة"]},
+{s:"اللقطة متجمدة أو بطيئة",c:["مدة طويلة على فعل صغير"],f:["قصّر المدة","أضف حركة خفيفة مستمرة (هوا، نفس، خلفية حية)"]},
+{s:"الستايل اتغيّر",c:["كلمات أسلوب متعارضة","مفيش صورة مرجع للستايل"],f:["كلمة أسلوب واحدة ثابتة في كل لقطة","مرجع ستايل مع كل لقطة"]},
+{s:"مش متصلة باللي قبلها",c:["أول كادر مختلف عن آخر كادر قبله"],f:["«استمرارية» على اللقطتين","ابدأ من آخر كادر كصورة أولى"]}];
+
+const L=[["إعادة","مرة واحدة بنفس البرومبت","#12a36b"],["تبسيط","شيل كلام زيادة","#0e9aa7"],["تقوية المرجع","صورة أوضح وأقرب","#1f7fd6"],["تقصير","مدة أقل","#3c4fe0"],["تقسيم","لقطتين بدل واحدة","#7b3fe4"],["تغيير الأداة","آخر حل","#e0483a"]];
+
+const $=i=>document.getElementById(i);
+let cur=0;try{const v=+localStorage.getItem("hs_map_step");if(v>=0&&v<S.length)cur=v}catch(e){}
+function save(){try{localStorage.setItem("hs_map_step",cur)}catch(e){}}
+
+function drawMap(){
+$("map").innerHTML=S.map((s,i)=>`<button class="st ${i<cur?"done":""} ${i==cur?"now":""}" style="--c:${s.c}" data-i="${i}" aria-current="${i==cur?"step":"false"}">${s.stop?'<span class="stop">توقف</span>':""}${s.nw?'<span class="new">جديد</span>':""}<span class="n">${i+1}</span><span class="t">${s.t}</span><span class="w">${s.w}</span></button>`).join("");
+}
+function drawHere(){
+const s=S[cur],n=S[cur+1];
+const h=$("here");h.style.setProperty("--cc",s.c);
+h.innerHTML=`<div><div class="lab">إنت في الخطوة ${cur+1} من ${S.length}</div><h2>${s.t}</h2>
+<div class="lab" style="margin-top:10px">تبدأ إزاي</div><p style="margin:4px 0">${s.how}</p>
+<div class="trig"><b>${s.w.split(" · ")[0]}</b><button class="copy" id="cp">انسخ الكلمة</button>${s.go?`<a class="copy" style="display:inline-flex;align-items:center;text-decoration:none;background:${s.c};color:#fff" href="${s.go}">افتح في الاستوديو</a>`:""}</div>
+<div class="lab" style="margin-top:12px">محتاج معاك</div><p style="margin:2px 0">${s.in}</p>
+<div class="lab" style="margin-top:8px">هتطلع بـ</div><p style="margin:2px 0">${s.out}</p></div>
+<div><div class="next" style="--nc:${n?n.c:"var(--ink)"}"><div class="lab">الخطوة الجاية</div>
+<div class="nt">${n?n.t:"خلصت الخط كله"}</div><p style="margin:4px 0 0">${n?n.how:"الفيديو جاهز. ابدأ فكرة جديدة من الخطوة 1."}</p></div>
+<div class="nav"><button id="prev">رجوع خطوة</button><button id="fw">خلصت، اللي بعدها</button></div></div>`;
+$("cp").onclick=e=>{navigator.clipboard?.writeText(s.w.split(" · ")[0]).then(()=>e.target.textContent="اتنسخت",()=>{})};
+$("prev").onclick=()=>go(cur-1);$("fw").onclick=()=>go(cur+1);
+$("prev").disabled=cur==0;$("fw").disabled=cur==S.length-1;
+}
+function go(i){if(i<0||i>=S.length)return;cur=i;save();drawMap();drawHere()}
+$("map").addEventListener("click",e=>{const b=e.target.closest(".st");if(b)go(+b.dataset.i)});
+
+$("chips").innerHTML=D.map((d,i)=>`<button class="chip" aria-pressed="false" data-i="${i}">${d.s}</button>`).join("");
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;
+document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x==b));
+const d=D[+b.dataset.i];
+$("res").innerHTML=`<div class="box"><h3>السبب الغالب</h3><ul>${d.c.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="box"><h3>جرّب بالترتيب</h3><ol>${d.f.map(x=>`<li>${x}</li>`).join("")}</ol></div>`});
+$("ladder").innerHTML=L.map((r,i)=>`<div class="rung" style="--c:${r[2]}">${i+1}. ${r[0]}<span>${r[1]}</span></div>`).join("");
+
+drawMap();drawHere();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>
