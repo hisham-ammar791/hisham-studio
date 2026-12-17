@@ -106,5 +106,6 @@ $('add').onclick=()=>{const n=$('newName').value.trim();if(!n)return;const e={id
 $('del').onclick=()=>{const e=cur();if(!e)return;if(!confirm('تمسح حلقة «'+e.name+'»؟'))return;S.eps=S.eps.filter(x=>x.id!==e.id);S.cur=(S.eps[0]||{}).id||'';save();render()};
 render();
 </script>
+<script src="mapbtn.js"></script>
 </body>
 </html>
