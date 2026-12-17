@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro45';
+const CORE=window.CORE={};CORE.VER='html-pro46';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -412,7 +412,7 @@ C.pkgSheet=async function(t,id,k0,v0){const x=get(t,id);if(!x)return;let o=docum
  const defSel=()=>{const L=C.libImgs(t,x,ver()),s={};L.forEach(([k])=>{s[k]=kind==='voice'?false:t==='frames'?(kind==='ref'?k!=='frame':true):kind==='ref'?(!!ver()&&k==='img'):(k==='ver'||k==='img')});return s};
  const draw=()=>{if(!sel)sel=defSel();const L=C.libImgs(t,x,ver());
   o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:90vh;overflow:auto;padding:12px;color:#fff">
-  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">📦 باكدج «${esc(x.name)}»</b><button class="b" data-pk2="x" style="margin:0">✕</button></div>
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">📋 أوامر «${esc(x.name)}»</b><button class="b" data-pk2="x" style="margin:0">✕</button></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${K.map(([k,l])=>`<button class="b${k===kind?' g':''}" data-pk2="k:${k}" style="margin:0">${l}</button>`).join('')}</div>
   ${vers.length&&kind!=='voice'?`<label class="l">👔 النسخة</label><select data-pv><option value="">الأساسية</option>${vers.map(v=>`<option value="${v.id}"${v.id===vid?' selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}
   ${kind==='voice'?`<div style="border:1px solid #a78bfa;border-radius:10px;padding:8px;margin-top:8px;font-size:14px"><b>🗣️ صوت «${esc(x.name)}»</b><div class="m">${esc(x.voice||'لسه مفيش وصف صوت')}${x.voiceEn?'<br><span style="direction:ltr;display:block">'+esc(x.voiceEn)+'</span>':''}${x.dialect?'<br>اللهجة: '+esc(dn(x.dialect)):''}${x.tone?'<br>الأداء: '+esc(x.tone):''}</div>${voice&&voice.blob?`<audio controls src="${URL.createObjectURL(voice.blob)}" style="width:100%;margin-top:6px"></audio>`:'<div class="m">مفيش عينة صوت مرفوعة.</div>'}<button class="b" data-pk2="vedit" style="margin-top:6px">✏️ عدّل الصوت أو ارفع عينة</button></div>`:''}
@@ -420,8 +420,8 @@ C.pkgSheet=async function(t,id,k0,v0){const x=get(t,id);if(!x)return;let o=docum
   ${L.length?`<label class="l">🖼️ الصور اللي هتتبعت (علّم اللي عايزه)</label><div style="display:flex;gap:8px;flex-wrap:wrap">${L.map(([k,src,l])=>`<label style="width:78px;text-align:center;font-size:11px;color:#cbd5e1"><img src="${src}" style="width:78px;height:78px;object-fit:cover;border-radius:8px;outline:${sel[k]?'3px solid #10b981':'1px solid #334155'}"><input type="checkbox" data-pi="${k}" ${sel[k]?'checked':''} style="width:auto"> ${esc(l)}</label>`).join('')}</div>`:`<div class="m" style="margin-top:6px">مفيش صور مرجعية لسه${kind==='ref'?'، والأمر ده هيعمل أول صورة':''}.</div>`}
   ${voice&&voice.blob?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" data-pa ${aud?'checked':''} style="width:auto">🎙️ ابعت عينة الصوت كمان (${esc(voice.name||'')})</label>`:''}
   <label class="l">الأمر (بيبدأ بدور الفريق المتخصص، وتقدر تعدّله)</label><textarea data-pt rows="9" style="direction:ltr;font-size:12px">${esc(txt())}</textarea>
-  <div style="display:flex;gap:6px;margin-top:8px"><button class="b g" data-pk2="send" style="flex:2;margin:0">📤 ابعت لأي أداة</button><button class="b" data-pk2="copy" style="flex:1;margin:0">📋 انسخ الأمر</button></div>
-  <div class="m" style="margin-top:6px">«ابعت» بيسألك: تطبيق (Flow، Gemini، ChatGPT…) ولا موقع زي toolshus، وبيجهّز الأمر والصور مع بعض.</div></div>`};
+  <button class="b g" data-pk2="copy" style="width:100%;margin-top:8px">📋 انسخ الأمر</button>
+  <div class="m" style="margin-top:6px">الصق الأمر في التطبيق اللي تختاره، وارفع صور المرجع بنفسك.</div></div>`};
  draw();
  o.addEventListener('input',e=>{if(e.target.dataset.pw!==undefined){want=e.target.value;const p=o.querySelector('[data-pt]');if(p)p.value=txt()}});
  o.addEventListener('change',e=>{const d=e.target.dataset;if(d.pv!==undefined){vid=e.target.value;sel=null;draw()}if(d.pi){sel[d.pi]=e.target.checked;draw()}if(d.pa!==undefined)aud=e.target.checked});
@@ -506,7 +506,7 @@ C.libSearchHtml=function(q,inWork){const H=C.libQuery(q);if(!q.trim())return '<d
   ${I.length?`<div style="display:flex;gap:6px;overflow-x:auto;margin-top:6px">${I.slice(0,6).map(([k,src,l])=>`<div style="text-align:center;font-size:11px;color:#94a3b8;flex:none"><img src="${src}" data-big="${k}" style="width:86px;height:86px;object-fit:cover;border-radius:8px;display:block">${esc(l)}</div>`).join('')}</div>`:'<div class="m" style="font-size:12px">مفيش صور لسه.</div>'}
   ${F.length?`<div class="m" style="font-size:12px;margin-top:6px">🖼️ ${h.frMatch?'الكادر المناسب':'كادرات '+(t==='chars'?'هو فيها':'فيه')}:</div><div style="display:flex;gap:6px;overflow-x:auto">${F.map(f=>`<div style="text-align:center;font-size:11px;color:#94a3b8;flex:none"><img src="${f.img}" style="width:86px;height:86px;object-fit:cover;border-radius:8px;display:block">${esc(f.name||'')}</div>`).join('')}</div>`:''}
   ${t==='chars'&&(x.voice||x.voiceEn||x.hasAudio)?`<div style="margin-top:6px;font-size:13px">🗣️ ${esc(x.voice||x.voiceEn||'')}</div>${x.hasAudio?`<div data-saud="${x.id}"></div>`:''}`:''}
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="b g" data-ca="pkg:${t}:${x.id}:${v?v.id:''}" style="margin:0;flex:2">📦 باكدج لأي أداة</button>${t==='chars'?`<button class="b" data-ca="voice:chars:${x.id}" style="margin:0">🗣️</button>`:''}<button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="b g" data-ca="pkg:${t}:${x.id}:${v?v.id:''}" style="margin:0;flex:2">📋 الأوامر</button>${t==='chars'?`<button class="b" data-ca="voice:chars:${x.id}" style="margin:0">🗣️</button>`:''}<button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button>
   ${P?`<button class="b${on&&(!v||pv===v.id)?' g':''}" data-ls="${t}:${x.id}:${v?v.id:''}" style="margin:0;flex:2">${on&&(!v||pv===v.id)?'✓ في العمل ده':'➕ ضيفه للعمل ده'}</button>`:''}</div></div>`}).join('')};
 C.libSearchAud=function(root){(root||document).querySelectorAll('[data-saud]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;C.idb.get('voice:'+el.dataset.saud).then(v=>{if(v&&v.blob)el.innerHTML=`<audio controls src="${URL.createObjectURL(v.blob)}" style="width:100%;margin-top:4px"></audio>`})})};
 /* شيت البحث جوه أي استوديو (زرار 🔎 فوق) */
