@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro53';
+const CORE=window.CORE={};CORE.VER='html-pro54';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1964,3 +1964,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-imp]
  const c=C.addCast(s,E.name,E.all);if(c)got.push(c+' شخصية/مكان');C._castS();C._castR();
  C.toast(got.length?'✓ من «'+(E.name||'إبداع')+'»: '+got.join(' + '):'مفيش جديد أجيبه من خطة إبداع',6000)});
 })();
+
+/* ---------- أوامر مشتركة: صوتيات اللقطات وحزمة النشر ---------- */
+CORE.sfxPrompt=function(kind,body){return `أنت مصمم صوت ومهندس مكساج محترف لـ ${kind}. من اللقطات دي اكتب خطة الصوت لكل لقطة: (1) المؤثرات المحددة بالاسم مع توقيتها داخل اللقطة بالثواني. (2) صوت الأجواء (مكان وخلفية). (3) أين الصمت المقصود. (4) مكان دخول وخروج الموسيقى ونوعها وشدتها. (5) أولوية الصوت: الكلام فوق الموسيقى، والمؤثر ما يغطيش الجملة.\nالناتج جدول: لقطة | الثواني | مؤثر أو أجواء | كلمة البحث بالإنجليزي | أين تتحمّل (Pixabay أو Mixkit أو Freesound برخصة واضحة) | شدة الصوت.\nقواعد: لا تقترح مؤثرًا ما يخدمش الحدث على الشاشة. لا تكرر نفس المؤثر أكتر من 3 مرات إلا لو هو هوية متعمدة. اذكر الترخيص لكل مؤثر وتحقق منه قبل الاستخدام التجاري. اختم بقايمة بأهم 5 مؤثرات تتحمّل مرة واحدة وتخدم العمل كله.\n\nاللقطات:\n"""\n${body}\n"""`};
+CORE.pubPack=function(kind,body){return `أنت مسؤول نشر ومحتوى محترف. لـ ${kind} ده جهّز حزمة النشر: (1) 5 عناوين بديلة بأنماط مختلفة (سؤال، رقم، غموض، فائدة، قصة) بدون كذب أو مبالغة. (2) فكرة صورة مصغرة واحدة: العنصر الرئيسي، نص من 3 كلمات كحد أقصى، التباين، وكيف تتولد في ChatGPT ثم تكتمل في Canva. (3) وصف من 3 أسطر، أول سطر منها هو الهوك. (4) 8 هاشتاجات متنوعة. (5) أول تعليق مثبّت يفتح نقاشًا. (6) أنسب وقت نشر للمنصة وليه.\nقواعد: لا ادعاءات بدون مصدر، ولا وعود طبية أو مالية، والنص بالعامية المصرية الواضحة.\n\nالعمل:\n"""\n${body}\n"""`};
