@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>🎬 HA STUDIO — الشريحة الأولى</title>
+<style>textarea{resize:vertical;max-width:100%}
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{--bg:#090d16;--card:#131c2e;--panel:#1e293b;--accent:#f5d27a;--text:#f8fafc;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;background:#090d16ee;z-index:5;border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0;flex:1}header a{color:#fff;text-decoration:none;font-size:20px}
+#sv{font-size:12px;color:#34d399;white-space:nowrap}
+main{padding:0 12px;max-width:900px;margin:auto}
+.c{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+.m{color:var(--muted);font-size:13px;line-height:1.7}
+h3{margin:0 0 6px;font-size:15px;color:var(--accent)}
+label.l{display:block;font-size:13px;color:#cbd5e1;margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px;font-family:inherit;font-size:15px}
+.b{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px;cursor:pointer;margin-top:6px}
+.b.g{background:#10b981;border-color:#10b981;color:#04130d;font-weight:700}
+.b.y{background:#d4a24c;border-color:#d4a24c;color:#1a1300;font-weight:700}
+.b.r{background:#7f1d1d;border-color:#7f1d1d}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.shot{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--border);border-radius:12px;padding:9px;margin:7px 0;cursor:pointer;background:#0f1729}
+.shot.on{border-color:var(--accent);background:#1a2238}
+.shot b{color:var(--accent);white-space:nowrap}.shot span{flex:1;font-size:14px;line-height:1.6}
+.shot small{color:var(--muted);white-space:nowrap}
+.tools{display:flex;gap:6px;flex-wrap:wrap}.tools .b{margin-top:0;flex:1;min-width:60px;padding:8px}
+.lock{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:#cbd5e1}.lock input{width:auto}
+.ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.ch label{background:#0b1220;border:1px solid var(--border);border-radius:99px;padding:5px 11px;font-size:13px;cursor:pointer}
+.ch label.on{border-color:var(--accent);color:var(--accent)}.ch input{display:none}
+</style>
+</head>
+<body>
+<header><a href="index.html">←</a><h1>🎬 HA STUDIO — الشريحة الأولى</h1><span id="sv">محفوظ ✓</span></header>
+<main>
+<div class="c"><div class="m">أصغر مسار يشتغل من أوله لآخره: مشروع، مشهد، لقطات، حفظ تلقائي، تصدير. الحفظ على جهازك فقط. اللي مش في الشريحة: الذكاء الاصطناعي والموافقات وتعدد المشاهد والمونتاج.</div></div>
+
+<div class="c"><h3>① المشروع</h3>
+<label class="l">اسم المشروع</label><input id="pt" placeholder="مثال: فيلم قصير تجريبي">
+<div class="row"><div><label class="l">النوع</label><select id="pk"><option>فيلم قصير</option><option>إعلان تجاري</option><option>ريلز</option><option>وثائقي</option><option>فيديو أغنية</option><option>فيديو تعليمي</option></select></div>
+<div><label class="l">المقاس</label><select id="pr"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option></select></div>
+<div><label class="l">اللغة</label><select id="pl"><option value="ar">عربي</option><option value="en">English</option></select></div></div></div>
+
+<div class="c"><h3>② المشهد</h3>
+<div class="row"><div style="flex:0 0 90px;min-width:90px"><label class="l">الرقم</label><input id="sn" type="number" min="1"></div><div><label class="l">العنوان</label><input id="st" placeholder="مثال: غرفة الطعام"></div></div>
+<label class="l">وصف مختصر</label><textarea id="sd" rows="2"></textarea>
+<label class="l">الموقع من المكتبة (اختياري)</label><select id="sp"></select>
+<label class="l">أو اكتب الموقع</label><input id="sx" placeholder="موقع حر"></div>
+
+<div class="c"><h3>③ اللقطات</h3><div id="list"></div>
+<button class="b g" id="add">+ إضافة لقطة</button></div>
+
+<div class="c" id="det" style="border-color:#d4a24c"><h3 id="dh">تفاصيل اللقطة</h3><div id="dbody"></div></div>
+
+<div class="c"><h3>④ التصدير</h3>
+<div class="row"><button class="b y" id="xj">⬇️ JSON</button><button class="b y" id="xm">⬇️ Markdown</button></div>
+<div class="row"><button class="b" id="cm">📋 نسخ Markdown</button><button class="b" id="cf">🎞️ نسخ وفتح استوديو الأفلام</button></div>
+<div class="row"><button class="b" id="imp">⬆️ استرجاع من JSON</button><button class="b r" id="nw">مشروع جديد</button></div>
+<input type="file" id="fi" accept=".json,application/json" hidden>
+<div class="m" id="msg" style="margin-top:8px"></div></div>
+</main>
+<script src="core.js"></script>
+<script>
+(function(){const C=CORE,$=id=>document.getElementById(id),esc=C.esc;
+const uid=()=>'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const mkShot=n=>({id:uid(),dur:5,size:'MS',angle:'Eye',move:'ثابتة',lens:'50mm',action:'',perf:'',light:'',cont:'',locked:false,chars:[]});
+const DEF={title:'',type:'فيلم قصير',ratio:'16:9',lang:'ar',scene:{num:1,title:'',desc:'',placeId:'',place:''},shots:[],sel:0};
+const st=C.store('ha',DEF);const P=()=>st.get();
+const SIZES=['ECU','CU','MCU','MS','MLS','LS','ELS'],ANGS=['Eye','Low','High','Dutch','OTS','POV','Top'],MOVES=['ثابتة','Pan','Tilt','Dolly in','Dolly out','Tracking','Handheld','Crane'];
+let tm=0;function save(){const s=$('sv');s.textContent='يحفظ…';s.style.color='#fbbf24';clearTimeout(tm);tm=setTimeout(()=>{st.save();s.textContent='محفوظ ✓';s.style.color='#34d399'},350)}
+function lib(){return(C.lib||{chars:[],places:[]})}
+function bindTop(){const p=P();$('pt').value=p.title;$('pk').value=p.type;$('pr').value=p.ratio;$('pl').value=p.lang;
+ $('sn').value=p.scene.num;$('st').value=p.scene.title;$('sd').value=p.scene.desc;$('sx').value=p.scene.place;fillPlaces()}
+function fillPlaces(){const p=P(),L=lib().places||[];$('sp').innerHTML='<option value="">— بدون —</option>'+L.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('sp').value=p.scene.placeId||''}
+$('pt').oninput=e=>{P().title=e.target.value;save()};$('pk').onchange=e=>{P().type=e.target.value;save()};$('pr').onchange=e=>{P().ratio=e.target.value;save()};$('pl').onchange=e=>{P().lang=e.target.value;save()};
+$('sn').oninput=e=>{P().scene.num=+e.target.value||1;save()};$('st').oninput=e=>{P().scene.title=e.target.value;save()};$('sd').oninput=e=>{P().scene.desc=e.target.value;save()};
+$('sx').oninput=e=>{P().scene.place=e.target.value;save()};
+$('sp').onchange=e=>{const p=P();p.scene.placeId=e.target.value;const f=(lib().places||[]).find(x=>x.id===e.target.value);if(f){p.scene.place=f.name;$('sx').value=f.name}save()};
+function renderList(){const p=P(),box=$('list');if(!p.shots.length){box.innerHTML='<div class="m">لسه مفيش لقطات. اضغط «إضافة لقطة».</div>'}else box.innerHTML=p.shots.map((s,i)=>`<div class="shot${i===p.sel?' on':''}" data-i="${i}"><b>لقطة ${String(i+1).padStart(2,'0')}</b><span>${esc(s.action||'بدون فعل بعد')}</span><small>${esc(s.size)} · ${s.dur}ث${s.locked?' 🔒':''}</small></div>`).join('');
+ box.querySelectorAll('.shot').forEach(d=>d.onclick=()=>{p.sel=+d.dataset.i;st.save();renderList();renderDet()})}
+function sel(id,arr,v){return `<select id="${id}">${arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+function renderDet(){const p=P(),s=p.shots[p.sel],h=$('dh'),b=$('dbody');if(!s){h.textContent='تفاصيل اللقطة';b.innerHTML='<div class="m">اختار لقطة أو أضف واحدة.</div>';return}
+ h.textContent='تفاصيل لقطة '+String(p.sel+1).padStart(2,'0');const cs=lib().chars||[];
+ b.innerHTML=`<div class="tools"><button class="b" id="up">↑</button><button class="b" id="dn">↓</button><button class="b" id="dp">نسخ</button><button class="b r" id="dl">حذف</button></div>
+ <div class="row"><div><label class="l">المدة بالثواني</label><input id="f_dur" type="number" min="0.5" step="0.5" value="${s.dur}"></div><div><label class="l">حجم اللقطة</label>${sel('f_size',SIZES,s.size)}</div></div>
+ <div class="row"><div><label class="l">زاوية الكاميرا</label>${sel('f_angle',ANGS,s.angle)}</div><div><label class="l">حركة الكاميرا</label>${sel('f_move',MOVES,s.move)}</div></div>
+ <label class="l">العدسة أو الطابع</label><input id="f_lens" value="${esc(s.lens)}">
+ <label class="l">الفعل الدرامي الأساسي (فعل واحد فقط)</label><textarea id="f_action" rows="2">${esc(s.action)}</textarea>
+ <label class="l">أداء الشخصية</label><textarea id="f_perf" rows="2">${esc(s.perf)}</textarea>
+ <label class="l">الإضاءة</label><input id="f_light" value="${esc(s.light)}">
+ <label class="l">قواعد الاستمرارية</label><textarea id="f_cont" rows="2">${esc(s.cont)}</textarea>
+ <label class="l">الشخصيات من المكتبة</label><div class="ch">${cs.length?cs.map(c=>`<label class="${s.chars.includes(c.id)?'on':''}"><input type="checkbox" data-c="${esc(c.id)}"${s.chars.includes(c.id)?' checked':''}>${esc(c.name)}</label>`).join(''):'<span class="m">المكتبة فاضية. أضف شخصيات من «مكتبة الإنتاج».</span>'}</div>
+ <label class="lock"><input type="checkbox" id="f_lock"${s.locked?' checked':''}> 🔒 قفل قواعد الاستمرارية (لا تتغير إلا بتأكيد منك)</label>`;
+ const set=(id,k,num)=>{const e=$(id);e.oninput=e.onchange=()=>{if(s.locked&&k==='cont'&&!confirm('قواعد الاستمرارية مقفلة. تعدّلها؟')){e.value=s.cont;return}s[k]=num?(+e.value||1):e.value;save();renderList()}};
+ set('f_dur','dur',1);set('f_size','size');set('f_angle','angle');set('f_move','move');set('f_lens','lens');set('f_action','action');set('f_perf','perf');set('f_light','light');set('f_cont','cont');
+ $('f_lock').onchange=e=>{s.locked=e.target.checked;save();renderList()};
+ b.querySelectorAll('[data-c]').forEach(x=>x.onchange=()=>{const id=x.dataset.c;s.chars=x.checked?s.chars.concat(id):s.chars.filter(y=>y!==id);x.parentNode.classList.toggle('on',x.checked);save()});
+ $('up').onclick=()=>mv(-1);$('dn').onclick=()=>mv(1);
+ $('dp').onclick=()=>{const n=JSON.parse(JSON.stringify(s));n.id=uid();p.shots.splice(p.sel+1,0,n);p.sel++;save();renderList();renderDet()};
+ $('dl').onclick=()=>{if(!confirm('تحذف اللقطة؟'))return;p.shots.splice(p.sel,1);p.sel=Math.max(0,Math.min(p.sel,p.shots.length-1));save();renderList();renderDet()}}
+function mv(d){const p=P(),i=p.sel,j=i+d;if(j<0||j>=p.shots.length)return;[p.shots[i],p.shots[j]]=[p.shots[j],p.shots[i]];p.sel=j;save();renderList();renderDet()}
+$('add').onclick=()=>{const p=P();p.shots.push(mkShot());p.sel=p.shots.length-1;save();renderList();renderDet();$('det').scrollIntoView({behavior:'smooth'})};
+/* ---------- التصدير ---------- */
+function names(ids){const cs=lib().chars||[];return(ids||[]).map(i=>(cs.find(c=>c.id===i)||{}).name).filter(Boolean)}
+function md(){const p=P(),sc=p.scene;let o=`# ${p.title||'مشروع بدون اسم'}\n\nالنوع: ${p.type} | المقاس: ${p.ratio} | اللغة: ${p.lang==='ar'?'عربي':'English'}\n\n## مشهد ${String(sc.num).padStart(2,'0')} — ${sc.title||''}\n\n${sc.desc||''}\n\nالموقع: ${sc.place||'—'}\n`;
+ let t=0;p.shots.forEach((s,i)=>{t+=+s.dur||0;o+=`\n### لقطة ${String(i+1).padStart(2,'0')} (${s.dur}ث)\n- الحجم: ${s.size} | الزاوية: ${s.angle} | الحركة: ${s.move} | العدسة: ${s.lens}\n- الفعل: ${s.action||'—'}\n- الأداء: ${s.perf||'—'}\n- الإضاءة: ${s.light||'—'}\n- الاستمرارية: ${s.cont||'—'}${s.locked?' (مقفلة)':''}\n- الشخصيات: ${names(s.chars).join('، ')||'—'}\n`});
+ return o+`\nالمدة الكلية: ${t} ثانية\n`}
+function filmText(){const p=P(),sc=p.scene;return `مشهد ${sc.num}: ${sc.title||''}\nالموقع: ${sc.place||''}\n${sc.desc||''}\n\n`+p.shots.map((s,i)=>`لقطة ${i+1} (${s.dur} ثانية، ${s.size}، ${s.angle}، ${s.move}): ${s.action||''}${s.perf?' — '+s.perf:''}${s.light?' — إضاءة: '+s.light:''}${names(s.chars).length?' — الشخصيات: '+names(s.chars).join('، '):''}`).join('\n')}
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const fname=()=>(P().title||'ha-studio').replace(/[^\w\u0600-\u06FF \-]/g,'').trim().replace(/ +/g,'-')||'ha-studio';
+const need=()=>{if(!P().shots.length){$('msg').textContent='أضف لقطة واحدة على الأقل قبل التصدير.';return false}$('msg').textContent='';return true};
+$('xj').onclick=()=>{if(!need())return;dl(fname()+'.json',JSON.stringify({format:'ha-studio-slice',version:1,project:P()},null,1),'application/json');$('msg').textContent='نزل ملف JSON.'};
+$('xm').onclick=()=>{if(!need())return;dl(fname()+'.md',md(),'text/markdown');$('msg').textContent='نزل ملف Markdown.'};
+$('cm').onclick=()=>{if(need())C.copy(md(),'اتنسخ ✓')};
+$('cf').onclick=async()=>{if(!need())return;await C.copy(filmText(),'اتنسخت اللقطات ✓ الصقها في السيناريو');setTimeout(()=>{location.href='film.html'},900)};
+$('imp').onclick=()=>$('fi').click();
+$('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.format!=='ha-studio-slice'||!j.project)throw 0;if(!confirm('الاسترجاع يستبدل المشروع الحالي. تكمل؟'))return;st.snap('قبل الاسترجاع',true);st.set(j.project);bindTop();renderList();renderDet();$('msg').textContent='اتسترجع المشروع.'}catch(x){$('msg').textContent='الملف ده مش ملف HA STUDIO صالح.'}};
+$('nw').onclick=()=>{if(!confirm('تبدأ مشروع جديد؟ المشروع الحالي هيتحفظ في السجل.'))return;st.snap('قبل مشروع جديد',true);st.reset();bindTop();renderList();renderDet()};
+const ready=C.libReady?C.libReady():Promise.resolve();
+bindTop();renderList();renderDet();ready.then(()=>{fillPlaces();$('sp').value=P().scene.placeId||'';renderDet()});
+})();
+</script>
+</body>
+</html>
