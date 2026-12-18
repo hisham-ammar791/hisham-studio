@@ -61,7 +61,7 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 
 <div class="c"><h3>④ التصدير</h3>
 <div class="row"><button class="b y" id="xj">⬇️ JSON</button><button class="b y" id="xm">⬇️ Markdown</button></div>
-<div class="row"><button class="b" id="cm">📋 نسخ Markdown</button><button class="b" id="cf">🎞️ نسخ وفتح استوديو الأفلام</button></div>
+<div class="row"><button class="b" id="cm">📋 نسخ Markdown</button><button class="b" id="cf">📤 أرسل لاستوديو الأفلام</button></div>
 <div class="row"><button class="b" id="imp">⬆️ استرجاع من JSON</button><button class="b r" id="nw">مشروع جديد</button></div>
 <input type="file" id="fi" accept=".json,application/json" hidden>
 <div class="m" id="msg" style="margin-top:8px"></div></div>
@@ -119,7 +119,15 @@ const need=()=>{if(!P().shots.length){$('msg').textContent='أضف لقطة وا
 $('xj').onclick=()=>{if(!need())return;dl(fname()+'.json',JSON.stringify({format:'ha-studio-slice',version:1,project:P()},null,1),'application/json');$('msg').textContent='نزل ملف JSON.'};
 $('xm').onclick=()=>{if(!need())return;dl(fname()+'.md',md(),'text/markdown');$('msg').textContent='نزل ملف Markdown.'};
 $('cm').onclick=()=>{if(need())C.copy(md(),'اتنسخ ✓')};
-$('cf').onclick=async()=>{if(!need())return;await C.copy(filmText(),'اتنسخت اللقطات ✓ الصقها في السيناريو');setTimeout(()=>{location.href='film.html'},900)};
+$('cf').onclick=async()=>{if(!need())return;const p=P(),f=C.store('film',{}),F=f.get();
+ if((F.script||'').trim()&&!confirm('في سيناريو موجود في استوديو الأفلام. أضيف لقطات HA STUDIO في آخره؟'))return;
+ f.snap('قبل استلام HA STUDIO',true);F.script=((F.script||'').trim()?F.script.trim()+'\n\n':'')+filmText();
+ F.cast=F.cast||{};const ids=[...new Set(p.shots.flatMap(x=>x.chars||[]))];F.cast.chars=[...new Set([...(F.cast.chars||[]),...ids])];
+ if(p.scene.placeId)F.cast.places=[...new Set([...(F.cast.places||[]),p.scene.placeId])];
+ if(!(F.place||'').trim()&&p.scene.place)F.place=p.scene.place;
+ if(['9:16','16:9','1:1'].includes(p.ratio))F.aspect=p.ratio;
+ const tot=p.shots.reduce((a,x)=>a+(+x.dur||0),0);if(tot)F.sec=Math.round(tot);
+ f.save();C.copy(filmText());C.toast('اتبعتت لاستوديو الأفلام ✓',1500);setTimeout(()=>{location.href='film.html'},900)};
 $('imp').onclick=()=>$('fi').click();
 $('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.format!=='ha-studio-slice'||!j.project)throw 0;if(!confirm('الاسترجاع يستبدل المشروع الحالي. تكمل؟'))return;st.snap('قبل الاسترجاع',true);st.set(j.project);bindTop();renderList();renderDet();$('msg').textContent='اتسترجع المشروع.'}catch(x){$('msg').textContent='الملف ده مش ملف HA STUDIO صالح.'}};
 $('nw').onclick=()=>{if(!confirm('تبدأ مشروع جديد؟ المشروع الحالي هيتحفظ في السجل.'))return;st.snap('قبل مشروع جديد',true);st.reset();bindTop();renderList();renderDet()};
