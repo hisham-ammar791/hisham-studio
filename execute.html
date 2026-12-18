@@ -17,7 +17,7 @@ textarea,input,select{width:100%;background:#0e1320;color:inherit;border:1px sol
 textarea{resize:vertical}
 label{display:block;font-size:.85rem;color:#aab4cc;margin-top:8px}
 button,.btn{display:inline-block;background:#2f3a56;color:#fff;border:0;border-radius:8px;padding:9px 13px;margin:6px 0 0 4px;font:inherit;cursor:pointer}
-.primary{background:#0f8a6d}button:disabled{opacity:.45;cursor:default}
+a{color:#7dd3fc}.primary{background:#0f8a6d}button:disabled{opacity:.45;cursor:default}
 input[type=file]{display:none}
 .media{width:100%;max-width:240px;aspect-ratio:9/16;object-fit:cover;background:#000;border-radius:10px;display:block;margin:8px auto}
 .muted{color:#aab4cc;font-size:.85rem}.warn{color:#ffcf6b}.ok{color:#6fe0bd}
@@ -36,6 +36,9 @@ audio{width:100%;margin-top:6px}
 
 <section class="card">
 <h2>١. الاسكريبت</h2>
+<div id="startHint" class="card" style="margin:0 0 10px;border-color:#0f8a6d" hidden><b>✍️ الاسكريبت بيتكتب الأول في استوديو، وبعدين يتنقل هنا</b>
+<div class="muted">اكتبه مع الفريق، واعمل التقسيم، وبعدين اضغط «🎬 انقل للتنفيذ» في ③ اللقطات، فيوصل هنا لوحده. أو اكتب السطور هنا بنفسك بالشكل اللي تحت.</div>
+<a class="btn primary" href="ad.html" style="text-decoration:none">✍️ اكتب إعلان</a><a class="btn" href="doc.html" style="text-decoration:none">✍️ اكتب ريل أو وثائقي</a></div>
 <label>اسم الحلقة</label><input id="title">
 <label>كل سطر = لقطة، بهذا الشكل:<br><b>التعليق | كلمات بحث بالإنجليزية | النص على الشاشة</b></label>
 <textarea id="script" rows="8" placeholder="عمرك سألت ليه العروسة بتقف على شمال العريس؟ | wedding couple | ليه على الشمال؟"></textarea>
@@ -52,11 +55,12 @@ audio{width:100%;margin-top:6px}
 <label>النبرة</label>
 <select id="tone"><option>ساخرة خفيفة</option><option>حماسية</option><option>هادئة ودافئة</option><option>جادة وموثوقة</option><option>غامضة ومشوقة</option><option>كوميدية</option><option>ودودة زي صاحبك</option><option>إعلانية سريعة</option></select>
 <img id="avatarView" class="media" alt="" hidden>
-<label>مفتاح Pexels (مجاني) — يُحفظ على جهازك فقط <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">🔑 هات المفتاح من الموقع</a></label>
-<input id="key" type="password" autocomplete="off"><div id="keyOk" class="ok" style="font-size:.85rem"></div>
-<label>مفتاح Pixabay (مجاني، اختياري: مصدر تاني للقطات) — يُحفظ على جهازك فقط <a href="https://pixabay.com/api/docs/#api_search_videos" target="_blank" rel="noopener">🔑 هات المفتاح من الموقع</a></label>
+<label>مفتاح Pixabay (مجاني) — يُحفظ على جهازك فقط <a href="https://pixabay.com/api/docs/#api_search_videos" target="_blank" rel="noopener">🔑 هات المفتاح من الموقع</a></label>
 <input id="key2" type="password" autocomplete="off"><div id="key2Ok" class="ok" style="font-size:.85rem"></div>
-<div class="muted">سجّل دخول في الموقع، وانسخ المفتاح والصقه هنا مرة واحدة. في Pixabay المفتاح بيظهر في صفحة الـAPI بعد تسجيل الدخول.</div>
+<div class="muted">سجّل دخول في Pixabay، وافتح صفحة الـAPI، والمفتاح بيظهر في قسم Parameters جنب كلمة key. انسخه والصقه هنا مرة واحدة.</div>
+<label>مفتاح Pexels (اختياري: مصدر تاني للقطات) — يُحفظ على جهازك فقط <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">🔑 صفحة المفتاح</a></label>
+<input id="key" type="password" autocomplete="off"><div id="keyOk" class="ok" style="font-size:.85rem"></div>
+<div class="muted warn">⚠️ Pexels موقّف إصدار مفاتيح جديدة حاليًا. لو عندك مفتاح قديم الصقه، أو سيب الخانة فاضية والصفحة هتشتغل بـPixabay. وتقدر تدوّر في Pexels بإيدك من «🔎 ابحث في موقع» تحت كل لقطة.</div>
 </section>
 
 <section class="card">
@@ -225,6 +229,7 @@ const blobURL=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
 function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
 function fileBtn(text,accept,fn){const i=el('input',{type:'file',accept});i.onchange=()=>i.files[0]&&fn(i.files[0]);return el('label',{className:'btn'},text,i)}
 function render(){
+ {const h=$('startHint');if(h)h.hidden=!!((P.shots&&P.shots.length)||(P.script||'').trim()||($('script')&&$('script').value.trim()))}
  urls.splice(0).forEach(URL.revokeObjectURL);
  const box=$('shots');box.textContent='';
  P.shots.forEach((s,i)=>{
@@ -380,6 +385,7 @@ const saved=()=>{$('msg').textContent='💾 محفوظ تلقائياً'};
 $('script').oninput=()=>{try{localStorage.setItem('vss-draft',$('script').value);saved()}catch(e){$('msg').textContent='⚠ تعذر الحفظ'}if($('script').value!==P.script){$('approve').disabled=true;$('run').disabled=true;$('export').disabled=true;
  $('state').textContent='عدّلت النص: اضغط «قسّم إلى لقطات».'}else render()};
 
+$('script').addEventListener('input',()=>{const h=$('startHint');if(h)h.hidden=!!($('script').value.trim()||(P.shots&&P.shots.length))});
 const keyNote=(id,txt)=>{const n=$(id+'Ok');if(n){n.className=txt&&txt[0]==='⚠'?'warn':'ok';n.textContent=txt}};
 const keySave=(id,store)=>{const v=$(id).value.trim();let ok=true;try{v?localStorage.setItem(store,v):localStorage.removeItem(store)}catch(e){ok=false}
  keyNote(id,!v?'':ok?'✓ اتحفظ المفتاح على جهازك':'⚠️ المتصفح مش سامح بالحفظ، هتحتاج تلصقه تاني المرة الجاية')};
