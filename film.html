@@ -403,7 +403,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='refAuto'){delete P.shots[i].refC;delete P.shots[i].refP;st.save();render();return}
  if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);ED.clear();P.shots.splice(i,1);if(P.focus!=null)P.focus=P.shots.length?Math.min(i,P.shots.length-1):null;st.save();render()}return}
  if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];ED.clear();if(P.focus===i)P.focus=j;st.save();render();return}
- if(a==='shotAr'){CORE.copy(PR.shotP(i),'اتنسخ بالعربي ✓');return}
  if(a==='lesson'){const t=prompt('اكتب الغلطة اللي حصلت في اللقطة '+(i+1)+' عشان الأوامر الجاية تتجنبها:');if(t)CORE.addLesson(t);return}
  if(a==='shotEn'){CORE.copy(PR.shotEn(i),'اتنسخ أمر الترجمة ✓ الصقه في أي تطبيق ذكاء');return}
  const send=a.endsWith('!');if(send)a=a.slice(0,-1);const [fn,arg]=a.split(':');if(!PR[fn])return;
