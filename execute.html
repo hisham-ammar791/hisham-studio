@@ -349,7 +349,7 @@ $('kwShare').onclick=()=>{if(navigator.share)navigator.share({text:kwPrompt()}).
 $('libUp').onchange=e=>{[...e.target.files].forEach(f=>addLib(f,false));e.target.value='';render();$('msg').textContent='اتحفظ في المكتبة ✅'};
 $('music').onchange=()=>{P.music=$('music').value;save()};
 ['voice','tone'].forEach(k=>$(k).onchange=()=>{P[k]=$(k).value;save();render()});
-if(new URLSearchParams(location.search).get('from')==='ad'){$('back').href='ad.html';$('kind').textContent='تنفيذ الإعلان';document.title='تنفيذ الإعلان'}$('export').onclick=exportZip;
+{const fr=new URLSearchParams(location.search).get('from');if(fr==='home'){$('back').href='index.html';$('kind').textContent='تنفيذ بلقطات جاهزة';document.title='تنفيذ بلقطات جاهزة'}}if(new URLSearchParams(location.search).get('from')==='ad'){$('back').href='ad.html';$('kind').textContent='تنفيذ الإعلان';document.title='تنفيذ الإعلان'}$('export').onclick=exportZip;
 $('title').oninput=()=>{P.title=$('title').value;save();saved()};
 const saved=()=>{$('msg').textContent='💾 محفوظ تلقائياً'};
 $('script').oninput=()=>{try{localStorage.setItem('vss-draft',$('script').value);saved()}catch(e){$('msg').textContent='⚠ تعذر الحفظ'}if($('script').value!==P.script){$('approve').disabled=true;$('run').disabled=true;$('export').disabled=true;
@@ -375,5 +375,6 @@ $('reset').onclick=()=>{if(!confirm('تمسح المشروع الحالي؟ (ا�
  if(d!==null&&d!==P.script){$('script').value=d;$('script').oninput()}
 })();
 </script>
+<script src="mapbtn.js"></script>
 </body>
 </html>
