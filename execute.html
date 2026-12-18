@@ -52,8 +52,11 @@ audio{width:100%;margin-top:6px}
 <label>النبرة</label>
 <select id="tone"><option>ساخرة خفيفة</option><option>حماسية</option><option>هادئة ودافئة</option><option>جادة وموثوقة</option><option>غامضة ومشوقة</option><option>كوميدية</option><option>ودودة زي صاحبك</option><option>إعلانية سريعة</option></select>
 <img id="avatarView" class="media" alt="" hidden>
-<label>مفتاح Pexels (مجاني من pexels.com/api) — يُحفظ على جهازك فقط</label>
+<label>مفتاح Pexels (مجاني) — يُحفظ على جهازك فقط <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">🔑 هات المفتاح من الموقع</a></label>
 <input id="key" type="password" autocomplete="off">
+<label>مفتاح Pixabay (مجاني، اختياري: مصدر تاني للقطات) — يُحفظ على جهازك فقط <a href="https://pixabay.com/api/docs/#api_search_videos" target="_blank" rel="noopener">🔑 هات المفتاح من الموقع</a></label>
+<input id="key2" type="password" autocomplete="off">
+<div class="muted">سجّل دخول في الموقع، وانسخ المفتاح والصقه هنا مرة واحدة. في Pixabay المفتاح بيظهر في صفحة الـAPI بعد تسجيل الدخول.</div>
 </section>
 
 <section class="card">
@@ -137,24 +140,46 @@ async function pexels(url){
  if(!r.ok)throw new Error(r.status===401?'مفتاح Pexels غير صحيح':'خطأ من Pexels: '+r.status);
  return r.json();
 }
-async function search(s){
- const q=encodeURIComponent(s.q);
+async function pixabay(path,q){
+ const r=await fetch(`https://pixabay.com/api/${path}?key=${encodeURIComponent($('key2').value.trim())}&q=${q}&safesearch=true&per_page=10`+(path?'':'&image_type=photo&orientation=vertical'));
+ if(!r.ok)throw new Error(r.status===400||r.status===401?'مفتاح Pixabay غير صحيح':'خطأ من Pixabay: '+r.status);
+ return r.json();
+}
+async function searchPexels(q){
  const v=await pexels(`https://api.pexels.com/videos/search?query=${q}&orientation=portrait&per_page=10`);
  let out=(v.videos||[]).map(x=>{
   const list=(x.video_files||[]).filter(f=>f.file_type==='video/mp4'&&f.height>=f.width)
    .sort((a,b)=>Math.abs(a.width-1080)-Math.abs(b.width-1080));
-  return list[0]&&{type:'video',url:list[0].link,thumb:x.image,page:x.url,by:x.user&&x.user.name}}).filter(Boolean);
+  return list[0]&&{type:'video',url:list[0].link,thumb:x.image,page:x.url,by:x.user&&x.user.name,src:'Pexels'}}).filter(Boolean);
  if(!out.length){
   const p=await pexels(`https://api.pexels.com/v1/search?query=${q}&orientation=portrait&per_page=10`);
-  out=(p.photos||[]).map(x=>({type:'photo',url:x.src.large2x,thumb:x.src.medium,page:x.url,by:x.photographer}));
+  out=(p.photos||[]).map(x=>({type:'photo',url:x.src.large2x,thumb:x.src.medium,page:x.url,by:x.photographer,src:'Pexels'}));
  }
+ return out;
+}
+async function searchPixabay(q){
+ const v=await pixabay('videos/',q);
+ const pickV=h=>['large','medium','small'].map(k=>h.videos&&h.videos[k]).filter(f=>f&&f.url).sort((a,b)=>(b.height>=b.width)-(a.height>=a.width)||Math.abs(a.width-1080)-Math.abs(b.width-1080))[0];
+ let out=(v.hits||[]).map(h=>{const f=pickV(h);return f&&{type:'video',url:f.url,thumb:f.thumbnail||'',page:h.pageURL,by:h.user,src:'Pixabay',vert:f.height>=f.width}}).filter(Boolean)
+  .sort((a,b)=>b.vert-a.vert);
+ if(!out.length){
+  const p=await pixabay('',q);
+  out=(p.hits||[]).map(h=>({type:'photo',url:h.largeImageURL,thumb:h.webformatURL,page:h.pageURL,by:h.user,src:'Pixabay'}));
+ }
+ return out;
+}
+async function search(s){
+ const q=encodeURIComponent(s.q);let out=[],err='';
+ if($('key').value.trim()){try{out=out.concat(await searchPexels(q))}catch(e){err=e.message}}
+ if($('key2').value.trim()){try{out=out.concat(await searchPixabay(q))}catch(e){err=err||e.message}}
+ if(!out.length&&err)throw new Error(err);
  s.results=out;s.pick=0;
 }
 async function run(){
  if(!P.approved)return;
  const list=P.shots.filter(s=>s.q&&!isDraw(s)&&!chosen(s));
  if(!list.length){$('msg').textContent='كل اللقطات جاهزة، نزّل الملف مباشرة.';return}
- if(!$('key').value.trim()){$('msg').textContent=`${list.length} لقطة تحتاج بحث: اكتب مفتاح Pexels، أو ارفع صورها بنفسك ونزّل الملف مباشرة (المفتاح مش ضروري).`;return}
+ if(!$('key').value.trim()&&!$('key2').value.trim()){$('msg').textContent=`${list.length} لقطة تحتاج بحث: اكتب مفتاح Pexels أو Pixabay، أو ارفع صورها بنفسك ونزّل الملف مباشرة (المفتاح مش ضروري).`;return}
  $('run').disabled=true;let err='';
  for(let i=0;i<list.length;i++){
   $('msg').textContent=`جاري البحث ${i+1} من ${list.length}…`;
@@ -216,7 +241,7 @@ function render(){
    const view=el(isVideo?'video':'img',{className:'media',src});
    if(isVideo){view.controls=true;view.muted=true;view.playsInline=true;view.preload='none';if(m.thumb)view.poster=m.thumb}
    c.append(view);
-   if(m.page)c.append(el('a',{href:m.page,target:'_blank',rel:'noopener',className:'muted',textContent:`المصدر: Pexels — ${m.by||''}`}));
+   if(m.page)c.append(el('a',{href:m.page,target:'_blank',rel:'noopener',className:'muted',textContent:`المصدر: ${m.src||'Pexels'} — ${m.by||''}`}));
   }else c.append(el('div',{className:'warn',textContent:isDraw(s)?'🎨 اللقطة دي محتاجة رسمة أو توليد: '+drawTxt(s):'لا توجد صورة أو فيديو بعد.'}));
   const bar=el('div',{});
   if(m&&m.kind==='pexels'&&s.results.length>1){
@@ -296,7 +321,7 @@ async function exportZip(){
   if(!m)missing.push(`${no}: ${isDraw(s)?'تحتاج رسمة/توليد':'لا توجد صورة/فيديو'}. برومبت مقترح: vertical 9:16 illustration, ${isDraw(s)?drawTxt(s):(s.q||s.n)}, consistent style, no text`);
   else if(m.blob){entries.push([`media/${no}.${ext(m.blob)}`,m.blob]);sources.push(`${no}: ملف من المستخدم (${m.kind==='library'?'من المكتبة':'مرفوع'})`)}
   else{
-   sources.push(`${no}: Pexels — ${m.by||''} — ${m.page} — Pexels License`);
+   sources.push(`${no}: ${m.src||'Pexels'} — ${m.by||''} — ${m.page} — ${(m.src||'Pexels')==='Pixabay'?'Pixabay Content License':'Pexels License'}`);
    try{const r=await fetch(m.url);if(!r.ok)throw 0;entries.push([`media/${no}.${m.type==='video'?'mp4':'jpg'}`,await r.blob()])}
    catch(e){missing.push(`${no}: تعذر التنزيل التلقائي، نزّله من: ${m.url}`)}
   }
@@ -356,11 +381,12 @@ $('script').oninput=()=>{try{localStorage.setItem('vss-draft',$('script').value)
  $('state').textContent='عدّلت النص: اضغط «قسّم إلى لقطات».'}else render()};
 
 $('key').onchange=()=>{try{localStorage.setItem('vss-key',$('key').value.trim())}catch(e){}};
+$('key2').onchange=()=>{try{localStorage.setItem('vss-key-pb',$('key2').value.trim())}catch(e){}};
 $('reset').onclick=()=>{if(!confirm('تمسح المشروع الحالي؟ (الأفتار والمفتاح باقيين)'))return;
  P.shots.forEach(s=>{delFile('m'+s.id);delFile('a'+s.id)});P=Object.assign(P,{title:'',script:'',approved:false,shots:[]});
  $('title').value='';$('script').value='';try{localStorage.removeItem('vss-draft')}catch(e){}save();render()};
 (async()=>{
- try{P=JSON.parse(localStorage.getItem(STORE))||P;$('key').value=localStorage.getItem('vss-key')||''}catch(e){}
+ try{P=JSON.parse(localStorage.getItem(STORE))||P;$('key').value=localStorage.getItem('vss-key')||'';$('key2').value=localStorage.getItem('vss-key-pb')||''}catch(e){}
  db=await openDB();await loadFiles();
  try{const h=JSON.parse(localStorage.getItem('vss-handoff'));
   if(h&&h.rows&&h.rows.length&&(!P.shots.length&&!P.script||confirm('توصل لقطات جديدة من الاستوديو. تستبدل المشروع الحالي؟'))){
