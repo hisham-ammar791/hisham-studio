@@ -36,8 +36,8 @@ audio{width:100%;margin-top:6px}
 
 <section class="card">
 <h2>١. الاسكريبت</h2>
-<div id="startHint" class="card" style="margin:0 0 10px;border-color:#0f8a6d" hidden><b>✍️ الاسكريبت بيتكتب الأول في استوديو، وبعدين يتنقل هنا</b>
-<div class="muted">اكتبه مع الفريق، واعمل التقسيم، وبعدين اضغط «🎬 انقل للتنفيذ» في ③ اللقطات، فيوصل هنا لوحده. أو اكتب السطور هنا بنفسك بالشكل اللي تحت.</div>
+<div id="startBox" class="card" style="margin:0 0 10px;border-color:#0f8a6d"><b>✍️ الاسكريبت بيتكتب الأول في استوديو، وبعدين يتنقل هنا</b>
+<div class="muted" id="startHint">اكتبه مع الفريق، واعمل التقسيم، وبعدين اضغط «🎬 انقل للتنفيذ» في ③ اللقطات، فيوصل هنا لوحده. أو اكتب السطور هنا بنفسك بالشكل اللي تحت.</div>
 <a class="btn primary" href="ad.html" style="text-decoration:none">✍️ اكتب إعلان</a><a class="btn" href="doc.html" style="text-decoration:none">✍️ اكتب ريل أو وثائقي</a></div>
 <label>اسم الحلقة</label><input id="title">
 <label>كل سطر = لقطة، بهذا الشكل:<br><b>التعليق | كلمات بحث بالإنجليزية | النص على الشاشة</b></label>
@@ -229,7 +229,7 @@ const blobURL=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
 function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
 function fileBtn(text,accept,fn){const i=el('input',{type:'file',accept});i.onchange=()=>i.files[0]&&fn(i.files[0]);return el('label',{className:'btn'},text,i)}
 function render(){
- {const h=$('startHint');if(h)h.hidden=!!((P.shots&&P.shots.length)||(P.script||'').trim()||($('script')&&$('script').value.trim()))}
+ 
  urls.splice(0).forEach(URL.revokeObjectURL);
  const box=$('shots');box.textContent='';
  P.shots.forEach((s,i)=>{
@@ -385,7 +385,6 @@ const saved=()=>{$('msg').textContent='💾 محفوظ تلقائياً'};
 $('script').oninput=()=>{try{localStorage.setItem('vss-draft',$('script').value);saved()}catch(e){$('msg').textContent='⚠ تعذر الحفظ'}if($('script').value!==P.script){$('approve').disabled=true;$('run').disabled=true;$('export').disabled=true;
  $('state').textContent='عدّلت النص: اضغط «قسّم إلى لقطات».'}else render()};
 
-$('script').addEventListener('input',()=>{const h=$('startHint');if(h)h.hidden=!!($('script').value.trim()||(P.shots&&P.shots.length))});
 const keyNote=(id,txt)=>{const n=$(id+'Ok');if(n){n.className=txt&&txt[0]==='⚠'?'warn':'ok';n.textContent=txt}};
 const keySave=(id,store)=>{const v=$(id).value.trim();let ok=true;try{v?localStorage.setItem(store,v):localStorage.removeItem(store)}catch(e){ok=false}
  keyNote(id,!v?'':ok?'✓ اتحفظ المفتاح على جهازك':'⚠️ المتصفح مش سامح بالحفظ، هتحتاج تلصقه تاني المرة الجاية')};
