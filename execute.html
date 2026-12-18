@@ -53,9 +53,9 @@ audio{width:100%;margin-top:6px}
 <select id="tone"><option>ساخرة خفيفة</option><option>حماسية</option><option>هادئة ودافئة</option><option>جادة وموثوقة</option><option>غامضة ومشوقة</option><option>كوميدية</option><option>ودودة زي صاحبك</option><option>إعلانية سريعة</option></select>
 <img id="avatarView" class="media" alt="" hidden>
 <label>مفتاح Pexels (مجاني) — يُحفظ على جهازك فقط <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">🔑 هات المفتاح من الموقع</a></label>
-<input id="key" type="password" autocomplete="off">
+<input id="key" type="password" autocomplete="off"><div id="keyOk" class="ok" style="font-size:.85rem"></div>
 <label>مفتاح Pixabay (مجاني، اختياري: مصدر تاني للقطات) — يُحفظ على جهازك فقط <a href="https://pixabay.com/api/docs/#api_search_videos" target="_blank" rel="noopener">🔑 هات المفتاح من الموقع</a></label>
-<input id="key2" type="password" autocomplete="off">
+<input id="key2" type="password" autocomplete="off"><div id="key2Ok" class="ok" style="font-size:.85rem"></div>
 <div class="muted">سجّل دخول في الموقع، وانسخ المفتاح والصقه هنا مرة واحدة. في Pixabay المفتاح بيظهر في صفحة الـAPI بعد تسجيل الدخول.</div>
 </section>
 
@@ -380,13 +380,15 @@ const saved=()=>{$('msg').textContent='💾 محفوظ تلقائياً'};
 $('script').oninput=()=>{try{localStorage.setItem('vss-draft',$('script').value);saved()}catch(e){$('msg').textContent='⚠ تعذر الحفظ'}if($('script').value!==P.script){$('approve').disabled=true;$('run').disabled=true;$('export').disabled=true;
  $('state').textContent='عدّلت النص: اضغط «قسّم إلى لقطات».'}else render()};
 
-$('key').onchange=()=>{try{localStorage.setItem('vss-key',$('key').value.trim())}catch(e){}};
-$('key2').onchange=()=>{try{localStorage.setItem('vss-key-pb',$('key2').value.trim())}catch(e){}};
+const keyNote=(id,txt)=>{const n=$(id+'Ok');if(n){n.className=txt&&txt[0]==='⚠'?'warn':'ok';n.textContent=txt}};
+const keySave=(id,store)=>{const v=$(id).value.trim();let ok=true;try{v?localStorage.setItem(store,v):localStorage.removeItem(store)}catch(e){ok=false}
+ keyNote(id,!v?'':ok?'✓ اتحفظ المفتاح على جهازك':'⚠️ المتصفح مش سامح بالحفظ، هتحتاج تلصقه تاني المرة الجاية')};
+['input','change'].forEach(ev=>{$('key').addEventListener(ev,()=>keySave('key','vss-key'));$('key2').addEventListener(ev,()=>keySave('key2','vss-key-pb'))});
 $('reset').onclick=()=>{if(!confirm('تمسح المشروع الحالي؟ (الأفتار والمفتاح باقيين)'))return;
  P.shots.forEach(s=>{delFile('m'+s.id);delFile('a'+s.id)});P=Object.assign(P,{title:'',script:'',approved:false,shots:[]});
  $('title').value='';$('script').value='';try{localStorage.removeItem('vss-draft')}catch(e){}save();render()};
 (async()=>{
- try{P=JSON.parse(localStorage.getItem(STORE))||P;$('key').value=localStorage.getItem('vss-key')||'';$('key2').value=localStorage.getItem('vss-key-pb')||''}catch(e){}
+ try{P=JSON.parse(localStorage.getItem(STORE))||P;$('key').value=localStorage.getItem('vss-key')||'';$('key2').value=localStorage.getItem('vss-key-pb')||'';if($('key').value)keyNote('key','✓ المفتاح محفوظ');if($('key2').value)keyNote('key2','✓ المفتاح محفوظ')}catch(e){}
  db=await openDB();await loadFiles();
  try{const h=JSON.parse(localStorage.getItem('vss-handoff'));
   if(h&&h.rows&&h.rows.length&&(!P.shots.length&&!P.script||confirm('توصل لقطات جديدة من الاستوديو. تستبدل المشروع الحالي؟'))){
