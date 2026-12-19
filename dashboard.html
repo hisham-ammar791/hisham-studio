@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>HISHAM STUDIO 2.0 — لوحة القيادة</title>
+<style>
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{
+  --bg:#090d16;--card:#111827;--card2:#0b1220;--line:#1f2a44;
+  --text:#e5e7eb;--muted:#94a3b8;--accent:#38bdf8;--ok:#10b981;
+  --warn:#f59e0b;--danger:#ef4444;--purple:#8b5cf6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding:16px 14px 48px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brand{flex:1;min-width:220px}
+.brand h1{font-size:21px;margin:0;display:flex;align-items:center;gap:8px}
+.badge-v2{font-size:11px;background:rgba(139,92,246,.22);color:#c4b5fd;border:1px solid rgba(139,92,246,.5);padding:1px 8px;border-radius:99px;font-weight:700}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 12px;font-family:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:#04131c;border-color:var(--accent);font-weight:700}
+.btn.ok{background:var(--ok);color:#04130d;border-color:var(--ok);font-weight:700}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi .lbl{font-size:12px;color:var(--muted)}
+.kpi .val{font-size:22px;font-weight:800;margin-top:2px}
+.kpi .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.ok-txt{color:#86efac}.warn-txt{color:#fcd34d}.err-txt{color:#fca5a5}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:14px}
+.toolbar input,.toolbar select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:13px}
+.toolbar input{flex:1;min-width:180px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pcard.dirty{border-color:rgba(245,158,11,.65)}
+.phead{display:flex;align-items:flex-start;gap:10px}
+.picon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--card2);border:1px solid var(--line);flex-shrink:0}
+.ptitle{flex:1;min-width:0}
+.ptitle b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptitle span{font-size:12px;color:var(--muted)}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
+.pill.dirty{background:rgba(245,158,11,.15);color:#fcd34d;border-color:rgba(245,158,11,.4)}
+.pill.demo{background:rgba(139,92,246,.2);color:#ddd6fe;border-color:rgba(139,92,246,.45)}
+
+.prog{height:7px;background:var(--card2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));border-radius:99px}
+.meta-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.meta-row select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:12px}
+
+.gates{display:flex;flex-wrap:wrap;gap:4px}
+.gate{font-size:10.5px;padding:3px 7px;border-radius:7px;border:1px solid var(--line);background:var(--card2);color:var(--muted);cursor:pointer;font-family:inherit}
+.gate.on{background:rgba(16,185,129,.18);color:#86efac;border-color:rgba(16,185,129,.55)}
+
+.note-input{width:100%;background:var(--card2);color:var(--text);border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:12px}
+.pfoot{display:flex;gap:8px;align-items:center;margin-top:auto}
+
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media(max-width:760px){.panels{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+.ev{border-top:1px dashed var(--line);padding:7px 0;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+.ev:first-child{border-top:0}
+.ev time{color:var(--muted);font-size:11px;white-space:nowrap}
+.diag-row{display:flex;justify-content:space-between;padding:7px 0;border-top:1px dashed var(--line);font-size:13px}
+.diag-row:first-child{border-top:0}
+
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px 16px;text-align:center;color:var(--muted)}
+.empty b{color:var(--text);display:block;font-size:16px;margin-bottom:6px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:9px 16px;border-radius:99px;font-size:13px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.banner{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35);border-radius:12px;padding:9px 12px;font-size:12.5px;color:#bbf7d0;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>🎛️ لوحة قيادة الإنتاج <span class="badge-v2">STUDIO 2.0 • M01</span></h1>
+      <p>قراءة موحّدة لكل الاستوديوهات عبر Adapter آمن — لا يغيّر ولا يحذف بيانات مشروعاتك الحالية.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnDemo">🧪 معاينة تجريبية</button>
+      <a class="btn" href="library.html">📚 المكتبة</a>
+      <a class="btn pri" href="index.html">🏠 الرئيسية</a>
+    </div>
+  </header>
+
+  <div class="banner" id="modeBanner">
+    <span>🛡️ <strong>وضع القراءة الآمنة:</strong> بيانات الاستوديوهات (<code>hs_*</code>) محفوظة كما هي، والمرحلة وبوابات الاعتماد (G0–G7) والملاحظات تُحفظ في طبقة مستقلة. <strong>البوابات G0–G7</strong> علامات متابعة للتنظيم فقط، ولا تمنع العمل داخل الاستوديوهات.</span>
+    <span id="schemaTag" style="color:#7dd3fc;font-size:11.5px"></span>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="toolbar">
+    <input id="qSearch" type="search" placeholder="ابحث باسم المشروع أو الاستوديو أو الملاحظة…">
+    <select id="qType">
+      <option value="all">كل الاستوديوهات</option>
+    </select>
+    <select id="qStage">
+      <option value="all">كل المراحل</option>
+    </select>
+    <button class="btn sm" id="btnRefresh">↻ تحديث</button>
+  </section>
+
+  <section id="projectsBox"></section>
+
+  <section class="panels">
+    <div class="panel">
+      <h2><span>🩺 صحة التخزين والمكتبة</span><span id="libTotalBadge" class="pill">0 أصل</span></h2>
+      <div id="diagBox"></div>
+    </div>
+    <div class="panel">
+      <h2><span>🕘 سجل النشاط (M01)</span><button class="btn sm" id="btnClearDemo" style="display:none">إنهاء المعاينة</button></h2>
+      <div id="eventsBox"></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="core.js"></script>
+<script src="studio-v2.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+  let demoMode = false;
+  let allProjects = [];
+
+  const DEMO_PROJECTS = [
+    {
+      id:'demo_film', type:'film', studioName:'أفلام ومسلسلات', studioIcon:'🎬', studioUrl:'film.html',
+      title:'الرحلة الأخيرة (معاينة)', activeStage:'storyboard', shotsTotal:12, shotsDone:4, mediaCount:0, edlClips:0,
+      dirty:false, note:'اختبار المرجع البصري للبطل في المشهد 2', gates:{G0:true,G1:true,G2:true}, demo:true
+    },
+    {
+      id:'demo_ad', type:'ad', studioName:'إعلانات', studioIcon:'📣', studioUrl:'ad.html',
+      title:'حملة صيدلية هشام عمار (معاينة)', activeStage:'production', shotsTotal:5, shotsDone:3, mediaCount:0, edlClips:0,
+      dirty:true, note:'في انتظار اعتماد اللقطة الختامية CTA', gates:{G0:true,G1:true,G2:true,G3:true}, demo:true
+    },
+    {
+      id:'demo_montage', type:'montage', studioName:'استوديو المونتاج', studioIcon:'🎞️', studioUrl:'montage.html',
+      title:'تجميع ريلز الإطلاق (معاينة)', activeStage:'editing', shotsTotal:0, shotsDone:0, mediaCount:7, edlClips:5,
+      dirty:false, note:'جاهز لمراجعة توقيت الصوت', gates:{G0:true,G1:true}, demo:true
+    }
+  ];
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function initSelects() {
+    $('schemaTag').textContent = 'Schema ' + HS2.SCHEMA_VERSION;
+    HS2.STUDIOS.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.ns;
+      opt.textContent = s.icon + ' ' + s.name;
+      $('qType').appendChild(opt);
+    });
+    HS2.STAGES.forEach(st => {
+      const opt = document.createElement('option');
+      opt.value = st.id;
+      opt.textContent = st.label;
+      $('qStage').appendChild(opt);
+    });
+  }
+
+  function stageLabel(id) {
+    const f = HS2.STAGES.find(s => s.id === id);
+    return f ? f.label : id;
+  }
+
+  function renderKPIs(projects, health) {
+    const totalShots = projects.reduce((a, p) => a + (p.shotsTotal || 0), 0);
+    const doneShots = projects.reduce((a, p) => a + (p.shotsDone || 0), 0);
+    const pct = totalShots ? Math.round((doneShots / totalShots) * 100) : 0;
+    const bkText = health.backupStatus === 'ok' ? 'سليم' : health.backupStatus === 'stale' ? 'قديم' : 'لا يوجد';
+    const bkCls = health.backupStatus === 'ok' ? 'ok-txt' : health.backupStatus === 'stale' ? 'warn-txt' : 'err-txt';
+    const bkSub = health.daysSinceBackup == null ? 'اعمل نسخة من الرئيسية' : (health.daysSinceBackup === 0 ? 'اليوم' : 'منذ ' + health.daysSinceBackup + ' يوم');
+
+    $('kpis').innerHTML = `
+      <div class="kpi"><div class="lbl">المشروعات النشطة</div><div class="val">${projects.length}</div><div class="sub">${demoMode ? 'بيانات معاينة مؤقتة' : 'مقروءة من التخزين المحلي'}</div></div>
+      <div class="kpi"><div class="lbl">تقدم اللقطات</div><div class="val">${doneShots}/${totalShots}</div><div class="sub">${totalShots ? pct + '% مكتمل' : 'لا توجد لقطات بعد'}</div></div>
+      <div class="kpi"><div class="lbl">النسخ الاحتياطي (Drive)</div><div class="val ${bkCls}">${bkText}</div><div class="sub">${bkSub}</div></div>
+      <div class="kpi"><div class="lbl">تعديلات غير مزامَنة</div><div class="val ${health.dirtyCount ? 'warn-txt' : 'ok-txt'}">${health.dirtyCount}</div><div class="sub">${health.dirtyCount ? 'يُفضّل حفظ نسخة قريبًا' : 'كل الاستوديوهات نظيفة'}</div></div>
+    `;
+  }
+
+  function renderDiagnostics(health) {
+    const lib = health.library || { characters:0, locations:0, props:0, references:0, total:0 };
+    $('libTotalBadge').textContent = lib.total + ' أصل';
+    $('diagBox').innerHTML = `
+      <div class="diag-row"><span>حالة التخزين المحلي</span><strong class="${health.storageOk ? 'ok-txt' : 'err-txt'}">${health.storageOk ? 'متاح ✓' : 'غير متاح'}</strong></div>
+      <div class="diag-row"><span>مفاتيح LocalStorage</span><strong>${health.usedKeys}</strong></div>
+      <div class="diag-row"><span>الشخصيات في المكتبة</span><strong>${lib.characters}</strong></div>
+      <div class="diag-row"><span>الأماكن / المواقع</span><strong>${lib.locations}</strong></div>
+      <div class="diag-row"><span>الأشياء والكادرات</span><strong>${lib.props + lib.references}</strong></div>
+    `;
+  }
+
+  function renderEvents() {
+    const evs = HS2.ProjectService.getEvents(12);
+    if (!evs.length) {
+      $('eventsBox').innerHTML = '<div style="font-size:12.5px;color:var(--muted)">لا توجد أحداث مسجلة بعد. غيّر مرحلة مشروع أو اعتمد بوابة لبدء التسجيل.</div>';
+      return;
+    }
+    $('eventsBox').innerHTML = evs.map(e => `
+      <div class="ev">
+        <div><strong>${esc(e.action)}</strong> — ${esc(e.details)} <span style="color:var(--muted)">(${esc(e.projectId.replace(/^legacy_/, ''))})</span></div>
+        <time>${new Date(e.timestamp).toLocaleString('ar-EG', { dateStyle:'short', timeStyle:'short' })}</time>
+      </div>
+    `).join('');
+  }
+
+  function renderProjects(list) {
+    const box = $('projectsBox');
+    if (!list.length) {
+      box.innerHTML = `
+        <div class="empty">
+          <b>لا توجد مشروعات محفوظة مطابقة حالياً</b>
+          افتح أي استوديو من الرئيسية لبدء أول مشروع، أو اضغط «معاينة تجريبية» بالأعلى لاستكشاف لوحة القيادة دون لمس بياناتك.
+        </div>`;
+      return;
+    }
+    box.innerHTML = '<div class="grid">' + list.map(p => {
+      const pct = p.shotsTotal ? Math.round((p.shotsDone / p.shotsTotal) * 100) : (p.edlClips ? 80 : p.mediaCount ? 40 : 15);
+      const stageOpts = HS2.STAGES.map(st => `<option value="${st.id}"${p.activeStage === st.id ? ' selected' : ''}>${st.label}</option>`).join('');
+      const gateBtns = HS2.GATES.map(g => `<button type="button" class="gate${p.gates && p.gates[g.id] ? ' on' : ''}" data-gate="${g.id}" data-pid="${esc(p.id)}" title="${g.label}">${g.id} ${g.label}</button>`).join('');
+      const extraBadge = p.demo ? '<span class="pill demo">تجريبي</span>' : (p.dirty ? '<span class="pill dirty">● غير مزامن</span>' : '<span class="pill">' + esc(stageLabel(p.activeStage)) + '</span>');
+      const countLine = p.type === 'montage'
+        ? (p.edlClips ? p.edlClips + ' لقطة في EDL' : p.mediaCount + ' ملف وسائط')
+        : (p.shotsTotal ? p.shotsDone + ' / ' + p.shotsTotal + ' لقطة' : (p.planCount ? p.planCount + ' بند في الخطة' : 'مرحلة الإعداد'));
+      return `
+        <article class="pcard${p.dirty ? ' dirty' : ''}" data-pid="${esc(p.id)}">
+          <div class="phead">
+            <div class="picon">${p.studioIcon}</div>
+            <div class="ptitle">
+              <b title="${esc(p.title)}">${esc(p.title)}</b>
+              <span>${esc(p.studioName)} • ${countLine}</span>
+            </div>
+            ${extraBadge}
+          </div>
+          <div class="prog"><i style="width:${pct}%"></i></div>
+          <div class="meta-row">
+            <span>المرحلة الحالية:</span>
+            <select data-stage="${esc(p.id)}"${p.demo ? ' disabled' : ''}>${stageOpts}</select>
+          </div>
+          <div class="gates">${gateBtns}</div>
+          <input class="note-input" data-note="${esc(p.id)}" value="${esc(p.note || '')}" placeholder="ملاحظة سريعة أو خطوة تالية…"${p.demo ? ' readonly' : ''}>
+          <div class="pfoot">
+            <a class="btn pri sm" href="${esc(p.studioUrl)}" data-open="${esc(p.id)}">افتح في الاستوديو ←</a>
+            <span style="font-size:11px;color:var(--muted);margin-right:auto">${p.demo ? 'وضع المعاينة' : 'مصدر: ' + esc(p.sourceKey)}</span>
+          </div>
+        </article>`;
+    }).join('') + '</div>';
+  }
+
+  function applyFilters() {
+    const q = $('qSearch').value.trim().toLowerCase();
+    const t = $('qType').value;
+    const st = $('qStage').value;
+    const filtered = allProjects.filter(p => {
+      if (t !== 'all' && p.type !== t) return false;
+      if (st !== 'all' && p.activeStage !== st) return false;
+      if (q && !(p.title.toLowerCase().includes(q) || p.studioName.toLowerCase().includes(q) || (p.note || '').toLowerCase().includes(q))) return false;
+      return true;
+    });
+    renderProjects(filtered);
+  }
+
+  async function refresh() {
+    try{ if (window.CORE && CORE.libReady) await CORE.libReady(); }catch(e){}
+    allProjects = demoMode ? DEMO_PROJECTS.map(x => Object.assign({}, x, { gates: Object.assign({}, x.gates) })) : await HS2.ProjectService.list();
+    const health = HS2.Diagnostics.getHealth(allProjects);
+    renderKPIs(allProjects, health);
+    renderDiagnostics(health);
+    renderEvents();
+    applyFilters();
+    $('btnClearDemo').style.display = demoMode ? 'inline-flex' : 'none';
+    $('btnDemo').textContent = demoMode ? '✓ وضع المعاينة' : '🧪 معاينة تجريبية';
+  }
+
+  $('qSearch').oninput = applyFilters;
+  $('qType').onchange = applyFilters;
+  $('qStage').onchange = applyFilters;
+  $('btnRefresh').onclick = () => { refresh(); toast('تم تحديث لوحة القيادة'); };
+  $('btnDemo').onclick = () => { demoMode = !demoMode; refresh(); toast(demoMode ? 'تم تفعيل بيانات المعاينة المؤقتة' : 'تم الرجوع لبياناتك الحقيقية'); };
+  $('btnClearDemo').onclick = () => { demoMode = false; refresh(); };
+
+  $('projectsBox').addEventListener('change', e => {
+    const sel = e.target.closest('select[data-stage]');
+    if (sel) {
+      const pid = sel.dataset.stage;
+      const res = HS2.ProjectService.updateMeta(pid, { activeStage: sel.value });
+      if (res.ok) { toast('تم تحديث المرحلة'); refresh(); }
+      else toast(res.message);
+      return;
+    }
+    const ni = e.target.closest('input[data-note]');
+    if (ni) {
+      const res = HS2.ProjectService.updateMeta(ni.dataset.note, { note: ni.value.trim() });
+      if (res.ok) { toast('تم حفظ الملاحظة'); renderEvents(); }
+      else toast(res.message);
+    }
+  });
+
+  $('projectsBox').addEventListener('click', e => {
+    const gb = e.target.closest('button[data-gate]');
+    if (gb) {
+      const pid = gb.dataset.pid, gid = gb.dataset.gate;
+      if (demoMode) {
+        const dp = allProjects.find(x => x.id === pid);
+        if (dp) { dp.gates[gid] = !dp.gates[gid]; applyFilters(); toast('تم تحديث البوابة ' + gid + ' (معاينة)'); }
+        return;
+      }
+      const res = HS2.ProjectService.toggleGate(pid, gid);
+      if (res.ok) { toast((res.approved ? 'تم اعتماد ' : 'تم إعادة فتح ') + gid); refresh(); }
+      else toast(res.message);
+      return;
+    }
+    const op = e.target.closest('a[data-open]');
+    if (op && !demoMode) {
+      HS2.ProjectService.logEvent(op.dataset.open, 'OPENED_STUDIO', op.getAttribute('href'));
+    }
+  });
+
+  initSelects();
+  refresh();
+  window.addEventListener('pageshow', refresh);
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>
