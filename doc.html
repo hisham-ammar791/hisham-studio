@@ -224,7 +224,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='done'){P.shots[i].done=!P.shots[i].done;st.save();render();return}
  if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);P.shots.splice(i,1);st.save();render()}return}
  if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];st.save();render();return}
- if(a==='kfSend'){const s=P.shots[i],fr=s.frame&&CORE.frameImg(s.frame);CORE.sendPkg(PR.imgP(i),[...CORE.refFiles(P,s),fr&&CORE.dataFile(fr,'frame')]);return}
+ if(a==='kfSend'){const s=P.shots[i],fr=s.frame&&CORE.frameImg(s.frame);CORE.sendPkg(PR.imgP(i),[...CORE.refFiles(P,s),fr&&CORE.dataFile(fr,'frame'),CORE.dollFile&&CORE.dollFile(s,'a')]);return}
  if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);CORE.videoFiles(P,i).then(v=>{const fs=v.files.length?v.files:[...(im?[CORE.dataFile(im,'start-shot'+(i+1))]:[]),...CORE.refFiles(P,s)];CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),fs,true)});return}
  if(a==='lesson'){const t=prompt('اكتب الغلطة اللي حصلت في اللقطة '+(i+1)+' عشان الأوامر الجاية تتجنبها:');if(t)CORE.addLesson(t);return}
  if(a==='shotEn'){CORE.copy(PR.shotEn(i),'اتنسخ أمر الترجمة ✓ الصقه في أي تطبيق ذكاء');return}
