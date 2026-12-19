@@ -75,7 +75,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 </div>
 
 <div class="tabs" id="tabs">
- <button data-p="actors" class="on">🧍 الدمى</button><button data-p="cam">🎥 الكاميرا</button><button data-p="light">💡 الإضاءة</button><button data-p="place">🏠 المكان</button><button data-p="shot">📝 اللقطة</button>
+ <button data-p="actors" class="on">🧍 الدمى</button><button data-p="cam">🎥 الكاميرا</button><button data-p="light">💡 الإضاءة</button><button data-p="place">🏠 المكان</button><button data-p="sketch">🗺️ كروكي</button><button data-p="shot">📝 اللقطة</button>
 </div>
 
 <!-- الدمى -->
@@ -125,6 +125,15 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <label class="m" style="display:block;margin-top:8px">قطع في المكان (تتحرك بالسحب زي الدمى)</label>
  <div class="chips" id="propBtns"></div>
  <div id="propEdit" style="display:none" class="row"><label>لف القطعة<input type="range" id="pRot" min="-180" max="180" step="5"></label><button class="sm" id="pDel" style="border-color:#ef4444">🗑</button></div>
+</div>
+
+<div class="pane c" id="p-sketch">
+ <div class="m">ارسم بقلم S Pen توزيع المكان من فوق. فوق الرسمة = الحيطة البعيدة عن الكاميرا، وتحت = ناحية الكاميرا.</div>
+ <canvas id="skc" style="width:100%;border:1px solid #444;border-radius:10px;touch-action:none;background:#f7f3e8;margin-top:6px"></canvas>
+ <div class="chips" id="skChips"></div>
+ <div class="row"><button class="sm t" id="skPen">✏️ قلم</button><button class="sm" id="skEr">🧽 ممحاة</button><button class="sm" id="skUndo">↩ تراجع</button><button class="sm" id="skClr" style="border-color:#ef4444">🗑 مسح</button></div>
+ <label class="m" style="display:block;margin-top:6px">استخدام الكروكي في اللقطة</label>
+ <select id="skMode"><option value="off">مش مستخدمه</option><option value="text">أسماء الأماكن في البرومبت</option><option value="img">الأسماء + أبعت صورة الكروكي مع الدمى</option></select>
 </div>
 
 <!-- اللقطة -->
@@ -209,7 +218,7 @@ const PLACES={
  pharmacy:{ar:'صيدلية',en:'inside a small modern pharmacy with white shelves of medicine boxes',floor:'#d6d9de',wall:'#f1f3f5'},
  street:{ar:'شارع',en:'on a city street',floor:'#2c2f35',wall:'#8a7f73'}
 };
-const PROPS={table:{ar:'ترابيزة',w:1.2,h:.75,d:.7,col:'#8b6b4a'},chair:{ar:'كرسي',w:.45,h:.9,d:.45,col:'#6b4f36'},box:{ar:'صندوق',w:.5,h:.5,d:.5,col:'#b08a55'},counter:{ar:'كاونتر',w:2,h:1.05,d:.6,col:'#e8e8e8'},door:{ar:'باب',w:.95,h:2.1,d:.08,col:'#7a5a3a'},car:{ar:'عربية',w:1.8,h:1.4,d:4.2,col:'#5577aa'}};
+const PROPS={table:{ar:'ترابيزة',w:1.2,h:.75,d:.7,col:'#8b6b4a'},chair:{ar:'كرسي',w:.45,h:.9,d:.45,col:'#6b4f36'},box:{ar:'صندوق',w:.5,h:.5,d:.5,col:'#b08a55'},counter:{ar:'كاونتر',w:2,h:1.05,d:.6,col:'#e8e8e8'},door:{ar:'باب',w:.95,h:2.1,d:.08,col:'#7a5a3a'},desk:{ar:'مكتب',w:1.6,h:.75,d:.8,col:'#7c5a3a'},screen:{ar:'شاشة ذكية',w:1.2,h:1.0,d:.08,col:'#1f2937'},sofa:{ar:'كنبة',w:1.8,h:.8,d:.8,col:'#6b7280'},car:{ar:'عربية',w:1.8,h:1.4,d:4.2,col:'#5577aa'}};
 const RATIOS={'9:16':9/16,'4:5':4/5,'1:1':1,'16:9':16/9};
 const MOVES={still:['ثابتة','Locked-off static camera.'],push:['دفع بطيء لقدّام','Slow gentle push-in.'],pull:['رجوع بطيء لورا','Slow pull-back.'],side:['حركة جانبية بطيئة','Slow lateral tracking move.'],tilt:['تلت بطيء لفوق','Slow tilt up.']};
 const ACTS={
@@ -275,7 +284,7 @@ const KEY=HO?'hs_director_shot':'hs_director_v1';
 let S;
 const fresh=()=>({ratio:'9:16',cam:{az:0,h:1.55,d:4.2,lens:35,tx:0,ty:1.25,tz:0},light:Object.assign({id:'cine'},LIGHTS.cine),place:'none',placeDesc:'',
  actors:[{id:'a1',name:'أحمد',color:COLORS[0],x:-.7,z:0,rot:90,pose:'guard',h:1,head:0,desc:''},{id:'a2',name:'كريم',color:COLORS[1],x:.7,z:0,rot:-90,pose:'guard',h:1,head:0,desc:''}],
- props:[],sel:'a1',showNames:true,thirds:true,safe:false,dur:4,move:'still',steps:{start:{a:'a1',v:'punch',t:'a2',x:''},contact:{cut:true},react:{a:'a2',v:'stagger',t:'',x:''},doer:{a:'a1',v:'freeze',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}},snapA:null,snapB:null});
+ props:[],sketch:{strokes:[],labels:[],mode:'text'},sel:'a1',showNames:true,thirds:true,safe:false,dur:4,move:'still',steps:{start:{a:'a1',v:'punch',t:'a2',x:''},contact:{cut:true},react:{a:'a2',v:'stagger',t:'',x:''},doer:{a:'a1',v:'freeze',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}},snapA:null,snapB:null});
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.actors){S=Object.assign(fresh(),o);return}}}catch(e){}S=fresh()}
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o=Object.assign({},S);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){toast('⚠️ المساحة مليانة، الحفظ ما تمّش')}},250)}
 const hist=[];function snapHist(){try{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}catch(e){}}
@@ -350,7 +359,7 @@ function syncActors(){
   if(!o){o=actorObjs[A.id]=buildActor(A);o._n=A.name;o._c=A.color}applyPose(o,A)}
 }
 function buildProp(P){const d=PROPS[P.type];const g=new THREE.Group();const m=mat(d.col);
- if(P.type==='table'){const top=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);top.position.y=d.h;g.add(top);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,d.h,.06),m);l.position.set(a*(d.w/2-.06),d.h/2,b*(d.d/2-.06));g.add(l)})}
+ if(P.type==='table'||P.type==='desk'){const top=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);top.position.y=d.h;g.add(top);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,d.h,.06),m);l.position.set(a*(d.w/2-.06),d.h/2,b*(d.d/2-.06));g.add(l)})}
  else if(P.type==='chair'){const s=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);s.position.y=.46;g.add(s);const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.45,.05),m);b.position.set(0,.7,-d.d/2+.03);g.add(b);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.46,.04),m);l.position.set(a*(d.w/2-.04),.23,c*(d.d/2-.04));g.add(l)})}
  else if(P.type==='car'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.7,d.d),m);b.position.y=.55;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(d.w*.9,.55,d.d*.5),mat('#9fb3c8'));t.position.set(0,1.15,-.2);g.add(t);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(a*d.w/2,.33,c*1.3);g.add(w)})}
  else{const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2;g.add(b)}
@@ -430,16 +439,39 @@ function convPrompt(which){const snap=S['snap'+which],acts=snap?snap.actors:S.ac
  const style={real:'a photorealistic cinematic film still',['3d']:'a high-quality 3D animated film still with expressive stylized characters',cartoon:'a clean 2D cartoon illustration',ref:'a still in exactly the same art style as the attached character reference images'}[$('style').value||'real'];
  const lines=sorted.map(A=>{const c=libChar(A),look=(A.desc||c&&c.look||'').trim(),bn=bandName(A.color),fp=framePos(A),fc=facing(A),p=POSES[A.pose]||POSES.idle,ex=extra(A);
   return `- The mannequin with the ${bn[1]} chest band (${fp[0]}) becomes ${A.name}${look?': '+look:''}${c&&c.img?' (match the attached reference photo of '+A.name+' exactly: face, hair, clothes)':''}. Keep the pose exactly: ${p.en}${ex[0]}, ${fc[0]}. Exact body pose: ${bodyTxt(A)[0]}.`});
- S.actors=keep;syncActors();req();
+ const lay=layoutTxt(acts)[0];S.actors=keep;syncActors();req();
  const pl=(S.placeDesc||(PLACES[S.place]||{}).en||'').trim(),lt=lightTxt()[0],ss=shotSize()[0],an=angle()[0];
- return `Use the attached mannequin image ONLY as a reference for body poses, positions, distances, facing directions, camera angle, framing and lighting direction. Recreate it as ${style}, ${ratioTxt()} format, ${ss}, ${an}, ${lensTxt()[0]}.\n${lines.join('\n')}\n${pl?'Setting: '+pl+'.\n':''}Lighting: ${lt}.\nKeep exactly the same composition and the same poses as the mannequins. No mannequins, no colored bands, no labels, no text or watermark in the final image.`}
+ return `Use the attached mannequin image ONLY as a reference for body poses, positions, distances, facing directions, camera angle, framing and lighting direction. Recreate it as ${style}, ${ratioTxt()} format, ${ss}, ${an}, ${lensTxt()[0]}.\n${lines.join('\n')}\n${lay?'Layout: '+lay+'\n':''}${S.sketch&&S.sketch.mode==='img'&&hasSketch()?'The LAST attached image is a top-down floor-plan sketch: use it ONLY to understand where furniture and people stand in the room. It is NOT the camera view and must not appear in the final image.\n':''}${pl?'Setting: '+pl+'.\n':''}Lighting: ${lt}.\nKeep exactly the same composition and the same poses as the mannequins. No mannequins, no colored bands, no labels, no text or watermark in the final image.`}
 async function sendConv(which){if(!S['snap'+which]){toast(which==='A'?'صوّر صورة البداية الأول':'صوّر صورة النهاية الأول');return}
  const t=convPrompt(which);$('pConv').value=t;await CORE.copy(t,'اتنسخ برومبت التحويل ✓ الصقه في ChatGPT');
  let url=window['_full'+which];if(!url){const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(S['snap'+which].actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req()}
  const files=[];try{const b=await (await fetch(url)).blob();files.push(new File([b],(which==='A'?'start':'end')+'-mannequins.jpg',{type:'image/jpeg'}))}catch(e){}
  for(const A of S['snap'+which].actors){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img)){try{const b=await (await fetch(c.img)).blob();files.push(new File([b],'ref-'+(A.name||'char').replace(/[^\p{L}\p{N}]+/gu,'_')+'.jpg',{type:b.type||'image/jpeg'}))}catch(e){}}}
+ if(S.sketch&&S.sketch.mode==='img'&&hasSketch()){try{const b=await new Promise(r=>skc.toBlob(r,'image/jpeg',.85));if(b)files.push(new File([b],'layout-sketch.jpg',{type:'image/jpeg'}))}catch(e){}}
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
  CORE.shareImage(url,(which==='A'?'start':'end')+'-mannequins.jpg')}
+
+const PEN={table:'table',desk:'desk',chair:'chair',box:'box',counter:'counter',door:'door',car:'car',screen:'smart screen',sofa:'sofa'};
+function fpPoint(x,z,y){const p=proj({x,z},y);if(p.z>1)return['behind the camera','ورا الكاميرا'];if(Math.abs(p.x)>1.05)return['just out of frame','برة الكادر'];return p.x<-.33?['on the left of frame','على شمال الكادر']:p.x>.33?['on the right of frame','على يمين الكادر']:['in the center of frame','في نص الكادر']}
+function propsTxt(acts){const en=[],ar=[];
+ for(const P of S.props){const d=PROPS[P.type];if(!d)continue;const fp=fpPoint(P.x,P.z,d.h*.5);if(fp[0]==='behind the camera'||fp[0]==='just out of frame')continue;
+  const half=Math.max(d.w,d.d)/2,dc=Math.hypot(cam.position.x-P.x,cam.position.z-P.z),fr=[],bk=[],at=[];
+  for(const A of acts){const dist=Math.hypot(A.x-P.x,A.z-P.z);
+   if(['table','desk','counter'].includes(P.type)&&dist<half+1.5){const da=Math.hypot(cam.position.x-A.x,cam.position.z-A.z);if(da<dc-.25)fr.push(A.name);else if(da>dc+.25)bk.push(A.name);else at.push(A.name)}
+   else if(dist<1.1)at.push(A.name)}
+  let e=`a ${PEN[P.type]||P.type} ${fp[0]}`,a=`${d.ar} ${fp[1]}`;const pe=[],pa=[];
+  if(fr.length){pe.push(`${fr.join(' and ')} in front of it on the camera side`);pa.push(`${fr.join(' و')} قدامه ناحية الكاميرا`)}
+  if(bk.length){pe.push(`${bk.join(' and ')} behind it`);pa.push(`${bk.join(' و')} وراه`)}
+  if(at.length){pe.push(`${at.join(' and ')} right at it`);pa.push(`${at.join(' و')} عنده`)}
+  if(pe.length){e+=` (${pe.join('; ')})`;a+=` (${pa.join('، ')})`}en.push(e);ar.push(a)}
+ return en.length?['Set pieces: '+en.join('; ')+'.','القطع في المكان: '+ar.join('، ')+'.']:['','']}
+const SKEN={'مكتب':'desk','باب':'door','شباك':'window','كنبة':'sofa','شاشة':'smart screen','كرسي':'chair','ترابيزة':'table','سرير':'bed'};
+function skEn(t){for(const k in SKEN)if(t.indexOf(k)>-1)return SKEN[k];return t}
+function hasSketch(){const k=S.sketch;return !!(k&&(k.strokes.length||k.labels.length))}
+function sketchTxt(){const k=S.sketch;if(!k||k.mode==='off'||!k.labels.length)return['',''];
+ const pos=l=>{const h=l.x<.33?['left','شمال']:l.x>.66?['right','يمين']:['center','نص'],v=l.y<.33?['far side','الجزء البعيد عن الكاميرا']:l.y>.66?['camera side','ناحية الكاميرا']:['middle of the room','نص الغرفة'];return[v[0]+', '+h[0],v[1]+'، '+h[1]]};
+ return['Room layout from a top-down floor plan (top of plan = far wall, bottom = camera side, left/right as the camera sees): '+k.labels.map(l=>skEn(l.t)+' ('+pos(l)[0]+')').join('; ')+'.','التوزيع من الكروكي (فوق = الحيطة البعيدة عن الكاميرا، تحت = ناحية الكاميرا): '+k.labels.map(l=>l.t+' ('+pos(l)[1]+')').join('، ')+'.']}
+function layoutTxt(acts){const a=propsTxt(acts),b=sketchTxt();return[(a[0]+' '+b[0]).trim(),(a[1]+(a[1]&&b[1]?'\n':'')+b[1]).trim()]}
 function nm(id){const a=S.actors.find(x=>x.id===id);return a?a.name:''}
 function nmEn(id){const a=S.actors.find(x=>x.id===id);if(!a)return'';return a.desc?`${a.name}`:a.name}
 function stateDesc(st,forEnd){const keep=S.actors;const acts=st?st.actors:keep;const saved=S.actors;S.actors=acts;syncActors();applyCam();scene.updateMatrixWorld();
@@ -449,6 +481,7 @@ function stateDesc(st,forEnd){const keep=S.actors;const acts=st?st.actors:keep;c
   const ex=extra(A),bt=bodyTxt(A);en.push(`${A.name}${forEnd?'':d} ${fp[0]}, ${fc[0]}, ${p.en}${ex[0]}. Exact body pose: ${bt[0]}.`);ar.push(`${A.name} ${fp[1]}، ${fc[1]}، ${p.ar}${ex[1]}.\n   ↳ ${bt[1]}.`)}
  if(acts.length===2){const[a,b]=acts,dd=Math.hypot(a.x-b.x,a.z-b.z).toFixed(1);en.push(`About ${dd} m apart.`);ar.push(`المسافة بينهم حوالي ${dd} متر.`)}
  if(acts.length>1){const ds=acts.map(camDist),mn=Math.min(...ds),mx=Math.max(...ds);if(mx-mn>1.2){const f=acts[ds.indexOf(mn)],bk=acts[ds.indexOf(mx)];en.push(`${f.name} is in the foreground, ${bk.name} in the background.`);ar.push(`${f.name} قريب من الكاميرا و${bk.name} ورا.`)}}
+ {const lt=layoutTxt(acts);if(lt[0]){en.push(lt[0]);ar.push(lt[1])}}
  S.actors=saved;syncActors();return[en.join(' '),ar.join('\n')]}
 
 function buildPrompts(){
@@ -536,7 +569,7 @@ function renderLists(){
  const pe=S.props.find(p=>p.id===S.selProp);$('propEdit').style.display=pe?'flex':'none';if(pe)$('pRot').value=pe.rot||0;
 }
 function syncUI(){const c=S.cam;$('lens').value=c.lens;$('lensV').textContent=c.lens+' مم';$('camH').value=c.h;$('camHV').textContent=c.h.toFixed(2)+' م';$('camD').value=c.d;$('camDV').textContent=c.d.toFixed(1)+' م'}
-function renderAll(){renderLists();syncUI();
+function renderAll(){renderLists();syncUI();try{skSync()}catch(e){}
  chips($('ratios'),Object.keys(RATIOS).map(k=>[k,k]),S.ratio,k=>{S.ratio=k;size()});
  chips($('lenses'),[[18,'18 واسعة'],[24,'24'],[35,'35 طبيعية'],[50,'50'],[85,'85 بورتريه'],[135,'135 مقرّبة']],S.cam.lens,k=>{S.cam.lens=k});
  chips($('lightPre'),Object.entries(LIGHTS).map(([k,l])=>[k,l.ar]),S.light.id,k=>{S.light=Object.assign({id:k},LIGHTS[k])});
@@ -648,15 +681,48 @@ $('saveShot').onclick=async()=>{buildPrompts();const name=($('shotName').value||
 function poseBlock(which){const snap=S['snap'+which];if(!snap)return '';const full=convPrompt(which);
  const lines=full.split('\n').filter(l=>l.startsWith('- ')).map(l=>l.replace(/^- The mannequin with the [a-z ]+ chest band \(([^)]*)\) becomes /,'- $1: '));
  const head=full.split('\n')[0].replace(/^.*?Recreate it as [^,]*, /,'Camera: ');
- return lines.join('\n')+'\n'+head+'\nLighting: '+lightTxt()[0]+'.'}
+ const lay=full.split('\n').find(l=>l.startsWith('Layout:'))||'';
+ return lines.join('\n')+(lay?'\n'+lay:'')+'\n'+head+'\nLighting: '+lightTxt()[0]+'.'}
 function fullOf(which){let url=window['_full'+which];if(url)return url;const st=S['snap'+which];if(!st)return '';const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(st.actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req();return url}
-if(HO){$('shotBar').style.display='block';$('shotTtl').innerHTML='🎬 بترتّب <b>لقطة '+(HO.i+1)+'</b>'+(HO.ttl?' من «'+CORE.esc(HO.ttl)+'»':'')+(HO.desc?'<div class="m">'+CORE.esc(String(HO.desc).slice(0,160))+'</div>':'');
- $('backShot').onclick=async()=>{if(!S.snapA){toast('صوّر «صورة البداية» الأول من تبويب اللقطة');document.querySelector('#tabs button[data-p="shot"]').click();return}
+if(HO){$('shotBar').style.display='block';$('shotTtl').innerHTML='🎬 بترتّب <b>لقطة '+(HO.i+1)+'</b>'+(HO.ttl?' من «'+CORE.esc(HO.ttl)+'»':'')+(HO.desc?'<div class="m">'+CORE.esc(String(HO.desc).slice(0,160))+'</div>':'')+'<div class="m">رتّب الدمى والكاميرا والإضاءة وبعدين دوس ✅. الاستوديو بيصوّر لوحده.</div>';
+ $('backShot').onclick=async()=>{let auto='';
+  if(!S.snapA){await snap('A');auto='صورة البداية'}
+  else if(!S.snapB&&JSON.stringify(S.actors)!==JSON.stringify(S.snapA.actors)){await snap('B');auto='صورة النهاية'}
   buildPrompts();const a=await thumb(fullOf('A'),900),b=S.snapB?await thumb(fullOf('B'),900):'';
   const split=/^SHOT A/.test($('pMot').value);const r={back:HO.back,i:HO.i,a,b,poseA:poseBlock('A'),poseB:S.snapB?poseBlock('B'):'',mot:$('pMot').value,state:JSON.stringify(Object.assign({},S,{snapA:S.snapA,snapB:S.snapB}))};
   try{localStorage.setItem('hs_dir_return',JSON.stringify(r));localStorage.removeItem('hs_dir_handoff')}catch(e){toast('⚠️ المساحة مليانة، جرّب تمسح لقطات محفوظة قديمة');return}
-  if(split)toast('البرومبت متقسم لقطتين (قبل وبعد الضربة)، فكّر تقسم اللقطة في الاستوديو',3500);location.href=HO.back};
+  if(auto&&!split)toast('اتصوّرت '+auto+' تلقائي بنفس الكاميرا والإضاءة ✓',2500);if(split)toast('البرومبت متقسم لقطتين (قبل وبعد الضربة)، فكّر تقسم اللقطة في الاستوديو',3500);location.href=HO.back};
  $('cancelShot').onclick=()=>{try{localStorage.removeItem('hs_dir_handoff')}catch(e){}location.href=HO.back};}
+
+/* ===== الكروكي ===== */
+const skc=$('skc'),sx=skc.getContext('2d'),SKW=800,SKH=600;skc.width=SKW;skc.height=SKH;
+let skTool='pen',skPend=null,skCur=null,penSeen=false;
+function skDraw(){const k=S.sketch;sx.fillStyle='#f7f3e8';sx.fillRect(0,0,SKW,SKH);sx.strokeStyle='#e5dfcc';sx.lineWidth=1;for(let i=1;i<8;i++){sx.beginPath();sx.moveTo(i*100,0);sx.lineTo(i*100,SKH);sx.stroke()}for(let j=1;j<6;j++){sx.beginPath();sx.moveTo(0,j*100);sx.lineTo(SKW,j*100);sx.stroke()}
+ sx.fillStyle='#9a917a';sx.font='20px sans-serif';sx.textAlign='center';sx.fillText('الحيطة البعيدة',SKW/2,26);sx.fillText('📷 ناحية الكاميرا',SKW/2,SKH-10);
+ sx.lineCap='round';sx.lineJoin='round';sx.strokeStyle='#111';
+ for(const st of k.strokes){for(let i=1;i<st.p.length;i++){const a=st.p[i-1],b=st.p[i];sx.lineWidth=2+5*(b[2]||.5);sx.beginPath();sx.moveTo(a[0]*SKW,a[1]*SKH);sx.lineTo(b[0]*SKW,b[1]*SKH);sx.stroke()}if(st.p.length===1){sx.fillStyle='#111';sx.beginPath();sx.arc(st.p[0][0]*SKW,st.p[0][1]*SKH,3,0,7);sx.fill()}}
+ sx.font='bold 26px sans-serif';sx.textAlign='center';sx.textBaseline='middle';
+ for(const l of k.labels){const w=sx.measureText(l.t).width+22,x=l.x*SKW,y=l.y*SKH;sx.fillStyle='#fde68a';sx.strokeStyle='#b45309';sx.lineWidth=2;sx.beginPath();sx.roundRect?sx.roundRect(x-w/2,y-18,w,36,10):sx.rect(x-w/2,y-18,w,36);sx.fill();sx.stroke();sx.fillStyle='#222';sx.fillText(l.t,x,y+1)}
+ sx.textBaseline='alphabetic'}
+function skSync(){$('skMode').value=S.sketch.mode;skDraw()}
+function skChanged(){save();skDraw();try{buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A')}catch(e){}}
+function skPt(e){const r=skc.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+function skErase(x,y){const k=S.sketch,n0=k.strokes.length+k.labels.length;k.strokes=k.strokes.filter(st=>!st.p.some(q=>Math.hypot((q[0]-x)*SKW,(q[1]-y)*SKH)<26));k.labels=k.labels.filter(l=>Math.hypot((l.x-x)*SKW,(l.y-y)*SKH)>40);return k.strokes.length+k.labels.length!==n0}
+skc.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(e.pointerType==='touch'&&penSeen)return;e.preventDefault();try{skc.setPointerCapture(e.pointerId)}catch(_){}
+ const[x,y]=skPt(e);if(skPend){S.sketch.labels.push({t:skPend,x:+x.toFixed(3),y:+y.toFixed(3)});skPend=null;skChanged();return}
+ if(skTool==='erase'){snapHist();if(skErase(x,y))skChanged();skCur='erase';return}
+ skCur={p:[[+x.toFixed(3),+y.toFixed(3),e.pressure||.5]]};S.sketch.strokes.push(skCur);skDraw()});
+skc.addEventListener('pointermove',e=>{if(!skCur)return;e.preventDefault();const[x,y]=skPt(e);if(skCur==='erase'){if(skErase(x,y)){skDraw()}return}
+ const l=skCur.p[skCur.p.length-1];if(Math.hypot((x-l[0])*SKW,(y-l[1])*SKH)<2)return;skCur.p.push([+x.toFixed(3),+y.toFixed(3),e.pressure||.5]);skDraw()});
+const skEnd=()=>{if(!skCur)return;skCur=null;skChanged()};skc.addEventListener('pointerup',skEnd);skc.addEventListener('pointercancel',skEnd);
+const SKN=['مكتب','باب','شباك','كنبة','شاشة','كرسي','ترابيزة'];
+{const box=$('skChips');SKN.forEach(n=>{const b=document.createElement('button');b.textContent='＋ '+n;b.onclick=()=>{skPend=n;toast('دوس على الرسمة مكان «'+n+'»')};box.appendChild(b)});
+ const c=document.createElement('button');c.textContent='＋ اسم تاني';c.onclick=()=>{const t=(prompt('اكتب الاسم')||'').trim();if(t){skPend=t.slice(0,20);toast('دوس على الرسمة مكان «'+skPend+'»')}};box.appendChild(c)}
+$('skPen').onclick=()=>{skTool='pen';$('skPen').classList.add('t');$('skEr').classList.remove('t')};
+$('skEr').onclick=()=>{skTool='erase';$('skEr').classList.add('t');$('skPen').classList.remove('t');toast('لمس القلم على الخط أو الاسم يمسحه')};
+$('skUndo').onclick=()=>{const k=S.sketch;if(k.strokes.length)k.strokes.pop();else k.labels.pop();skChanged()};
+$('skClr').onclick=()=>{if(!hasSketch())return;if(!confirm('مسح الكروكي كله؟'))return;S.sketch.strokes=[];S.sketch.labels=[];skChanged()};
+$('skMode').onchange=e=>{S.sketch.mode=e.target.value;skChanged()};
 
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
