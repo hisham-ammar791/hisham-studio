@@ -258,9 +258,10 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
       </label>
       <label>المدة المستهدفة
         <select id="target">
+          <option value="0" selected>تلقائي حسب السكريبت</option>
           <option value="6">6 ثواني</option>
           <option value="10">10 ثواني</option>
-          <option value="15" selected>15 ثانية</option>
+          <option value="15">15 ثانية</option>
           <option value="20">20 ثانية</option>
           <option value="30">30 ثانية</option>
           <option value="45">45 ثانية</option>
@@ -622,7 +623,7 @@ const MUSIC_NAMES={energetic:'حماسية',calm:'هادئة',epic:'ملحمية
 let FV=0;
 const P={
   mode:'motion',ratio:'9:16',style:'gold',autoStyle:true,visualStyle:'auto',colorGrade:'none',kenBurns:true,lightLeak:false,struct:'',
-  scenes:[],idea:'',biz:'',target:15,tone:'حماسي وسريع',
+  scenes:[],idea:'',biz:'',target:0,tone:'حماسي وسريع',
   images:[],videos:[],
   audio:{sfx:true,duck:true,music:'energetic',auto:true,mv:.48,sv:.8,musicOff:0,voiceOff:0,seed:777},
   brand:{name:'',handle:'',phone:'',color:'#eab54f',logoId:'',font:'Cairo'}
@@ -1666,7 +1667,24 @@ function directAd(){
 const EMO_MAP=[[/دواء|صيدل|علاج|فيتامين/,'💊'],[/اسنان|أسنان/,'🦷'],[/عطر|ريحة/,'🌸'],[/بشرة|كريم|ترطيب/,'🧴'],[/خصم|عرض|%/,'🏷️'],[/توصيل|دليفري/,'🛵'],[/اتصل|واتس|تواصل/,'📞'],[/شتا|برد/,'❄️'],[/صيف|شمس/,'☀️'],[/قهوة/,'☕'],[/أكل|اكل|مطعم|برجر|بيتزا/,'🍽️'],[/بودكاست|صوت/,'🎙️'],[/عقار|شقة|فيلا/,'🏠']];
 const emojiFor=(t,r)=>{for(const[re,e]of EMO_MAP)if(re.test(t))return e;return pick(r,['✨','🔥','⭐','💡','🎯','🚀'])};
 
+/* مشاهد من السكريبت نفسه: بلا تكرار وبلا قص */
+let PLAN_NOTE='';
+function scriptBeats(idea,biz){
+  const wc=x=>x.split(/\s+/).filter(Boolean).length;
+  const raw=String(idea).split(/[\n.!؟?]+/).map(x=>x.trim()).filter(x=>x.length>1);
+  const out=[];
+  raw.forEach(x=>{
+    if(wc(x)>16){
+      const ch=x.split(/[،,؛;]|\s[-–—]\s/).map(y=>y.trim()).filter(Boolean);let c='';
+      ch.forEach(y=>{if(c&&wc(c+' '+y)>12){out.push(c);c=y}else c=c?c+'، '+y:y});if(c)out.push(c);
+    }else out.push(x);
+  });
+  const m=[];out.forEach(x=>{if(m.length&&wc(x)<3&&wc(m[m.length-1])<10)m[m.length-1]+=' '+x;else m.push(x)});
+  if(!m.length)m.push(biz||'فكرة جديدة');
+  return m.slice(0,24);
+}
 function localPlan(idea,biz,target){
+  PLAN_NOTE='';
   const rng=mulberry(Date.now()&0x7fffffff);
   let parts=String(idea).split(/[\n.!؟?]+/).map(s=>s.trim()).filter(s=>s.length>1);
   if(!parts.length)parts=[biz||'فكرة جديدة','أضف تفاصيل عرضك هنا'];
@@ -1715,35 +1733,42 @@ function localPlan(idea,biz,target){
   }
   if(mode==='video'&&P.videos.length){
     const vidId=P.videos[0];
-    parts.slice(0,4).forEach((p,i)=>{
-      scs.push(makeScene({title:p,sub:i===0?(biz||''):'',cta:i===parts.length-1?'تواصل معنا':'',vid:vidId},'videobg',{dur:Math.max(3,target/Math.max(1,parts.length)),vi:i%3,pat:'none',trans:'fade'}));
+    const vb=scriptBeats(idea,biz).slice(0,10);vb.forEach((p,i)=>{
+      scs.push(makeScene({title:p,sub:i===0?(biz||''):'',cta:i===vb.length-1?'تواصل معنا':'',vid:vidId},'videobg',{dur:Math.max(3,target?target/Math.max(1,vb.length):p.split(/\s+/).length/2.6+1.2),vi:i%3,pat:'none',trans:'fade'}));
     });
     return scs;
   }
   if(mode==='slideshow'&&P.images.length){
     P.images.forEach((imId,i)=>{
-      scs.push(makeScene({title:parts[i%parts.length]||biz||'عرض خاص',sub:i===0?(biz||''):'',cta:i===P.images.length-1?'احجز الآن':'',img:imId},'photobg',{dur:Math.max(3,target/P.images.length),vi:i%3,pat:'none',trans:pickTrans(rng,'')}));
+      scs.push(makeScene({title:parts[i%parts.length]||biz||'عرض خاص',sub:i===0?(biz||''):'',cta:i===P.images.length-1?'احجز الآن':'',img:imId},'photobg',{dur:Math.max(3,target?target/P.images.length:3.5),vi:i%3,pat:'none',trans:pickTrans(rng,'')}));
     });
     return scs;
   }
 
-  // Motion & Offer default smart sequence
-  const n=clamp(Math.round(target/2.8),3,8);
-  while(parts.length<n-1)parts.push(parts[parts.length%Math.max(1,parts.length)]);
-  parts=parts.slice(0,n-1);
+  // Motion & Offer: المشاهد من السكريبت نفسه
+  parts=scriptBeats(idea,biz);
+  const ctaDur=3.2,wcnt=x=>x.split(/\s+/).filter(Boolean).length;
+  let durs=parts.map(p=>clamp(wcnt(p)/2.6+0.9,2.2,7));
+  if(target>0){
+    const room=target-ctaDur,sum=durs.reduce((x,y)=>x+y,0);
+    if(sum<room*0.92){
+      const k=Math.min(1.6,room/sum);durs=durs.map(d=>Math.round(d*k*10)/10);
+      if(durs.reduce((x,y)=>x+y,0)<room*0.9)PLAN_NOTE='السكريبت أقصر من '+target+' ثانية، فلم أكرر المشاهد. زوّد الكلام لتطول المدة، أو اختر «تلقائي».';
+    }else if(sum>room*1.08)PLAN_NOTE='سكريبتك أطول من '+target+' ثانية، فأبقيته كاملًا بدون قص. اختر «تلقائي» أو قصّر الكلام.';
+  }
   const order=mode==='offer'?['burst','bignum','hero','checks','cards','marquee']:['hero','question','checks','bignum','cards','grid','steps','burst','quote','split','frame','versus'];
   let lastL='';
   parts.forEach((p,i)=>{
     const c={title:p,sub:i===0?(biz||''):'',icon:emojiFor(p,rng)};
     const num=p.match(/\d+[%٪]?|[٠-٩]+/);if(num)c.num=num[0];
-    const its=p.split(/\s+و(?=\S)|،|,/).map(s=>s.trim()).filter(Boolean);if(its.length>=2)c.items=its.slice(0,4);
+    const its=p.split(/\s+و(?=\S)|،|,/).map(x=>x.trim()).filter(Boolean);if(its.length>=2)c.items=its.slice(0,4);
     if(P.images.length)c.img=P.images[i%P.images.length];
     let cand=order.filter(l=>okLayout(l,c)&&l!==lastL);
     let l=(i===0&&mode!=='offer')?'hero':(cand.length?pick(rng,cand):'frame');
     if(mode==='offer'&&i===0&&c.num)l='burst';
     if(P.images.length&&i===1&&lastL!=='photobg')l='photobg';
     lastL=l;
-    scs.push(makeScene(c,l,{dur:Math.round((target/n)*10)/10,vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),font:rng()<.5?pick(rng,HEADFONTS):'',trans:pickTrans(rng,(scs[scs.length-1]||{}).trans),fx:pickFx(rng),cam:pickCam(rng)}));
+    scs.push(makeScene(c,l,{dur:Math.round(durs[i]*10)/10,vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),font:rng()<.5?pick(rng,HEADFONTS):'',trans:pickTrans(rng,(scs[scs.length-1]||{}).trans),fx:pickFx(rng),cam:pickCam(rng)}));
   });
   scs.push(makeScene({title:biz?('اطلب من '+biz):'ابدأ دلوقتي',sub:P.brand.phone||'',cta:'تواصل معنا الآن',icon:'📞'},'cta',{dur:3.2,vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),trans:pickTrans(rng,(scs[scs.length-1]||{}).trans),fx:pickFx(rng),cam:pickCam(rng)}));
   return scs;
@@ -1764,17 +1789,17 @@ function normScenes(arr,target){
     if(!okLayout(l,c))l=okLayout('hero',c)?'hero':'frame';
     if(l===lastL){const alt=LAYOUT_KEYS.filter(x=>okLayout(x,c)&&x!==lastL&&x!=='cta');if(alt.length)l=pick(rng,alt)}
     lastL=l;
-    out.push(makeScene(c,l,{dur:clamp(+o.dur||target/all.length,1.5,8),vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),font:rng()<.5?pick(rng,HEADFONTS):'',trans:pickTrans(rng,(out[out.length-1]||{}).trans),fx:pickFx(rng),cam:pickCam(rng)}));
+    out.push(makeScene(c,l,{dur:clamp(+o.dur||(target||15)/all.length,1.5,8),vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),font:rng()<.5?pick(rng,HEADFONTS):'',trans:pickTrans(rng,(out[out.length-1]||{}).trans),fx:pickFx(rng),cam:pickCam(rng)}));
   });
   return out;
 }
 function buildAiPrompt(){
-  const n=clamp(Math.round(P.target/3),3,9);
+  const n=clamp(Math.round((P.target||Math.max(15,(P.idea||'').split(/\s+/).length/2.6+3))/3),3,12);
   const prompt=`أنت مخرج إعلانات وموشن جرافيك مصري محترف. حوّل الفكرة التالية إلى JSON لمشاهد إعلان جذابة بنوع (${P.mode}) ومدرسة بصرية (${resolveVisualStyle()}).
 الفكرة: ${P.idea}
 النشاط: ${P.biz||'غير محدد'}
 البنية المقترحة: ${P.struct||'Hook ثم قيمة ثم CTA'}
-المدة: ${P.target} ثانية، عدد المشاهد: ~${n}، النبرة: ${P.tone}
+المدة: ${P.target?P.target+' ثانية':'حسب طول النص (لا تختصر ولا تكرر)'}، عدد المشاهد: ~${n}، النبرة: ${P.tone}
 القوالب المتاحة (layout): ${LAYOUT_KEYS.filter(k=>k!=='toon').join(', ')}
 قواعد صارمة:
 - استخدم عربية مصرية طبيعية أو لغة الإعلان المناسبة لنشاط العميل، وجمل قصيرة سريعة القراءة (3 إلى 7 كلمات للعنوان).
@@ -1805,7 +1830,7 @@ $('aiCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPromp
 function goLocal(){
   readIdeaForm();pushUndo();directAd();
   P.scenes=localPlan(P.idea,P.biz,P.target);cur.scene=0;cur.layer=null;cur.mode='edit';rebuildAll();
-  setStatus('تم بناء المشاهد بنجاح ('+P.scenes.length+' مشاهد).','ok');
+  {const tot=P.scenes.reduce((a,x)=>a+(x.dur||0),0);setStatus('تم بناء '+P.scenes.length+' مشاهد، مدة الإعلان '+tot.toFixed(1)+' ثانية.'+(PLAN_NOTE?' '+PLAN_NOTE:''),PLAN_NOTE?'':'ok')}
 }
 
 /* ===== واجهة المشاهد والطبقات ===== */
