@@ -330,6 +330,9 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
 
     <div class="btns">
       <button id="goAI" class="pri">✨ برومبت للذكاء الاصطناعي</button>
+      <button id="goGem" class="pri">🤖 ابنِ بـGemini (مباشرة)</button>
+      <button id="gemKey" class="sm">🔑 مفتاح Gemini</button>
+      <div class="m" id="gemNote" style="width:100%">⚠️ «ابنِ بـGemini» يرسل فكرتك لجوجل. مع المفتاح المجاني ممكن جوجل تستخدمها لتحسين منتجاتها، فلا تستخدمه لأعمالك الخاصة.</div>
       <button id="goPro" class="pri">✍️ اكتب سكريبت احترافي (هوك خاطف)</button>
       <div class="m" style="margin-top:8px">قوالب جاهزة لصيدلية هشام عمار (تعتمد على ما ذكرته فقط: الاسم، فتح حتى 2 ص، التوصيل). ما بين [ ] تملؤه أنت قبل النشر.</div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
@@ -2008,6 +2011,42 @@ async function goAI(){
   $('aiBox').style.display='block';$('aiPromptTxt').value=prompt;save();
   setStatus(ok?'نُسخ البرومبت. افتح أي تطبيق ذكاء اصطناعي والصقه، ثم ألصق رده في المربع أسفل واضغط «ابنِ من الرد».':'انسخ البرومبت من المربع والصقه في تطبيق الذكاء الاصطناعي، ثم ألصق رده أسفل.','ok');
 }
+
+/* ===== Gemini مباشرة: المفتاح بتاع هشام في متصفحه فقط، والرد بيدخل نفس مربع «ابنِ من الرد» عشان يتراجع قبل التطبيق ===== */
+const GEM={k:'hs_gemini_key',m:'hs_gemini_model',d:'hs_gemini_day',DEF:'gemini-3.5-flash',MAX:20};
+const gemGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const gemSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+function gemQuota(inc){const t=new Date().toISOString().slice(0,10);let o={};try{o=JSON.parse(gemGet(GEM.d)||'{}')}catch(e){}
+  if(o.t!==t)o={t,n:0};if(inc){o.n++;gemSet(GEM.d,JSON.stringify(o))}return o.n}
+$('gemKey').onclick=()=>openModal('🔑 مفتاح Gemini',b=>{
+  b.innerHTML=`<div class="m">من aistudio.google.com/apikey اعمل مفتاح والصقه هنا. بيتحفظ في متصفحك بس، ومش بيدخل أي ملف ولا GitHub. تقدر تحذفه في أي وقت، وتلغيه من نفس الموقع.</div>
+  <label>المفتاح<input type="password" id="gKey" autocomplete="off" value="${gemGet(GEM.k).replace(/"/g,'')}"></label>
+  <label>الموديل<input type="text" id="gMod" value="${(gemGet(GEM.m)||GEM.DEF).replace(/"/g,'')}"></label>
+  <div class="m">⚠️ المجاني: جوجل ممكن تستخدم اللي تبعته. المدفوع: لا. الحد عندنا ${GEM.MAX} طلب في اليوم.</div>
+  <div class="btns"><button class="pri" id="gSave">حفظ</button><button class="sm" id="gDel">حذف المفتاح</button></div>`;
+  b.querySelector('#gSave').onclick=()=>{gemSet(GEM.k,b.querySelector('#gKey').value.trim());gemSet(GEM.m,b.querySelector('#gMod').value.trim());$('modalBg').classList.remove('open');toast('اتحفظ')};
+  b.querySelector('#gDel').onclick=()=>{gemSet(GEM.k,'');$('modalBg').classList.remove('open');toast('اتحذف المفتاح')};
+});
+async function goGem(){
+  readIdeaForm();if(!P.idea.trim()){setStatus('اكتب فكرتك أولًا.','err');return}
+  const key=gemGet(GEM.k);if(!key){$('gemKey').click();return}
+  if(gemQuota()>=GEM.MAX){setStatus('وصلت حد '+GEM.MAX+' طلب النهارده. كمّل بنسخ البرومبت أو «ابنِ محليًا».','err');return}
+  const btn=$('goGem');btn.disabled=true;setStatus('بيكتب Gemini... (الفكرة اتبعتت لجوجل)');
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);
+  try{
+    directAd();const prompt=buildAiPrompt();gemQuota(true);
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(gemGet(GEM.m)||GEM.DEF)+':generateContent',{method:'POST',signal:ac.signal,
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:.8}})});
+    if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status===400||r.status===403?'المفتاح غلط أو الموديل غلط ('+r.status+')':r.status===429?'خلصت حصة جوجل المؤقتة، جرّب بعد شوية':'خطأ '+r.status+' '+t.slice(0,80))}
+    const j=await r.json();const txt=((j.candidates||[])[0]||{}).content&&(j.candidates[0].content.parts||[]).map(x=>x.text||'').join('')||'';
+    if(!txt.trim())throw new Error('الرد فاضي'+((j.promptFeedback||{}).blockReason?' (جوجل رفضت الطلب: '+j.promptFeedback.blockReason+')':''));
+    $('aiBox').style.display='block';$('aiPromptTxt').value=prompt;$('aiReply').value=txt.replace(/```[a-z]*\n?/g,'').trim();save();
+    setStatus('وصل رد Gemini. راجعه في المربع تحت واضغط «ابنِ من الرد» عشان يتطبّق (وتقدر تتراجع).','ok');
+  }catch(e){setStatus('Gemini: '+(e&&e.name==='AbortError'?'اتأخر أكتر من دقيقة':(e&&e.message||'فشل الاتصال')),'err')}
+  finally{clearTimeout(to);btn.disabled=false}
+}
+$('goGem').onclick=goGem;
 $('aiApply').onclick=()=>{
   const raw=$('aiReply').value;const i=raw.indexOf('{'),j=raw.lastIndexOf('}');
   try{
