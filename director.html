@@ -650,12 +650,14 @@ function poseBlock(which){const snap=S['snap'+which];if(!snap)return '';const fu
  const head=full.split('\n')[0].replace(/^.*?Recreate it as [^,]*, /,'Camera: ');
  return lines.join('\n')+'\n'+head+'\nLighting: '+lightTxt()[0]+'.'}
 function fullOf(which){let url=window['_full'+which];if(url)return url;const st=S['snap'+which];if(!st)return '';const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(st.actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req();return url}
-if(HO){$('shotBar').style.display='block';$('shotTtl').innerHTML='🎬 بترتّب <b>لقطة '+(HO.i+1)+'</b>'+(HO.ttl?' من «'+CORE.esc(HO.ttl)+'»':'')+(HO.desc?'<div class="m">'+CORE.esc(String(HO.desc).slice(0,160))+'</div>':'');
- $('backShot').onclick=async()=>{if(!S.snapA){toast('صوّر «صورة البداية» الأول من تبويب اللقطة');document.querySelector('#tabs button[data-p="shot"]').click();return}
+if(HO){$('shotBar').style.display='block';$('shotTtl').innerHTML='🎬 بترتّب <b>لقطة '+(HO.i+1)+'</b>'+(HO.ttl?' من «'+CORE.esc(HO.ttl)+'»':'')+(HO.desc?'<div class="m">'+CORE.esc(String(HO.desc).slice(0,160))+'</div>':'')+'<div class="m">رتّب الدمى والكاميرا والإضاءة وبعدين دوس ✅. الاستوديو بيصوّر لوحده.</div>';
+ $('backShot').onclick=async()=>{let auto='';
+  if(!S.snapA){await snap('A');auto='صورة البداية'}
+  else if(!S.snapB&&JSON.stringify(S.actors)!==JSON.stringify(S.snapA.actors)){await snap('B');auto='صورة النهاية'}
   buildPrompts();const a=await thumb(fullOf('A'),900),b=S.snapB?await thumb(fullOf('B'),900):'';
   const split=/^SHOT A/.test($('pMot').value);const r={back:HO.back,i:HO.i,a,b,poseA:poseBlock('A'),poseB:S.snapB?poseBlock('B'):'',mot:$('pMot').value,state:JSON.stringify(Object.assign({},S,{snapA:S.snapA,snapB:S.snapB}))};
   try{localStorage.setItem('hs_dir_return',JSON.stringify(r));localStorage.removeItem('hs_dir_handoff')}catch(e){toast('⚠️ المساحة مليانة، جرّب تمسح لقطات محفوظة قديمة');return}
-  if(split)toast('البرومبت متقسم لقطتين (قبل وبعد الضربة)، فكّر تقسم اللقطة في الاستوديو',3500);location.href=HO.back};
+  if(auto&&!split)toast('اتصوّرت '+auto+' تلقائي بنفس الكاميرا والإضاءة ✓',2500);if(split)toast('البرومبت متقسم لقطتين (قبل وبعد الضربة)، فكّر تقسم اللقطة في الاستوديو',3500);location.href=HO.back};
  $('cancelShot').onclick=()=>{try{localStorage.removeItem('hs_dir_handoff')}catch(e){}location.href=HO.back};}
 
 /* ===== تشغيل ===== */
