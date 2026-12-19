@@ -151,7 +151,7 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
   cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:right;
 }
 .tpl-card:hover{border-color:var(--gold);background:rgba(234,181,79,.06)}
-.galtabs{display:flex;gap:6px;margin-bottom:8px}.galtabs button{flex:1}.galtabs .on{outline:2px solid var(--gold)}
+.galtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.galtabs button{flex:1 1 40%;min-width:0;white-space:normal;line-height:1.3}.galtabs .on{outline:2px solid var(--gold)}
 .galchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.galchips button{white-space:nowrap;flex:0 0 auto}.galchips .on{outline:2px solid var(--gold)}
 .galgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.galitem{min-width:0}
 .galitem{background:transparent;border:1px solid var(--line,#333);border-radius:10px;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -3232,11 +3232,36 @@ $('btnTemplates').onclick=()=>openModal('📚 مكتبة القوالب',body=>{
   const b1=document.createElement('button');b1.className='sm on';b1.textContent='🎨 قوالب التصميم ('+GAL_LAYS.length*GAL_LOOKS.length+')';
   const b2=document.createElement('button');b2.className='sm';b2.textContent='💡 أفكار جاهزة ('+TEMPLATES.length+')';
   const b3=document.createElement('button');b3.className='sm';b3.textContent='🗂️ الكتالوج الشامل ('+AD_CAT.length+')';
-  tabs.appendChild(b1);tabs.appendChild(b2);tabs.appendChild(b3);body.appendChild(tabs);
+  const b4=document.createElement('button');b4.className='sm';b4.textContent='📱 أشكال العرض (5)';
+  tabs.appendChild(b1);tabs.appendChild(b2);tabs.appendChild(b3);tabs.appendChild(b4);body.appendChild(tabs);
   const pane=document.createElement('div');body.appendChild(pane);
-  const show=n=>{b1.classList.toggle('on',n===1);b2.classList.toggle('on',n===2);b3.classList.toggle('on',n===3);pane.innerHTML='';n===1?buildGallery(pane):n===2?buildIdeas(pane):buildCatalog(pane)};
-  b1.onclick=()=>show(1);b2.onclick=()=>show(2);b3.onclick=()=>show(3);show(1)
+  const show=n=>{b1.classList.toggle('on',n===1);b2.classList.toggle('on',n===2);b3.classList.toggle('on',n===3);b4.classList.toggle('on',n===4);pane.innerHTML='';n===1?buildGallery(pane):n===2?buildIdeas(pane):n===3?buildCatalog(pane):buildFrames(pane)};
+  b1.onclick=()=>show(1);b2.onclick=()=>show(2);b3.onclick=()=>show(3);b4.onclick=()=>show(4);show(1)
 });
+function buildFrames(body){
+  const FR=[['none','عادي','بدون إطار'],['phone','📱 موبايل بيتصفح','تمرير بين المشاهد'],['book','📖 كتاب','بيقلب صفحاته'],['story','⭕ ستوري','شرائط تقدم'],['film','🎞️ شريط فيلم','سينما قديمة']];
+  const note=document.createElement('div');note.className='note';
+  note.textContent=P.scenes.length?'دوس على الشكل يتطبق على إعلانك كله ويشتغل. الصور دي من مشاهدك الحالية.':'مفيش مشاهد لسه، اعمل إعلان الأول وبعدين اختار الشكل.';
+  body.appendChild(note);
+  const grid=document.createElement('div');grid.className='galgrid';body.appendChild(grid);
+  const[W,H]=dims();const tw=240,th=Math.round(tw*cv.height/cv.width);
+  const keep={f:P.frame,m:cur.mode,t:cur.t};
+  const n=P.scenes.length,tt=n?Math.min(total()-.1,(n>1?startOf(1)+TR*.5:Math.min(1.2,P.scenes[0].dur*.5))):0;
+  FR.forEach(([k,nm,sub])=>{
+    const d=document.createElement('div');d.className='galitem';const c=document.createElement('canvas');c.width=tw;c.height=th;
+    if(n){try{P.frame=k;renderTime(tt);c.getContext('2d').drawImage(cv,0,0,tw,th)}catch(e){}}
+    const l=document.createElement('small');l.innerHTML='<b>'+nm+'</b><br>'+sub+(P.frame===k&&false?'':'');
+    d.appendChild(c);d.appendChild(l);grid.appendChild(d);
+    d._k=k;d.onclick=()=>{P.frame=k;save();syncShowUI();$('modalBg').classList.remove('open');cur.mode='time';cur.scene=0;cur.t=0;refresh();
+      toast(k==='none'?'رجع العرض عادي':'اتطبق الشكل، وبيشتغل الآن');if(k!=='none'&&P.scenes.length)playFrom(0)}
+  });
+  P.frame=keep.f;cur.mode=keep.m;cur.t=keep.t;refresh();
+  /* الشكل الحالي */
+  [...grid.children].forEach(d=>{if(d._k===(P.frame||'none'))d.style.borderColor='var(--teal,#35d0c0)'});
+  const row=document.createElement('label');row.style.cssText='display:flex;gap:8px;align-items:center;margin-top:10px';
+  const ck=document.createElement('input');ck.type='checkbox';ck.checked=!!P.endLogo;ck.onchange=()=>{P.endLogo=ck.checked;rebuildAll();toast(P.endLogo?'اتضاف مشهد الشعار في الآخر':'اتشال مشهد الشعار')};
+  row.appendChild(ck);row.appendChild(document.createTextNode(' مشهد الشعار في آخر الإعلان'));body.appendChild(row);
+}
 function buildIdeas(body){
   const g=document.createElement('div');g.className='tpl-grid';
   TEMPLATES.forEach(tp=>{
