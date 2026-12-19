@@ -38,7 +38,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:14px;padding:12p
   border:1px solid var(--line);border-radius:14px;display:flex;justify-content:center;align-items:center;
   padding:10px;min-height:240px;position:relative;overflow:hidden;
 }
-canvas#cv{max-width:100%;max-height:62vh;border-radius:8px;touch-action:none;cursor:default;background:#111;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+canvas#cv{max-width:100%;max-height:62vh;border-radius:8px;touch-action:pan-y;cursor:default;background:#111;box-shadow:0 16px 40px rgba(0,0,0,.55)}
 .ctrl{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--gold)}
 .ctrl .tm{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12px;min-width:86px;text-align:center}
@@ -1831,7 +1831,7 @@ function renderStatic(hideUI){
   }
   cx.setTransform(1,0,0,1,0,0);
 }
-function refresh(){if(cur.mode==='edit')renderStatic(false);else renderTime(cur.t);updateScrub()}
+function refresh(){if(cur.mode==='edit')renderStatic(false);else renderTime(cur.t);updateScrub();try{cv.style.touchAction=(cur.layer&&!playing)?'none':'pan-y'}catch(e){}}
 function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function updateScrub(){
   const T_=total();$('tm').textContent=fmt(cur.mode==='edit'?startOf(cur.scene):cur.t)+' / '+fmt(T_);
