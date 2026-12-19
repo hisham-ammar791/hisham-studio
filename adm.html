@@ -1465,11 +1465,21 @@ function drawShape(ctx,L){
    case'glow':{const g=ctx.createRadialGradient(0,0,0,0,0,w/2);g.addColorStop(0,hexA(L.color,.88));g.addColorStop(1,hexA(L.color,0));ctx.fillStyle=g;ctx.fillRect(-w/2,-h/2,w,h);break}
   }
 }
+
+/* تصليح الاسم: لو اسم إنجليزي اتكتب جوه كلمة عربي والنص فيه [الاسم]، ينقله مكانه. ولو اسم البراند متسجل، يحطه مكان [الاسم] */
+function fixName(t){t=String(t==null?'':t);if(!t.includes('[الاسم]'))return t;
+  const m=t.match(/([\u0600-\u06FF])([A-Za-z][A-Za-z0-9&'.\- ]*[A-Za-z0-9])([\u0600-\u06FF])/);
+  if(m){const nm=m[2].trim();t=t.replace(m[0],m[1]+m[3]).replace('[الاسم]',nm);return t}
+  const bn=(P.brand&&P.brand.name||'').trim();return bn?t.split('[الاسم]').join(bn):t}
+function fixNames(){let n=0;P.biz=fixName(P.biz);P.idea=fixName(P.idea);
+  for(const sc of P.scenes||[])for(const L of sc.layers||[])if(L.type==='text'){const v=fixName(L.text);if(v!==L.text){L.text=v;L._mk=null;n++}}return n}
+function placeholders(){const out=new Set();const chk=x=>{for(const m of String(x||'').matchAll(/\[[^\]\n]{1,30}\]/g))out.add(m[0])};
+  for(const sc of P.scenes||[])for(const L of sc.layers||[])if(L.type==='text')chk(L.text);return[...out]}
 function drawBrandMark(ctx,W,H,v){
   if(P.brand.logoId&&IMGS[P.brand.logoId]){
-    const im=IMGS[P.brand.logoId];const s=Math.min(110/im.width,110/im.height);
+    const im=IMGS[P.brand.logoId];const s=Math.min(W*.22/im.width,H*.1/im.height);
     const dw=im.width*s,dh=im.height*s;
-    ctx.save();ctx.globalAlpha=.92;ctx.drawImage(im,W-dw-38,38,dw,dh);ctx.restore();
+    ctx.save();ctx.globalAlpha=1;ctx.drawImage(im,W-dw-38,38,dw,dh);ctx.restore();
   }
   if(P.brand.handle){
     ctx.save();ctx.font=`700 28px "${P.brand.font||'Cairo'}",sans-serif`;ctx.fillStyle=hexA(v.ink,.7);
@@ -2012,7 +2022,7 @@ function goLocal(){
 }
 
 /* ===== واجهة المشاهد والطبقات ===== */
-function readIdeaForm(){P.idea=$('idea').value;P.biz=$('biz').value.trim();P.target=+$('target').value;P.tone=$('tone').value;P.visualStyle=$('visualStyle').value;P.colorGrade=$('colorGrade').value;P.kenBurns=$('kenBurns').checked;P.lightLeak=$('lightLeak').checked}
+function readIdeaForm(){P.idea=$('idea').value;P.biz=fixName($('biz').value.trim());P.target=+$('target').value;P.tone=$('tone').value;P.visualStyle=$('visualStyle').value;P.colorGrade=$('colorGrade').value;P.kenBurns=$('kenBurns').checked;P.lightLeak=$('lightLeak').checked}
 function curScene(){return P.scenes[cur.scene]}
 function curLayer(){const s=curScene();return s&&s.layers.find(l=>l.id===cur.layer)}
 let saveT=0;
@@ -2551,6 +2561,7 @@ $('dlAllPng').onclick=async()=>{
 let lastBlob=null;
 $('rec').onclick=()=>{
   if(!P.scenes.length)return;
+  fixNames();{const ph=placeholders();if(ph.length&&!confirm('في الإعلان كلام لسه ما اتملاش:\n'+ph.join('\n')+'\n\nلو صدّرت دلوقتي هيظهر كده في الفيديو. اضغط «إلغاء» وعدّلها من خانة النص. تصدّر برضه؟'))return}
   const st=$('recStatus'),prog=$('recProg'),bar=prog.firstElementChild;
   const targetMax=+$('exRes').value===720?1280:1920,fps=+$('exFps').value||30;
   sizeCanvas(targetMax);
@@ -2737,7 +2748,7 @@ function buildIdeas(body){
     const card=document.createElement('button');card.className='tpl-card';
     card.innerHTML=`<strong>${tp.n}</strong><span>${tp.d}</span>`;
     card.onclick=()=>{
-      pushUndo();P.mode=tp.mode;P.style=tp.style;P.autoStyle=false;P.visualStyle=tp.vs;P.ratio=tp.ratio;P.idea=tp.idea;P.biz=tp.biz;
+      pushUndo();P.mode=tp.mode;P.style=tp.style;P.autoStyle=false;P.visualStyle=tp.vs;P.ratio=tp.ratio;P.idea=tp.idea;P.biz=fixName(tp.biz);
       syncTopControls();P.scenes=localPlan(P.idea,P.biz,P.target);cur.scene=0;cur.layer=null;cur.mode='edit';
       rebuildAll();$('modalBg').classList.remove('open');toast('تم تحميل قالب: '+tp.n);
     };
@@ -2792,7 +2803,7 @@ async function loadFonts(){
     P.scenes=localPlan(P.idea,P.biz,P.target);
     setStatus('هذا مثال جاهز — اختر أي نوع محتوى أو اضغط «القوالب» للبداية السريعة.');
   }
-  ensureRefOpt();fillPresets();syncTopControls();bindAudioUI();renderMediaList();rebuildAll();restoreImages();loadFonts();
+  if(restored&&fixNames())setTimeout(()=>toast('اتصلح اسم النشاط في النصوص'),800);ensureRefOpt();fillPresets();syncTopControls();bindAudioUI();renderMediaList();rebuildAll();restoreImages();loadFonts();
 })();
 </script>
 </body>
