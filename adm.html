@@ -2,13 +2,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<style>@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}</style>
+<style>@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}@font-face{font-family:"Tajawal";font-weight:400;src:url(fonts/tajawal-ar-400.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Tajawal";font-weight:700;src:url(fonts/tajawal-ar-700.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Tajawal";font-weight:800;src:url(fonts/tajawal-ar-800.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Tajawal";font-weight:900;src:url(fonts/tajawal-ar-900.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Almarai";font-weight:400;src:url(fonts/almarai-ar-400.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Almarai";font-weight:700;src:url(fonts/almarai-ar-700.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Almarai";font-weight:800;src:url(fonts/almarai-ar-800.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Changa";font-weight:400;src:url(fonts/changa-ar-400.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Changa";font-weight:700;src:url(fonts/changa-ar-700.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Changa";font-weight:800;src:url(fonts/changa-ar-800.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"El Messiri";font-weight:400;src:url(fonts/el-messiri-ar-400.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"El Messiri";font-weight:700;src:url(fonts/el-messiri-ar-700.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}@font-face{font-family:"Lalezar";font-weight:400;src:url(fonts/lalezar-ar-400.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}</style>
 <meta charset="utf-8">
 <title>ماكينة الإعلانات الشاملة — Ad Machine Pro</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;800;900&family=Almarai:wght@400;700;800&family=Changa:wght@400;700;800&family=El+Messiri:wght@400;700&family=Reem+Kufi:wght@400;700&family=Lalezar&family=Aref+Ruqaa:wght@400;700&family=Rakkas&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;800;900&family=Almarai:wght@400;700;800&family=Changa:wght@400;700;800&family=El+Messiri:wght@400;700&family=Lalezar&family=Rakkas&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0d0f13;--panel:#15181e;--panel2:#1d222b;--panel3:#252c38;--line:#2d3440;
@@ -580,7 +580,7 @@ function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('sho
 function setStatus(msg,kind=''){const s=$('status');s.textContent=msg;s.className='status'+(kind?' '+kind:'')}
 
 /* ===== الخطوط والألوان والمدارس البصرية ===== */
-const HEADFONTS=['Cairo','Tajawal','El Messiri','Changa','Reem Kufi','Lalezar','Almarai','Aref Ruqaa'];
+const HEADFONTS=['Cairo','Tajawal','El Messiri','Changa','Lalezar','Almarai'];
 const ALLFONTS=[...HEADFONTS,'Rakkas'];
 const ONE_WEIGHT=['Lalezar','Rakkas'];
 const RATIOS={'9:16':[1080,1920],'4:5':[1080,1350],'1:1':[1080,1080],'16:9':[1920,1080]};
@@ -590,7 +590,7 @@ const STYLES={
  medical:{n:'طبي نظيف',head:'Cairo',body:'Almarai',v:[V('#f4fffd','#d3f5ef','#0b3b3c','#10b5a5','#0a7ea4'),V('#0a7ea4','#10b5a5','#ffffff','#ffffff','#bff3ec'),V('#0d2b33','#0e4a52','#eafffb','#3fe0cf','#8fe9ff')]},
  neon:{n:'نيون ليلي',head:'Changa',body:'Tajawal',v:[V('#0b0620','#1b0a3d','#ffffff','#00f0ff','#ff2e93'),V('#12002b','#2d0057','#ffffff','#ff2e93','#ffd23f'),V('#001a24','#003b4d','#eaffff','#33ffcc','#00b3ff')]},
  sunny:{n:'بوب مشمس',head:'Lalezar',body:'Cairo',v:[V('#ffd23f','#ff9f1c','#1b1b1b','#e63946','#1b1b1b'),V('#ff4d2e','#ff8a3d','#ffffff','#ffd23f','#1b1b1b'),V('#fff4cc','#ffe08a','#1b1b1b','#ff4d2e','#1b1b1b')]},
- earth:{n:'ترابي دافئ',head:'Reem Kufi',body:'Tajawal',v:[V('#f3e6d0','#e2c9a0','#3a2414','#c4622d','#7a3b16'),V('#3a2414','#5b3a21','#f6e8d2','#e0a458','#c4622d'),V('#c4622d','#e08a4f','#fff6e8','#3a2414','#fff6e8')]},
+ earth:{n:'ترابي دافئ',head:'Cairo',body:'Tajawal',v:[V('#f3e6d0','#e2c9a0','#3a2414','#c4622d','#7a3b16'),V('#3a2414','#5b3a21','#f6e8d2','#e0a458','#c4622d'),V('#c4622d','#e08a4f','#fff6e8','#3a2414','#fff6e8')]},
  cine:{n:'سينمائي',head:'Cairo',body:'Almarai',v:[V('#0a0d12','#1b2230','#f2f2f2','#d94f3d','#f0b429'),V('#161616','#2a2a2a','#ffffff','#f0b429','#d94f3d'),V('#1c2733','#0a0d12','#e8eef6','#59b3ff','#d94f3d')]},
  pastel:{n:'باستيل ناعم',head:'Almarai',body:'Almarai',v:[V('#ffe3ee','#e4dcff','#4a2f57','#ff7aa8','#7a6cff'),V('#dff6ff','#e8ffe9','#23405a','#4aa3ff','#ff9ec4'),V('#7a6cff','#b69bff','#ffffff','#ffd6e8','#ffffff')]},
  forest:{n:'أخضر هادئ',head:'Tajawal',body:'Almarai',v:[V('#0f2a1d','#1d4a30','#eaf7ec','#9be564','#4cc38a'),V('#e9f7df','#cdeeb8','#143222','#2f8f4e','#9be564'),V('#143222','#0c1f15','#f1fff0','#ffd166','#9be564')]},
@@ -598,7 +598,7 @@ const STYLES={
  editorial:{n:'تحريري / مجلة',head:'El Messiri',body:'Almarai',v:[V('#f1eadb','#d9cbb2','#1d2630','#a33b2e','#c49a58'),V('#17212b','#283747','#f6f0e5','#e0a458','#b84a3a'),V('#e7e0d3','#c9c0b2','#252525','#9d3c35','#596b70')]},
  retro:{n:'ريترو',head:'Lalezar',body:'Tajawal',v:[V('#f4d6a0','#e9a66b','#402b25','#c94c3b','#426b5a'),V('#314e52','#52796f','#f2e8cf','#f4a261','#e76f51'),V('#f7e7ce','#e9c46a','#3d405b','#e07a5f','#81b29a')]},
  brutal:{n:'جريء',head:'Changa',body:'Cairo',v:[V('#f5f000','#e5df00','#101010','#101010','#ff3b30'),V('#101010','#292929','#ffffff','#f5f000','#ff3b30'),V('#ff3b30','#e72d24','#ffffff','#f5f000','#101010')]},
- organic:{n:'طبيعي عضوي',head:'Reem Kufi',body:'Almarai',v:[V('#e9e4d2','#c7d0b2','#263b2b','#7b8f55','#c27a48'),V('#263b2b','#425a3b','#f3eddb','#d8a15d','#9fb18b'),V('#d8c7a5','#eee4cf','#3d3428','#8b6b45','#6e8b68')]},
+ organic:{n:'طبيعي عضوي',head:'Tajawal',body:'Almarai',v:[V('#e9e4d2','#c7d0b2','#263b2b','#7b8f55','#c27a48'),V('#263b2b','#425a3b','#f3eddb','#d8a15d','#9fb18b'),V('#d8c7a5','#eee4cf','#3d3428','#8b6b45','#6e8b68')]},
  tech:{n:'تقني مستقبلي',head:'Changa',body:'Tajawal',v:[V('#071827','#123b55','#e7fbff','#00d5ff','#a855f7'),V('#10102b','#20205a','#ffffff','#7c5cff','#00e5a8'),V('#e9f7ff','#c8eaff','#102b46','#1677ff','#00b8a9')]},
  rose:{n:'وردي معاصر',head:'Almarai',body:'Tajawal',v:[V('#fff0f3','#f9dce3','#432b35','#d65d7a','#9b6b91'),V('#452b3a','#70445d','#fff5f7','#f4a6b8','#d9a7c7'),V('#f7e8f0','#ead7e8','#33263b','#a76b9b','#e3a0a8')]},
  corporate:{n:'مؤسسي أزرق',head:'Cairo',body:'Almarai',v:[V('#eff4f8','#dce7f0','#142d4e','#1769aa','#43a5a8'),V('#102b46','#1d496b','#ffffff','#59b8d1','#8cc7b5'),V('#ffffff','#e8eef4','#172b4d','#245a81','#d49a42')]}
@@ -1383,9 +1383,8 @@ function drawImageLayer(ctx,L,t){
   else if(L.mask==='circle'){ctx.beginPath();ctx.ellipse(0,0,w/2,h/2,0,0,7);ctx.clip()}
   else if(L.mask==='rect'||L.cover){ctx.beginPath();ctx.rect(-w/2,-h/2,w,h);ctx.clip()}
   const kbOn=(L.idle==='kb')||(P.kenBurns&&L.cover);
-  const kb=kbOn?1+Math.min(t,12)*.014:1;
-  const panX=kbOn&&L.cover?Math.sin(t*.35)*w*.022:0;
-  const panY=kbOn&&L.cover?Math.cos(t*.28)*h*.015:0;
+  const kb=kbOn?1+Math.min(t,10)*.008:1;
+  const panX=0,panY=0;
   const cg=COLOR_GRADES[P.colorGrade||'none'];
   if('filter'in ctx&&cg&&cg.filter!=='none')ctx.filter=cg.filter;
   const s=Math.max(w/im.width,h/im.height)*kb;const dw=im.width*s,dh=im.height*s;
@@ -1740,7 +1739,7 @@ function directAd(){
   const rng=mulberry((Date.now()^((Math.random()*1e9)|0))&0x7fffffff);
   const txt=(P.idea||'')+' '+(P.biz||'');const tm=TONE_MAP[P.tone]||TONE_MAP['حماسي وسريع'];
   let stPool=tm.st.slice();
-  if(/صيدل|دواء|أسنان|اسنان|عيادة|طبي|علاج/.test(txt))stPool=['medical','corporate','minimal'];
+  if(/صيدل|دواء|أسنان|اسنان|عيادة|طبي|علاج/.test(txt))stPool=['medical','corporate','minimal','pastel','forest','rose','sunny','tech'];
   else if(/عطر|فاخر|مجوهر|ذهب/.test(txt))stPool=['gold','editorial','cine'];
   else if(/قهوة|مطعم|أكل|اكل|وجبة|برجر|بيتزا/.test(txt))stPool=['sunny','earth','retro'];
   const vp={minimal:['minimal','corporate'],luxury:['gold','editorial','cine'],editorial:['editorial','earth'],kinetic:['neon','brutal','sunny'],brutal:['brutal','minimal'],retro:['retro','earth'],pop:['sunny','retro','neon'],cinematic:['cine','gold'],tech:['tech','neon'],organic:['organic','forest'],corporate:['corporate','medical'],collage:['retro','editorial']};
@@ -2267,7 +2266,7 @@ let imgMode='layer';
 async function loadImgFile(file,persist=true){
   const url=URL.createObjectURL(file);const im=new Image();
   await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=url});
-  const mx=1400,k=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight));
+  const mx=2560,k=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight));
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
   const id='img_'+uid();IMGS[id]=c;P.images.push(id);
