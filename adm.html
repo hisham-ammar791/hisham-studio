@@ -2227,11 +2227,18 @@ async function goGem(){
   finally{clearTimeout(to);btn.disabled=false}
 }
 $('goGem').onclick=goGem;
+/* يقرأ JSON الملصوق حتى لو التطبيق اللي نسخت منه أضاف شرطات مائلة (\[ \" \_) أو علامات اقتباس منحنية أو فواصل زائدة */
+function parseAiJson(t){
+  const tries=[x=>x,
+    x=>x.replace(/\\([\[\]{}_*#()\-.!>`~|+=:,])/g,'$1').replace(/\\"/g,'"'),
+    x=>x.replace(/\\([\[\]{}_*#()\-.!>`~|+=:,])/g,'$1').replace(/\\"/g,'"').replace(/[\u201C\u201D\u201E]/g,'"').replace(/,\s*([}\]])/g,'$1')];
+  let err;for(const f of tries){try{return JSON.parse(f(t))}catch(e){err=err||e}}throw err;
+}
 $('aiApply').onclick=()=>{
   const raw=$('aiReply').value;const i=raw.indexOf('{'),j=raw.lastIndexOf('}');
   try{
     if(i<0||j<i)throw new Error('لا يوجد JSON في النص الملصوق');
-    const res=JSON.parse(raw.slice(i,j+1));const scs=normScenes(res.scenes,P.target);
+    const res=parseAiJson(raw.slice(i,j+1));const scs=normScenes(res.scenes,P.target);
     if(scs.length<1)throw new Error('لا توجد مشاهد صالحة');
     pushUndo();P.scenes=scs;cur.scene=0;cur.layer=null;cur.mode='edit';rebuildAll();
     $('aiBox').style.display='none';$('aiReply').value='';setStatus('تم بناء '+scs.length+' مشاهد من رد الذكاء الاصطناعي.','ok');
