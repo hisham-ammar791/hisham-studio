@@ -240,6 +240,7 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
       </div>
     </div>
 
+    <button id="newAd2" class="pri" style="width:100%;margin-bottom:8px">➕ إعلان جديد</button>
     <label>فكرة الإعلان أو المحتوى
       <textarea id="idea" placeholder="مثال: تعبت من جفاف البشرة في الشتا؟ كريم الترطيب يرجّع النعومة. خصم 30% لحد آخر الأسبوع"></textarea>
     </label>
@@ -334,7 +335,6 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
       <div class="status" id="proNote" style="display:none;white-space:pre-wrap"></div>
       <button id="goLocal">⚡ ابنِ محليًا (فوري)</button>
       <button id="reroll">🎲 نوّع التصميم</button>
-      <button id="newAd" class="sm">مسح الفكرة</button>
     </div>
     <div id="aiBox" style="display:none;background:#0b1220;border:1px solid #334155;border-radius:12px;padding:10px;margin:8px 0">
       <label>البرومبت (انسخه والصقه في تطبيق الذكاء الاصطناعي)<textarea id="aiPromptTxt" rows="3" readonly></textarea></label>
@@ -2239,7 +2239,10 @@ $('kenBurns').onchange=e=>{pushUndo();P.kenBurns=e.target.checked;refresh();save
 $('lightLeak').onchange=e=>{pushUndo();P.lightLeak=e.target.checked;refresh();save()};
 ['idea','biz','target','tone'].forEach(id=>$(id).addEventListener('change',()=>{readIdeaForm();save()}));
 $('goAI').onclick=goAI;$('goLocal').onclick=goLocal;
-$('newAd').onclick=()=>{pushUndo();$('idea').value='';$('biz').value='';readIdeaForm();save();$('idea').focus();toast('تم مسح الفكرة.')};
+$('newAd2').onclick=()=>{
+  if(P.scenes.length&&!confirm('بدء إعلان جديد؟ تُمسح الفكرة والمشاهد الحالية (الهوية والصور المرفوعة تبقى، ويمكنك التراجع).'))return;
+  stopPlay();pushUndo();$('idea').value='';$('biz').value='';$('proNote').style.display='none';window.__proSrc='';window.__proOut='';
+  P.scenes=[];cur.scene=0;cur.layer=null;cur.mode='edit';cur.t=0;readIdeaForm();rebuildAll();$('idea').focus();toast('إعلان جديد: اكتب فكرتك.')};
 $('reroll').onclick=()=>{if(!P.scenes.length)return;pushUndo();directAd();P.scenes.forEach((sc,i)=>rerollScene(sc,i,P.scenes.length,false));cur.mode='edit';cur.layer=null;rebuildAll();toast('تم تنويع التصميم!')};
 
 $('scLayout').onchange=e=>{const sc=curScene();sc.content=extract(sc);const l=e.target.value;if(!okLayout(l,sc.content)){toast('هذا القالب يحتاج عناصر أو صورة/فيديو غير متوفرة في هذا المشهد');e.target.value=sc.layout;return}pushUndo();sc.layout=l;relayout(sc,true);cur.layer=null;buildSceneUI();buildLayerList();refresh();schedStrip()};
