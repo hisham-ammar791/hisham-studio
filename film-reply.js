@@ -45,14 +45,43 @@ function put(fn,k,t){const P=p(),done=()=>{P.pend=null;st.save();render();window
  st.snap('قبل لصق رد الذكاء',true);P.step=0;P[f]=t;done();toast('✓ الرد اتحط في خانة '+NAMES[fn],3500);
  setTimeout(()=>{const x=document.querySelector('[data-f="'+f+'"]');x&&x.scrollIntoView({block:'center'})},60)}
 
-function deliver(t){t=String(t||'').trim();if(!t){toast('مفيش نص');return}
+/* تنظيف تنسيق الماركداون اللي بيبوّظ القراءة (أسوار الكود، النجوم، العناوين #) */
+function clean(t){return String(t||'').replace(/```[a-zA-Z]*\n?/g,'').replace(/\*\*|__/g,'').replace(/^[ \t]*#{1,6}[ \t]+/gm,'').replace(/\r/g,'').trim()}
+
+/* معاينة قبل أي تطبيق: بتقول الرد رايح فين وفيه إيه، ومفيش حاجة بتتغيّر إلا بعد «اعتمد» */
+function review(fn,k,t){
+ const P=p(),warn=[],info=[];
+ const hs=[...t.matchAll(new RegExp(HDR.source,'gim'))].map(m=>(m[0].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/)||[0])[0]);
+ let block=false;
+ info.push('المكان: <b>'+esc(NAMES[fn]||fn)+'</b>');
+ info.push('الطول: '+t.length+' حرف');
+ if(fn==='shots'||fn==='fix'){
+  if(!hs.length){warn.push('مفيش لقطات بأرقامها («لقطة 1 | ...») في الرد، فمفيش حاجة تتطبّق.');block=true}
+  else info.push('اللقطات في الرد: '+hs.length+(fn==='fix'?' (رقم '+hs.join('، ')+')':''));
+  if(fn==='fix'){const bad=hs.filter(n=>+n<1||+n>P.shots.length);if(bad.length)warn.push('أرقام برا مدى لقطاتك ('+P.shots.length+') وهتتتجاهل: '+bad.join('، '))}
+  if(fn==='shots'&&P.shots.length)info.push('هتتبدّل الـ'+P.shots.length+' لقطة الحالية، والقديم بيتحفظ في السجل 🕘');
+ }else if(fn==='ideas'||fn==='write'||fn==='epSum'){
+  const f={ideas:'idea',write:'script',epSum:'epSum'}[fn];
+  if((P[f]||'').trim())info.push('الخانة فيها كلام وهيتبدّل، والقديم بيتحفظ في السجل 🕘');
+ }
+ if(t.length<30){warn.push('الرد قصير جدًا، يمكن اتقطع.');}
+ if(/^\s*\|?\s*:?-{3,}/m.test(t)||/^\|.+\|\s*$/m.test(t))warn.push('فيه جدول (خطوط |)، ويمكن يبوّظ القراءة. اطلب من الذكاء رد بدون جداول.');
+ if(/(لا أستطيع|لا يمكنني|آسف|I can[’']?t|I'm sorry|cannot assist)/i.test(t.slice(0,200)))warn.push('بداية الرد شكلها اعتذار أو رفض مش محتوى.');
+ const o=sheet('<h3>معاينة قبل التطبيق</h3><div style="font-size:13px;line-height:1.7">'+info.map(x=>'<div>'+x+'</div>').join('')+'</div>'
+  +(warn.length?'<div style="margin:8px 0;padding:8px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px">'+warn.map(x=>'<div>⚠️ '+esc(x)+'</div>').join('')+'</div>':'')
+  +'<div style="margin:8px 0;padding:8px;background:#0006;border-radius:8px;font-size:12px;max-height:160px;overflow:auto;white-space:pre-wrap;direction:rtl">'+esc(t.slice(0,400))+(t.length>400?'…':'')+'</div>'
+  +(block?'':'<button class="b g" data-ok style="width:100%">✅ اعتمد ونفّذ</button>'));
+ const ok=o.querySelector('[data-ok]');if(ok)ok.onclick=()=>{o.remove();put(fn,k,t)};
+}
+
+function deliver(t){t=clean(t);if(!t){toast('مفيش نص');return}
  const P=p(),w=P.pend;
  if(/^[^\n]{0,80}https?:\/\/\S+$/.test(t)){alert('اللي وصل لينك مش نص الرد.\nفي تطبيق الذكاء اضغط «نسخ» تحت الرد، وارجع هنا اضغط «📥 الصق ونفّذ».');return}
  if(w&&w.tail&&t.includes(w.tail)){alert('ده الأمر نفسه مش الرد.\nانسخ رد الذكاء الأول وبعدين اضغط الزرار.');return}
- if(w){put(w.fn,w.k,t);return}
- if(new RegExp(HDR.source,'im').test(t)){put('shots',0,t);return}
+ if(w){review(w.fn,w.k,t);return}
+ if(new RegExp(HDR.source,'im').test(t)){review('shots',0,t);return}
  const o=sheet('<h3>الرد ده أحطه فين؟</h3>'+['write','ideas','team'].map(f=>`<button class="b bl" data-to="${f}" style="width:100%">${NAMES[f]}</button>`).join(''));
- o.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{o.remove();put(b.dataset.to,0,t)})}
+ o.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{o.remove();review(b.dataset.to,0,t)})}
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp]');if(!b)return;
  if(b.dataset.rp==='x'){p().pend=null;st.save();bar();return}
