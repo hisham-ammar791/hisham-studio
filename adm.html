@@ -781,11 +781,11 @@ const LAYOUTS={
   S('rect',.5*W,.66*H,220,12,v.acc,{r:vs.radius,anim:'wipe',delay:.65}),
   c.sub&&T('sub',c.sub,.5*W,.74*H,fs(c.sub,52),{font:B,color:v.ink,alpha:.88,maxW:.82*W,delay:.8,anim:'fade'}),
   ctaPill(c,v,B,W,H,.88,1.0)].filter(Boolean)},
- split(c,v,F,B,W,H){const bw=Math.max(W,H)*1.8;return[
-  S('rect',.5*W,.64*H,bw,.42*H,v.acc,{rot:-9,anim:'slideR',dur:.65}),
-  S('rect',.5*W,.64*H+42,bw,14,v.acc2,{rot:-9,anim:'slideL',delay:.18,alpha:.8}),
+ split(c,v,F,B,W,H){const bw=Math.max(W,H)*1.8,tl=['pop','brutal','neon','retro','sunny'].includes(P.style)?-9:0;return[
+  S('rect',.5*W,.64*H,bw,.42*H,v.acc,{rot:tl,anim:'slideR',dur:.65}),
+  S('rect',.5*W,.64*H+42,bw,14,v.acc2,{rot:tl,anim:'slideL',delay:.18,alpha:.8}),
   E('icon',c.icon||'⭐',.5*W,.27*H,300,{idle:'float',delay:.25}),
-  T('title',c.title,.5*W,.64*H,fs(c.title,110),{font:F,weight:900,color:onC(v.acc),maxW:.84*W,rot:-9,delay:.45,anim:'pop'}),
+  T('title',c.title,.5*W,.64*H,fs(c.title,110),{font:F,weight:900,color:onC(v.acc),maxW:.84*W,rot:tl,delay:.45,anim:'pop'}),
   c.sub&&T('sub',c.sub,.5*W,.88*H,fs(c.sub,48),{font:B,color:v.ink,maxW:.82*W,delay:.9,anim:'rise'})].filter(Boolean)},
  cards(c,v,F,B,W,H){
   const vs=getVS();const it=(c.items||[]).filter(Boolean).slice(0,5),n=it.length;const cw=Math.min(.88*W,1100);
@@ -1117,7 +1117,7 @@ function drawGrain(ctx,W,H,t){
 function drawVisualStyleOverlay(ctx,W,H,v){
   const vs=getVS();
   ctx.save();
-  if(vs.letterbox){
+  if(vs.letterbox&&W>H){
     const bh=H*.075;ctx.fillStyle='#000';ctx.fillRect(0,0,W,bh);ctx.fillRect(0,H-bh,W,bh);
   }
   if(vs.frame==='double'){
@@ -1158,7 +1158,7 @@ function measure(L){
   if(L._mk===key)return L._m;
   setFont(scratch,L);const lines=[];
   for(const para of String(L.text).split('\n')){
-    const words=para.split(/\s+/).filter(Boolean);let c='';
+    const words=para.replace(/([A-Za-z0-9])[ ]+(?=[A-Za-z0-9])/g,'$1\u00A0').split(/[ \t]+/).filter(Boolean);let c='';
     for(const w of words){const tt=c?c+' '+w:w;if(c&&scratch.measureText(tt).width>L.maxW){lines.push(c);c=w}else c=tt}
     lines.push(c);
   }
@@ -1477,9 +1477,12 @@ function placeholders(){const out=new Set();const chk=x=>{for(const m of String(
   for(const sc of P.scenes||[])for(const L of sc.layers||[])if(L.type==='text')chk(L.text);return[...out]}
 function drawBrandMark(ctx,W,H,v){
   if(P.brand.logoId&&IMGS[P.brand.logoId]){
-    const im=IMGS[P.brand.logoId];const s=Math.min(W*.22/im.width,H*.1/im.height);
-    const dw=im.width*s,dh=im.height*s;
-    ctx.save();ctx.globalAlpha=1;ctx.drawImage(im,W-dw-38,38,dw,dh);ctx.restore();
+    const im=IMGS[P.brand.logoId],m=Math.min(W,H);const s=Math.min(m*.2/im.width,m*.13/im.height);
+    const dw=im.width*s,dh=im.height*s,mg=m*.045,x=W-dw-mg,y=mg+(getVS().letterbox&&W>H?H*.075:0),r=Math.min(dw,dh)*.18;
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=m*.025;ctx.shadowOffsetY=m*.006;
+    rr(ctx,x,y,dw,dh,r);ctx.fillStyle='#000';ctx.fill();ctx.restore();
+    ctx.save();rr(ctx,x,y,dw,dh,r);ctx.clip();ctx.drawImage(im,x,y,dw,dh);ctx.restore();
+    ctx.save();rr(ctx,x,y,dw,dh,r);ctx.lineWidth=Math.max(2,m*.003);ctx.strokeStyle=hexA(v.acc,.7);ctx.stroke();ctx.restore();
   }
   if(P.brand.handle){
     ctx.save();ctx.font=`700 28px "${P.brand.font||'Cairo'}",sans-serif`;ctx.fillStyle=hexA(v.ink,.7);
@@ -1508,10 +1511,11 @@ function drawScene(ctx,sc,t,sceneIdx){
   const cg=COLOR_GRADES[P.colorGrade||'none'];
   if(cg&&cg.tint&&cg.alpha>0){ctx.save();ctx.fillStyle=hexA(cg.tint,cg.alpha);ctx.fillRect(0,0,W,H);ctx.restore()}
   drawLightLeak(ctx,W,H,v,t);
-  if(getVS().grain||P.colorGrade==='vintage'||P.colorGrade==='cinema')drawGrain(ctx,W,H,t);
+  const light=lum((v.c&&v.c[0])||'#000')>.6;
+  if(!light&&(getVS().grain||P.colorGrade==='vintage'||P.colorGrade==='cinema'))drawGrain(ctx,W,H,t);
   drawVisualStyleOverlay(ctx,W,H,v);
   const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.hypot(W,H)*.62);
-  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.24)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,light?'rgba(0,0,0,.08)':'rgba(0,0,0,.24)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   drawBrandMark(ctx,W,H,v);
   if(typeof sceneIdx==='number')drawCarouselBadge(ctx,W,H,v,sceneIdx);
 }
@@ -2034,7 +2038,12 @@ function syncTopControls(){
   $('tone').value=P.tone;$('idea').value=P.idea||'';$('biz').value=P.biz||'';
   document.querySelectorAll('#modePills button').forEach(b=>b.classList.toggle('on',b.dataset.mode===P.mode));
 }
-function rebuildAll(){sizeCanvas();buildSceneUI();buildLayerList();buildLayerUI();renderStrip();refresh();save()}
+/* أي نص يفضل جوه الكادر وتحت الشعار: لو طالع برا، ينزل أو يطلع لحد الحدود الآمنة */
+function keepInFrame(){const[W,H]=dims(),top=H*.115,bot=H*.93;
+  for(const sc of P.scenes||[])for(const L of sc.layers||[]){if(L.type!=='text'||L.rot||L.locked)continue;
+    const m=measure(L),h=m.h/2;if(m.h>bot-top)continue;
+    if(L.y-h<top)L.y=Math.round(top+h);else if(L.y+h>bot)L.y=Math.round(bot-h)}}
+function rebuildAll(){sizeCanvas();keepInFrame();buildSceneUI();buildLayerList();buildLayerUI();renderStrip();refresh();save()}
 function renderStrip(){
   clearTimeout(stripT);const box=$('strip'),tbar=$('timelineBar');box.innerHTML='';tbar.innerHTML='';
   const[W,H]=dims();const T_=Math.max(.1,total());
