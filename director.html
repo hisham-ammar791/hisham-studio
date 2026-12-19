@@ -86,6 +86,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
   <div class="row"><label>بيبص على (درجة)<input type="range" id="aRot" min="-180" max="180" step="5"></label></div>
   <div class="row" id="lookBtns"></div>
   <div class="row"><label>الطول<input type="range" id="aH" min="0.55" max="1.15" step="0.01"></label><label>لفة الراس<input type="range" id="aHead" min="-70" max="70" step="5"></label></div>
+  <details id="fine" style="margin:6px 0"><summary class="m" style="cursor:pointer">🦴 تعديل دقيق للجسم (كل مفصل لوحده)</summary><div id="joints"></div><button class="sm" id="jReset">↺ رجّع الوضعية الأصلية</button></details>
   <label class="m">الشكل واللبس (عربي أو إنجليزي، بيتاخد من المكتبة لو ربطت الشخصية)</label>
   <input type="text" id="aDesc" placeholder="مثلًا: صيدلي شاب بالبالطو الأبيض ونظارة">
   <div class="row"><button class="sm" id="aDel" style="border-color:#ef4444">🗑 حذف الدمية</button></div>
@@ -235,6 +236,33 @@ const ACTS={
  smile:{ar:'يبتسم',en:'{a} smiles'}
 };
 const STEPS=[['start','1. بداية الحركة'],['contact','2. التلامس'],['react','3. رد فعل اللي اتأثر'],['doer','4. رد فعل الفاعل'],['witness','5. رد فعل الشاهد'],['end','6. الوضع الأخير']];
+const JOINTS=[['lean','ميلة الجسم (+ لقدّام)',-40,60],['tw','لفة الجسم',-60,60],['hP','الراس لتحت (+) / لفوق (−)',-40,40],
+ ['aRF','الدراع اليمين لقدّام',-60,180],['aRS','الدراع اليمين للجنب',0,170],['eR','كوع اليمين',0,150],
+ ['aLF','الدراع الشمال لقدّام',-60,180],['aLS','الدراع الشمال للجنب',0,170],['eL','كوع الشمال',0,150],
+ ['hR','الرجل اليمين لقدّام',-50,110],['kR','ركبة اليمين',0,140],['hL','الرجل الشمال لقدّام',-50,110],['kL','ركبة الشمال',0,140]];
+function poseOf(A){return Object.assign({},POSES[A.pose]||POSES.idle,A.j||{})}
+function armTxt(f,sd,e,side){const en=[],ar=[],sideEn=side==='R'?'right':'left',sideAr=side==='R'?'اليمين':'الشمال';
+ const up=Math.max(f,sd);let lv,la;
+ if(f<-12&&sd<20){lv='swung back behind the body';la='مرجوع لورا'}
+ else if(up<15){lv='hanging down by the side';la='نازل جنبه'}
+ else{const dir=f>=sd?['forward','لقدّام']:['out to the side','للجنب'];
+  const h=up<45?['raised slightly','مرفوع شوية']:up<80?['raised to chest height','مرفوع لمستوى الصدر']:up<115?['raised to shoulder height','مرفوع لمستوى الكتف']:up<150?['raised above the shoulder','مرفوع فوق الكتف']:['raised straight up','مرفوع لفوق على الآخر'];
+  lv=up>=150?h[0]:h[0]+' '+dir[0];la=up>=150?h[1]:h[1]+' '+dir[1]}
+ const el=e<20?['elbow straight','الكوع مفرود']:e<70?['elbow slightly bent','الكوع متني شوية']:e<115?['elbow bent at about 90°','الكوع متني زاوية قايمة']:['elbow fully bent, hand close to the face or chest','الكوع متني على الآخر والإيد جنب الوش أو الصدر'];
+ return[`their own ${sideEn} arm ${lv}, ${el[0]}`,`الدراع ${sideAr} ${la}، ${el[1]}`]}
+function legTxt(h,k,side){const sideEn=side==='R'?'right':'left',sideAr=side==='R'?'اليمين':'الشمال';
+ const t=h>60?['thigh raised high','الفخد مرفوع عالي']:h>12?['stepping forward','متقدمة لقدّام']:h<-12?['stretched back','مرجوعة لورا']:['straight under the body','مفرودة تحت الجسم'];
+ const kn=k>100?['knee deeply bent','الركبة متنية على الآخر']:k>35?['knee bent','الركبة متنية']:k>12?['knee slightly bent','الركبة متنية شوية']:['knee straight','الركبة مفرودة'];
+ return[`their own ${sideEn} leg ${t[0]}, ${kn[0]}`,`الرجل ${sideAr} ${t[1]}، ${kn[1]}`]}
+function bodyTxt(A){const p=poseOf(A),n=k=>p[k]||0,en=[],ar=[];
+ if(p.lay){en.push('lying flat on the back on the ground');ar.push('نايم على ضهره على الأرض')}
+ else if(n('drop')<-.3){en.push(n('hL')>60?'body lowered, sitting or crouching':'body lowered');ar.push('جسمه واطي')}
+ const L=n('lean');if(L>8){en.push(`torso leaning forward about ${Math.round(L)}°`);ar.push(`الجسم مايل لقدّام حوالي ${Math.round(L)} درجة`)}else if(L<-8){en.push(`torso leaning back about ${Math.round(-L)}°`);ar.push(`الجسم مايل لورا حوالي ${Math.round(-L)} درجة`)}
+ const T=n('tw');if(Math.abs(T)>12){en.push(`torso twisted ${T>0?'to its left':'to its right'}`);ar.push(`الجسم لافف ${T>0?'ناحية شماله':'ناحية يمينه'}`)}
+ const hp=n('hP');if(hp>10){en.push('head tilted down');ar.push('الراس موطية لتحت')}else if(hp<-10){en.push('head tilted up');ar.push('الراس مرفوعة لفوق')}
+ for(const s of['R','L']){const a=armTxt(n('a'+s+'F'),n('a'+s+'S'),n('e'+s),s);en.push(a[0]);ar.push(a[1])}
+ if(!p.lay&&n('drop')>-.3||n('hL')||n('hR')){for(const s of['R','L']){const g=legTxt(n('h'+s),n('k'+s),s);en.push(g[0]);ar.push(g[1])}}
+ return[en.join('; '),ar.join('، ')]}
 const COLORS=['#f5b942','#38bdf8','#f472b6','#4ade80','#a78bfa','#fb923c'];
 const NAMES=['أحمد','كريم','منى','سارة','عمو فهيم','د. هشام'];
 
@@ -294,7 +322,7 @@ function buildActor(A){
  return{root,scaleG,pelvis,spine,neck,limbs,lab,acc};
 }
 function applyPose(o,A){
- const p=POSES[A.pose]||POSES.idle,g=k=>(p[k]||0)*DEG;
+ const p=poseOf(A),g=k=>(p[k]||0)*DEG;
  o.root.position.set(A.x,0,A.z);o.root.rotation.y=A.rot*DEG;o.scaleG.scale.setScalar(A.h||1);
  o.pelvis.position.set(0,.95+(p.drop||0),0);o.pelvis.rotation.set(0,0,0);
  if(p.lay){o.pelvis.rotation.x=-Math.PI/2;o.pelvis.position.set(0,.16,-.3)}
@@ -391,7 +419,7 @@ function convPrompt(which){const snap=S['snap'+which],acts=snap?snap.actors:S.ac
  const sorted=acts.slice().sort((a,b)=>proj(a,1.2).x-proj(b,1.2).x);
  const style={real:'a photorealistic cinematic film still',['3d']:'a high-quality 3D animated film still with expressive stylized characters',cartoon:'a clean 2D cartoon illustration',ref:'a still in exactly the same art style as the attached character reference images'}[$('style').value||'real'];
  const lines=sorted.map(A=>{const c=libChar(A),look=(A.desc||c&&c.look||'').trim(),bn=bandName(A.color),fp=framePos(A),fc=facing(A),p=POSES[A.pose]||POSES.idle,ex=extra(A);
-  return `- The mannequin with the ${bn[1]} chest band (${fp[0]}) becomes ${A.name}${look?': '+look:''}${c&&c.img?' (match the attached reference photo of '+A.name+' exactly: face, hair, clothes)':''}. Keep the pose exactly: ${p.en}${ex[0]}, ${fc[0]}.`});
+  return `- The mannequin with the ${bn[1]} chest band (${fp[0]}) becomes ${A.name}${look?': '+look:''}${c&&c.img?' (match the attached reference photo of '+A.name+' exactly: face, hair, clothes)':''}. Keep the pose exactly: ${p.en}${ex[0]}, ${fc[0]}. Exact body pose: ${bodyTxt(A)[0]}.`});
  S.actors=keep;syncActors();req();
  const pl=(S.placeDesc||(PLACES[S.place]||{}).en||'').trim(),lt=lightTxt()[0],ss=shotSize()[0],an=angle()[0];
  return `Use the attached mannequin image ONLY as a reference for body poses, positions, distances, facing directions, camera angle, framing and lighting direction. Recreate it as ${style}, ${ratioTxt()} format, ${ss}, ${an}, ${lensTxt()[0]}.\n${lines.join('\n')}\n${pl?'Setting: '+pl+'.\n':''}Lighting: ${lt}.\nKeep exactly the same composition and the same poses as the mannequins. No mannequins, no colored bands, no labels, no text or watermark in the final image.`}
@@ -408,7 +436,7 @@ function stateDesc(st,forEnd){const keep=S.actors;const acts=st?st.actors:keep;c
  const sorted=acts.slice().sort((a,b)=>proj(a,1.2).x-proj(b,1.2).x);
  const en=[],ar=[];
  for(const A of sorted){const fp=framePos(A),fc=facing(A),p=POSES[A.pose]||POSES.idle;const d=A.desc?` (${A.desc})`:'';
-  const ex=extra(A);en.push(`${A.name}${forEnd?'':d} ${fp[0]}, ${fc[0]}, ${p.en}${ex[0]}.`);ar.push(`${A.name} ${fp[1]}، ${fc[1]}، ${p.ar}${ex[1]}.`)}
+  const ex=extra(A),bt=bodyTxt(A);en.push(`${A.name}${forEnd?'':d} ${fp[0]}, ${fc[0]}, ${p.en}${ex[0]}. Exact body pose: ${bt[0]}.`);ar.push(`${A.name} ${fp[1]}، ${fc[1]}، ${p.ar}${ex[1]}.\n   ↳ ${bt[1]}.`)}
  if(acts.length===2){const[a,b]=acts,dd=Math.hypot(a.x-b.x,a.z-b.z).toFixed(1);en.push(`About ${dd} m apart.`);ar.push(`المسافة بينهم حوالي ${dd} متر.`)}
  if(acts.length>1){const ds=acts.map(camDist),mn=Math.min(...ds),mx=Math.max(...ds);if(mx-mn>1.2){const f=acts[ds.indexOf(mn)],bk=acts[ds.indexOf(mx)];en.push(`${f.name} is in the foreground, ${bk.name} in the background.`);ar.push(`${f.name} قريب من الكاميرا و${bk.name} ورا.`)}}
  S.actors=saved;syncActors();return[en.join(' '),ar.join('\n')]}
@@ -486,11 +514,13 @@ cv.addEventListener('wheel',e=>{e.preventDefault();S.cam.d=Math.min(14,Math.max(
 /* ===== الواجهة ===== */
 function chips(el,items,cur,fn){el.innerHTML='';for(const[k,t]of items){const b=document.createElement('button');b.textContent=t;if(k===cur)b.className='on';b.onclick=()=>{snapHist();fn(k);save();req();renderAll()};el.appendChild(b)}}
 function renderLists(){
- const L=$('aList');L.innerHTML='';for(const A of S.actors){const d=document.createElement('div');d.className='act'+(A.id===S.sel?' sel':'');d.innerHTML=`<i style="background:${A.color}"></i><b>${CORE.esc(A.name)}</b><span class="m">${POSES[A.pose].ar}</span>`;d.onclick=()=>{S.sel=A.id;renderAll();req()};L.appendChild(d)}
+ const L=$('aList');L.innerHTML='';for(const A of S.actors){const d=document.createElement('div');d.className='act'+(A.id===S.sel?' sel':'');d.innerHTML=`<i style="background:${A.color}"></i><b>${CORE.esc(A.name)}</b><span class="m">${POSES[A.pose].ar}${A.j&&Object.keys(A.j).length?' (معدّلة)':''}</span>`;d.onclick=()=>{S.sel=A.id;renderAll();req()};L.appendChild(d)}
  const A=main();$('aEdit').style.display=A?'block':'none';
  if(A){$('aName').value=A.name;$('aColor').value=A.color;$('aRot').value=A.rot;$('aH').value=A.h||1;$('aHead').value=A.head||0;$('aDesc').value=A.desc||'';
   const ls=$('aLib');ls.innerHTML='<option value="">— بدون ربط —</option>'+((CORE.lib&&CORE.lib.chars)||[]).map(c=>`<option value="${c.id}"${c.id===A.lib?' selected':''}>${CORE.esc(c.name)}</option>`).join('');
-  chips($('poses'),Object.entries(POSES).map(([k,p])=>[k,p.ar]),A.pose,k=>{A.pose=k;syncActors()});
+  chips($('poses'),Object.entries(POSES).map(([k,p])=>[k,p.ar]),A.pose,k=>{A.pose=k;A.j={};syncActors()});
+  const jb=$('joints');const pv=poseOf(A);jb.innerHTML=JOINTS.map(([k,t,mn,mx])=>`<label class="m" style="display:block">${t} <b data-jv="${k}">${Math.round(pv[k]||0)}°</b><input type="range" data-j="${k}" min="${mn}" max="${mx}" step="1" value="${pv[k]||0}"></label>`).join('');
+  jb.querySelectorAll('[data-j]').forEach(el=>{el.onpointerdown=()=>snapHist();el.oninput=()=>{const A2=main();if(!A2)return;A2.j=A2.j||{};A2.j[el.dataset.j]=+el.value;jb.querySelector(`[data-jv="${el.dataset.j}"]`).textContent=el.value+'°';syncActors();save();req()}});
   const lb=$('lookBtns');lb.innerHTML='';for(const B of S.actors){if(B.id===A.id)continue;const b=document.createElement('button');b.className='sm';b.textContent='👀 يبص على '+B.name;b.onclick=()=>{snapHist();A.rot=Math.round(Math.atan2(B.x-A.x,B.z-A.z)/DEG);syncActors();save();req();renderLists()};lb.appendChild(b)}
   const c=document.createElement('button');c.className='sm';c.textContent='📷 يبص للكاميرا';c.onclick=()=>{snapHist();A.rot=Math.round(Math.atan2(cam.position.x-A.x,cam.position.z-A.z)/DEG);syncActors();save();req();renderLists()};lb.appendChild(c)}
  const pe=S.props.find(p=>p.id===S.selProp);$('propEdit').style.display=pe?'flex':'none';if(pe)$('pRot').value=pe.rot||0;
@@ -537,6 +567,7 @@ $('aH').oninput=e=>{const A=main();if(A){A.h=+e.target.value;syncActors();save()
 $('aHead').oninput=e=>{const A=main();if(A){A.head=+e.target.value;syncActors();save();req()}};
 $('aDesc').oninput=e=>{const A=main();if(A){A.desc=e.target.value;save();req()}};
 $('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
+$('jReset').onclick=()=>{const A=main();if(!A)return;snapHist();A.j={};syncActors();save();req();renderLists()};
 $('cvA').onclick=()=>sendConv('A');$('cvB').onclick=()=>sendConv('B');
 $('cpConv').onclick=()=>{const w=S.snapB&&!S.snapA?'B':'A';const t=$('pConv').value||(S['snap'+w]?convPrompt(w):'');if(!t){toast('صوّر صورة البداية الأول');return}$('pConv').value=t;CORE.copy(t,'اتنسخ برومبت التحويل ✓')};
 $('style').onchange=e=>{S.style=e.target.value;save();if(S.snapA)$('pConv').value=convPrompt('A')};
