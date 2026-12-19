@@ -394,7 +394,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='send'){P.sendMode=true;P.sendIdx=0;st.save();render();return}
  if(a==='exitSend'){P.sendMode=false;st.save();render();return}
  if(a==='nextSend'){if(P.shots[P.sendIdx])P.shots[P.sendIdx].done=true;if(P.sendIdx<P.shots.length-1)P.sendIdx++;else{P.sendMode=false;toast('خلصت كل اللقطات 🎉')}st.save();render();return}
- if(a==='kfSend'){const s=P.shots[i],fr=s.frame&&CORE.frameImg(s.frame);CORE.sendPkg(PR.imgP(i),[...CORE.refFiles(P,s),fr&&CORE.dataFile(fr,'frame')]);return}
+ if(a==='kfSend'){const s=P.shots[i],fr=s.frame&&CORE.frameImg(s.frame);CORE.sendPkg(PR.imgP(i),[...CORE.refFiles(P,s),fr&&CORE.dataFile(fr,'frame'),CORE.dollFile&&CORE.dollFile(s,'a')]);return}
  if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);const v=await CORE.videoFiles(P,i);CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),v.files,true);return}
  if(a==='shareImg'){const s=P.shots[i],im=s&&(s.img||CORE.frameImg(s.frame));if(im)CORE.shareImage(im,'shot'+(i+1)+'.jpg');else toast('مفيش صورة');return}
  if(a==='done'){P.shots[i].done=!P.shots[i].done;st.save();render();return}

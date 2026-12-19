@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro86';
+const CORE=window.CORE={};CORE.VER='html-pro87';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1415,16 +1415,21 @@ C.lockTxt=function(P){const L=C.lockOf(P),o=[],r=[];
  if(o.length)r.push('الشكل المعتمد بعد الاختبار (التزم بيه حرفيًا):\n'+o.map(x=>'- '+x).join('\n'));
  if(L.product)r.push('المنتج أو العبوة: يظهر بدون أي كتابة أو حروف أو شعار مقروء؛ الملصق سطح نضيف بألوان البراند، واللوجو بيتضاف في المونتاج.');
  return r.length?r.join('\n')+'\n':''};
+/* 🎬 الربط بلوحة الإخراج (الدمى): وضعية اللقطة بتتبعت مع أمر الصورة، وصورة الدمى مرجع للوضعية بس */
+C.dollPose=function(P,i,w){const s=P&&(P.shots||[])[i],d=s&&s.dolls;const t=d&&(w==='b'?d.poseB:d.poseA);if(!t)return '';
+ return '\n🎬 الوضعية من لوحة الإخراج (التزم بيها بالظبط). صورة الدمى المرفقة مرجع للوضعيات والأماكن وزاوية الكاميرا واتجاه الضوء بس، مش للشكل أو اللبس:\n'+t+'\nممنوع تظهر دمى أو أحزمة ملونة أو أسماء في الصورة.\n'};
+C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+d.mot+'\n':''};
+C.dollFile=function(s,w){const d=s&&s.dolls,u=d&&d[w];return u?C.dataFile(u,'pose-mannequins-'+(w==='b'?'end':'start')):null};
 C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';
  return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+((s.endDesc||'').trim()?' («'+s.endDesc.trim()+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
 let myPR=null;const _w=C.wrapPR;
 C.wrapPR=function(PR,getP){const a=PR.shotP,b=PR.imgP;
- if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP());
- if(b)PR.imgP=i=>b(i)+'\n'+C.lockTxt(getP());
+ if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP())+C.dollMot(getP(),i);
+ if(b)PR.imgP=i=>b(i)+'\n'+C.lockTxt(getP())+C.dollPose(getP(),i,'a');
  _w(PR,getP);myPR=PR};
 C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
  const ep=(s.endDesc||s.end||'').trim();
- const base=(myPR&&myPR.imgP?myPR.imgP(i):'').replace(/the exact first frame/i,'the exact LAST frame').replace('(اللحظة الأولى)','(قبل آخر لحظة)').replace(/\nوضع البداية: [^\n]*/,ep?'\nوضع النهاية (اللحظة المطلوبة في الصورة دي): '+ep:'');
+ const base=(myPR&&myPR.imgP?myPR.imgP(i):'').replace(C.dollPose(P,i,'a'),C.dollPose(P,i,'b')).replace(/the exact first frame/i,'the exact LAST frame').replace('(اللحظة الأولى)','(قبل آخر لحظة)').replace(/\nوضع البداية: [^\n]*/,ep?'\nوضع النهاية (اللحظة المطلوبة في الصورة دي): '+ep:'');
  return 'IMPORTANT: this is the LAST frame (end frame) of shot '+(i+1)+', not the first.\n'+((s.endDesc||'').trim()?'آخر لحظة في اللقطة: '+s.endDesc.trim():'آخر لحظة بعد ما الحركة تخلص: '+(s.move||s.desc||''))+'\n'+(st?'صورة البداية المرفقة هي أول كادر في نفس اللقطة: نفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو نتيجة الحركة.\n':'')+base};
 /* خانة الإطارات جوه كارت اللقطة */
 C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==='end',sug=!s.fm&&C.needEnd(s);
@@ -1432,6 +1437,8 @@ C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==
  <div class="row"><div><label class="l" style="margin-top:0">🎞️ مراجع الإطار</label><select data-si="${i}" data-sf="fm"><option value="">بداية بس</option><option value="end"${e?' selected':''}>بداية ونهاية</option></select></div>
  <div style="flex:0 0 auto;align-self:flex-end"><button class="b${s.test?' g':''}" data-tst="${i}" style="margin:0">🧪 ${s.test?'لقطة اختبار':'اختبار؟'}</button></div></div>
  ${(()=>{const pv=P.shots[i-1];return pv&&pv.fm==='end'&&pv.endImg&&!s.img&&s.imgMode!=='new'?'<div class="m" style="color:#86efac;margin-top:4px">🔗 صورة نهاية اللقطة '+i+' هتتبعت تلقائي كصورة بداية للقطة دي.</div>':''})()}
+ <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="b" data-dolls="${i}" style="margin:0">🎬 ${s.dolls?'عدّل الوضعية بالدمى':'رتّب الوضعية بالدمى'}</button>${s.dolls?`<button class="b r" data-dollsx="${i}" style="margin:0">✕</button>${s.dolls.a?`<img src="${s.dolls.a}" alt="" style="height:54px;border-radius:6px">`:''}${s.dolls.b?`<img src="${s.dolls.b}" alt="" style="height:54px;border-radius:6px">`:''}`:''}</div>
+ ${s.dolls?'<div class="m" style="color:#fcd34d;margin-top:4px">🎬 وضعية الدمى هتتبعت مع أمر الصورة'+(s.dolls.b?' وأمر صورة النهاية':'')+'.</div>':''}
  ${sug?'<div class="m" style="color:#c4b5fd;margin-top:4px">💡 اللقطة فيها تحوّل أو نهاية محددة: الأضمن «بداية ونهاية».</div>':''}
  ${e?`<label class="l">آخر لحظة في اللقطة (هتخلص على إيه بالظبط)</label><textarea rows="2" data-si="${i}" data-sf="endDesc" placeholder="مثال: العبوة واقفة لوحدها في نص الرف والضوء عليها">${esc(s.endDesc||'')}</textarea>
  ${s.endImg?`<img src="${s.endImg}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px">`:''}
@@ -1445,7 +1452,20 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tst]
  if(b.dataset.efx!==undefined){if(!confirm('تشيل صورة النهاية؟'))return;delete P.shots[+b.dataset.efx].endImg;sv();rr();return}
  const i=+(b.dataset.ef!==undefined?b.dataset.ef:b.dataset.efc),s=P.shots[i],t=C.endImgP(i);
  if(b.dataset.efc!==undefined){C.copyEn(t,'اتنسخ أمر صورة النهاية ✓');return}
- const st=s.img||C.frameImg(s.frame);C.sendPkg(t,[st&&C.dataFile(st,'start-shot'+(i+1)),...C.refFiles(P,s)])});
+ const st=s.img||C.frameImg(s.frame);C.sendPkg(t,[st&&C.dataFile(st,'start-shot'+(i+1)),...C.refFiles(P,s),C.dollFile(s,'b')])});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dolls],[data-dollsx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
+ if(b.dataset.dollsx!==undefined){if(!confirm('تشيل وضعية الدمى من اللقطة دي؟'))return;delete P.shots[+b.dataset.dollsx].dolls;sv();rr();return}
+ const i=+b.dataset.dolls,s=P.shots[i];if(!s)return;let ch=[];try{ch=C.shotCast(P,s).chars.map(c=>({id:c.id,name:c.name,look:c.look||''}))}catch(x){}
+ if(!ch.length){const tx=[s.desc,s.start,s.end,s.act].join(' ');ch=((C.lib&&C.lib.chars)||[]).filter(c=>c&&c.name&&tx.includes(c.name.trim())).map(c=>({id:c.id,name:c.name,look:c.look||''}))}
+ const h={back:(location.pathname.split('/').pop()||'index.html')+location.search,i,ttl:P.wname||P.title||P.bName||'',desc:s.desc||'',dur:+s.dur||4,aspect:P.aspect||'9:16',chars:ch,state:s.dolls&&s.dolls.state||null,t:Date.now()};
+ try{sv();localStorage.setItem('hs_dir_handoff',JSON.stringify(h))}catch(x){C.toast('⚠️ المساحة مليانة، مش قادر أفتح اللوحة');return}location.href='director.html?shot=1'});
+/* لما ترجع من لوحة الإخراج: الوضعية بتتحط في اللقطة */
+(function(){let r=null;try{r=JSON.parse(localStorage.getItem('hs_dir_return')||'null')}catch(x){}if(!r)return;
+ const here=location.pathname.split('/').pop()||'index.html';if(String(r.back||'').split('?')[0]!==here)return;
+ let n=0;const tick=()=>{const P=gP();const s=P&&P.shots&&P.shots[r.i];if(!s){if(++n<40)setTimeout(tick,200);return}
+  s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',state:r.state||null,t:Date.now()};if(r.b&&!s.fm)s.fm='end';
+  try{localStorage.removeItem('hs_dir_return')}catch(x){}sv();rr();C.toast('🎬 اتحطت وضعية الدمى في لقطة '+(r.i+1)+' ✓',3500)};
+ setTimeout(tick,300)})();
 
 /* ✨ شريط إبداع تحت الستوري بورد */
 let ebOpen=false;
