@@ -151,6 +151,11 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
   cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:right;
 }
 .tpl-card:hover{border-color:var(--gold);background:rgba(234,181,79,.06)}
+.galtabs{display:flex;gap:6px;margin-bottom:8px}.galtabs button{flex:1}.galtabs .on{outline:2px solid var(--gold)}
+.galchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.galchips button{white-space:nowrap;flex:0 0 auto}.galchips .on{outline:2px solid var(--gold)}
+.galgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.galitem{min-width:0}
+.galitem{background:transparent;border:1px solid var(--line,#333);border-radius:10px;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.galitem canvas{width:100%;height:auto;border-radius:6px;background:#111}.galitem small{font-size:10px;line-height:1.2;text-align:center}
 .tpl-card strong{font-size:13px;color:var(--text)}
 .tpl-card span{font-size:11.5px;color:var(--mut);line-height:1.4}
 
@@ -2646,9 +2651,87 @@ const TEMPLATES=[
   {n:'إنفوجرافيك بيانات',d:'رسم بياني متحرك بالأعمدة والنسب',mode:'chart',style:'tech',vs:'tech',ratio:'4:5',idea:'نمو المبيعات : 85%\nرضا العملاء : 96%\nسرعة التسليم : 92%\nالولاء للعلامة : 79%',biz:'تقرير 2026'},
   {n:'بودكاست / أوديو جرام',d:'موجة صوتية تفاعلية مع عنوان الحلقة',mode:'audiogram',style:'cine',vs:'cinematic',ratio:'1:1',idea:'كيف تبني مشروعك الأول من الصفر بدون رأس مال كبير؟',biz:'بودكاست فكرة'},
   {n:'كاروسيل تعليمي (5 شرائح)',d:'محتوى بوست إنستغرام جاهز للتصدير كصور',mode:'carousel',style:'editorial',vs:'editorial',ratio:'4:5',idea:'5 أخطاء تضيع إعلاناتك الممولة.\n1- عدم وضوح الهوك في أول ثانية.\n2- تزاحم الكلام على الصورة.\n3- غياب دعوة واضحة للتصرف.\nاحفظ البوست وطبقه في إعلانك القادم',biz:'أكاديمية التسويق'},
-  {n:'إطلاق خدمة / عيادة',d:'إعلان احترافي نظيف للخدمات الطبية أو الاستشارية',mode:'motion',style:'corporate',vs:'minimal',ratio:'9:16',idea:'بتدور على دكتور أسنان شاطر وبدون ألم؟ تقنيات حديثة ونتائج مضمونة. احجز كشفك الآن',biz:'المركز التخصصي'}
+  {n:'إطلاق خدمة / عيادة',d:'إعلان احترافي نظيف للخدمات الطبية أو الاستشارية',mode:'motion',style:'corporate',vs:'minimal',ratio:'9:16',idea:'بتدور على دكتور أسنان شاطر وبدون ألم؟ تقنيات حديثة ونتائج مضمونة. احجز كشفك الآن',biz:'المركز التخصصي'},
+  {n:'صيدلية: خدمة توصيل',d:'توصيل الدواء للمنازل',mode:'motion',style:'medical',vs:'corporate',ratio:'9:16',idea:'محتاج دواء ومش قادر تنزل؟ اتصل بالصيدلية واذكر طلبك ويوصلك لحد باب البيت. اطلب الآن',biz:'صيدلية [الاسم]'},
+  {n:'صيدلية: عرض الأسبوع',d:'عرض بأرقام تملؤها أنت',mode:'offer',style:'sunny',vs:'pop',ratio:'9:16',idea:'عرض الأسبوع في الصيدلية. [املأ العرض الحقيقي] لمدة [املأ المدة]. اطلب الآن',biz:'صيدلية [الاسم]'},
+  {n:'صيدلية: مواعيد العمل',d:'نعمل لوقت متأخر',mode:'motion',style:'medical',vs:'minimal',ratio:'9:16',idea:'الصيدلية مفتوحة من [املأ بداية الدوام] إلى [املأ نهاية الدوام]. نخدمك في أي وقت. تفضل بزيارتنا',biz:'صيدلية [الاسم]'},
+  {n:'عيادة أسنان: ابتسامة',d:'تعريف بالخدمات بلا وعود',mode:'motion',style:'medical',vs:'corporate',ratio:'9:16',idea:'ابتسامتك تستحق عناية. كشف وتنظيف وتجميل وزراعة بإشراف طبيب مختص. احجز موعدك الآن',biz:'عيادة [الاسم] للأسنان'},
+  {n:'عيادة أسنان: نصيحة',d:'نصيحة عناية بالأسنان',mode:'motion',style:'pastel',vs:'organic',ratio:'9:16',idea:'نصيحة اليوم: فرشاة الأسنان مرتين يوميًا وزيارة الطبيب كل ستة أشهر. احجز كشفك الدوري',biz:'عيادة [الاسم] للأسنان'},
+  {n:'عيادة جلدية',d:'عناية البشرة بأسلوب راقٍ',mode:'motion',style:'rose',vs:'luxury',ratio:'9:16',idea:'بشرتك تحتاج متخصصًا يفهمها. كشف وتشخيص ثم خطة عناية مناسبة لك. احجز استشارتك',biz:'عيادة [الاسم] للجلدية'},
+  {n:'مركز تغذية وحمية',d:'برامج غذائية فردية',mode:'motion',style:'forest',vs:'organic',ratio:'9:16',idea:'برنامج غذائي يناسب حياتك وحالتك. متابعة دورية وخطة واضحة. احجز جلسة التقييم',biz:'د/ [الاسم] للتغذية'},
+  {n:'معمل تحاليل',d:'حجز وزيارة منزلية',mode:'motion',style:'medical',vs:'corporate',ratio:'9:16',idea:'تحاليل طبية بدقة وسرعة في الاستلام. خدمة سحب العينات من المنزل متاحة. احجز الآن',biz:'معمل [الاسم]'},
+  {n:'مركز أشعة',d:'حجز مسبق وراحة',mode:'motion',style:'tech',vs:'tech',ratio:'9:16',idea:'أجهزة حديثة وفريق مدرب ونتيجة تصلك بوضوح. احجز موعد الأشعة الآن',biz:'مركز [الاسم] للأشعة'},
+  {n:'عيادة أطفال',d:'طمأنينة للأهل',mode:'motion',style:'sunny',vs:'pop',ratio:'9:16',idea:'صحة طفلك أولوية. متابعة نمو وتطعيمات وكشف دوري بإشراف طبيب أطفال. احجز لطفلك',biz:'عيادة [الاسم] للأطفال'},
+  {n:'عيادة نساء وتوليد',d:'متابعة حمل بأسلوب هادئ',mode:'motion',style:'rose',vs:'editorial',ratio:'9:16',idea:'رحلتك معنا مطمئنة. متابعة حمل وكشف دوري واستشارات بخصوصية تامة. احجزي موعدك',biz:'عيادة [الاسم]'},
+  {n:'علاج طبيعي',d:'تأهيل وحركة',mode:'motion',style:'organic',vs:'organic',ratio:'9:16',idea:'حركتك تستحق الاهتمام. تقييم حالتك وخطة تأهيل بإشراف أخصائي. احجز جلسة التقييم',biz:'مركز [الاسم] للعلاج الطبيعي'},
+  {n:'عيادة عيون',d:'فحص النظر',mode:'motion',style:'tech',vs:'minimal',ratio:'9:16',idea:'نظرك أمانة. فحص شامل وقياس نظر بأجهزة حديثة. احجز موعد الكشف',biz:'مركز [الاسم] للعيون'},
+  {n:'عيادة نفسية',d:'خصوصية وهدوء',mode:'motion',style:'pastel',vs:'editorial',ratio:'9:16',idea:'لست وحدك. جلسة استماع وتقييم في خصوصية تامة مع مختص. احجز موعدك',biz:'عيادة [الاسم]'},
+  {n:'مستشفى أو مركز طبي',d:'تعريف عام بالمركز',mode:'motion',style:'corporate',vs:'corporate',ratio:'9:16',idea:'رعاية طبية متكاملة تحت سقف واحد: عيادات متعددة ومعمل وأشعة وصيدلية. احجز الآن',biz:'مركز [الاسم] الطبي'},
+  {n:'حملة توعية صحية',d:'نصيحة صحية قصيرة',mode:'motion',style:'medical',vs:'editorial',ratio:'9:16',idea:'هل تعلم؟ شرب الماء بانتظام وحركة يومية بسيطة يدعمان صحتك. استشر طبيبك لأي سؤال',biz:'[الاسم]'},
+  {n:'تذكير بالكشف الدوري',d:'دعوة لزيارة الطبيب',mode:'motion',style:'forest',vs:'minimal',ratio:'9:16',idea:'الكشف الدوري خطوة بسيطة لراحة بالك. لا تؤجل موعدك. احجز اليوم',biz:'[الاسم]'}
 ];
-$('btnTemplates').onclick=()=>openModal('📚 مكتبة القوالب الجاهزة',body=>{
+/* ===== معرض قوالب التصميم: 21 تخطيطًا بلا وسائط × 7 مظاهر = 147 قالبًا ===== */
+const GAL_LAYS=['hero','split','cards','bignum','checks','quote','burst','marquee','frame','question','steps','grid','versus','cta','chat','review','audiogram','menu','chart','inkopen','lockup'];
+const GAL_LOOKS=[
+ {k:'gold',n:'فخم ذهبي',st:'gold',vs:'luxury',vi:0,pat:'lines',trans:'fade',cam:'push'},
+ {k:'med',n:'طبي نظيف',st:'medical',vs:'corporate',vi:0,pat:'dots',trans:'slide-u',cam:'none'},
+ {k:'neon',n:'نيون ليلي',st:'neon',vs:'kinetic',vi:1,pat:'grid',trans:'glitch',cam:'crash'},
+ {k:'pop',n:'بوب مشمس',st:'sunny',vs:'pop',vi:0,pat:'stripes',trans:'whip',cam:'impact'},
+ {k:'edi',n:'تحريري هادئ',st:'editorial',vs:'editorial',vi:0,pat:'none',trans:'wipe',cam:'none'},
+ {k:'cin',n:'سينمائي',st:'cine',vs:'cinematic',vi:0,pat:'none',trans:'zoom',cam:'push'},
+ {k:'org',n:'عضوي دافئ',st:'organic',vs:'organic',vi:0,pat:'waves',trans:'circle',cam:'pull'}
+];
+const GAL_SAMPLE={title:'عنوان إعلانك هنا',sub:'سطر توضيحي قصير',cta:'اطلب الآن',icon:'✨',num:'50%',before:'قبل',after:'بعد',
+ items:['الميزة الأولى','الميزة الثانية','الميزة الثالثة'],icons:['⭐','💎','🚀']};
+const GAL_ITEMS={menu:['الصنف الأول : 50 ج','الصنف الثاني : 80 ج','الصنف الثالث : 120 ج'],chart:['الجودة : 95%','الخدمة : 88%','الرضا : 92%'],chat:['مساء الخير، عندكم الخدمة؟','أكيد، تحت أمرك','تمام، احجز لي']};
+function galSample(l){const c=Object.assign({},GAL_SAMPLE);if(GAL_ITEMS[l])c.items=GAL_ITEMS[l].slice();return c}
+function galDraw(cv,lay,look){
+  const sS=P.style,sV=P.visualStyle,sA=P.autoStyle;
+  try{P.style=look.st;P.visualStyle=look.vs;
+    const sc=makeScene(galSample(lay),lay,{vi:look.vi,pat:look.pat});const[W,H]=dims();
+    const x=cv.getContext('2d');x.setTransform(cv.width/W,0,0,cv.width/W,0,0);drawScene(x,sc,staticTime(sc))}
+  finally{P.style=sS;P.visualStyle=sV;P.autoStyle=sA}
+}
+function galApply(lay,look){
+  pushUndo();P.autoStyle=false;P.style=look.st;P.visualStyle=look.vs;
+  P.scenes.forEach(s=>{s.vi=look.vi%((STYLES[look.st]||STYLES.gold).v.length);relayout(s,false)});
+  if(!P.scenes.length){P.scenes.push(makeScene(galSample(lay),lay,{vi:look.vi,pat:look.pat,trans:look.trans,cam:look.cam,dur:3}))}
+  else{const sc=P.scenes[Math.min(cur.scene,P.scenes.length-1)];const ex=extract(sc),m=galSample(lay);
+    for(const k in ex){const v=ex[k];if(v&&!(Array.isArray(v)&&!v.length))m[k]=v}
+    if(GAL_ITEMS[lay]&&!(ex.items&&ex.items.length>=2))m.items=GAL_ITEMS[lay].slice();
+    sc.content=m;sc.layout=lay;sc.vi=look.vi%((STYLES[look.st]||STYLES.gold).v.length);sc.pat=look.pat;sc.trans=look.trans;sc.cam=look.cam;relayout(sc,true)}
+  cur.layer=null;cur.mode='edit';syncTopControls();rebuildAll();$('modalBg').classList.remove('open');toast('تم تطبيق القالب')
+}
+function buildGallery(body){
+  let look='all';const chips=document.createElement('div');chips.className='galchips';
+  const grid=document.createElement('div');grid.className='galgrid';
+  const opts=[{k:'all',n:'الكل ('+GAL_LAYS.length*GAL_LOOKS.length+')'}].concat(GAL_LOOKS);
+  opts.forEach(o=>{const b=document.createElement('button');b.className='sm'+(o.k==='all'?' on':'');b.textContent=o.n;
+    b.onclick=()=>{look=o.k;[...chips.children].forEach(c=>c.classList.toggle('on',c===b));fill()};chips.appendChild(b)});
+  body.appendChild(chips);body.appendChild(grid);
+  const[W,H]=dims();const tw=240,th=Math.round(tw*H/W);
+  let queue=[],busy=false;
+  const pump=()=>{if(busy)return;busy=true;const step=()=>{let n=0;while(queue.length&&n<3){const j=queue.shift();if(j.cv.isConnected)galDraw(j.cv,j.lay,j.lk);n++}
+    if(queue.length)requestAnimationFrame(step);else busy=false};requestAnimationFrame(step)};
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const j=e.target._j;io.unobserve(e.target);if(j){queue.push(j);pump()}}})},{root:body.closest('.modal')||null,rootMargin:'300px'});
+  function fill(){grid.innerHTML='';queue=[];
+    GAL_LOOKS.filter(l=>look==='all'||l.k===look).forEach(lk=>GAL_LAYS.forEach(lay=>{
+      const it=document.createElement('button');it.className='galitem';
+      const cv=document.createElement('canvas');cv.width=tw;cv.height=th;cv._j={cv,lay,lk};
+      const sm=document.createElement('small');sm.textContent=LM[lay].n.split(':')[0]+' · '+lk.n;
+      it.appendChild(cv);it.appendChild(sm);it.onclick=()=>galApply(lay,lk);grid.appendChild(it);io.observe(cv)}))}
+  fill();
+}
+$('btnTemplates').onclick=()=>openModal('📚 مكتبة القوالب',body=>{
+  const tabs=document.createElement('div');tabs.className='galtabs';
+  const b1=document.createElement('button');b1.className='sm on';b1.textContent='🎨 قوالب التصميم ('+GAL_LAYS.length*GAL_LOOKS.length+')';
+  const b2=document.createElement('button');b2.className='sm';b2.textContent='💡 أفكار جاهزة ('+TEMPLATES.length+')';
+  tabs.appendChild(b1);tabs.appendChild(b2);body.appendChild(tabs);
+  const pane=document.createElement('div');body.appendChild(pane);
+  const show=n=>{b1.classList.toggle('on',n===1);b2.classList.toggle('on',n===2);pane.innerHTML='';n===1?buildGallery(pane):buildIdeas(pane)};
+  b1.onclick=()=>show(1);b2.onclick=()=>show(2);show(1)
+});
+function buildIdeas(body){
   const g=document.createElement('div');g.className='tpl-grid';
   TEMPLATES.forEach(tp=>{
     const card=document.createElement('button');card.className='tpl-card';
@@ -2661,7 +2744,7 @@ $('btnTemplates').onclick=()=>openModal('📚 مكتبة القوالب الجا
     g.appendChild(card);
   });
   body.appendChild(g);
-});
+}
 
 $('btnBrand').onclick=()=>openModal('🏷️ الهوية البصرية (Brand Kit)',body=>{
   body.innerHTML=`
