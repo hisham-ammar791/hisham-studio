@@ -1190,6 +1190,9 @@ inkopen(c,v,F,B,W,H){return[
   out.push(ctaPill(c,v,B,W,H,.88,1.8));return out.filter(Boolean)}
 };
 const LAYOUT_KEYS=Object.keys(LAYOUTS);
+/* التخطيطات الجديدة (تعديل 76) تُختار يدويًا أو من الكتالوج فقط، ولا تدخل في الاختيار التلقائي ولا في برومبت الذكاء الاصطناعي لأنها تحتاج محتوى مخصصًا */
+const MANUAL_LAYS=['countdown','stamp','route','clock','crossout','equation','rings3','badge','team','tip','loyalty','stackwords','highlight','echo','split2','mapcard','ticket','greeting','alert','myth','callouts'];
+const AUTO_KEYS=LAYOUT_KEYS.filter(k=>!MANUAL_LAYS.includes(k));
 
 /* ===== الخلفيات + مؤثرات المدارس البصرية ===== */
 function drawBG(ctx,W,H,v,pat,t){
@@ -1931,7 +1934,7 @@ function rerollScene(sc,i,n,keepLayout){
   if(c.toon)keepLayout=true;
   if(P.images.length&&!(c.img&&IMGS[c.img]))c.img=P.images[i%P.images.length];
   const prev=P.scenes[i-1],next=P.scenes[i+1];
-  const opts=LAYOUT_KEYS.filter(l=>okLayout(l,c)&&l!==sc.layout&&!(prev&&prev.layout===l)&&!(next&&next.layout===l)&&(l!=='cta'||i===n-1)&&(l!=='lockup'||i===n-1)&&(l!=='inkopen'||i===0));
+  const opts=AUTO_KEYS.filter(l=>okLayout(l,c)&&l!==sc.layout&&!(prev&&prev.layout===l)&&!(next&&next.layout===l)&&(l!=='cta'||i===n-1)&&(l!=='lockup'||i===n-1)&&(l!=='inkopen'||i===0));
   if(!keepLayout&&opts.length&&!(sc.layout==='cta'&&i===n-1))sc.layout=pick(rng,opts);
   sc.vi=Math.floor(rng()*3);sc.pat=pick(rng,Object.keys(PATS));sc.font=rng()<.55?pick(rng,HEADFONTS):'';
   sc.trans=pickTrans(rng,(P.scenes[i-1]||{}).trans);sc.fx=pickFx(rng);sc.cam=pickCam(rng);sc.content=c;relayout(sc,true);
@@ -2153,7 +2156,7 @@ function normScenes(arr,target){
     if(LM[l].img&&P.images.length)c.img=P.images[i%P.images.length];
     if(LM[l].vid&&P.videos.length)c.vid=P.videos[0];
     if(!okLayout(l,c))l=okLayout('hero',c)?'hero':'frame';
-    if(l===lastL){const alt=LAYOUT_KEYS.filter(x=>okLayout(x,c)&&x!==lastL&&x!=='cta'&&x!=='lockup'&&x!=='inkopen');if(alt.length)l=pick(rng,alt)}
+    if(l===lastL){const alt=AUTO_KEYS.filter(x=>okLayout(x,c)&&x!==lastL&&x!=='cta'&&x!=='lockup'&&x!=='inkopen');if(alt.length)l=pick(rng,alt)}
     lastL=l;
     out.push(makeScene(c,l,{dur:clamp(+o.dur||(target||15)/all.length,1.5,8),vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),font:rng()<.5?pick(rng,HEADFONTS):'',trans:(TRANS[o.trans]&&o.trans!=='none')?o.trans:pickTrans(rng,(out[out.length-1]||{}).trans),fx:pickFx(rng),cam:(CAMS[o.cam]&&o.cam!=='none')?o.cam:pickCam(rng)}));
   });
@@ -2166,7 +2169,7 @@ function buildAiPrompt(){
 النشاط: ${P.biz||'غير محدد'}
 البنية المقترحة: ${P.struct||'Hook ثم قيمة ثم CTA'}
 المدة: ${P.target?P.target+' ثانية':'حسب طول النص (لا تختصر ولا تكرر)'}، عدد المشاهد: ~${n}، النبرة: ${P.tone}
-القوالب المتاحة (layout): ${LAYOUT_KEYS.filter(k=>k!=='toon').join(', ')}
+القوالب المتاحة (layout): ${AUTO_KEYS.filter(k=>k!=='toon').join(', ')}
 منهج الكتابة (إلزامي): ابنِ المشاهد بخمس مراحل بالترتيب:
 1) هوك خاطف في أول 3 ثوانٍ: فكرة واحدة (رقم مذكور في الفكرة، أو سؤال عن موقف يعيشه الجمهور، أو جملة ضد المتوقع، أو أمر مباشر)، من سطرين على الأكثر، ولا يبدأ باسم الشركة.
 2) ألم الغياب: موقف ملموس (لحظة ومكان وتكلفة وقت أو مال)، ثم تصعيد بجملتين أو ثلاث فقط، بلا تخويف ولا شعور بالذنب.
