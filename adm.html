@@ -2299,9 +2299,9 @@ $('lightLeak').onchange=e=>{pushUndo();P.lightLeak=e.target.checked;refresh();sa
 ['idea','biz','target','tone'].forEach(id=>$(id).addEventListener('change',()=>{readIdeaForm();save()}));
 $('goAI').onclick=goAI;$('goLocal').onclick=goLocal;
 $('newAd2').onclick=()=>{
-  if(P.scenes.length&&!confirm('بدء إعلان جديد؟ تُمسح الفكرة والمشاهد الحالية (الهوية والصور المرفوعة تبقى، ويمكنك التراجع).'))return;
+  if(P.scenes.length&&!confirm('بدء إعلان جديد؟ تُمسح الفكرة والمشاهد الحالية، وكمان شعار وهوية الإعلان القديم (عشان ما يظهرش في إعلان عميل تاني). الصور المرفوعة تبقى، ويمكنك التراجع.'))return;
   stopPlay();pushUndo();$('idea').value='';$('biz').value='';$('proNote').style.display='none';window.__proSrc='';window.__proOut='';
-  P.scenes=[];cur.scene=0;cur.layer=null;cur.mode='edit';cur.t=0;readIdeaForm();rebuildAll();$('idea').focus();toast('إعلان جديد: اكتب فكرتك.')};
+  P.brand=Object.assign({},P.brand,{name:'',handle:'',phone:'',logoId:''});P.scenes=[];cur.scene=0;cur.layer=null;cur.mode='edit';cur.t=0;readIdeaForm();rebuildAll();$('idea').focus();toast('إعلان جديد: اكتب فكرتك، وحط شعار الإعلان ده من 🏷️ الهوية.',4500)};
 $('reroll').onclick=()=>{if(!P.scenes.length)return;pushUndo();directAd();P.scenes.forEach((sc,i)=>rerollScene(sc,i,P.scenes.length,false));cur.mode='edit';cur.layer=null;rebuildAll();toast('تم تنويع التصميم!')};
 
 $('scLayout').onchange=e=>{const sc=curScene();sc.content=extract(sc);const l=e.target.value;if(!okLayout(l,sc.content)){toast('هذا القالب يحتاج عناصر أو صورة/فيديو غير متوفرة في هذا المشهد');e.target.value=sc.layout;return}pushUndo();sc.layout=l;relayout(sc,true);cur.layer=null;buildSceneUI();buildLayerList();refresh();schedStrip()};
@@ -2609,7 +2609,7 @@ $('dlAllPng').onclick=async()=>{
 let lastBlob=null;
 $('rec').onclick=()=>{
   if(!P.scenes.length)return;
-  fixNames();{const ph=placeholders();if(ph.length&&!confirm('في الإعلان كلام لسه ما اتملاش:\n'+ph.join('\n')+'\n\nلو صدّرت دلوقتي هيظهر كده في الفيديو. اضغط «إلغاء» وعدّلها من خانة النص. تصدّر برضه؟'))return}
+  fixNames();if(P.brand.logoId&&!confirm('الإعلان هيطلع بشعار الهوية الحالية'+(P.brand.name?' («'+P.brand.name+'»)':'')+'. ده شعار الإعلان ده؟\nلو لأ اضغط إلغاء وغيّره من 🏷️ الهوية.'))return;{const ph=placeholders();if(ph.length&&!confirm('في الإعلان كلام لسه ما اتملاش:\n'+ph.join('\n')+'\n\nلو صدّرت دلوقتي هيظهر كده في الفيديو. اضغط «إلغاء» وعدّلها من خانة النص. تصدّر برضه؟'))return}
   const st=$('recStatus'),prog=$('recProg'),bar=prog.firstElementChild;
   const targetMax=+$('exRes').value===720?1280:1920,fps=+$('exFps').value||30;
   sizeCanvas(targetMax);
