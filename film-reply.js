@@ -63,7 +63,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp]'
 {const _sc=shotCard;shotCard=function(s,i){return _sc(s,i).replace(/<button class="b bl" data-a="syncSend"[^>]*>[^<]*<\/button>/,'')}}
 
 /* أي تعديل في خانة: باقي الخانات (في اللقطة واللقطات التانية) تتظبط عليه */
-const FL=[['dur','المدة'],['lyric','الحوار'],['desc','المشهد'],['cam','الكاميرا'],['move','الحركة'],['light','الإضاءة'],['start','البداية'],['act','الفعل'],['sec2','ثانوي'],['end','النهاية'],['env','البيئة'],['sfx','الصوت'],['look','تغيير الشكل'],['bgChg','تعديل الخلفية']];
+const FL=[['dur','المدة'],['lyric','الحوار'],['desc','المشهد'],['cam','الكاميرا'],['move','الحركة'],['light','الإضاءة'],['start','البداية'],['act','الفعل'],['sec2','ثانوي'],['end','النهاية'],['env','البيئة'],['sfx','الصوت'],['look','تغيير الشكل'],['bgChg','تعديل الخلفية'],['fn','الوظيفة الدرامية'],['props','الأغراض المرجعية'],['restr','القيود']];
 const SNAP={};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="edOn"],[data-a="edOff"]');if(!b)return;const i=+b.dataset.i,s=p().shots[i];if(!s)return;
  if(b.dataset.a==='edOn'){SNAP[i]=JSON.parse(JSON.stringify(s));return}
@@ -108,7 +108,7 @@ function applyFix(t){const P=p(),sc=(t.match(/===\s*السيناريو\s*===([\s
  const L=idx.map(([a,h],k)=>{const n=+((h.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/)||[0])[0]);return [n,parseShots(t.slice(a,(idx[k+1]||[t.length])[0]))[0]]}).filter(([n,x])=>x&&n>=1&&n<=P.shots.length);
  if(!L.length&&!(sc||'').trim()){alert('ما لقيتش لقطات بأرقامها في الرد («لقطة 5 | ...»)');return}
  st.snap('قبل توحيد الخانات',true);if((sc||'').trim().length>10)P.script=sc.trim();
- L.forEach(([n,x])=>{const o=P.shots[n-1];['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','refC','refP','bgChg','half','mine','sc'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});
+ L.forEach(([n,x])=>{const o=P.shots[n-1];['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','refC','refP','bgChg','half','mine','sc'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});['fn','props','restr'].forEach(q=>{if(!x[q]&&o[q])x[q]=o[q]});
   if(!x.dmove&&o.dmove)x.dmove=o.dmove;if(!x.dlens&&o.dlens)x.dlens=o.dlens;if(!Object.keys(x.emo||{}).length&&o.emo)x.emo=o.emo;P.shots[n-1]=x});
  P.pend=null;P.step=2;st.save();render();toast('✓ اتظبطت '+L.map(([n])=>'لقطة '+n).concat((sc||'').trim().length>10?['السيناريو']:[]).join('، ')+' (القديم في السجل 🕘)',5000)}
 
