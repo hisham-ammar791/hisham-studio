@@ -1,7 +1,7 @@
 /* film-sync.js — مزامنة اللقطة مع الصورة المعتمدة، واقتراحات بزرار «نفّذ»، وفاحص تعارض من غير ذكاء اصطناعي.
    بيشتغل فوق film.html: بيستخدم p و st و render و PR و parseShots و HDR و shotFull و SHOTFMT و imgNeed و esc و toast. */
 (function(){
-const SF=[['dur','المدة'],['lyric','الحوار'],['desc','المشهد'],['cam','الكاميرا'],['move','الحركة'],['light','الإضاءة'],['dmove','حركة الكاميرا'],['dlens','العدسة'],['emo','الإحساس'],['start','البداية'],['act','الفعل'],['sec2','ثانوي'],['end','النهاية'],['env','البيئة'],['sfx','الصوت'],['look','تغيير الشكل']];
+const SF=[['dur','المدة'],['lyric','الحوار'],['desc','المشهد'],['cam','الكاميرا'],['move','الحركة'],['light','الإضاءة'],['dmove','حركة الكاميرا'],['dlens','العدسة'],['emo','الإحساس'],['start','البداية'],['act','الفعل'],['sec2','ثانوي'],['end','النهاية'],['env','البيئة'],['sfx','الصوت'],['look','تغيير الشكل'],['fn','الوظيفة الدرامية'],['props','الأغراض المرجعية'],['restr','القيود']];
 const KEYS=SF.map(x=>x[0]),LB=Object.fromEntries(SF);
 const nm=(L,k)=>((L||[]).find(x=>x[0]===k)||[])[1]||'';
 const emoTxt=o=>Object.entries(o||{}).filter(([,v])=>v).map(([n,v])=>n+': '+nm(CORE.DEMO,v)).join('، ');
