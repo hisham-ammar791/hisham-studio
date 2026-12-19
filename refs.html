@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>🧭 مراجع الحركة والأساليب</title>
+<style>
+@font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
+:root{--bg:#090d16;--card:#131c2e;--panel:#1e293b;--accent:#38bdf8;--text:#f8fafc;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;background:#090d16ee;z-index:5;border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0;flex:1}header a{color:#fff;text-decoration:none;font-size:20px}
+main{padding:0 12px;max-width:820px;margin:auto}
+.c{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+.m{color:var(--muted);font-size:13px;line-height:1.7}
+input{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px;font-family:inherit;font-size:15px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{flex:1;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px;font-family:inherit;font-size:15px;cursor:pointer}
+.tabs button.on{background:#1d4ed8;border-color:#1d4ed8}
+h2{font-size:15px;margin:14px 0 4px;color:#cbd5e1}
+.it{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--border)}
+.it b{direction:ltr;unicode-bidi:isolate;font-size:13px;color:var(--accent);flex:none;max-width:48%;overflow-wrap:anywhere}
+.it span{flex:1;font-size:14px}
+.it button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;cursor:pointer;flex:none}
+a.l{color:var(--accent)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f3d33;border:1px solid #10b981;border-radius:10px;padding:8px 14px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header><a href="index.html" title="الرئيسية">↩</a><h1>🧭 مراجع الحركة والأساليب</h1></header>
+<main>
+<div class="c m">مرجع للقراءة والنسخ فقط، لا يشغّل شيئًا ولا يتصل بأي خدمة. الشرح العربي مختصر مني من أسماء الملفات ووصفها، ولم أشغّل الأدوات نفسها. اضغط «نسخ» لتأخذ اسم الحركة أو الأسلوب مع شرحه وتلصقه في برومبت أو في ماكينة الإعلانات.</div>
+<div class="tabs"><button id="t1" class="on">حركات اللقطات</button><button id="t2">أساليب بصرية</button></div>
+<input id="q" placeholder="ابحث بالاسم أو بالعربي" autocomplete="off">
+<div id="list"></div>
+<div class="c m">المصدر الكامل في مستودعيك الخاصين (يفتحان وأنت مسجّل دخول في GitHub):
+<br><a class="l" href="https://github.com/hisham-ammar791/video-shotcraft-pinned" target="_blank" rel="noopener">video-shotcraft-pinned</a> (Apache-2.0، النسخة 94b1378)
+<br><a class="l" href="https://github.com/hisham-ammar791/lemo-opuscar-pinned" target="_blank" rel="noopener">lemo-opuscar-pinned</a> (الكود MIT، والتوثيق CC BY-NC، والنسخة 439b98a)
+<br>النسختان مجمّدتان بلا تحديث تلقائي.</div>
+</main>
+<div id="toast">تم النسخ</div>
+<script>
+var SHOTS={
+'اللقطات والكاميرا':[['crash-zoom-punch','تقريب خاطف من لقطة عامة إلى تفصيلة، بارتداد أو بصدمة'],['depth-layer-moves','حركة طبقات بعمق: خلفية وأمامية بسرعات مختلفة'],['tension-camera-moves','حركات توتر: دوران مجمّد أو ابتعاد يعزل الشخصية'],['overhead-camera-moves','لقطة من الأعلى تنكشف تدريجيًا'],['space-camera-moves','حركة كاميرا ثلاثية الأبعاد وتفكيك الأجزاء'],['steep-tilt-glide','انزلاق بزاوية مائلة قوية'],['cursor-flyover','تحليق فوق الصفحة ثم تكبير على أجزاء واحدًا بعد الآخر']],
+'الافتتاح':[['brand-ink-open','رسم الشعار بحبر ثم كتابة الاسم'],['spotlight-hero-card','كشاف يمسح العتمة ويتوقف عند البطاقة الرئيسية'],['crane-rise-reveal','كاميرا ترتفع وتكشف المشهد كاملًا'],['text-as-mask','نص ضخم يُظهر فيديو من داخله'],['fracture','قطع متناثرة تتجمع في صورة واحدة'],['stroke-segment-build','العنوان يظهر من خطوط متفرقة حتى يُقرأ'],['icon-field-colorize','أيقونات رمادية تمتلئ الشاشة ثم تتلوّن بلون العلامة']],
+'الإيقاع والقطع':[['beat-cut-moves','قطع حاد على الإيقاع، ثلاث ومضات بيضاء على قصّات مختلفة'],['speed-ramp-freeze','تسريع ثم تجميد على لحظة'],['rhythm-interrupt-moves','كسر الإيقاع المنتظم لشدّ الانتباه'],['sakuga-timing-shift','تغيير توقيت الإطارات كما في الأنمي للتأكيد'],['trailer-grammar-moves','لغة التريلر: ومضات وصمت ثم ضربة'],['quad-split-parallel-scenes','أربعة مشاهد متوازية في شاشة واحدة'],['panel-grid-moves','شبكة لوحات تتحرك معًا']],
+'التأثيرات':[['impact-feedback','ردّ فعل الضربة: تجميد لحظة ورقم يقفز'],['slam-entrance-moves','دخول عنيف بضربة قوية'],['spotlight-sweep-moves','كشاف يكشف النص أو العنصر'],['light-play-moves','لمعان ومرور ضوء على الكلمة'],['riso-print-hits','انزياح ألوان الطباعة لحظة الصدمة'],['aurora-bloom-bg-flip','خلفية فاتحة تتحول لداكنة مع توهج ملوّن'],['brand-frame-snap','إطار بلون العلامة يحيط بالشاشة']],
+'الانتقالات والخاتمة':[['card-flip-reveal','قلب بطاقة لكشف المحتوى'],['circle-match-iris','انتقال بدائرة تتسع وتبتلع المشهد'],['bottom-push-stack-wipe','دفع من الأسفل ومسح للطبقات'],['logo-shrink-wordmark-lockup','الشعار يتقلص ويستقر بجانب الاسم'],['neon-triple-marquee','ثلاثة أسطر نيون تلخّص الرسالة'],['ui-strip-away-outro','الواجهة تتبخر من الأطراف للمركز وتبقى العلامة'],['grain-dissolve','النص يتحلل إلى حبيبات ثم يتجمع']]};
+var STYLES={'أساليب بصرية':[['whiteboard','سبورة بيضاء ورسم بقلم'],['chalkboard','سبورة طباشير'],['sketchnote','ملاحظات مرسومة باليد'],['stick-explainer','شرح بأشكال عيدان'],['paper-popup','ورق مجسّم يبرز'],['papercut-red','قصاصات ورق أحمر'],['watercolor','ألوان مائية'],['ink-wash','حبر شرقي متدرّج'],['woodcut','حفر على الخشب'],['engraving','نقش كلاسيكي'],['risograph','طباعة ريزو بألوان محدودة'],['halftone-dossier','نقاط طباعة وملف سري'],['pop-art','فن البوب'],['silkscreen-poster','ملصق طباعة حريرية'],['swiss-motion','تصميم سويسري نظيف'],['bauhaus-shapes','أشكال باوهاوس'],['memphis-diorama','ألوان ميمفيس ومجسّم'],['isometric-picture-book','كتاب مصوّر ثلاثي الأبعاد'],['iso-infographic','إنفوجرافيك مجسّم'],['blueprint','مخطط هندسي أزرق'],['hologram-hud','هولوغرام وشاشة عرض'],['neon-tubes','أنابيب نيون'],['one-bit-dither','أبيض وأسود بنقاط'],['pixel-rpg','ألعاب بكسل'],['hd-2d','بكسل بإضاءة حديثة'],['lowpoly-island','جزيرة بمضلعات قليلة'],['cel-anime-80s','أنمي الثمانينات'],['rubber-hose','كرتون الثلاثينات المطاطي'],['midcentury-toon','كرتون منتصف القرن'],['manga-panels','لوحات مانجا'],['comic-history','تاريخ بقالب القصص المصورة'],['silent-film','فيلم صامت'],['newsreel','نشرة أخبار قديمة'],['news-package','حزمة تقرير إخباري'],['dark-documentary','وثائقي داكن'],['dark-keynote','عرض داكن فاخر'],['vintage-collage','كولاج عتيق'],['shadow-puppet','عرائس الظل'],['silhouette-rhythm','ظلال على إيقاع'],['map-explainer','شرح على خريطة'],['transit-map','خريطة مترو'],['teardown','تفكيك جهاز'],['instruction-manual','دليل تعليمات'],['text-flash-cuts','ومضات نصوص سريعة'],['telestrator','رسم فوق الفيديو كالمحللين'],['microscope','عدسة مجهر'],['thermal-camera','كاميرا حرارية'],['tilt-shift','تصغير بتعتيم الأطراف'],['one-line','رسم بخط واحد متصل'],['stained-glass','زجاج ملوّن'],['ukiyoe','طباعة يابانية قديمة']]};
+var cur='s',Q=document.getElementById('q'),L=document.getElementById('list');
+function render(){var D=cur==='s'?SHOTS:STYLES,q=Q.value.trim().toLowerCase(),h='';
+for(var g in D){var rows=D[g].filter(function(r){return !q||r[0].indexOf(q)>-1||r[1].indexOf(q)>-1});if(!rows.length)continue;
+h+='<div class="c"><h2>'+g+'</h2>'+rows.map(function(r){return '<div class="it"><b>'+r[0]+'</b><span>'+r[1]+'</span><button data-t="'+r[0]+' — '+r[1]+'">نسخ</button></div>'}).join('')+'</div>'}
+L.innerHTML=h||'<div class="c m">لا نتائج.</div>'}
+function sw(k){cur=k;document.getElementById('t1').className=k==='s'?'on':'';document.getElementById('t2').className=k==='s'?'':'on';render()}
+document.getElementById('t1').onclick=function(){sw('s')};document.getElementById('t2').onclick=function(){sw('t')};
+Q.oninput=render;
+L.onclick=function(e){var t=e.target.getAttribute&&e.target.getAttribute('data-t');if(!t)return;
+function ok(){var o=document.getElementById('toast');o.style.display='block';setTimeout(function(){o.style.display='none'},1200)}
+try{navigator.clipboard.writeText(t).then(ok,function(){fb(t);ok()})}catch(x){fb(t);ok()}};
+function fb(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}
+render();
+</script>
+</body>
+</html>
