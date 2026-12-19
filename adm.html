@@ -611,13 +611,13 @@ const VSTYLE_FX={
  collage:{radius:8,stroke:4,frame:'border',grain:true,scan:false,letterbox:false,hardShadow:true}
 };
 const PATS={dots:'نقاط',lines:'خطوط مائلة',rings:'دوائر',grid:'شبكة',waves:'موجات',plus:'علامات +',stripes:'شرائط',none:'بدون'};
-const TRANS={fade:'تلاشي','slide-l':'انزلاق يسار','slide-r':'انزلاق يمين','slide-u':'انزلاق لأعلى','slide-d':'انزلاق لأسفل',zoom:'زوم',wipe:'مسح',circle:'دائرة',whip:'ويب بان',flip:'قلب',blur:'ضبابية',glitch:'جليتش',spin:'دوران',shutter:'ستائر',none:'بدون'};
+const TRANS={fade:'تلاشي','slide-l':'انزلاق يسار','slide-r':'انزلاق يمين','slide-u':'انزلاق لأعلى','slide-d':'انزلاق لأسفل',zoom:'زوم',wipe:'مسح',circle:'دائرة',whip:'ويب بان',flip:'قلب',blur:'ضبابية',glitch:'جليتش',spin:'دوران',shutter:'ستائر',flash:'ومضة بيضاء',push:'دفع من الأسفل',grain:'تحلل حبيبات',none:'بدون'};
 const TRANS_KEYS=Object.keys(TRANS).filter(k=>k!=='none');
 const ANIMS={fade:'تلاشي',rise:'يصعد',drop:'ينزل',slideR:'من اليمين',slideL:'من اليسار',pop:'بوب',zoom:'زوم',bounce:'ارتداد',spin:'دوران',type:'كتابة',wipe:'مسح',growY:'ينمو لأعلى',words:'كلمة بكلمة',none:'ثابت'};
 const IDLES={'':'بدون',float:'طفو',pulse:'نبض',spin:'دوران بطيء',drift:'انجراف',sway:'تمايل',kb:'تقريب كاميرا'};
 const FXS={none:'بدون',stars:'نجوم لامعة',confetti:'كونفيتي',bubbles:'فقاعات',streaks:'خطوط ضوء',embers:'شرر'};
-const CAMS={none:'بدون',push:'تقريب بطيء',pull:'ابتعاد بطيء',panL:'انزلاق يسار',panR:'انزلاق يمين'};
-const pickCam=r=>pick(r,['push','push','pull','panL','panR','none']);
+const CAMS={none:'بدون',push:'تقريب بطيء',pull:'ابتعاد بطيء',panL:'انزلاق يسار',panR:'انزلاق يمين',crash:'تقريب خاطف',impact:'تقريب خاطف بصدمة',crane:'رافعة تصعد',freeze:'تسريع ثم تجمّد'};
+const pickCam=r=>pick(r,['push','push','pull','panL','panR','none','crane','crash']);
 const pickFx=r=>pick(r,['stars','confetti','bubbles','streaks','embers','stars','streaks','none']);
 const MUSIC_NAMES={energetic:'حماسية',calm:'هادئة',epic:'ملحمية',fun:'مرحة',groove:'لو-فاي',tech:'تقنية'};
 
@@ -733,6 +733,8 @@ const LM={
  grid:{n:'شبكة أيقونات',f:['title','items','icons'],items:2},
  versus:{n:'قبل وبعد',f:['title','before','after'],need:'before'},
  cta:{n:'ختام ودعوة',f:['title','sub','cta','icon']},
+ inkopen:{n:'افتتاح العلامة: خطوط ثم كتابة الاسم',f:['title','sub']},
+ lockup:{n:'ختام العلامة: الشعار بجانب الاسم',f:['title','sub','cta','icon']},
  product:{n:'منتج بصورة',f:['title','sub','cta','img'],img:true},
  photobg:{n:'صورة بخلفية كاملة / سلايد شو',f:['title','sub','cta','img'],img:true},
  /* --- الأنواع الجديدة --- */
@@ -972,6 +974,20 @@ const LAYOUTS={
   if(c.sub)out.push(T('sub',c.sub,.5*W,.91*H,fs(c.sub,42),{font:B,color:v.ink,alpha:.85,delay:1.0}));
   return out},
 
+inkopen(c,v,F,B,W,H){return[
+  S('rect',.5*W,.34*H,.5*W,5,v.acc,{anim:'wipe',dur:.5}),
+  S('rect',.5*W,.34*H,5,.16*H,v.acc,{anim:'growY',dur:.5,delay:.12}),
+  S('ring',.5*W,.34*H,.2*W,.2*W,v.acc,{alpha:.7,stroke:5,anim:'zoom',delay:.3}),
+  T('title',c.title,.5*W,.56*H,fs(c.title,128),{font:F,weight:900,color:v.ink,maxW:.86*W,delay:.7,anim:'type',glow:v.acc,shadow:20}),
+  c.sub&&T('sub',c.sub,.5*W,.7*H,fs(c.sub,50),{font:B,color:v.ink,alpha:.88,maxW:.8*W,delay:1.5,anim:'fade'})].filter(Boolean)},
+ lockup(c,v,F,B,W,H){return[
+  S('glow',.5*W,.38*H,900,900,v.acc,{alpha:.4,anim:'fade'}),
+  S('ring',.5*W,.38*H,.62*W,.62*W,v.acc,{alpha:.55,stroke:8,anim:'zoom',dur:.6}),
+  E('icon',c.icon||'✨',.5*W,.38*H,.2*W,{anim:'pop',delay:.5,idle:'pulse'}),
+  S('rect',.5*W,.585*H,.26*W,8,v.acc,{anim:'wipe',delay:.8}),
+  T('title',c.title,.5*W,.66*H,fs(c.title,104),{font:F,weight:900,color:v.ink,maxW:.86*W,delay:.9,anim:'rise',glow:v.acc}),
+  c.sub&&T('sub',c.sub,.5*W,.76*H,fs(c.sub,50),{font:B,color:v.ink,alpha:.88,maxW:.82*W,delay:1.15,anim:'fade'}),
+  ctaPill(c,v,B,W,H,.89,1.4)].filter(Boolean)},
  videobg(c,v,F,B,W,H){return[
   VID(c.vid,.5*W,.5*H,W,H,{cover:true,role:'bgvid'}),
   S('shade',.5*W,.5*H,W,H,'#000000',{anim:'fade',alpha:.75}),
@@ -1462,7 +1478,7 @@ function drawScene(ctx,sc,t,sceneIdx){
   const[W,H]=dims();const St=STYLES[P.style]||STYLES.gold;const v=St.v[sc.vi%St.v.length];
   const cm=sc.cam||'none',pp=Math.max(0,Math.min(1,t/Math.max(.5,sc.dur)));
   ctx.save();
-  if(cm!=='none'){const z=cm==='push'?1+.07*pp:cm==='pull'?1.08-.07*pp:1.07,tx=cm==='panL'?-(pp-.5)*W*.05:cm==='panR'?(pp-.5)*W*.05:0;ctx.translate(W/2+tx,H/2);ctx.scale(z,z);ctx.translate(-W/2,-H/2)}
+  if(cm!=='none'){const cz=camXform(cm,pp,W,H);ctx.translate(W/2+cz.tx,H/2+cz.ty);ctx.scale(cz.z,cz.z);ctx.translate(-W/2,-H/2)}
   drawBG(ctx,W,H,v,sc.pat,t);
   drawVisualStyle(ctx,W,H,v,resolveVisualStyle(),t);
   drawFX(ctx,W,H,v,sc.fx,t);
@@ -1477,6 +1493,28 @@ function drawScene(ctx,sc,t,sceneIdx){
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.24)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   drawBrandMark(ctx,W,H,v);
   if(typeof sceneIdx==='number')drawCarouselBadge(ctx,W,H,v,sceneIdx);
+}
+
+/* حركات الكاميرا (فكرتها من بطاقات حركة اللقطات: تقريب خاطف، رافعة، تسريع ثم تجمّد) */
+function camXform(cm,pp,W,H){
+  let z=1,tx=0,ty=0;
+  if(cm==='push')z=1+.07*pp;
+  else if(cm==='pull')z=1.08-.07*pp;
+  else if(cm==='panL'){z=1.07;tx=-(pp-.5)*W*.05}
+  else if(cm==='panR'){z=1.07;tx=(pp-.5)*W*.05}
+  else if(cm==='crash'||cm==='impact'){
+    /* لقطة عامة ثابتة ثم ضغطة سريعة عند 35% إلى 50% من اللقطة، ثم استقرار */
+    const a=clamp((pp-.35)/.15,0,1),e=1-Math.pow(1-a,3);
+    z=1+.22*e;
+    if(cm==='crash'&&a>=1)z+=Math.sin((pp-.5)*40)*.012*Math.exp(-(pp-.5)*12);
+    if(cm==='impact'&&pp>.5){const d=Math.exp(-(pp-.5)*14);tx=Math.sin(pp*90)*W*.012*d;ty=Math.cos(pp*110)*H*.008*d}
+  }
+  else if(cm==='crane'){const e=pp*pp*(3-2*pp);z=1.1;ty=(.5-e)*H*.06}
+  else if(cm==='freeze'){
+    /* يسرّع التقريب ثم يتجمّد في آخر 25% من اللقطة */
+    const a=clamp(pp/.75,0,1);z=1+.16*(a*a);
+  }
+  return{z:z,tx:tx,ty:ty};
 }
 
 /* ===== الانتقالات ===== */
@@ -1501,6 +1539,11 @@ function comp(c,A,B,p,type,cw,ch,seed){
      if(half){c.rotate(q*.6);const s=1-q*.7;c.scale(s,s);c.globalAlpha=1-q;c.drawImage(A,-cw/2,-ch/2)}
      else{c.rotate(-(1-q)*.6);const s=.3+q*.7;c.scale(s,s);c.globalAlpha=q;c.drawImage(B,-cw/2,-ch/2)}break}
    case'shutter':{c.drawImage(A,0,0);const n=7,bh=ch/n;for(let i=0;i<n;i++){const pi=clamp(e*1.6-i/n*.6,0,1);if(pi>0)c.drawImage(B,0,i*bh,cw,bh*pi,0,i*bh,cw,bh*pi)}break}
+   case'flash':{c.drawImage(p<.5?A:B,0,0);c.globalAlpha=Math.sin(Math.PI*p);c.fillStyle='#fff';c.fillRect(0,0,cw,ch);break}
+   case'push':{c.save();const s=1-.08*e;c.translate(cw/2,ch/2);c.scale(s,s);c.translate(-cw/2,-ch/2);c.drawImage(A,0,0);c.fillStyle='rgba(0,0,0,'+(.45*e)+')';c.fillRect(0,0,cw,ch);c.restore();
+     c.drawImage(B,0,(1-e)*ch);break}
+   case'grain':{c.drawImage(A,0,0);const gs=Math.max(8,Math.round(cw/54));const r=mulberry(seed+7);
+     for(let y=0;y<ch;y+=gs)for(let x=0;x<cw;x+=gs){if(r()<e*1.15-.08)c.drawImage(B,x,y,gs,gs,x,y,gs,gs)}break}
    default:c.drawImage(A,0,0);c.globalAlpha=e;c.drawImage(B,0,0);
   }
   c.restore();
@@ -1642,7 +1685,7 @@ function rerollScene(sc,i,n,keepLayout){
   if(c.toon)keepLayout=true;
   if(P.images.length&&!(c.img&&IMGS[c.img]))c.img=P.images[i%P.images.length];
   const prev=P.scenes[i-1],next=P.scenes[i+1];
-  const opts=LAYOUT_KEYS.filter(l=>okLayout(l,c)&&l!==sc.layout&&!(prev&&prev.layout===l)&&!(next&&next.layout===l)&&(l!=='cta'||i===n-1));
+  const opts=LAYOUT_KEYS.filter(l=>okLayout(l,c)&&l!==sc.layout&&!(prev&&prev.layout===l)&&!(next&&next.layout===l)&&(l!=='cta'||i===n-1)&&(l!=='lockup'||i===n-1)&&(l!=='inkopen'||i===0));
   if(!keepLayout&&opts.length&&!(sc.layout==='cta'&&i===n-1))sc.layout=pick(rng,opts);
   sc.vi=Math.floor(rng()*3);sc.pat=pick(rng,Object.keys(PATS));sc.font=rng()<.55?pick(rng,HEADFONTS):'';
   sc.trans=pickTrans(rng,(P.scenes[i-1]||{}).trans);sc.fx=pickFx(rng);sc.cam=pickCam(rng);sc.content=c;relayout(sc,true);
@@ -1864,9 +1907,9 @@ function normScenes(arr,target){
     if(LM[l].img&&P.images.length)c.img=P.images[i%P.images.length];
     if(LM[l].vid&&P.videos.length)c.vid=P.videos[0];
     if(!okLayout(l,c))l=okLayout('hero',c)?'hero':'frame';
-    if(l===lastL){const alt=LAYOUT_KEYS.filter(x=>okLayout(x,c)&&x!==lastL&&x!=='cta');if(alt.length)l=pick(rng,alt)}
+    if(l===lastL){const alt=LAYOUT_KEYS.filter(x=>okLayout(x,c)&&x!==lastL&&x!=='cta'&&x!=='lockup'&&x!=='inkopen');if(alt.length)l=pick(rng,alt)}
     lastL=l;
-    out.push(makeScene(c,l,{dur:clamp(+o.dur||(target||15)/all.length,1.5,8),vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),font:rng()<.5?pick(rng,HEADFONTS):'',trans:pickTrans(rng,(out[out.length-1]||{}).trans),fx:pickFx(rng),cam:pickCam(rng)}));
+    out.push(makeScene(c,l,{dur:clamp(+o.dur||(target||15)/all.length,1.5,8),vi:Math.floor(rng()*3),pat:pick(rng,Object.keys(PATS)),font:rng()<.5?pick(rng,HEADFONTS):'',trans:(TRANS[o.trans]&&o.trans!=='none')?o.trans:pickTrans(rng,(out[out.length-1]||{}).trans),fx:pickFx(rng),cam:(CAMS[o.cam]&&o.cam!=='none')?o.cam:pickCam(rng)}));
   });
   return out;
 }
@@ -1889,8 +1932,10 @@ function buildAiPrompt(){
 - استخدم عربية مصرية طبيعية أو لغة الإعلان المناسبة لنشاط العميل، وجمل قصيرة سريعة القراءة (3 إلى 7 كلمات للعنوان).
 - ممنوع اختراع أسعار أو خصومات أو أرقام هواتف أو ادعاءات طبية غير مذكورة في الفكرة.
 - نوّع القوالب بين المشاهد ولا تكرر نفس القالب مرتين متتاليتين.
+- الحركات (اختيارية لكل مشهد، من القوائم التالية فقط): cam من ${Object.keys(CAMS).filter(k=>k!=='none').join(', ')} (مثلًا crash للتقريب على لحظة التأكيد، وfreeze قبل الدعوة)، وtrans من ${TRANS_KEYS.join(', ')} (مثلًا flash أو grain عند تغيّر الفكرة). لا تستخدم crash أو impact إلا في مشهدين على الأكثر.
+- للافتتاح يمكن استخدام inkopen (اسم العلامة يُكتب كتابة)، وللختام lockup (الشعار والاسم والدعوة).
 أخرج JSON فقط بدون أي نص إضافي بهذا الشكل:
-{"scenes":[{"layout":"hero","dur":3,"title":"","sub":"","cta":"","num":"","icon":"✨","items":[],"before":"","after":""}]}`;
+{"scenes":[{"layout":"hero","dur":3,"cam":"crash","trans":"flash","title":"","sub":"","cta":"","num":"","icon":"✨","items":[],"before":"","after":""}]}`;
   return prompt;
 }
 async function goAI(){
