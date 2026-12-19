@@ -482,6 +482,7 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
     <div class="btns">
       <button id="aScript">📋 نسخ نص التعليق الصوتي</button>
       <button id="aFit">⏱️ ضبط المشاهد على التعليق</button>
+      <button id="aBeat">🥁 قطع المشاهد على إيقاع الموسيقى</button>
     </div>
     <textarea id="aScriptBox" rows="5" style="display:none" readonly></textarea>
     <button id="aTest" class="pri">▶ جرّب الصوت مع الفيديو</button>
@@ -611,7 +612,7 @@ const VSTYLE_FX={
  collage:{radius:8,stroke:4,frame:'border',grain:true,scan:false,letterbox:false,hardShadow:true}
 };
 const PATS={dots:'نقاط',lines:'خطوط مائلة',rings:'دوائر',grid:'شبكة',waves:'موجات',plus:'علامات +',stripes:'شرائط',none:'بدون'};
-const TRANS={fade:'تلاشي','slide-l':'انزلاق يسار','slide-r':'انزلاق يمين','slide-u':'انزلاق لأعلى','slide-d':'انزلاق لأسفل',zoom:'زوم',wipe:'مسح',circle:'دائرة',whip:'ويب بان',flip:'قلب',blur:'ضبابية',glitch:'جليتش',spin:'دوران',shutter:'ستائر',flash:'ومضة بيضاء',push:'دفع من الأسفل',grain:'تحلل حبيبات',none:'بدون'};
+const TRANS={fade:'تلاشي','slide-l':'انزلاق يسار','slide-r':'انزلاق يمين','slide-u':'انزلاق لأعلى','slide-d':'انزلاق لأسفل',zoom:'زوم',wipe:'مسح',circle:'دائرة',whip:'ويب بان',flip:'قلب',blur:'ضبابية',glitch:'جليتش',spin:'دوران',shutter:'ستائر',flash:'ومضة بيضاء',push:'دفع من الأسفل',none:'بدون'};
 const TRANS_KEYS=Object.keys(TRANS).filter(k=>k!=='none');
 const ANIMS={fade:'تلاشي',rise:'يصعد',drop:'ينزل',slideR:'من اليمين',slideL:'من اليسار',pop:'بوب',zoom:'زوم',bounce:'ارتداد',spin:'دوران',type:'كتابة',wipe:'مسح',growY:'ينمو لأعلى',words:'كلمة بكلمة',none:'ثابت'};
 const IDLES={'':'بدون',float:'طفو',pulse:'نبض',spin:'دوران بطيء',drift:'انجراف',sway:'تمايل',kb:'تقريب كاميرا'};
@@ -1542,8 +1543,6 @@ function comp(c,A,B,p,type,cw,ch,seed){
    case'flash':{c.drawImage(p<.5?A:B,0,0);c.globalAlpha=Math.sin(Math.PI*p);c.fillStyle='#fff';c.fillRect(0,0,cw,ch);break}
    case'push':{c.save();const s=1-.08*e;c.translate(cw/2,ch/2);c.scale(s,s);c.translate(-cw/2,-ch/2);c.drawImage(A,0,0);c.fillStyle='rgba(0,0,0,'+(.45*e)+')';c.fillRect(0,0,cw,ch);c.restore();
      c.drawImage(B,0,(1-e)*ch);break}
-   case'grain':{c.drawImage(A,0,0);const gs=Math.max(20,Math.round(cw/30));const r=mulberry(seed+7);
-     c.save();c.beginPath();for(let y=0;y<ch;y+=gs)for(let x=0;x<cw;x+=gs){if(r()<e*1.15-.08)c.rect(x,y,gs,gs)}c.clip();c.drawImage(B,0,0);c.restore();break}
    default:c.drawImage(A,0,0);c.globalAlpha=e;c.drawImage(B,0,0);
   }
   c.restore();
@@ -1678,6 +1677,23 @@ function relayout(sc,keep){
 function makeScene(content,layout,o={}){
   const sc={id:uid(),dur:o.dur||3,content,layout,vi:o.vi||0,pat:o.pat||'dots',font:o.font||'',trans:o.trans||'fade',fx:o.fx||'none',cam:o.cam||'none',layers:[]};
   relayout(sc,true);return sc;
+}
+/* كشف النبض (BPM) من ملف صوت: غلاف الطاقة ثم الارتباط الذاتي بين 70 و180 نبضة في الدقيقة */
+function detectBPM(buf){
+  const sr=buf.sampleRate,ch=buf.getChannelData(0),hop=Math.round(sr/100);
+  const n=Math.min(Math.floor(ch.length/hop),6000);if(n<300)return 0;
+  const env=new Float32Array(n);
+  for(let i=0;i<n;i++){let e=0;for(let j=0;j<hop;j+=2){const v=ch[i*hop+j]||0;e+=v*v}env[i]=Math.sqrt(e/(hop/2))}
+  const on=new Float32Array(n);for(let i=1;i<n;i++)on[i]=Math.max(0,env[i]-env[i-1]);
+  let best=0,bl=0;
+  for(let lag=33;lag<=86;lag++){let sum=0;for(let i=lag;i<n;i++)sum+=on[i]*on[i-lag];
+    const w=sum/(n-lag);if(w>best){best=w;bl=lag}}
+  if(!bl)return 0;let bpm=6000/bl;while(bpm<80)bpm*=2;while(bpm>160)bpm/=2;return Math.round(bpm*10)/10;
+}
+/* يضبط مدة كل مشهد على مضاعف صحيح من النبضة (بحد أدنى نبضتين) ليقع القطع على الإيقاع */
+function snapScenesToBeat(bpm){
+  const beat=60/bpm;
+  P.scenes.forEach(sc=>{const k=Math.max(2,Math.round(sc.dur/beat));sc.dur=clamp(Math.round(k*beat*100)/100,1,30)});
 }
 function pickTrans(rng,prev){const pl=TRANS_KEYS.filter(x=>x!==prev);return pick(rng,pl.length?pl:TRANS_KEYS)}
 function rerollScene(sc,i,n,keepLayout){
@@ -2377,6 +2393,15 @@ function bindAudioUI(){
     const lines=P.scenes.map(sc=>{const c=extract(sc);return[c.title,c.sub,...(c.items||[]),c.before&&c.after?c.before+'، '+c.after:'',c.cta].filter(Boolean).join('. ')}).filter(Boolean);
     const box=$('aScriptBox');box.value=lines.join('\n\n');box.style.display='block';box.select();
     try{await navigator.clipboard.writeText(box.value);toast('تم نسخ نص التعليق!')}catch(e){try{document.execCommand('copy');toast('تم النسخ!')}catch(e2){}}
+  };
+  $('aBeat').onclick=()=>{
+    let bpm=0,src='';
+    if(AU.music){bpm=detectBPM(AU.music);src='من الموسيقى المرفوعة'}
+    else{const m=MUSIC[A.auto?'energetic':A.music];if(m){bpm=m.bpm;src='من أسلوب الموسيقى المدمجة'}}
+    if(!bpm){st.className='status err';st.textContent='تعذّر تحديد الإيقاع. ارفع موسيقى واضحة النبض أو اختر أسلوب موسيقى مدمجًا.';return}
+    pushUndo();const before=total();snapScenesToBeat(bpm);
+    renderStrip();buildSceneUI();refresh();save();st.className='status ok';
+    st.textContent='ضُبط القطع على '+bpm+' نبضة في الدقيقة ('+src+'). المدة '+before.toFixed(1)+'ث صارت '+total().toFixed(1)+'ث. اضبط «إزاحة الموسيقى» إن لم يقع أول نبض مع بداية الإعلان.';
   };
   $('aFit').onclick=()=>{
     if(!AU.voice){st.className='status err';st.textContent='ارفع التعليق الصوتي أولًا.';return}
