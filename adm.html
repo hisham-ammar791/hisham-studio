@@ -325,6 +325,12 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
     <div class="btns">
       <button id="goAI" class="pri">✨ برومبت للذكاء الاصطناعي</button>
       <button id="goPro" class="pri">✍️ اكتب سكريبت احترافي (هوك خاطف)</button>
+      <div class="m" style="margin-top:8px">قوالب جاهزة لصيدلية هشام عمار (تعتمد على ما ذكرته فقط: الاسم، فتح حتى 2 ص، التوصيل). ما بين [ ] تملؤه أنت قبل النشر.</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button class="phT" data-k="late">🌙 مفتوحون حتى 2 ص</button>
+        <button class="phT" data-k="deliv">🛵 توصيل للمنازل</button>
+        <button class="phT" data-k="offer">🏷️ عرض الأسبوع</button>
+      </div>
       <div class="status" id="proNote" style="display:none;white-space:pre-wrap"></div>
       <button id="goLocal">⚡ ابنِ محليًا (فوري)</button>
       <button id="reroll">🎲 نوّع التصميم</button>
@@ -1695,6 +1701,32 @@ function snapScenesToBeat(bpm){
   const beat=60/bpm;
   P.scenes.forEach(sc=>{const k=Math.max(2,Math.round(sc.dur/beat));sc.dur=clamp(Math.round(k*beat*100)/100,1,30)});
 }
+/* قوالب صيدلية هشام عمار: لا أرقام ولا ادعاءات طبية ولا وعود وقت، وما بين [ ] يملؤه هشام */
+function pharmacyPlan(kind){
+  const nm='صيدلية هشام عمار',ph=(P.brand&&P.brand.phone)||'[املأ رقم الطلب]';
+  const M=(c,l,o)=>makeScene(c,l,Object.assign({dur:3,vi:0,pat:'dots'},o||{}));
+  let sc=[];
+  if(kind==='late'){
+    sc=[M({title:'محتاج دواء في آخر الليل؟',icon:'🌙'},'hero',{dur:3,cam:'crash',trans:'flash'}),
+        M({title:'نفتح حتى الثانية صباحًا',sub:'من العاشرة صباحًا',num:'2 ص'},'bignum',{dur:3.2,cam:'push',trans:'push'}),
+        M({title:nm,sub:'بجانبك دائمًا',cta:'اتصل الآن',icon:'💊'},'lockup',{dur:3.4,cam:'freeze',trans:'fade'})];
+  }else if(kind==='deliv'){
+    sc=[M({title:nm,sub:'خدمة التوصيل'},'inkopen',{dur:3,cam:'none',trans:'flash'}),
+        M({title:'الدواء يصلك إلى بيتك',items:['اتصل أو أرسل رسالة','اذكر طلبك للصيدلي','يصلك إلى باب البيت']},'steps',{dur:4.2,cam:'push',trans:'push'}),
+        M({title:'اطلب الآن',sub:ph,cta:'اتصل الآن',icon:'🛵'},'lockup',{dur:3.4,cam:'freeze',trans:'fade'})];
+  }else{
+    sc=[M({title:'عرض الأسبوع في '+nm,icon:'🏷️'},'hero',{dur:3,cam:'crash',trans:'flash'}),
+        M({title:'[املأ العرض الحقيقي]',sub:'[املأ مدة العرض]',num:'[املأ]',cta:'اطلب الآن'},'burst',{dur:3.4,cam:'push',trans:'push'}),
+        M({title:nm,sub:ph,cta:'اتصل الآن',icon:'💊'},'lockup',{dur:3.4,cam:'freeze',trans:'fade'})];
+  }
+  return sc;
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.phT');if(!b)return;
+  if(P.scenes.length&&P.scenes.some(s=>s.layers&&s.layers.length)&&!confirm('استبدال مشاهد الإعلان الحالية بالقالب؟'))return;
+  pushUndo();directAd();P.scenes=pharmacyPlan(b.dataset.k);cur.scene=0;cur.layer=null;cur.mode='edit';rebuildAll();
+  const tot=P.scenes.reduce((x,y)=>x+y.dur,0);
+  setStatus('تم بناء قالب الصيدلية ('+tot.toFixed(1)+' ثانية).'+(b.dataset.k==='offer'?' املأ ما بين [ ] قبل النشر.':(b.dataset.k==='deliv'&&!(P.brand&&P.brand.phone)?' أضف رقم الطلب في المشهد الأخير.':'')),'ok');
+});
 function pickTrans(rng,prev){const pl=TRANS_KEYS.filter(x=>x!==prev);return pick(rng,pl.length?pl:TRANS_KEYS)}
 function rerollScene(sc,i,n,keepLayout){
   const c=extract(sc);const rng=mulberry((Date.now()+i*977)&0x7fffffff);
