@@ -618,7 +618,7 @@ const VSTYLE_FX={
  collage:{radius:8,stroke:4,frame:'border',grain:true,scan:false,letterbox:false,hardShadow:true}
 };
 const PATS={dots:'نقاط',lines:'خطوط مائلة',rings:'دوائر',grid:'شبكة',waves:'موجات',plus:'علامات +',stripes:'شرائط',none:'بدون'};
-const TRANS={fade:'تلاشي','slide-l':'انزلاق يسار','slide-r':'انزلاق يمين','slide-u':'انزلاق لأعلى','slide-d':'انزلاق لأسفل',zoom:'زوم',wipe:'مسح',circle:'دائرة',whip:'ويب بان',flip:'قلب',blur:'ضبابية',glitch:'جليتش',spin:'دوران',shutter:'ستائر',flash:'ومضة بيضاء',push:'دفع من الأسفل',none:'بدون'};
+const TRANS={fade:'تلاشي','slide-l':'انزلاق يسار','slide-r':'انزلاق يمين','slide-u':'انزلاق لأعلى','slide-d':'انزلاق لأسفل',zoom:'زوم',wipe:'مسح',circle:'دائرة',whip:'ويب بان',flip:'قلب',blur:'ضبابية',glitch:'جليتش',spin:'دوران',shutter:'ستائر',none:'بدون'};
 const TRANS_KEYS=Object.keys(TRANS).filter(k=>k!=='none');
 const ANIMS={fade:'تلاشي',rise:'يصعد',drop:'ينزل',slideR:'من اليمين',slideL:'من اليسار',pop:'بوب',zoom:'زوم',bounce:'ارتداد',spin:'دوران',type:'كتابة',wipe:'مسح',growY:'ينمو لأعلى',words:'كلمة بكلمة',none:'ثابت'};
 const IDLES={'':'بدون',float:'طفو',pulse:'نبض',spin:'دوران بطيء',drift:'انجراف',sway:'تمايل',kb:'تقريب كاميرا'};
@@ -1546,9 +1546,6 @@ function comp(c,A,B,p,type,cw,ch,seed){
      if(half){c.rotate(q*.6);const s=1-q*.7;c.scale(s,s);c.globalAlpha=1-q;c.drawImage(A,-cw/2,-ch/2)}
      else{c.rotate(-(1-q)*.6);const s=.3+q*.7;c.scale(s,s);c.globalAlpha=q;c.drawImage(B,-cw/2,-ch/2)}break}
    case'shutter':{c.drawImage(A,0,0);const n=7,bh=ch/n;for(let i=0;i<n;i++){const pi=clamp(e*1.6-i/n*.6,0,1);if(pi>0)c.drawImage(B,0,i*bh,cw,bh*pi,0,i*bh,cw,bh*pi)}break}
-   case'flash':{c.drawImage(p<.5?A:B,0,0);c.globalAlpha=Math.sin(Math.PI*p);c.fillStyle='#fff';c.fillRect(0,0,cw,ch);break}
-   case'push':{c.save();const s=1-.08*e;c.translate(cw/2,ch/2);c.scale(s,s);c.translate(-cw/2,-ch/2);c.drawImage(A,0,0);c.fillStyle='rgba(0,0,0,'+(.45*e)+')';c.fillRect(0,0,cw,ch);c.restore();
-     c.drawImage(B,0,(1-e)*ch);break}
    default:c.drawImage(A,0,0);c.globalAlpha=e;c.drawImage(B,0,0);
   }
   c.restore();
@@ -1707,16 +1704,16 @@ function pharmacyPlan(kind){
   const M=(c,l,o)=>makeScene(c,l,Object.assign({dur:3,vi:0,pat:'dots'},o||{}));
   let sc=[];
   if(kind==='late'){
-    sc=[M({title:'محتاج دواء في آخر الليل؟',icon:'🌙'},'hero',{dur:3,cam:'crash',trans:'flash'}),
-        M({title:'نفتح حتى الثانية صباحًا',sub:'من العاشرة صباحًا',num:'2 ص'},'bignum',{dur:3.2,cam:'push',trans:'push'}),
+    sc=[M({title:'محتاج دواء في آخر الليل؟',icon:'🌙'},'hero',{dur:3,cam:'crash',trans:'zoom'}),
+        M({title:'نفتح حتى الثانية صباحًا',sub:'من العاشرة صباحًا',num:'2 ص'},'bignum',{dur:3.2,cam:'push',trans:'slide-u'}),
         M({title:nm,sub:'بجانبك دائمًا',cta:'اتصل الآن',icon:'💊'},'lockup',{dur:3.4,cam:'freeze',trans:'fade'})];
   }else if(kind==='deliv'){
-    sc=[M({title:nm,sub:'خدمة التوصيل'},'inkopen',{dur:3,cam:'none',trans:'flash'}),
-        M({title:'الدواء يصلك إلى بيتك',items:['اتصل أو أرسل رسالة','اذكر طلبك للصيدلي','يصلك إلى باب البيت']},'steps',{dur:4.2,cam:'push',trans:'push'}),
+    sc=[M({title:nm,sub:'خدمة التوصيل'},'inkopen',{dur:3,cam:'none',trans:'zoom'}),
+        M({title:'الدواء يصلك إلى بيتك',items:['اتصل أو أرسل رسالة','اذكر طلبك للصيدلي','يصلك إلى باب البيت']},'steps',{dur:4.2,cam:'push',trans:'slide-u'}),
         M({title:'اطلب الآن',sub:ph,cta:'اتصل الآن',icon:'🛵'},'lockup',{dur:3.4,cam:'freeze',trans:'fade'})];
   }else{
-    sc=[M({title:'عرض الأسبوع في '+nm,icon:'🏷️'},'hero',{dur:3,cam:'crash',trans:'flash'}),
-        M({title:'[املأ العرض الحقيقي]',sub:'[املأ مدة العرض]',num:'[املأ]',cta:'اطلب الآن'},'burst',{dur:3.4,cam:'push',trans:'push'}),
+    sc=[M({title:'عرض الأسبوع في '+nm,icon:'🏷️'},'hero',{dur:3,cam:'crash',trans:'zoom'}),
+        M({title:'[املأ العرض الحقيقي]',sub:'[املأ مدة العرض]',num:'[املأ]',cta:'اطلب الآن'},'burst',{dur:3.4,cam:'push',trans:'slide-u'}),
         M({title:nm,sub:ph,cta:'اتصل الآن',icon:'💊'},'lockup',{dur:3.4,cam:'freeze',trans:'fade'})];
   }
   return sc;
@@ -1980,10 +1977,10 @@ function buildAiPrompt(){
 - استخدم عربية مصرية طبيعية أو لغة الإعلان المناسبة لنشاط العميل، وجمل قصيرة سريعة القراءة (3 إلى 7 كلمات للعنوان).
 - ممنوع اختراع أسعار أو خصومات أو أرقام هواتف أو ادعاءات طبية غير مذكورة في الفكرة.
 - نوّع القوالب بين المشاهد ولا تكرر نفس القالب مرتين متتاليتين.
-- الحركات (اختيارية لكل مشهد، من القوائم التالية فقط): cam من ${Object.keys(CAMS).filter(k=>k!=='none').join(', ')} (مثلًا crash للتقريب على لحظة التأكيد، وfreeze قبل الدعوة)، وtrans من ${TRANS_KEYS.join(', ')} (مثلًا flash أو grain عند تغيّر الفكرة). لا تستخدم crash أو impact إلا في مشهدين على الأكثر.
+- الحركات (اختيارية لكل مشهد، من القوائم التالية فقط): cam من ${Object.keys(CAMS).filter(k=>k!=='none').join(', ')} (مثلًا crash للتقريب على لحظة التأكيد، وfreeze قبل الدعوة)، وtrans من ${TRANS_KEYS.join(', ')} (مثلًا zoom أو whip عند تغيّر الفكرة). لا تستخدم crash أو impact إلا في مشهدين على الأكثر.
 - للافتتاح يمكن استخدام inkopen (اسم العلامة يُكتب كتابة)، وللختام lockup (الشعار والاسم والدعوة).
 أخرج JSON فقط بدون أي نص إضافي بهذا الشكل:
-{"scenes":[{"layout":"hero","dur":3,"cam":"crash","trans":"flash","title":"","sub":"","cta":"","num":"","icon":"✨","items":[],"before":"","after":""}]}`;
+{"scenes":[{"layout":"hero","dur":3,"cam":"crash","trans":"zoom","title":"","sub":"","cta":"","num":"","icon":"✨","items":[],"before":"","after":""}]}`;
   return prompt;
 }
 async function goAI(){
