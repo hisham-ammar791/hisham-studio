@@ -69,6 +69,12 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 
 <div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
+<div class="c" id="gemBar" style="border-color:#10b981"><b>🤖 مخرج جيميناي</b><div class="m">اكتب المشهد بالعربي: عدد الأشخاص وأسماؤهم وأماكنهم والأشياء والحركة والكاميرا. جيميناي يظبط الدمى والأشياء والكروكي، ويراجع نفسه. بعدها اكتب أي تعديل.</div>
+ <div class="row"><select id="gemN" style="flex:0 0 auto"><option value="">عدد الأشخاص: تلقائي</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+ <label class="m" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="gemRev" checked> 🔁 يراجع نفسه</label></div>
+ <textarea id="gemTxt" rows="3" placeholder="مثال: أحمد ومنى مايلين على ترابيزة صغيرة في النص، إيديهم عليها وبيضحكوا لبعض، وكريم واقف على الباب ورا. الكاميرا في مستوى الصدر."></textarea>
+ <div class="row"><button class="p" id="gemGo">🎬 نفّذ</button><button id="gemNew">🆕 من الأول</button></div>
+ <pre id="gemRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre></div>
 <div class="c" id="mimBar"><div class="row"><button id="mimUp">📷 ارفع صورة</button><button class="p" id="mimGo" disabled>🪄 قلّد الصورة</button><button id="mimCmp" disabled>👁️ قارن</button></div>
  <input type="file" id="mimFile" accept="image/*" hidden><img id="mimImg" alt="" style="display:none;max-width:100%;max-height:200px;border-radius:8px;margin:6px auto 0"><canvas id="mimCv" style="display:none;max-width:100%;max-height:260px;border-radius:8px;margin:6px auto 0"></canvas>
  <pre id="mimRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre>
@@ -806,6 +812,89 @@ $('runAct').onclick=async()=>{if(!(S.extra||'').trim()){toast('اكتب سطر �
  const ok=rep.some(r=>r.startsWith('✅'));if(ok)await snap('B');
  $('actRep').style.display='block';$('actRep').textContent=rep.join('\n')+(ok?'\n\n📸 اتصوّرت صورة النهاية بالوضع الجديد. لو عايز ترجع للبداية دوس «↩ رجّعها» تحت صورة البداية.':'\n\nما اتنفذش حاجة. اكتب اسم الدمية زي ما هو وفعل زي: يقعد، يقوم، يمشي ناحية، يبص على، يضرب، يقع.');
  renderAll();buildPrompts();toast(ok?'اتنفّذت على الدمى ✓':'ما فهمتش السطور',2500)};
+/* ===== مخرج جيميناي: يبني المشهد بالدمى والأشياء والكروكي ويراجع نفسه ===== */
+let gemHist=[];
+const GEM_SYS=`You are the scene-blocking engine of a 3D mannequin director board. You turn the director's Egyptian-Arabic description into exact JSON that the app applies to the 3D scene. Reply with ONE JSON object only, no markdown, no text outside it.
+
+WORLD: meters, floor y=0. Camera orbits a target point (tx,ty,tz): camera position = (tx+sin(az)*d, h, tz+cos(az)*d), it looks at the target. With az=0 the camera stands on +z looking toward -z: frame-right = +x, frame-left = -x, nearer to camera = larger z.
+MANNEQUIN: about 1.8 m tall. rot (degrees) = direction it faces: rot 0 faces +z (toward the az=0 camera), 90 faces +x, 180 faces -z, -90 faces -x. Its own left side is +x when rot=0. Prefer "face" over rot: "face":"camera" or "face":"<other name>" or "face":"<prop type>" and the app computes rot.
+POSES (base pose, then joints override): ${Object.keys(POSES).join(', ')}.
+JOINTS in degrees (all optional, 0 = neutral standing): ${JOINTS.map(([k,t,a,b])=>k+' ['+a+'..'+b+']').join(', ')}.
+ lean = torso bend forward(+)/back(-); tw = torso twist (+ toward its own left); roll = torso side tilt (+ toward its own right); hP = head down(+)/up(-); head (separate field) = head turn (+ toward its own left); hRl = head side tilt.
+ aXF = arm raised forward (90 = pointing straight ahead, 180 = straight up, negative = back); aXS = arm raised sideways away from the body; eX = elbow bend; aXT = forearm twist (0 bends forward).
+ hX = thigh raised forward (90 = thigh horizontal, as when sitting); sX = leg opened sideways; kX = knee bend (90 when sitting on a chair); kXT = shin twist. X = L or R = the mannequin's own left/right.
+The app puts every mannequin on the floor automatically (feet or knees or body touch the ground), so never set drop. Sitting on a chair: put the chair under the pelvis (same x,z, chair back behind the person) and use pose "sit". Lying: pose "fallen".
+PROPS (type: width x height x depth m, origin at floor center, rot like mannequins, the front faces rot): ${Object.entries(PROPS).map(([k,p])=>k+' '+p.w+'x'+p.h+'x'+p.d+' ('+p.ar+')').join(', ')}. Hands on a table top mean wrists at its height and edge. Keep people at least 0.45 m from each other's body center, never inside props.
+LIGHTS: ${Object.entries(LIGHTS).map(([k,l])=>k+' ('+l.ar+')').join(', ')}. PLACES: ${Object.keys(PLACES).join(', ')}. RATIOS: ${Object.keys(RATIOS).join(', ')}. LENS mm: 18-135.
+
+OUTPUT SCHEMA:
+{"say":"one or two short Egyptian-Arabic sentences telling the director what you set and anything you could not do",
+ "actors":[{"name":"Arabic name","desc":"optional look description","h":1,"x":0,"z":0,"rot":0,"face":"optional","pose":"idle","j":{},"head":0}],
+ "props":[{"type":"table","x":0,"z":0,"rot":0}],
+ "cam":{"az":0,"h":1.55,"d":4.2,"lens":35,"tx":0,"ty":1.25,"tz":0},
+ "light":"day","place":"room","placeDesc":"English one-line setting","ratio":"9:16","extra":"optional short Arabic director notes for things the mannequins cannot show (expressions, eyes, hands detail)"}
+RULES: "actors" is the FULL final cast (max 6) in any order; keep the same names for the same people; people not listed are removed. "props" is the FULL final prop list (omit the key to keep props unchanged). Omit cam/light/place/ratio to keep them. h is body height scale (child about 0.7). Frame everyone inside the camera view unless told otherwise. When an image of the current render is attached for review, compare it with the request (and with the reference photo if one is attached) and return corrected full JSON; if it already matches well, return {"ok":true,"say":"..."}.`;
+function gemState(){return JSON.stringify({ratio:S.ratio,cam:S.cam,light:S.light.id,place:S.place,placeDesc:S.placeDesc,extra:S.extra||'',
+ actors:S.actors.map(A=>({name:A.name,band:bandName(A.color)[1],desc:A.desc||'',h:A.h||1,x:A.x,z:A.z,rot:A.rot,pose:A.pose,j:A.j||{},head:A.head||0})),
+ props:(S.props||[]).map(P=>({type:P.type,x:P.x,z:P.z,rot:P.rot||0}))})}
+function gemParse(t){t=String(t||'').replace(/```(?:json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('جيميناي ما ردّش بأوامر مفهومة. جرّب تاني.');return JSON.parse(t.slice(a,b+1))}
+function gemApply(o){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];snapHist();
+ if(Array.isArray(o.actors)){const pool=S.actors.slice(),out=[],JK=new Set(JOINTS.map(x=>x[0]));
+  for(const it of o.actors.slice(0,6)){if(!it||typeof it!=='object')continue;const name=String(it.name||'').trim()||('شخص '+(out.length+1));
+   let A=pool.find(a=>a.name===name);if(!A)A=pool.find(a=>!o.actors.some(x=>x&&String(x.name||'').trim()===a.name));
+   if(A)pool.splice(pool.indexOf(A),1);else{const used=new Set(out.map(a=>a.color).concat(pool.map(a=>a.color)));A={id:'a'+Date.now()+out.length,color:COLORS.find(c=>!used.has(c))||COLORS[out.length%COLORS.length],x:0,z:0,rot:0,pose:'idle',h:1,head:0,desc:''}}
+   A.name=name;if(it.desc!=null)A.desc=String(it.desc);A.h=num(it.h,A.h||1,.5,1.3);A.x=+num(it.x,A.x,-12,12).toFixed(2);A.z=+num(it.z,A.z,-12,12).toFixed(2);A.rot=Math.round(num(it.rot,A.rot||0,-360,360));
+   A.pose=POSES[it.pose]?it.pose:'idle';const j={};if(it.j&&typeof it.j==='object')for(const k in it.j)if(JK.has(k)&&isFinite(+it.j[k]))j[k]=Math.round(+it.j[k]);A.j=j;A.head=Math.round(num(it.head,0,-90,90));A._face=it.face;out.push(A)}
+  const gone=pool.map(a=>a.name);S.actors=out;if(gone.length)rep.push('🗑️ شلت: '+gone.join('، '));if(!S.actors.find(a=>a.id===S.sel))S.sel=S.actors[0]&&S.actors[0].id}
+ if(Array.isArray(o.props)){S.props=o.props.filter(p=>p&&PROPS[p.type]).slice(0,12).map((p,i)=>({id:'p'+Date.now()+i,type:p.type,x:+num(p.x,0,-12,12).toFixed(2),z:+num(p.z,0,-12,12).toFixed(2),rot:Math.round(num(p.rot,0,-360,360))}));syncProps()}
+ /* ما حدش يقف جوه ترابيزة أو مكتب: يتزق لأقرب حافة */
+ for(const A of S.actors)for(const P of S.props||[]){if(P.type==='chair')continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
+  let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
+  if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=(lx<0?-1:1)*hx;else lz=(lz<0?-1:1)*hz;A.x=+(P.x+lx*co+lz*si).toFixed(2);A.z=+(P.z-lx*si+lz*co).toFixed(2);rep.push('↔️ زقّيت '+A.name+' بره ال'+d.ar)}
+ for(const A of S.actors){const f=A._face;delete A._face;if(!f)continue;let tx,tz;
+  if(f==='camera'){tx=cam.position.x;tz=cam.position.z}else{const B=S.actors.find(a=>a.name===f&&a!==A);const P=!B&&(S.props||[]).find(p=>p.type===f);const T=B||P;if(!T)continue;tx=T.x;tz=T.z}
+  if(Math.hypot(tx-A.x,tz-A.z)>.05)A.rot=Math.round(Math.atan2(tx-A.x,tz-A.z)*R2D)}
+ if(o.cam&&typeof o.cam==='object'){const c=S.cam,k=o.cam;c.az=Math.round(num(k.az,c.az,-360,360));c.h=+num(k.h,c.h,.1,10).toFixed(2);c.d=+num(k.d,c.d,.6,30).toFixed(2);c.lens=Math.round(num(k.lens,c.lens,14,135));c.tx=+num(k.tx,c.tx,-12,12).toFixed(2);c.ty=+num(k.ty,c.ty,0,4).toFixed(2);c.tz=+num(k.tz,c.tz,-12,12).toFixed(2)}
+ if(o.light&&LIGHTS[o.light])S.light=Object.assign({id:o.light},LIGHTS[o.light]);
+ if(o.place&&PLACES[o.place]){S.place=o.place;buildPlace()}if(typeof o.placeDesc==='string')S.placeDesc=o.placeDesc.slice(0,300);
+ if(o.ratio&&RATIOS[o.ratio]&&!HO){S.ratio=o.ratio;size()}if(typeof o.extra==='string')S.extra=o.extra.slice(0,800);
+ syncActors();applyCam();for(const A of S.actors){const ob=actorObjs[A.id];if(ob&&!(POSES[A.pose]||{}).lay)mimGround(ob,A)}
+ gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
+/* الكروكي من المشهد: فوق = بعيد عن الكاميرا، تحت = ناحية الكاميرا */
+function gemSketch(){const c=S.cam,a=c.az*DEG,R=[Math.cos(a),-Math.sin(a)],T=[Math.sin(a),Math.cos(a)];
+ const pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));if(!pts.length)return;
+ const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+ const uv=(x,z)=>{const dx=x-cx,dz=z-cz;return[+clampN(.5+(dx*R[0]+dz*R[1])/7,.04,.96).toFixed(3),+clampN(.55+(dx*T[0]+dz*T[1])/5.5,.06,.94).toFixed(3)]};
+ const strokes=[],labels=[];
+ for(const P of S.props||[]){const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),q=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>{const lx=u*d.w/2,lz=v*d.d/2;return uv(P.x+lx*co+lz*si,P.z-lx*si+lz*co).concat([.5])});
+  strokes.push({p:q});const m=uv(P.x,P.z);labels.push({t:d.ar,x:m[0],y:m[1]})}
+ for(const A of S.actors){const m=uv(A.x,A.z),ring=[];for(let i=0;i<=12;i++){const t=i/12*Math.PI*2;ring.push([+(m[0]+Math.cos(t)*.025).toFixed(3),+(m[1]+Math.sin(t)*.033).toFixed(3),.5])}
+  const r=A.rot*DEG,f=uv(A.x+Math.sin(r)*.5,A.z+Math.cos(r)*.5);strokes.push({p:ring},{p:[[m[0],m[1],.5],[f[0],f[1],.5]]});labels.push({t:A.name,x:m[0],y:+clampN(m[1]-.07,.05,.95).toFixed(3)})}
+ S.sketch.strokes=strokes;S.sketch.labels=labels}
+async function gemGo(){const t=$('gemTxt').value.trim(),n=$('gemN').value;if(!t&&!n){toast('اكتب وصف المشهد الأول');return}
+ if(!CORE.gemKey()){CORE.agentKeyBox();return}
+ const b=$('gemGo'),rp=$('gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
+ const log=[];try{
+  const req_=(n?'عدد الأشخاص: '+n+'\n':'')+(t||'');
+  const refBlob=mimRef?await (await fetch(mimRef)).blob().catch(()=>null):null;
+  const parts=['CURRENT SCENE STATE:\n'+gemState(),(gemHist.length?'DIRECTOR CHANGE REQUEST (modify the current scene, keep everything else):\n':'DIRECTOR REQUEST (build the scene):\n')+req_];
+  if(refBlob)parts.push('Attached reference photo of the wanted shot: copy who stands where, body poses, facing and props from it (not faces or clothes).',{blob:refBlob});
+  let txt=await CORE.gemRun(parts,step,{sys:false,sysExtra:GEM_SYS,history:gemHist.slice(-6),temp:.3,preview:false});
+  let o=gemParse(txt);log.push(...gemApply(o));if(o.say)log.push('🤖 '+o.say);
+  gemHist.push({role:'user',text:req_},{role:'model',text:JSON.stringify(o)});
+  if($('gemRev').checked){for(let r=1;r<=2;r++){step('🔁 جيميناي بيراجع الصورة (مراجعة '+r+')…');render();
+    const img=await (await fetch(capture())).blob(),map=S.actors.map(A=>A.name+' = mannequin with the '+bandName(A.color)[1]+' chest band').join('; ');
+    const rv=['CURRENT SCENE STATE:\n'+gemState(),'REVIEW: the attached image is the current render through the camera ('+map+'). The request was:\n'+req_+'\nIf it matches well return {"ok":true,"say":"..."}; otherwise return the corrected full JSON.',{blob:img}];
+    if(refBlob)rv.push('Reference photo:',{blob:refBlob});
+    const o2=gemParse(await CORE.gemRun(rv,step,{sys:false,sysExtra:GEM_SYS,temp:.2,preview:false}));
+    if(o2.ok){log.push('✅ المراجعة '+r+': '+(o2.say||'المشهد مطابق'));break}
+    log.push(...gemApply(o2));log.push('🔧 المراجعة '+r+': '+(o2.say||'عدّلت'));gemHist[gemHist.length-1].text=JSON.stringify(o2)}}
+  log.push('ℹ️ راجع المشهد، ولو عايز تعديل اكتبه في نفس الخانة ودوس نفّذ. «🆕 من الأول» يبدأ مشهد جديد.');
+  rp.textContent=log.join('\n');$('gemTxt').value='';toast('جيميناي ظبط المشهد ✓',2500)}
+ catch(err){rp.textContent=(log.length?log.join('\n')+'\n':'')+'❌ '+(err&&err.message||err)}
+ b.disabled=false;b.textContent=old}
+$('gemGo').onclick=gemGo;
+$('gemNew').onclick=()=>{gemHist=[];$('gemRep').style.display='none';toast('جيميناي هيبدأ مشهد جديد من وصفك الجاي')};
 /* ===== تقليد وضعيات صورة بالدمى ===== */
 const MIM_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
  MIM_OLD='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -1038,7 +1127,7 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
 syncActors();syncProps();buildPlace();size();renderAll();loop();
-window.DIR={mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
+window.DIR={mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
