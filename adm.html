@@ -1768,7 +1768,10 @@ function drawHand(ctx,L,t){
   /* اليد تحت سن القلم والقلم رأسي: فما تغطيش الكلام المكتوب ولا اللي فوقه، لا يمين ولا شمال */
   const x=tip.x+wob-HAND_TIP.x*hs,y=tip.y+wob2-HAND_TIP.y*hs;
   ctx.save();ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=hw*.03;ctx.shadowOffsetX=hw*.015;ctx.shadowOffsetY=hw*.02;
-  ctx.drawImage(HAND_IMG,x,y,hw,HAND_IMG.height*hs);ctx.restore();
+  const ih=HAND_IMG.height*hs;ctx.drawImage(HAND_IMG,x,y,hw,ih);
+  /* الكم يكمّل لآخر الكادر: نمدّ آخر صفّين من الصورة لتحت بدل ما ينقطع بحافة مستقيمة في نص الشاشة */
+  const by=y+ih;if(by<H){ctx.shadowColor='transparent';ctx.drawImage(HAND_IMG,0,HAND_IMG.height-2,HAND_IMG.width,2,x,by-1,hw,H-by+3)}
+  ctx.restore();
 }
 function drawShape(ctx,L){
   const w=L.w,h=L.h;ctx.fillStyle=L.color;ctx.strokeStyle=L.strokeC||L.color;
