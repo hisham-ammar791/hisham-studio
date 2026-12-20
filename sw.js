@@ -3,7 +3,7 @@
 // - The page itself (index.html) is fetched from the network first, so a new upload appears at once;
 //   if the network is missing or slower than 4 seconds, the stored copy opens instead.
 // - Icons, fonts and other files are served from the cache and refreshed in the background.
-const CACHE = 'hisham-studio-v276';
+const CACHE = 'hisham-studio-v277';
 const FILES = ['./', 'index.html', 'dashboard.html', 'adm.html', 'director.html', 'three.min.js', 'refs.html', 'studio-v2.js', 'song-fix.html', 'song.html', 'ad.html', 'film.html', 'film-sync.js', 'film-reply.js', 'film-status.js', 'doc.html', 'execute.html','guide.html', 'montage.html', 'content.html', 'wa.html', 'library.html', 'misc.html', 'ebda3.html', 'workflow.html', 'map.html', 'guides.js', 'mapbtn.js', 'reference.html', 'series.html', 'ideas-lib.js', 'agency.html', 'agency.webmanifest', 'icons/agency-192.png', 'icons/agency-512.png', 'icons/agency-180.png', 'core.js', 'roles.js', 'fieldtools.js', 'manifest.webmanifest', 'icons/film-192.png', 'icons/film-512.png', 'icons/film-180.png', 'icons/ad-192.png', 'icons/ad-512.png', 'icons/ad-180.png', 'icons/song-192.png', 'icons/song-512.png', 'icons/song-180.png', 'icons/doc-192.png', 'icons/doc-512.png', 'icons/doc-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'apple-touch-icon.png', 'fonts/cairo-arabic.woff2', 'fonts/cairo-latin.woff2', 'fonts/cairo-latin-ext.woff2', 'fonts/tajawal-ar-400.woff2', 'fonts/tajawal-ar-700.woff2', 'fonts/tajawal-ar-800.woff2', 'fonts/tajawal-ar-900.woff2', 'fonts/almarai-ar-400.woff2', 'fonts/almarai-ar-700.woff2', 'fonts/almarai-ar-800.woff2', 'fonts/changa-ar-400.woff2', 'fonts/changa-ar-700.woff2', 'fonts/changa-ar-800.woff2', 'fonts/el-messiri-ar-400.woff2', 'fonts/el-messiri-ar-700.woff2', 'fonts/lalezar-ar-400.woff2', 'guide.pdf'];
 
@@ -14,7 +14,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FONTS_CACHE && k !== 'hs-share').map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FONTS_CACHE && k !== 'hs-share' && k !== 'hs-models').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -48,6 +48,13 @@ self.addEventListener('fetch', e => {
   }
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return; // AI, translation & Google go to the network
   const pn = new URL(req.url).pathname;
+  if (pn.indexOf('/vendor/mediapipe/') > -1) { // أداة التعرّف على الأجسام: تتخزن عند أول استخدام ومش بتتمسح مع التحديثات
+    e.respondWith(caches.open('hs-models').then(async c => {
+      const hit = await c.match(req); if (hit) return hit;
+      try { const res = await fetch(req); if (res && res.ok) c.put(req, res.clone()); return res; } catch (x) { return offline(); }
+    }));
+    return;
+  }
   const isPage = req.mode === 'navigate' || /\/([\w.-]+\.(?:html|js))?$/.test(pn);
   const pageKey = /\/$/.test(pn) ? 'index.html' : pn.split('/').pop();
 
