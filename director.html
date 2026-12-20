@@ -145,7 +145,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <canvas id="skc" style="width:100%;border:1px solid #444;border-radius:10px;touch-action:none;background:#f7f3e8;margin-top:6px"></canvas>
  <div class="chips" id="skChips"></div>
  <div class="row"><button class="sm t" id="skPen">✏️ قلم</button><button class="sm" id="skEr">🧽 ممحاة</button><button class="sm" id="skUndo">↩ تراجع</button><button class="sm" id="skClr" style="border-color:#ef4444">🗑 مسح</button></div>
- <div style="border:1px solid #10b981;border-radius:10px;padding:8px;margin-top:6px"><b>🤖 جيميناي ينفّذ الكروكي</b><div class="m">ارسم وحط الأسماء، وجيميناي يحط الدمى والأشياء في أماكنها في المشهد. تحت الكروكي = ناحية الكاميرا.</div>
+ <div style="border:1px solid #10b981;border-radius:10px;padding:8px;margin-top:6px"><b>🤖 جيميناي ينفّذ الكروكي</b><div class="m">الكروكي مربوط بالمشهد: اسحب اسم دمية أو حاجة بالقلم تتحرك في المشهد، واسحب طرف السهم تلف الدمية. أي تغيير في المشهد يترسم هنا لوحده. لحاجات جديدة: ارسم وحط الأسماء ودوس الزرار. تحت الكروكي = ناحية الكاميرا.</div>
  <textarea id="skGemTxt" rows="2" placeholder="(اختياري) زيادة: مين بيعمل إيه، بيبصوا لمين، الكاميرا منين…"></textarea>
  <button class="p" id="skGem" style="width:100%">🤖 نفّذ الكروكي بالدمى</button><pre id="skGemRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre></div>
  <label class="m" style="display:block;margin-top:6px">استخدام الكروكي في اللقطة</label>
@@ -317,7 +317,7 @@ const fresh=()=>({ratio:'9:16',cam:{az:0,h:1.55,d:4.2,lens:35,tx:0,ty:1.25,tz:0}
  actors:[{id:'a1',name:'أحمد',color:COLORS[0],x:-.7,z:0,rot:90,pose:'guard',h:1,head:0,desc:''},{id:'a2',name:'كريم',color:COLORS[1],x:.7,z:0,rot:-90,pose:'guard',h:1,head:0,desc:''}],
  props:[],sketch:{strokes:[],labels:[],mode:'text'},extra:'',sel:'a1',showNames:true,thirds:true,safe:false,dur:4,move:'still',steps:{start:{a:'a1',v:'punch',t:'a2',x:''},contact:{cut:true},react:{a:'a2',v:'stagger',t:'',x:''},doer:{a:'a1',v:'freeze',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}},snapA:null,snapB:null});
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.actors){S=Object.assign(fresh(),o);return}}}catch(e){}S=fresh()}
-let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o=Object.assign({},S);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){toast('⚠️ المساحة مليانة، الحفظ ما تمّش')}},250)}
+let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{if(!skCur&&S.sketch&&S.sketch.live!==false){gemSketch();try{skDraw()}catch(_){}}}catch(_){}try{const o=Object.assign({},S);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){toast('⚠️ المساحة مليانة، الحفظ ما تمّش')}},250)}
 const hist=[];function snapHist(){try{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}catch(e){}}
 load();
 if(HO){if(HO.state){try{S=Object.assign(fresh(),JSON.parse(HO.state))}catch(e){}}
@@ -512,7 +512,7 @@ function propsTxt(acts){const en=[],ar=[];
 const SKEN={'مكتب':'desk','باب':'door','شباك':'window','كنبة':'sofa','شاشة':'smart screen','كرسي':'chair','ترابيزة':'table','سرير':'bed'};
 function skEn(t){for(const k in SKEN)if(t.indexOf(k)>-1)return SKEN[k];return t}
 function hasSketch(){const k=S.sketch;return !!(k&&(k.strokes.length||k.labels.length))}
-function sketchTxt(){const k=S.sketch;if(!k||k.mode==='off'||!k.labels.length)return['',''];
+function sketchTxt(){const k0=S.sketch;if(!k0||k0.mode==='off')return['',''];const k={labels:k0.labels.filter(l=>!l.ref)};if(!k.labels.length)return['',''];
  const pos=l=>{const h=l.x<.33?['left','شمال']:l.x>.66?['right','يمين']:['center','نص'],v=l.y<.33?['far side','الجزء البعيد عن الكاميرا']:l.y>.66?['camera side','ناحية الكاميرا']:['middle of the room','نص الغرفة'];return[v[0]+', '+h[0],v[1]+'، '+h[1]]};
  return['Room layout from a top-down floor plan (top of plan = far wall, bottom = camera side, left/right as the camera sees): '+k.labels.map(l=>skEn(l.t)+' ('+pos(l)[0]+')').join('; ')+'.','التوزيع من الكروكي (فوق = الحيطة البعيدة عن الكاميرا، تحت = ناحية الكاميرا): '+k.labels.map(l=>l.t+' ('+pos(l)[1]+')').join('، ')+'.']}
 function layoutTxt(acts){const a=propsTxt(acts),b=sketchTxt();return[(a[0]+' '+b[0]).trim(),(a[1]+(a[1]&&b[1]?'\n':'')+b[1]).trim()]}
@@ -748,24 +748,25 @@ function skDraw(){const k=S.sketch;sx.fillStyle='#f7f3e8';sx.fillRect(0,0,SKW,SK
  sx.font='bold 26px sans-serif';sx.textAlign='center';sx.textBaseline='middle';
  for(const l of k.labels){const w=sx.measureText(l.t).width+22,x=l.x*SKW,y=l.y*SKH;sx.fillStyle='#fde68a';sx.strokeStyle='#b45309';sx.lineWidth=2;sx.beginPath();sx.roundRect?sx.roundRect(x-w/2,y-18,w,36,10):sx.rect(x-w/2,y-18,w,36);sx.fill();sx.stroke();sx.fillStyle='#222';sx.fillText(l.t,x,y+1)}
  sx.textBaseline='alphabetic'}
-function skSync(){$('skMode').value=S.sketch.mode;skDraw()}
+function skSync(){$('skMode').value=S.sketch.mode;if(S.sketch.live!==false&&!skCur)gemSketch();skDraw()}
 function skChanged(){save();skDraw();try{buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A')}catch(e){}}
 function skPt(e){const r=skc.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
-function skErase(x,y){const k=S.sketch,n0=k.strokes.length+k.labels.length;k.strokes=k.strokes.filter(st=>!st.p.some(q=>Math.hypot((q[0]-x)*SKW,(q[1]-y)*SKH)<26));k.labels=k.labels.filter(l=>Math.hypot((l.x-x)*SKW,(l.y-y)*SKH)>40);return k.strokes.length+k.labels.length!==n0}
+function skErase(x,y){const k=S.sketch,n0=k.strokes.length+k.labels.length;k.strokes=k.strokes.filter(st=>st.ref||!st.p.some(q=>Math.hypot((q[0]-x)*SKW,(q[1]-y)*SKH)<26));k.labels=k.labels.filter(l=>l.ref||Math.hypot((l.x-x)*SKW,(l.y-y)*SKH)>40);return k.strokes.length+k.labels.length!==n0}
 skc.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(e.pointerType==='touch'&&penSeen)return;e.preventDefault();try{skc.setPointerCapture(e.pointerId)}catch(_){}
  const[x,y]=skPt(e);if(skPend){S.sketch.labels.push({t:skPend,x:+x.toFixed(3),y:+y.toFixed(3)});skPend=null;skChanged();return}
  if(skTool==='erase'){snapHist();if(skErase(x,y))skChanged();skCur='erase';return}
+ const hh=skHit(x,y);if(hh){snapHist();skCur={drag:hh};return}
  skCur={p:[[+x.toFixed(3),+y.toFixed(3),e.pressure||.5]]};S.sketch.strokes.push(skCur);skDraw()});
-skc.addEventListener('pointermove',e=>{if(!skCur)return;e.preventDefault();const[x,y]=skPt(e);if(skCur==='erase'){if(skErase(x,y)){skDraw()}return}
+skc.addEventListener('pointermove',e=>{if(!skCur)return;e.preventDefault();const[x,y]=skPt(e);if(skCur.drag){skDragTo(skCur.drag,x,y);return}if(skCur==='erase'){if(skErase(x,y)){skDraw()}return}
  const l=skCur.p[skCur.p.length-1];if(Math.hypot((x-l[0])*SKW,(y-l[1])*SKH)<2)return;skCur.p.push([+x.toFixed(3),+y.toFixed(3),e.pressure||.5]);skDraw()});
-const skEnd=()=>{if(!skCur)return;skCur=null;skChanged()};skc.addEventListener('pointerup',skEnd);skc.addEventListener('pointercancel',skEnd);
+const skEnd=()=>{if(!skCur)return;const dr=skCur.drag;skCur=null;if(dr){renderAll()}skChanged()};skc.addEventListener('pointerup',skEnd);skc.addEventListener('pointercancel',skEnd);
 const SKN=['مكتب','باب','شباك','كنبة','شاشة','كرسي','ترابيزة'];
 {const box=$('skChips');SKN.forEach(n=>{const b=document.createElement('button');b.textContent='＋ '+n;b.onclick=()=>{skPend=n;toast('دوس على الرسمة مكان «'+n+'»')};box.appendChild(b)});
  const c=document.createElement('button');c.textContent='＋ اسم تاني';c.onclick=()=>{const t=(prompt('اكتب الاسم')||'').trim();if(t){skPend=t.slice(0,20);toast('دوس على الرسمة مكان «'+skPend+'»')}};box.appendChild(c)}
 $('skPen').onclick=()=>{skTool='pen';$('skPen').classList.add('t');$('skEr').classList.remove('t')};
 $('skEr').onclick=()=>{skTool='erase';$('skEr').classList.add('t');$('skPen').classList.remove('t');toast('لمس القلم على الخط أو الاسم يمسحه')};
-$('skUndo').onclick=()=>{const k=S.sketch;if(k.strokes.length)k.strokes.pop();else k.labels.pop();skChanged()};
-$('skClr').onclick=()=>{if(!hasSketch())return;if(!confirm('مسح الكروكي كله؟'))return;S.sketch.strokes=[];S.sketch.labels=[];skChanged()};
+$('skUndo').onclick=()=>{const k=S.sketch,i=k.strokes.map(x=>!x.ref).lastIndexOf(true);if(i>=0)k.strokes.splice(i,1);else{const j=k.labels.map(x=>!x.ref).lastIndexOf(true);if(j>=0)k.labels.splice(j,1)}skChanged()};
+$('skClr').onclick=()=>{if(!hasSketch())return;if(!confirm('مسح رسمك؟ (الدمى والأشياء المربوطة بالمشهد بتفضل)'))return;S.sketch.strokes=S.sketch.strokes.filter(x=>x.ref);S.sketch.labels=S.sketch.labels.filter(x=>x.ref);skChanged()};
 $('skMode').onchange=e=>{S.sketch.mode=e.target.value;skChanged()};
 
 /* ===== تنفيذ سطور الحركة على الدمى ===== */
@@ -861,7 +862,7 @@ function gemApply(o,keepSk){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN
  if(o.place&&PLACES[o.place]){S.place=o.place;buildPlace()}if(typeof o.placeDesc==='string')S.placeDesc=o.placeDesc.slice(0,300);
  if(o.ratio&&RATIOS[o.ratio]&&!HO){S.ratio=o.ratio;size()}if(typeof o.extra==='string')S.extra=o.extra.slice(0,800);
  syncActors();applyCam();for(const A of S.actors){const ob=actorObjs[A.id];if(ob&&!(POSES[A.pose]||{}).lay)mimGround(ob,A)}
- rep.push(...gemSafe());if(!keepSk)gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
+ rep.push(...gemSafe());if(keepSk&&S.sketch.strokes.concat(S.sketch.labels).some(x=>!x.ref)){S.sketch.strokes=S.sketch.strokes.filter(x=>x.ref);S.sketch.labels=S.sketch.labels.filter(x=>x.ref);rep.push('🗺️ رسمك اتحوّل لكروكي مربوط بالمشهد (لو عايز رسمك الأصلي دوس ↶)')}gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
 function gemPush(rep){
  for(const A of S.actors)for(const P of S.props||[]){if(P.type==='chair')continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
   let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
@@ -884,23 +885,40 @@ function gemSafe(force){const rep=[],c=S.cam,room=S.place==='room'||S.place==='p
   rep.push(ok?(force?'🎯 الكاميرا اتظبطت على كل الدمى':'🎯 وسّعت الكادر عشان كل الدمى تبان'):'⚠️ مش قادر أدخّل كل الدمى في الكادر، راجع الكاميرا')}
  applyCam();return rep}
 /* الكروكي من المشهد: فوق = بعيد عن الكاميرا، تحت = ناحية الكاميرا */
-function gemSketch(){const c=S.cam,a=c.az*DEG,R=[Math.cos(a),-Math.sin(a)],T=[Math.sin(a),Math.cos(a)];
- const pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));if(!pts.length)return;
- const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;
- const uv=(x,z)=>{const dx=x-cx,dz=z-cz;return[+clampN(.5+(dx*R[0]+dz*R[1])/7,.04,.96).toFixed(3),+clampN(.55+(dx*T[0]+dz*T[1])/5.5,.06,.94).toFixed(3)]};
+function gemSketch(){const k=S.sketch,c=S.cam;if(!k)return;
+ const pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));
+ const hand={s:k.strokes.filter(st=>!st.ref),l:k.labels.filter(l=>!l.ref)};
+ if(!pts.length){k.strokes=hand.s;k.labels=hand.l;return}
+ let M=k.map;const mk=()=>{const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;return{cx:+cx.toFixed(2),cz:+cz.toFixed(2),az:c.az}};
+ const raw=(m,x,z)=>{const a=m.az*DEG,dx=x-m.cx,dz=z-m.cz;return[.5+(dx*Math.cos(a)-dz*Math.sin(a))/7,.55+(dx*Math.sin(a)+dz*Math.cos(a))/5.5]};
+ if(!M||M.az!==c.az||pts.some(p=>{const q=raw(M,p[0],p[1]);return q[0]<.05||q[0]>.95||q[1]<.08||q[1]>.92}))M=k.map=mk();
+ const uv=(x,z)=>{const q=raw(M,x,z);return[+clampN(q[0],.02,.98).toFixed(3),+clampN(q[1],.03,.97).toFixed(3)]};
  const strokes=[],labels=[];
  for(const P of S.props||[]){const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),q=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>{const lx=u*d.w/2,lz=v*d.d/2;return uv(P.x+lx*co+lz*si,P.z-lx*si+lz*co).concat([.5])});
-  strokes.push({p:q});const m=uv(P.x,P.z);labels.push({t:d.ar,x:m[0],y:m[1]})}
+  strokes.push({p:q,ref:P.id});const m=uv(P.x,P.z);labels.push({t:d.ar,x:m[0],y:m[1],ref:P.id,dy:0})}
  for(const A of S.actors){const m=uv(A.x,A.z),ring=[];for(let i=0;i<=12;i++){const t=i/12*Math.PI*2;ring.push([+(m[0]+Math.cos(t)*.025).toFixed(3),+(m[1]+Math.sin(t)*.033).toFixed(3),.5])}
-  const r=A.rot*DEG,f=uv(A.x+Math.sin(r)*.5,A.z+Math.cos(r)*.5);strokes.push({p:ring},{p:[[m[0],m[1],.5],[f[0],f[1],.5]]});labels.push({t:A.name,x:m[0],y:+clampN(m[1]-.07,.05,.95).toFixed(3)})}
- S.sketch.strokes=strokes;S.sketch.labels=labels}
+  const r=A.rot*DEG,f=uv(A.x+Math.sin(r)*.5,A.z+Math.cos(r)*.5);strokes.push({p:ring,ref:A.id},{p:[[m[0],m[1],.5],[f[0],f[1],.5]],ref:A.id,dir:1});
+  const ly=+clampN(m[1]-.07,.03,.97).toFixed(3);labels.push({t:A.name,x:m[0],y:ly,ref:A.id,dy:+(m[1]-ly).toFixed(3)})}
+ k.strokes=hand.s.concat(strokes);k.labels=hand.l.concat(labels)}
+/* من الكروكي للمشهد: نقطة على الرسمة ← مكان في الأرض */
+function skToWorld(u,v){const M=S.sketch.map;if(!M)return null;const a=M.az*DEG,p=(u-.5)*7,q=(v-.55)*5.5;return[M.cx+p*Math.cos(a)+q*Math.sin(a),M.cz-p*Math.sin(a)+q*Math.cos(a)]}
+function skObj(ref){return S.actors.find(a=>a.id===ref)||(S.props||[]).find(p=>p.id===ref)}
+function skHit(x,y){const k=S.sketch;
+ for(const st of k.strokes)if(st.dir&&st.ref){const t=st.p[st.p.length-1];if(Math.hypot((t[0]-x)*SKW,(t[1]-y)*SKH)<28)return{mode:'rot',ref:st.ref}}
+ let best=null,bd=44;for(const l of k.labels)if(l.ref){const d=Math.hypot((l.x-x)*SKW,(l.y-y)*SKH);if(d<bd){bd=d;best=l}}
+ if(best)return{mode:'move',ref:best.ref,dy:best.dy||0,ox:best.x-x,oy:best.y-y};return null}
+function skDragTo(h,x,y){const o=skObj(h.ref);if(!o)return;
+ if(h.mode==='move'){const w=skToWorld(x+h.ox,y+h.oy+h.dy);if(!w)return;o.x=+clampN(w[0],-12,12).toFixed(2);o.z=+clampN(w[1],-12,12).toFixed(2)}
+ else{const w=skToWorld(x,y);if(!w)return;o.rot=Math.round(Math.atan2(w[0]-o.x,w[1]-o.z)*R2D)}
+ syncActors();syncProps();const keep=S.sketch.map;gemSketch();S.sketch.map=keep;skDraw();req()}
+
 async function gemGo(fromSk){fromSk=fromSk===true;const tb=$(fromSk?'skGemTxt':'gemTxt'),t=tb.value.trim(),n=fromSk?'':$('gemN').value;
  if(fromSk&&!hasSketch()){toast('ارسم الكروكي وحط الأسماء الأول');return}if(!fromSk&&!t&&!n){toast('اكتب وصف المشهد الأول');return}
  if(!CORE.gemKey()){CORE.agentKeyBox();return}
  const b=$(fromSk?'skGem':'gemGo'),rp=$(fromSk?'skGemRep':'gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
  const log=[];try{
-  const skLab=fromSk?S.sketch.labels.map(l=>'"'+l.t+'" at x='+((l.x-.5)*7).toFixed(1)+', z='+((l.y-.55)*5.5).toFixed(1)).join('; '):'';
-  const req_=fromSk?'Build the scene from the attached hand-drawn top-down sketch (كروكي). Top of the sketch = far wall, bottom = camera side, left/right exactly as the camera sees. Use the camera with az=0 on the bottom side unless the director says otherwise. Each label marks a person (a name) or an object (a prop name in Arabic); its center in room coordinates: '+skLab+'. Drawn rectangles are furniture (table/desk/sofa/counter/door), small circles are people; an arrow or line from a person shows where they face. Every person-name label becomes a mannequin with that name; every object becomes the matching prop type. Do not add people who are not on the sketch.'+(t?'\nDirector notes: '+t:''):(n?'عدد الأشخاص: '+n+'\n':'')+(t||'');
+  const skL0=S.sketch.labels.filter(l=>!l.ref),skLab=fromSk?(skL0.length?skL0:S.sketch.labels).map(l=>'"'+l.t+'" at x='+((l.x-.5)*7).toFixed(1)+', z='+((l.y-.55)*5.5).toFixed(1)).join('; '):'';
+  const req_=fromSk?'Build the scene from the attached hand-drawn top-down sketch (كروكي). Top of the sketch = far wall, bottom = camera side, left/right exactly as the camera sees. Use the camera with az=0 on the bottom side unless the director says otherwise. Thin rings, rectangles and arrows that match the current scene state are the scene as it is now; the director\'s new hand-drawn marks and the labels listed here are the wanted changes. Each label marks a person (a name) or an object (a prop name in Arabic); its center in room coordinates: '+skLab+'. Drawn rectangles are furniture (table/desk/sofa/counter/door), small circles are people; an arrow or line from a person shows where they face. Every person-name label becomes a mannequin with that name; every object becomes the matching prop type. Do not add people who are not on the sketch.'+(t?'\nDirector notes: '+t:''):(n?'عدد الأشخاص: '+n+'\n':'')+(t||'');
   const skBlob=fromSk?await new Promise(r=>skc.toBlob(r,'image/jpeg',.85)):null;
   const ph=gemPhoto||mimRef,refBlob=ph?await fetch(ph).then(r=>r.blob()).catch(()=>null):null;if(refBlob&&ph)mimRef=ph;
   const parts=['CURRENT SCENE STATE:\n'+gemState(),(gemHist.length?'DIRECTOR CHANGE REQUEST (modify the current scene, keep everything else):\n':'DIRECTOR REQUEST (build the scene):\n')+req_];
