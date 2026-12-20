@@ -69,6 +69,10 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 
 <div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
+<div class="c" id="mimBar"><div class="row"><button id="mimUp">📷 ارفع صورة</button><button class="p" id="mimGo" disabled>🪄 قلّد الصورة</button></div>
+ <input type="file" id="mimFile" accept="image/*" hidden><img id="mimImg" alt="" style="display:none;max-width:100%;max-height:200px;border-radius:8px;margin:6px auto 0">
+ <pre id="mimRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre>
+ <div class="m">ارفع صورة فيها ناس، ودوس «قلّد الصورة»: الدمى تاخد نفس وضعياتهم ومكانهم في الكادر (من شمال الصورة لليمين). أول مرة بتحتاج إنترنت. ظبط الكاميرا قبلها قريبة من كاميرا الصورة.</div></div>
 <div class="c" id="shotBar" style="display:none;border-color:#f5b942"><div id="shotTtl" style="font-size:13.5px"></div>
  <div class="row"><button class="p" id="backShot">✅ خلصت، رجّع للقطة</button><button id="cancelShot">إلغاء</button></div>
 </div>
@@ -798,6 +802,66 @@ $('runAct').onclick=async()=>{if(!(S.extra||'').trim()){toast('اكتب سطر �
  const ok=rep.some(r=>r.startsWith('✅'));if(ok)await snap('B');
  $('actRep').style.display='block';$('actRep').textContent=rep.join('\n')+(ok?'\n\n📸 اتصوّرت صورة النهاية بالوضع الجديد. لو عايز ترجع للبداية دوس «↩ رجّعها» تحت صورة البداية.':'\n\nما اتنفذش حاجة. اكتب اسم الدمية زي ما هو وفعل زي: يقعد، يقوم، يمشي ناحية، يبص على، يضرب، يقع.');
  renderAll();buildPrompts();toast(ok?'اتنفّذت على الدمى ✓':'ما فهمتش السطور',2500)};
+/* ===== تقليد وضعيات صورة بالدمى ===== */
+const MIM_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const R2D=180/Math.PI,clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mimConv(lm,wl){
+ const sub=(a,b)=>[a.x-b.x,a.y-b.y,a.z-b.z],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2])||1e-6;
+ const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2}),vis=i=>{const w=wl[i].visibility,n=lm[i].visibility;return w!=null?w:(n!=null?n:1)};
+ const sM=mid(wl[11],wl[12]),hM=mid(wl[23],wl[24]),s=sub(wl[11],wl[12]),sl=Math.hypot(s[0],s[2])||1e-6;
+ let l=[s[0]/sl,0,s[2]/sl],f=[-l[2],0,l[0]];const nz=sub(wl[0],sM);if(dot(f,[nz[0],0,nz[2]])<0)f=[-f[0],0,-f[2]];
+ const front=lm[11].x>lm[12].x;let rel=Math.atan2(f[0],-f[2])*R2D;
+ if(Math.abs(Math.cos(rel/R2D))>.2&&(Math.cos(rel/R2D)>0)!==front)rel=Math.atan2(f[0],f[2])*R2D;
+ const fw=u=>dot(u,f),lt=u=>dot(u,l),notes=[],j={};
+ const t=sub(sM,hM),up=-t[1];const lay=up<.35*len(t);
+ j.lean=Math.round(clampN(Math.atan2(fw(t),up)*R2D,-40,60));
+ const arm=(S_,sh,el,wr)=>{if(Math.min(vis(sh),vis(el),vis(wr))<.35){notes.push('دراع '+(S_==='L'?'شمال':'يمين')+' مش واضح');return}
+  const u1=sub(wl[el],wl[sh]),u2=sub(wl[wr],wl[el]),n1=len(u1),out=S_==='L'?lt(u1):-lt(u1);
+  const LR=j.lean/R2D,fc=fw(u1),uc=-u1[1],f2=fc*Math.cos(LR)-uc*Math.sin(LR),u2s=fc*Math.sin(LR)+uc*Math.cos(LR);j['a'+S_+'F']=Math.round(clampN(Math.atan2(f2,-u2s)*R2D,-60,180));j['a'+S_+'S']=Math.round(clampN(Math.asin(clampN(out/n1,-1,1))*R2D,0,170));
+  j['e'+S_]=Math.round(clampN(Math.acos(clampN(dot(u1,u2)/(n1*len(u2)),-1,1))*R2D,0,150))};
+ arm('L',11,13,15);arm('R',12,14,16);
+ const leg=(S_,hp,kn,an)=>{if(Math.min(vis(hp),vis(kn),vis(an))<.35){notes.push('رجل '+(S_==='L'?'شمال':'يمين')+' مش واضحة');return null}
+  const u1=sub(wl[kn],wl[hp]),u2=sub(wl[an],wl[kn]);j['h'+S_]=Math.round(clampN(Math.atan2(fw(u1),u1[1])*R2D,-50,110));
+  j['k'+S_]=Math.round(clampN(Math.acos(clampN(dot(u1,u2)/(len(u1)*len(u2)),-1,1))*R2D,0,140));return len(u1)+len(u2)};
+ const ll=leg('L',23,25,27),rl=leg('R',24,26,28);const L=[ll,rl].filter(Boolean);
+ let drop=0;if(L.length&&Math.min(vis(27),vis(28))>=.35){const aM=mid(wl[27],wl[28]),r=clampN((aM.y-hM.y)/(L.reduce((a,b)=>a+b,0)/L.length),.3,1);drop=+clampN((r-1)*.95,-.8,0).toFixed(2)}
+ j.drop=drop;
+ return{j,rel,lay,drop,hip:{x:(lm[23].x+lm[24].x)/2,y:(lm[23].y+lm[24].y)/2},notes}}
+function mimApply(res){const P=(res.landmarks||[]).map((lm,i)=>({lm,wl:res.worldLandmarks[i]})).filter(p=>p.lm&&p.wl&&p.lm.length>=29)
+  .map(p=>Object.assign(mimConv(p.lm,p.wl),{})).sort((a,b)=>a.hip.x-b.hip.x);
+ applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld();
+ const dolls=S.actors.slice().sort((a,b)=>proj(a,1.2).x-proj(b,1.2).x),rep=[],rc=new THREE.Raycaster(),out=new THREE.Vector3();
+ if(!P.length)return['❌ ما لقيتش أشخاص في الصورة. جرّب صورة فيها الناس كاملين وواضحين.'];
+ const n=Math.min(P.length,dolls.length);
+ for(let i=0;i<n;i++){const A=dolls[i],q=P[i];snapHistOnce();
+  A.j={};for(const k of Object.keys(q.j))A.j[k]=q.j[k];
+  if(q.lay){A.pose='fallen';A.j={}}else A.pose='idle';
+  const yh=(0.95+(q.lay?-.8:q.drop))*(A.h||1);rc.setFromCamera(new THREE.Vector2(q.hip.x*2-1,1-q.hip.y*2),cam);
+  const hit=rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-yh),out);
+  if(hit&&Math.abs(out.x)<14&&Math.abs(out.z)<14){A.x=+out.x.toFixed(2);A.z=+out.z.toFixed(2)}else rep.push('⚠️ '+A.name+': ما قدرتش أحدد مكانه، فضل في مكانه');
+  A.rot=Math.round(S.cam.az+q.rel);
+  rep.push('✅ '+A.name+(q.lay?' ← واقع على الأرض (تقريبي)':' ← اتظبطت وضعيته من الشخص '+(i+1)+' (من شمال الصورة)')+(q.notes.length?' | '+q.notes.join('، '):''))}
+ if(P.length>dolls.length)rep.push('ℹ️ في الصورة '+P.length+' أشخاص وإنت عندك '+dolls.length+' دمى بس. ضيف دمى (حتى 6).');
+ if(P.length<dolls.length)rep.push('ℹ️ لقيت '+P.length+' أشخاص بس، والدمى الباقية فضلت زي ما هي.');
+ rep.push('ℹ️ الأشياء (مكتب، باب...) ما بتتقلدش من الصورة. حطها من تبويب المكان أو الكروكي.');
+ return rep}
+let _mh=0;function snapHistOnce(){if(_mh!==mimStamp){snapHist();_mh=mimStamp}}let mimStamp=0;
+let mimLM=null,mimURL='';
+async function mimModel(){const c=await caches.open('hs-models');let r=await c.match(MIM_MODEL);
+ if(!r){toast('بحمّل نموذج التعرّف على الأجسام (مرة واحدة بس، حوالي 9 ميجا)…',6000);const n=await fetch(MIM_MODEL);if(!n.ok)throw new Error('model '+n.status);await c.put(MIM_MODEL,n.clone());r=n}
+ return new Uint8Array(await r.arrayBuffer())}
+async function mimLoad(){if(mimLM)return mimLM;const T=await import('./vendor/mediapipe/vision_bundle.mjs');
+ const fs=await T.FilesetResolver.forVisionTasks('./vendor/mediapipe/wasm'),buf=await mimModel();
+ mimLM=await T.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numPoses:6});return mimLM}
+$('mimUp').onclick=()=>$('mimFile').click();
+$('mimFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(mimURL)URL.revokeObjectURL(mimURL);mimURL=URL.createObjectURL(f);
+ const im=$('mimImg');im.onload=()=>{$('mimGo').disabled=false;$('mimRep').style.display='none'};im.src=mimURL;im.style.display='block';e.target.value=''};
+$('mimGo').onclick=async()=>{const im=$('mimImg');if(!im.src||!im.naturalWidth){toast('ارفع صورة الأول');return}
+ const b=$('mimGo');b.disabled=true;const old=b.textContent;b.textContent='⏳ بحلّل الصورة…';$('mimRep').style.display='block';$('mimRep').textContent='';
+ try{const lm=await mimLoad();const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const res=lm.detect(c);mimStamp++;const rep=mimApply(res);syncActors();save();req();renderAll();buildPrompts();$('mimRep').textContent=rep.join('\n');toast(rep.some(x=>x[0]==='✅')?'الدمى قلّدت الصورة ✓ راجع وعدّل':'ما اتقلدش حاجة',3000)}
+ catch(err){$('mimRep').textContent='❌ مقدرتش أشغّل التعرّف: '+(err&&err.message||err)+'\nلازم إنترنت أول مرة عشان ينزّل النموذج. أو استخدم ChatGPT يوصفلك الوضعيات واكتبها في خانة «حركاتك».'}
+ b.disabled=false;b.textContent=old};
 /* ===== لوحة الإرسال الموحّدة ===== */
 async function urlFile(url,name){try{const b=await (await fetch(url)).blob();return new File([b],name,{type:b.type||'image/jpeg'})}catch(e){return null}}
 async function snapFiles(which,withRefs){const st=S['snap'+which];if(!st)return[];const fs=[];
@@ -852,7 +916,7 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
 syncActors();syncProps();buildPlace();size();renderAll();loop();
-window.DIR={S:()=>S,buildPrompts,render,POSES,LIGHTS};
+window.DIR={mim:{conv:mimConv,apply:mimApply},objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
