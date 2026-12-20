@@ -145,6 +145,9 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <canvas id="skc" style="width:100%;border:1px solid #444;border-radius:10px;touch-action:none;background:#f7f3e8;margin-top:6px"></canvas>
  <div class="chips" id="skChips"></div>
  <div class="row"><button class="sm t" id="skPen">✏️ قلم</button><button class="sm" id="skEr">🧽 ممحاة</button><button class="sm" id="skUndo">↩ تراجع</button><button class="sm" id="skClr" style="border-color:#ef4444">🗑 مسح</button></div>
+ <div style="border:1px solid #10b981;border-radius:10px;padding:8px;margin-top:6px"><b>🤖 جيميناي ينفّذ الكروكي</b><div class="m">ارسم وحط الأسماء، وجيميناي يحط الدمى والأشياء في أماكنها في المشهد. تحت الكروكي = ناحية الكاميرا.</div>
+ <textarea id="skGemTxt" rows="2" placeholder="(اختياري) زيادة: مين بيعمل إيه، بيبصوا لمين، الكاميرا منين…"></textarea>
+ <button class="p" id="skGem" style="width:100%">🤖 نفّذ الكروكي بالدمى</button><pre id="skGemRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre></div>
  <label class="m" style="display:block;margin-top:6px">استخدام الكروكي في اللقطة</label>
  <select id="skMode"><option value="off">مش مستخدمه</option><option value="text">أسماء الأماكن في البرومبت</option><option value="img">الأسماء + أبعت صورة الكروكي مع الدمى</option></select>
 </div>
@@ -840,7 +843,7 @@ function gemState(){return JSON.stringify({ratio:S.ratio,cam:S.cam,light:S.light
  actors:S.actors.map(A=>({name:A.name,band:bandName(A.color)[1],poseLocked:mimLock.has(A.id),desc:A.desc||'',h:A.h||1,x:A.x,z:A.z,rot:A.rot,pose:A.pose,j:A.j||{},head:A.head||0})),
  props:(S.props||[]).map(P=>({type:P.type,x:P.x,z:P.z,rot:P.rot||0}))})}
 function gemParse(t){t=String(t||'').replace(/```(?:json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('جيميناي ما ردّش بأوامر مفهومة. جرّب تاني.');return JSON.parse(t.slice(a,b+1))}
-function gemApply(o){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];snapHist();
+function gemApply(o,keepSk){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];snapHist();
  if(Array.isArray(o.actors)){const pool=S.actors.slice(),out=[],JK=new Set(JOINTS.map(x=>x[0]));
   for(const it of o.actors.slice(0,6)){if(!it||typeof it!=='object')continue;const name=String(it.name||'').trim()||('شخص '+(out.length+1));
    let A=pool.find(a=>a.name===name);if(!A)A=pool.find(a=>!o.actors.some(x=>x&&String(x.name||'').trim()===a.name));
@@ -858,7 +861,7 @@ function gemApply(o){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b)
  if(o.place&&PLACES[o.place]){S.place=o.place;buildPlace()}if(typeof o.placeDesc==='string')S.placeDesc=o.placeDesc.slice(0,300);
  if(o.ratio&&RATIOS[o.ratio]&&!HO){S.ratio=o.ratio;size()}if(typeof o.extra==='string')S.extra=o.extra.slice(0,800);
  syncActors();applyCam();for(const A of S.actors){const ob=actorObjs[A.id];if(ob&&!(POSES[A.pose]||{}).lay)mimGround(ob,A)}
- rep.push(...gemSafe());gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
+ rep.push(...gemSafe());if(!keepSk)gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
 function gemPush(rep){
  for(const A of S.actors)for(const P of S.props||[]){if(P.type==='chair')continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
   let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
@@ -891,29 +894,34 @@ function gemSketch(){const c=S.cam,a=c.az*DEG,R=[Math.cos(a),-Math.sin(a)],T=[Ma
  for(const A of S.actors){const m=uv(A.x,A.z),ring=[];for(let i=0;i<=12;i++){const t=i/12*Math.PI*2;ring.push([+(m[0]+Math.cos(t)*.025).toFixed(3),+(m[1]+Math.sin(t)*.033).toFixed(3),.5])}
   const r=A.rot*DEG,f=uv(A.x+Math.sin(r)*.5,A.z+Math.cos(r)*.5);strokes.push({p:ring},{p:[[m[0],m[1],.5],[f[0],f[1],.5]]});labels.push({t:A.name,x:m[0],y:+clampN(m[1]-.07,.05,.95).toFixed(3)})}
  S.sketch.strokes=strokes;S.sketch.labels=labels}
-async function gemGo(){const t=$('gemTxt').value.trim(),n=$('gemN').value;if(!t&&!n){toast('اكتب وصف المشهد الأول');return}
+async function gemGo(fromSk){fromSk=fromSk===true;const tb=$(fromSk?'skGemTxt':'gemTxt'),t=tb.value.trim(),n=fromSk?'':$('gemN').value;
+ if(fromSk&&!hasSketch()){toast('ارسم الكروكي وحط الأسماء الأول');return}if(!fromSk&&!t&&!n){toast('اكتب وصف المشهد الأول');return}
  if(!CORE.gemKey()){CORE.agentKeyBox();return}
- const b=$('gemGo'),rp=$('gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
+ const b=$(fromSk?'skGem':'gemGo'),rp=$(fromSk?'skGemRep':'gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
  const log=[];try{
-  const req_=(n?'عدد الأشخاص: '+n+'\n':'')+(t||'');
+  const skLab=fromSk?S.sketch.labels.map(l=>'"'+l.t+'" at x='+((l.x-.5)*7).toFixed(1)+', z='+((l.y-.55)*5.5).toFixed(1)).join('; '):'';
+  const req_=fromSk?'Build the scene from the attached hand-drawn top-down sketch (كروكي). Top of the sketch = far wall, bottom = camera side, left/right exactly as the camera sees. Use the camera with az=0 on the bottom side unless the director says otherwise. Each label marks a person (a name) or an object (a prop name in Arabic); its center in room coordinates: '+skLab+'. Drawn rectangles are furniture (table/desk/sofa/counter/door), small circles are people; an arrow or line from a person shows where they face. Every person-name label becomes a mannequin with that name; every object becomes the matching prop type. Do not add people who are not on the sketch.'+(t?'\nDirector notes: '+t:''):(n?'عدد الأشخاص: '+n+'\n':'')+(t||'');
+  const skBlob=fromSk?await new Promise(r=>skc.toBlob(r,'image/jpeg',.85)):null;
   const ph=gemPhoto||mimRef,refBlob=ph?await fetch(ph).then(r=>r.blob()).catch(()=>null):null;if(refBlob&&ph)mimRef=ph;
   const parts=['CURRENT SCENE STATE:\n'+gemState(),(gemHist.length?'DIRECTOR CHANGE REQUEST (modify the current scene, keep everything else):\n':'DIRECTOR REQUEST (build the scene):\n')+req_];
+  if(skBlob)parts.push('Hand-drawn sketch:',{blob:skBlob});
   if(refBlob)parts.push('Attached reference photo of the wanted shot: copy who stands where, body poses, facing and props from it (not faces or clothes).',{blob:refBlob});
   let txt=await CORE.gemRun(parts,step,{sys:false,sysExtra:GEM_SYS,history:gemHist.slice(-6),temp:.3,preview:false});
-  let o=gemParse(txt);log.push(...gemApply(o));if(o.say)log.push('🤖 '+o.say);
+  let o=gemParse(txt);log.push(...gemApply(o,fromSk));if(o.say)log.push('🤖 '+o.say);
   gemHist.push({role:'user',text:req_},{role:'model',text:JSON.stringify(o)});
   if($('gemRev').checked){for(let r=1;r<=2;r++){step('🔁 جيميناي بيراجع الصورة (مراجعة '+r+')…');render();
     const img=await (await fetch(capture())).blob(),map=S.actors.map(A=>A.name+' = mannequin with the '+bandName(A.color)[1]+' chest band').join('; ');
     const rv=['CURRENT SCENE STATE:\n'+gemState(),'REVIEW: the attached image is the current render through the camera ('+map+'). The request was:\n'+req_+'\nIf it matches well return {"ok":true,"say":"..."}; otherwise return the corrected full JSON.',{blob:img}];
+    if(skBlob)rv.push('The director sketch:',{blob:skBlob});
     if(refBlob)rv.push('Reference photo:',{blob:refBlob});
     const o2=gemParse(await CORE.gemRun(rv,step,{sys:false,sysExtra:GEM_SYS,temp:.2,preview:false}));
     if(o2.ok){log.push('✅ المراجعة '+r+': '+(o2.say||'المشهد مطابق'));break}
-    log.push(...gemApply(o2));log.push('🔧 المراجعة '+r+': '+(o2.say||'عدّلت'));gemHist[gemHist.length-1].text=JSON.stringify(o2)}}
+    log.push(...gemApply(o2,fromSk));log.push('🔧 المراجعة '+r+': '+(o2.say||'عدّلت'));gemHist[gemHist.length-1].text=JSON.stringify(o2)}}
   log.push('ℹ️ راجع المشهد، ولو عايز تعديل اكتبه في نفس الخانة ودوس نفّذ. «🆕 من الأول» يبدأ مشهد جديد.');
-  rp.textContent=log.join('\n');$('gemTxt').value='';toast('جيميناي ظبط المشهد ✓',2500)}
+  rp.textContent=log.join('\n');tb.value='';toast('جيميناي ظبط المشهد ✓',2500)}
  catch(err){rp.textContent=(log.length?log.join('\n')+'\n':'')+'❌ '+(err&&err.message||err)}
  b.disabled=false;b.textContent=old}
-$('gemGo').onclick=gemGo;
+$('gemGo').onclick=()=>gemGo(false);$('skGem').onclick=()=>gemGo(true);
 $('gemNew').onclick=()=>{gemHist=[];$('gemRep').style.display='none';toast('جيميناي هيبدأ مشهد جديد من وصفك الجاي')};
 /* ===== تقليد وضعيات صورة بالدمى ===== */
 const MIM_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
