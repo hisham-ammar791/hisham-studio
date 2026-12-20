@@ -1288,7 +1288,7 @@ $('doneBtn').onclick=async()=>{const auto=await autoSnaps();buildPrompts();docum
 $('newShot').onclick=async()=>{mimRef='';gemPhoto='';mimLock.clear();const has=S.snapA||S.snapB||(S.extra||'').trim()||hasSketch();
  if(has){$('shotName').value='قبل لقطة جديدة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});await $('saveShot').onclick()}
  else if(!confirm('تبدأ لقطة جديدة؟')){return}
- snapHist();const f=fresh(),n=S.actors.length;applyCam();
+ snapHist();const f=fresh();if(!HO){S.actors=JSON.parse(JSON.stringify(f.actors));S.sel=S.actors[0]&&S.actors[0].id;S.ratio=f.ratio;S.light=f.light;S.place=f.place;S.placeDesc=f.placeDesc;S.cam=Object.assign({},f.cam);buildPlace();size()}const n=S.actors.length;applyCam();
  S.actors.forEach((a,i)=>{a.pose='idle';a.j={};a.head=0;a.x=+((i-(n-1)/2)*1.2).toFixed(2);a.z=0;a.rot=Math.round(Math.atan2(cam.position.x-a.x,cam.position.z-a.z)/DEG)});
  S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.sketch=f.sketch;S.props=[];S.move='still';
  $('actRep').style.display='none';$('pConv').value='';$('extraAct').value='';
