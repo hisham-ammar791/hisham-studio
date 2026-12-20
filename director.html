@@ -948,7 +948,7 @@ const MIM_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker
  MIM_OLD='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 const R2D=180/Math.PI,clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 let _mh=0;function snapHistOnce(){if(_mh!==mimStamp){snapHist();_mh=mimStamp}}let mimStamp=0;
-let mimLM=null,mimURL='',mimRef='';
+let mimLM=null,mimURL='',mimRef='',mimLastURL='';
 const MIM_SW=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
 const MIM_BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,7],[0,8]];
 /* الصورة معكوسة: نبدّل الشمال واليمين ونعكس x */
@@ -1008,6 +1008,16 @@ function mimRefine(A,o,p,img,vis,Wd,lying){const W=img.w,H=img.h,r=cam.aspect,ar
   if(!imp)break}
  for(const k of prm){const v=get(k);set(k,k==='x'||k==='z'?+v.toFixed(2):Math.round(v))}E();
  return{e0,e:best,n:BN.length}}
+/* قراءة الصورة على أجزاء: الناس اللازقين في بعض بيبانوا لما كل جزء فيه شخص واحد تقريبًا */
+function mimScan(lm,im,W,H){const all=[],cv=document.createElement('canvas'),x=cv.getContext('2d');
+ const crops=W/H>1.15?[[0,1],[0,.6],[.4,1],[.2,.8]]:W/H>.8?[[0,1],[0,.65],[.35,1]]:[[0,1]];
+ const vm=p=>[11,12,23,24].reduce((a,i)=>a+(p.lm[i].visibility==null?1:p.lm[i].visibility),0)/4;
+ for(const[a,b]of crops){const cw=Math.round(W*(b-a));cv.width=cw;cv.height=H;x.clearRect(0,0,cw,H);x.drawImage(im,a*im.naturalWidth,0,(b-a)*im.naturalWidth,im.naturalHeight,0,0,cw,H);
+  const r=lm.detect(cv);(r.landmarks||[]).forEach((L,i)=>{const hx=(L[23].x+L[24].x)/2;if(a>0&&hx<.08||b<1&&hx>.92)return;
+   all.push({lm:L.map(q=>({x:a+q.x*(b-a),y:q.y,z:q.z,visibility:q.visibility})),wl:r.worldLandmarks[i],full:a===0&&b===1})})}
+ const ctr=(p,i,j)=>[(p.lm[i].x+p.lm[j].x)/2*W/H,(p.lm[i].y+p.lm[j].y)/2],same=(p,q)=>{const a=ctr(p,11,12),b=ctr(q,11,12),c=ctr(p,23,24),d=ctr(q,23,24);return Math.hypot(a[0]-b[0],a[1]-b[1])<.08&&Math.hypot(c[0]-d[0],c[1]-d[1])<.1};
+ const out=[];for(const p of all.sort((u,v)=>vm(v)-vm(u))){if(!out.some(q=>same(p,q)))out.push(p)}
+ return{landmarks:out.map(p=>p.lm),worldLandmarks:out.map(p=>p.wl),n:out.length,full:all.filter(p=>p.full).length}}
 function mimApply(res,img){img=img||{w:1000,h:1000};const V=THREE.Vector3,rep=[];
  const P=(res.landmarks||[]).map((lm,i)=>({lm,wl:(res.worldLandmarks||[])[i]})).filter(p=>p.lm&&p.wl&&p.lm.length>=33&&p.wl.length>=33);
  if(!P.length)return Object.assign(['❌ ما لقيتش أشخاص في الصورة. جرّب صورة فيها الناس كاملين وواضحين.'],{map:[]});
@@ -1090,6 +1100,10 @@ function mimApply(res,img){img=img||{w:1000,h:1000};const V=THREE.Vector3,rep=[]
   dys.push(o.pelvis.getWorldPosition(new V()).y-pos.y);placed.push(A);fits.push({A,o,p,lying,ri:rep.length});
   map.push({name:A.name,color:A.color,lm:p.lm});
   rep.push('✅ '+A.name+' ← الشخص '+(i+1)+' من شمال الصورة'+(lying?' (نايم)':'')+(notes.length?' | '+notes.join('، '):''))}
+ /* صورة جديدة: الدمى تاخد أسامي جديدة (إلا شخصيات المكتبة أو لقطة جاية من الاستوديو) */
+ if(img.fresh&&!HO){const keep=new Set(placed.filter(A=>libChar(A)).map(A=>A.name)),old=[];let k=0;
+  for(const A of placed){if(libChar(A))continue;let nm;do{nm=NAMES[k++]||('شخص '+k)}while(keep.has(nm));if(A.name!==nm){old.push(A.name);const m=map.find(x=>x.name===A.name);if(m)m.name=nm;A.name=nm}keep.add(nm)}
+  if(old.length){syncActors();rep.push('🏷️ دي صورة جديدة، فالدمى خدت أسامي جديدة بالترتيب من الشمال. غيّرها من تبويب الدمى أو قول لجيميناي.')}}
  /* 5) ارتفاع الكاميرا بحيث الناس تقف على الأرض في نفس مكانهم في الصورة، والهدف في نص المجموعة */
  if(dys.length){dys.sort((a,b)=>a-b);const sh=dys[dys.length>>1],th=Math.atan2(c.h-c.ty,c.d);
   const cp=cam.position.clone(),hN=clampN(cp.y+sh,.1,8),az=c.az*DEG;
@@ -1127,8 +1141,8 @@ $('mimGo').onclick=async()=>{const im=$('mimImg');if(!im.src||!im.naturalWidth){
  try{const lm=await mimLoad();const k=Math.min(1,1920/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k);
   const c1=document.createElement('canvas');c1.width=W;c1.height=H;c1.getContext('2d').drawImage(im,0,0,W,H);
   const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d');x2.translate(W,0);x2.scale(-1,1);x2.drawImage(im,0,0,W,H);
-  const r1=lm.detect(c1),r2=mimMirror(lm.detect(c2)),res=mimMerge(r1,r2);
-  mimStamp++;const rep=mimApply(res,{w:W,h:H});syncActors();save();size();req();renderAll();buildPrompts();
+  const r1=mimScan(lm,im,W,H),r2=mimMirror(lm.detect(c2)),res=mimMerge(r1,r2);
+  mimStamp++;const fresh=mimLastURL!==mimURL;mimLastURL=mimURL;const rep=mimApply(res,{w:W,h:H,fresh});syncActors();save();size();req();renderAll();buildPrompts();
   if(rep.map&&rep.map.length){mimDraw(im,rep.map);mimRef=mimURL;mimPoseOK=true;mimLock.clear();for(const m of rep.map){const A=S.actors.find(a=>a.name===m.name);if(A)mimLock.add(A.id)}rep.push('📎 الصورة دي هتتبعت مع صورة البداية لـ ChatGPT كمرجع للوضعيات بالظبط (من غير وشوش ولا لبس).')}$('mimRep').textContent=rep.join('\n');toast(rep.some(x=>x[0]==='✅')?'الدمى قلّدت الصورة ✓ راجع وقارن':'ما اتقلدش حاجة',3000)}
  catch(err){$('mimRep').textContent='❌ مقدرتش أشغّل التعرّف: '+(err&&err.message||err)+'\nلازم إنترنت أول مرة عشان ينزّل النموذج. أو استخدم ChatGPT يوصفلك الوضعيات واكتبها في خانة «حركاتك».'}
  b.disabled=false;b.textContent=old};
