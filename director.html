@@ -143,6 +143,10 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <label class="m" style="display:block;margin-top:8px">قطع في المكان (تتحرك بالسحب زي الدمى)</label>
  <div class="chips" id="propBtns"></div>
  <div id="propEdit" style="display:none" class="row"><label>لف القطعة<input type="range" id="pRot" min="-180" max="180" step="5"></label><button class="sm" id="pDel" style="border-color:#ef4444">🗑</button></div>
+ <div style="border:1px solid #10b981;border-radius:10px;padding:8px;margin-top:8px"><b>🏗️ ابني المكان من صورة (جيميناي)</b><div class="m">ارفع صورة أو أكتر للمكان (لحد 4)، وجيميناي يبني الأوضة بالحيطان والأبواب والشبابيك والعفش بالمقاس. لشقة كاملة: ارفع صورة لكل أوضة واكتب «شقة: صالة + أوضة نوم + مطبخ».</div>
+  <input type="file" id="bpFile" accept="image/*" multiple hidden><div class="row"><button id="bpUp">📷 صور المكان</button><button class="p" id="bpGo">🏗️ ابني المكان</button></div>
+  <textarea id="bpTxt" rows="2" placeholder="(اختياري) مثال: صيدلية، الكاونتر في النص والأرفف على الحيطة اللي ورا والباب الإزاز على الشمال"></textarea>
+  <pre id="bpRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre><div id="roomList"></div></div>
 </div>
 
 <div class="pane c" id="p-sketch">
@@ -249,9 +253,10 @@ const PLACES={
  none:{ar:'أرضية فاضية',en:'',floor:'#3a404c'},
  room:{ar:'أوضة',en:'inside a simple room',floor:'#6d5a48',wall:'#c9c0b4'},
  pharmacy:{ar:'صيدلية',en:'inside a small modern pharmacy with white shelves of medicine boxes',floor:'#d6d9de',wall:'#f1f3f5'},
- street:{ar:'شارع',en:'on a city street',floor:'#2c2f35',wall:'#8a7f73'}
+ street:{ar:'شارع',en:'on a city street',floor:'#2c2f35',wall:'#8a7f73'},
+ custom:{ar:'🏗️ مكان مبني',en:'',floor:'#2b2f36'}
 };
-const PROPS={table:{ar:'ترابيزة',w:1.2,h:.75,d:.7,col:'#8b6b4a'},chair:{ar:'كرسي',w:.45,h:.9,d:.45,col:'#6b4f36'},box:{ar:'صندوق',w:.5,h:.5,d:.5,col:'#b08a55'},counter:{ar:'كاونتر',w:2,h:1.05,d:.6,col:'#9a6b45'},door:{ar:'باب',w:.95,h:2.1,d:.08,col:'#7a5a3a'},desk:{ar:'مكتب',w:1.6,h:.75,d:.8,col:'#7c5a3a'},screen:{ar:'شاشة ذكية',w:1.2,h:1.0,d:.08,col:'#1f2937'},sofa:{ar:'كنبة',w:1.8,h:.8,d:.8,col:'#6b7280'},car:{ar:'عربية',w:1.8,h:1.4,d:4.2,col:'#5577aa'}};
+const PROPS={table:{ar:'ترابيزة',w:1.2,h:.75,d:.7,col:'#8b6b4a'},chair:{ar:'كرسي',w:.45,h:.9,d:.45,col:'#6b4f36'},box:{ar:'صندوق',w:.5,h:.5,d:.5,col:'#b08a55'},counter:{ar:'كاونتر',w:2,h:1.05,d:.6,col:'#9a6b45'},door:{ar:'باب',w:.95,h:2.1,d:.08,col:'#7a5a3a'},desk:{ar:'مكتب',w:1.6,h:.75,d:.8,col:'#7c5a3a'},screen:{ar:'شاشة ذكية',w:1.2,h:1.0,d:.08,col:'#1f2937'},sofa:{ar:'كنبة',w:1.8,h:.8,d:.8,col:'#6b7280'},car:{ar:'عربية',w:1.8,h:1.4,d:4.2,col:'#5577aa'},shelf:{ar:'رفوف',w:1.2,h:2.2,d:.4,col:'#8a8f98'},bed:{ar:'سرير',w:1.6,h:.55,d:2,col:'#c4b5a5'},wardrobe:{ar:'دولاب',w:1.4,h:2.1,d:.6,col:'#8b6b4a'},kitchen:{ar:'رخامة مطبخ',w:2.4,h:.9,d:.6,col:'#d1d5db'},fridge:{ar:'تلاجة',w:.7,h:1.8,d:.7,col:'#f3f4f6'},tv:{ar:'تلفزيون',w:1.3,h:.8,d:.1,col:'#111827'},armchair:{ar:'فوتيه',w:.85,h:.9,d:.85,col:'#6b7280'},ctable:{ar:'ترابيزة صغيرة',w:.9,h:.45,d:.55,col:'#8b6b4a'},nightstand:{ar:'كومودينو',w:.5,h:.55,d:.45,col:'#8b6b4a'},plant:{ar:'زرعة',w:.45,h:1.1,d:.45,col:'#16a34a'},lamp:{ar:'أباجورة',w:.4,h:1.5,d:.4,col:'#fde68a'}};
 const RATIOS={'9:16':9/16,'4:5':4/5,'1:1':1,'16:9':16/9};
 const MOVES={still:['ثابتة','Locked-off static camera.'],push:['دفع بطيء لقدّام','Slow gentle push-in.'],pull:['رجوع بطيء لورا','Slow pull-back.'],side:['حركة جانبية بطيئة','Slow lateral tracking move.'],tilt:['تلت بطيء لفوق','Slow tilt up.']};
 const ACTS={
@@ -320,7 +325,7 @@ const KEY=HO?'hs_director_shot':'hs_director_v1';
 let S;
 const fresh=()=>({ratio:'9:16',cam:{az:0,h:1.55,d:4.2,lens:35,tx:0,ty:1.25,tz:0},light:Object.assign({id:'cine'},LIGHTS.cine),place:'none',placeDesc:'',
  actors:[{id:'a1',name:'أحمد',color:COLORS[0],x:-.7,z:0,rot:90,pose:'guard',h:1,head:0,desc:''},{id:'a2',name:'كريم',color:COLORS[1],x:.7,z:0,rot:-90,pose:'guard',h:1,head:0,desc:''}],
- props:[],sketch:{strokes:[],labels:[],mode:'text'},extra:'',sel:'a1',showNames:true,thirds:true,safe:false,dur:4,move:'still',steps:{start:{a:'a1',v:'punch',t:'a2',x:''},contact:{cut:true},react:{a:'a2',v:'stagger',t:'',x:''},doer:{a:'a1',v:'freeze',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}},snapA:null,snapB:null});
+ props:[],rooms:[],sketch:{strokes:[],labels:[],mode:'text'},extra:'',sel:'a1',showNames:true,thirds:true,safe:false,dur:4,move:'still',steps:{start:{a:'a1',v:'punch',t:'a2',x:''},contact:{cut:true},react:{a:'a2',v:'stagger',t:'',x:''},doer:{a:'a1',v:'freeze',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}},snapA:null,snapB:null});
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.actors){S=Object.assign(fresh(),o);return}}}catch(e){}S=fresh()}
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{if(!skCur&&S.sketch&&S.sketch.live!==false){gemSketch();try{skDraw()}catch(_){}}}catch(_){}try{const o=Object.assign({},S);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){toast('⚠️ المساحة مليانة، الحفظ ما تمّش')}},250)}
 const hist=[];function snapHist(){try{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}catch(e){}}
@@ -397,12 +402,14 @@ function syncActors(){
 function buildProp(P){const d=PROPS[P.type];const g=new THREE.Group();const m=mat(d.col);
  if(P.type==='table'||P.type==='desk'){const top=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);top.position.y=d.h;g.add(top);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,d.h,.06),m);l.position.set(a*(d.w/2-.06),d.h/2,b*(d.d/2-.06));g.add(l)})}
  else if(P.type==='chair'){const s=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);s.position.y=.46;g.add(s);const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.45,.05),m);b.position.set(0,.7,-d.d/2+.03);g.add(b);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.46,.04),m);l.position.set(a*(d.w/2-.04),.23,c*(d.d/2-.04));g.add(l)})}
+ else if(P.type==='shelf'){const side=(x)=>{const s_=new THREE.Mesh(new THREE.BoxGeometry(.04,d.h,d.d),m);s_.position.set(x,d.h/2,0);g.add(s_)};side(-d.w/2+.02);side(d.w/2-.02);const bk=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,.03),mat('#6b7280'));bk.position.set(0,d.h/2,-d.d/2+.015);g.add(bk);
+  for(let i=0;i<6;i++){const sh=new THREE.Mesh(new THREE.BoxGeometry(d.w,.03,d.d),mat('#d1d5db'));sh.position.set(0,.08+i*(d.h-.1)/5,0);g.add(sh);if(i<5)for(let k=0;k<4;k++){const bx=new THREE.Mesh(new THREE.BoxGeometry(.18,.2,.14),mat(['#ef4444','#3b82f6','#22c55e','#f59e0b'][(i+k)%4]));bx.position.set(-d.w/2+.2+k*(d.w-.4)/3,.08+i*(d.h-.1)/5+.115,.05);g.add(bx)}}}
  else if(P.type==='car'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.7,d.d),m);b.position.y=.55;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(d.w*.9,.55,d.d*.5),mat('#9fb3c8'));t.position.set(0,1.15,-.2);g.add(t);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(a*d.w/2,.33,c*1.3);g.add(w)})}
  else{const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2;g.add(b)}
  g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;o.userData.prop=P.id});scene.add(g);return g}
 function syncProps(){for(const id in propObjs){if(!S.props.find(p=>p.id===id)){scene.remove(propObjs[id]);delete propObjs[id]}}
  for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);g.position.set(P.x,0,P.z);g.rotation.y=(P.rot||0)*DEG}}
-function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scene.add(placeGroup);const pl=PLACES[S.place]||PLACES.none;
+function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scene.add(placeGroup);wallObjs=[];const pl=PLACES[S.place]||PLACES.none;if(S.place==='custom')buildRooms(placeGroup);
  floor.material.color.set(pl.floor);
  if(pl.wall){const wm=new THREE.MeshStandardMaterial({color:pl.wall,roughness:.9,side:THREE.DoubleSide});
   const W=S.place==='street'?30:8,H=S.place==='street'?9:3,D=S.place==='street'?-6:-3.2;
@@ -427,7 +434,7 @@ function size(){const r=RATIOS[S.ratio]||1,W=Math.min(wrap.parentElement.clientW
 function drawOv(){const ov=$('ov');ov.innerHTML='';if(S.thirds){for(const p of[33.33,66.66]){ov.insertAdjacentHTML('beforeend',`<div class="g" style="left:${p}%;top:0;bottom:0;width:1px"></div><div class="g" style="top:${p}%;left:0;right:0;height:1px"></div>`)}}
  if(S.safe)ov.insertAdjacentHTML('beforeend','<div class="safe"></div>')}
 let dirty=true;const req=()=>{dirty=true};
-function render(){applyCam();applyLight();R.render(scene,cam)}
+function render(){applyCam();applyLight();cutaway();R.render(scene,cam)}
 function loop(){if(dirty){dirty=false;render();updateHud()}requestAnimationFrame(loop)}
 
 /* ===== وصف المشهد (للبرومبت) ===== */
@@ -627,7 +634,7 @@ function renderLists(){
  const pe=S.props.find(p=>p.id===S.selProp);$('propEdit').style.display=pe?'flex':'none';if(pe)$('pRot').value=pe.rot||0;
 }
 function syncUI(){const c=S.cam;$('lens').value=c.lens;$('lensV').textContent=c.lens+' مم';$('camH').value=c.h;$('camHV').textContent=c.h.toFixed(2)+' م';$('camD').value=c.d;$('camDV').textContent=c.d.toFixed(1)+' م'}
-function renderAll(){renderLists();syncUI();try{skSync()}catch(e){}try{if(document.activeElement!==$('extraAct'))$('extraAct').value=S.extra||''}catch(e){}
+function renderAll(){renderLists();syncUI();try{roomUI()}catch(e){}try{skSync()}catch(e){}try{if(document.activeElement!==$('extraAct'))$('extraAct').value=S.extra||''}catch(e){}
  chips($('ratios'),Object.keys(RATIOS).map(k=>[k,k]),S.ratio,k=>{S.ratio=k;size()});
  chips($('lenses'),[[18,'18 واسعة'],[24,'24'],[35,'35 طبيعية'],[50,'50'],[85,'85 بورتريه'],[135,'135 مقرّبة']],S.cam.lens,k=>{S.cam.lens=k});
  chips($('lightPre'),Object.entries(LIGHTS).map(([k,l])=>[k,l.ar]),S.light.id,k=>{S.light=Object.assign({id:k},LIGHTS[k])});
@@ -834,7 +841,7 @@ JOINTS in degrees (all optional, 0 = neutral standing): ${JOINTS.map(([k,t,a,b])
  hX = thigh raised forward (90 = thigh horizontal, as when sitting); sX = leg opened sideways; kX = knee bend (90 when sitting on a chair); kXT = shin twist. X = L or R = the mannequin's own left/right.
 The app puts every mannequin on the floor automatically (feet or knees or body touch the ground), so never set drop. Sitting on a chair: put the chair under the pelvis (same x,z, chair back behind the person) and use pose "sit". Lying: pose "fallen".
 PROPS (type: width x height x depth m, origin at floor center, rot like mannequins, the front faces rot): ${Object.entries(PROPS).map(([k,p])=>k+' '+p.w+'x'+p.h+'x'+p.d+' ('+p.ar+')').join(', ')}. Hands on a table top mean wrists at its height and edge. Keep people at least 0.45 m from each other's body center, never inside props.
-ROOM LIMITS: place room/pharmacy has walls at x=-4, x=+4 and a back wall at z=-3.2, open toward +z: keep every person, prop AND the camera position inside x -3.6..3.6, z -2.85..4.5 (with az near 0 the camera sits on the +z side). place street has buildings at z<-5.5. Always make sure every person is fully inside the frame.
+ROOM LIMITS: place room/pharmacy has walls at x=-4, x=+4 and a back wall at z=-3.2, open toward +z: keep every person, prop AND the camera position inside x -3.6..3.6, z -2.85..4.5 (with az near 0 the camera sits on the +z side). place street has buildings at z<-5.5. place custom: the state lists "rooms" (center x,z, width w along x, depth d along z, door/window openings): keep every person and prop inside a room, and the camera may stand anywhere (walls between it and the room are hidden automatically); never change place or rooms unless the director asks. Always make sure every person is fully inside the frame.
 LIGHTS: ${Object.entries(LIGHTS).map(([k,l])=>k+' ('+l.ar+')').join(', ')}. PLACES: ${Object.keys(PLACES).join(', ')}. RATIOS: ${Object.keys(RATIOS).join(', ')}. LENS mm: 18-135.
 
 OUTPUT SCHEMA:
@@ -845,7 +852,7 @@ OUTPUT SCHEMA:
  "light":"day","place":"room","placeDesc":"English one-line setting","ratio":"9:16","extra":"optional short Arabic director notes for things the mannequins cannot show (expressions, eyes, hands detail)"}
 POSE LOCK: a mannequin with "poseLocked":true has some joints measured precisely from the photo, listed in "lockedJoints". The app KEEPS those joints whatever you send, unless you put "keepPose":false on it (do that only when the director asks to change that person's movement or the review shows it is clearly wrong). Everything NOT in lockedJoints is yours to set from the photo: e.g. legs hidden behind a table or sofa are not measured, so decide from the photo if the person is sitting (pose "sit" plus a chair or sofa under them) or standing. You may still move, turn or rename it.
 RULES: "actors" is the FULL final cast (max 6) in any order; keep the same names for the same people; people not listed are removed. "props" is the FULL final prop list (omit the key to keep props unchanged). Omit cam/light/place/ratio to keep them. h is body height scale (child about 0.7). Frame everyone inside the camera view unless told otherwise. When an image of the current render is attached for review, compare it with the request (and with the reference photo if one is attached) and return corrected full JSON; if it already matches well, return {"ok":true,"say":"..."}.`;
-function gemState(){return JSON.stringify({ratio:S.ratio,cam:S.cam,light:S.light.id,place:S.place,placeDesc:S.placeDesc,extra:S.extra||'',
+function gemState(){return JSON.stringify({ratio:S.ratio,cam:S.cam,light:S.light.id,place:S.place,placeDesc:S.placeDesc,extra:S.extra||'',rooms:S.place==='custom'?S.rooms:undefined,
  actors:S.actors.map(A=>({name:A.name,band:bandName(A.color)[1],poseLocked:mimLock.has(A.id),lockedJoints:mimLock.has(A.id)?[...mimLock.get(A.id)]:[],desc:A.desc||'',h:A.h||1,x:A.x,z:A.z,rot:A.rot,pose:A.pose,j:A.j||{},head:A.head||0})),
  props:(S.props||[]).map(P=>({type:P.type,x:P.x,z:P.z,rot:P.rot||0}))})}
 function gemParse(t){t=String(t||'').replace(/```(?:json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('جيميناي ما ردّش بأوامر مفهومة. جرّب تاني.');return JSON.parse(t.slice(a,b+1))}
@@ -870,19 +877,20 @@ function gemApply(o,keepSk){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN
  rep.push(...gemSafe());if(keepSk&&S.sketch.strokes.concat(S.sketch.labels).some(x=>!x.ref)){S.sketch.strokes=S.sketch.strokes.filter(x=>x.ref);S.sketch.labels=S.sketch.labels.filter(x=>x.ref);rep.push('🗺️ رسمك اتحوّل لكروكي مربوط بالمشهد (لو عايز رسمك الأصلي دوس ↶)')}gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
 /* قاعد ومافيش تحته حاجة؟ يتحط كرسي */
 function seatFix(rep){let add=0;for(const A of S.actors){const p=poseOf(A);if(p.lay||Math.abs(p.px||0)>50||Math.abs(p.pz||0)>50)continue;if(!((p.hL||0)>=55&&(p.hR||0)>=55))continue;
-  const under=(S.props||[]).some(P=>{if(P.type!=='chair'&&P.type!=='sofa'&&P.type!=='box')return false;const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=A.x-P.x,dz=A.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);return Math.abs(lx)<d.w/2+.2&&Math.abs(lz)<d.d/2+.25});
+  const under=(S.props||[]).some(P=>{if(!['chair','sofa','box','armchair','bed'].includes(P.type))return false;const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=A.x-P.x,dz=A.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);return Math.abs(lx)<d.w/2+.2&&Math.abs(lz)<d.d/2+.25});
   if(under)continue;const r=A.rot*DEG;S.props=S.props||[];S.props.push({id:'p'+Date.now()+(add++),type:'chair',x:+(A.x-Math.sin(r)*.08).toFixed(2),z:+(A.z-Math.cos(r)*.08).toFixed(2),rot:A.rot});rep&&rep.push('🪑 حطيت كرسي تحت '+A.name+' عشان قاعد')}
  if(add)syncProps();return add}
 function gemPush(rep){
- for(const A of S.actors)for(const P of S.props||[]){if(P.type==='chair'||P.type==='sofa')continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
+ for(const A of S.actors)for(const P of S.props||[]){if(['chair','sofa','armchair','bed','plant','lamp'].includes(P.type))continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
   let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
   if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=(lx<0?-1:1)*hx;else lz=(lz<0?-1:1)*hz;A.x=+(P.x+lx*co+lz*si).toFixed(2);A.z=+(P.z-lx*si+lz*co).toFixed(2);if(!rep.includes('↔️ زقّيت '+A.name+' بره ال'+d.ar))rep.push('↔️ زقّيت '+A.name+' بره ال'+d.ar)}
 }
 /* أمان المشهد: كل حاجة جوه الأوضة، والكاميرا جوه، وكل الدمى باينة في الكادر */
-function gemSafe(force){const rep=[],c=S.cam,room=S.place==='room'||S.place==='pharmacy',street=S.place==='street';
- const X=room?3.6:12,Z0=room?-2.85:street?-5.2:-12,Z1=room?4.5:12;let moved=0;
- for(const o of S.actors.concat(S.props||[])){const x=clampN(o.x,-X,X),z=clampN(o.z,Z0,Z1);if(x!==o.x||z!==o.z){o.x=+x.toFixed(2);o.z=+z.toFixed(2);moved++}}
- if(moved)rep.push('🧱 رجّعت '+moved+' حاجة جوه المكان (كانت ورا الحيطة)');seatFix(rep);gemPush(rep);for(const A of S.actors){A.x=+clampN(A.x,-X,X).toFixed(2);A.z=+clampN(A.z,Z0,Z1).toFixed(2)}syncActors();syncProps();
+function gemSafe(force){const rep=[],c=S.cam,PB=placeBounds(),room=!!PB.room;
+ const X0=PB.x0,X1=PB.x1,Z0=PB.z0,Z1=PB.z1;let moved=0;
+ const OB=PB.custom?roomsBBox():null;
+ for(const o of S.actors.concat(S.props||[])){const pp=OB&&o.type&&PROPS[o.type],m=pp?Math.min(PROPS[o.type].w,PROPS[o.type].d)/2:0,x=pp?clampN(o.x,OB.x0+m,OB.x1-m):clampN(o.x,X0,X1),z=pp?clampN(o.z,OB.z0+m,OB.z1-m):clampN(o.z,Z0,Z1);if(x!==o.x||z!==o.z){o.x=+x.toFixed(2);o.z=+z.toFixed(2);moved++}}
+ if(moved)rep.push('🧱 رجّعت '+moved+' حاجة جوه المكان (كانت ورا الحيطة)');seatFix(rep);gemPush(rep);for(const A of S.actors){A.x=+clampN(A.x,X0,X1).toFixed(2);A.z=+clampN(A.z,Z0,Z1).toFixed(2)}syncActors();syncProps();
  const camOk=()=>{applyCam();const p=cam.position;if(room&&!(Math.abs(p.x)<3.85&&p.z>-3.05))return false;
   for(const P of S.props||[]){const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=p.x-P.x,dz=p.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);if(p.y<d.h+.1&&Math.abs(lx)<d.w/2+.1&&Math.abs(lz)<d.d/2+.1)return false}return true};
  if(!camOk()){let ok=false;for(let d=c.d;d>=.8;d-=.2){c.d=+d.toFixed(2);if(camOk()){ok=true;break}}
@@ -1164,18 +1172,68 @@ $('mimGo').onclick=async()=>{const im=$('mimImg');if(!im.src||!im.naturalWidth){
    await gemGo(false,'طابق الصورة المرفقة بالظبط: عدد الناس كلهم (ما تنساش حد)، مكان كل واحد، بيبص لفين، وضعية جسمه وإيديه ورجليه، والأشياء اللي حواليهم (ترابيزة، كاونتر، كنبة، باب...) والكاميرا. الدمى اللي وضعيتها مقفولة اتقرت بدقة من الصورة، سيب وضعيتها. ضيف أي شخص ناقص بوضعيته من الصورة، واستخدم نفس ترتيبهم من الشمال لليمين.');
    try{$('gemBar').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}}
  b.disabled=false;b.textContent=old};
+/* ===== مكان مبني: أوض بحيطان وأبواب وشبابيك (من صورة بجيميناي أو بالإيد) ===== */
+let wallObjs=[];
+function roomsBBox(){const R_=S.rooms||[];if(!R_.length)return null;return{x0:Math.min(...R_.map(r=>r.x-r.w/2)),x1:Math.max(...R_.map(r=>r.x+r.w/2)),z0:Math.min(...R_.map(r=>r.z-r.d/2)),z1:Math.max(...R_.map(r=>r.z+r.d/2))}}
+function placeBounds(){if(S.place==='custom'){const b=roomsBBox();if(b)return{x0:b.x0+.3,x1:b.x1-.3,z0:b.z0+.3,z1:b.z1-.3,custom:1}}
+ if(S.place==='room'||S.place==='pharmacy')return{x0:-3.6,x1:3.6,z0:-2.85,z1:4.5,room:1};if(S.place==='street')return{x0:-12,x1:12,z0:-5.2,z1:12};return{x0:-12,x1:12,z0:-12,z1:12}}
+function buildRooms(g){wallObjs=[];const T=.1;
+ for(const r of S.rooms||[]){const wm=new THREE.MeshStandardMaterial({color:r.wall||'#d6d0c4',roughness:.9}),fm=new THREE.MeshStandardMaterial({color:r.floor||'#bfae95',roughness:.95});
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(r.w,r.d),fm);fl.rotation.x=-Math.PI/2;fl.position.set(r.x,.005,r.z);fl.receiveShadow=true;g.add(fl);
+  const H=r.h||2.8;
+  for(const side of['back','front','left','right']){const along=side==='back'||side==='front',L=along?r.w:r.d,grp=new THREE.Group(),ops=(r.open||[]).filter(o=>o.wall===side).map(o=>({t:o.type||'door',a:clampN(+o.at||0,-L/2+.2,L/2-.2),w:clampN(+o.w||(o.type==='window'?1.2:.9),.4,L-.2),h:clampN(+o.h||(o.type==='window'?1.2:2.1),.5,H-.1),s:o.type==='window'?clampN(+o.sill||.9,0,H-.6):0})).sort((a,b)=>a.a-b.a);
+   const box=(c,len,y0,y1,m)=>{if(len<.02||y1-y0<.02)return;const geo=along?new THREE.BoxGeometry(len,y1-y0,T):new THREE.BoxGeometry(T,y1-y0,len),me=new THREE.Mesh(geo,m||wm);
+    if(along)me.position.set(r.x+c,(y0+y1)/2,r.z+(side==='back'?-r.d/2:r.d/2));else me.position.set(r.x+(side==='left'?-r.w/2:r.w/2),(y0+y1)/2,r.z+c);me.castShadow=true;me.receiveShadow=true;grp.add(me)};
+   let cur=-L/2;const glass=new THREE.MeshStandardMaterial({color:'#9cc9e8',transparent:true,opacity:.35,roughness:.1});
+   for(const o of ops){const a0=o.a-o.w/2,a1=o.a+o.w/2;if(a0>cur)box((cur+a0)/2,a0-cur,0,H);box(o.a,o.w,o.s+o.h,H);if(o.t==='window'){box(o.a,o.w,0,o.s);box(o.a,o.w,o.s,o.s+o.h,glass)}cur=Math.max(cur,a1)}
+   if(cur<L/2)box((cur+L/2)/2,L/2-cur,0,H);
+   grp.userData.wall={side,pos:side==='back'?r.z-r.d/2:side==='front'?r.z+r.d/2:side==='left'?r.x-r.w/2:r.x+r.w/2};g.add(grp);wallObjs.push(grp)}}}
+/* الحيطة اللي بين الكاميرا والأوضة تختفي (زي لعبة The Sims) */
+function cutaway(pp){if(!wallObjs.length)return;const p=pp||cam.position;for(const g of wallObjs){const w=g.userData.wall;
+ g.visible=!(w.side==='back'?p.z<w.pos-.05:w.side==='front'?p.z>w.pos+.05:w.side==='left'?p.x<w.pos-.05:p.x>w.pos+.05)}}
+function roomsTxt(){return(S.rooms||[]).map(r=>`${r.name||'room'}: ${r.w} x ${r.d} m, ${r.h||2.8} m high, center x=${r.x}, z=${r.z}`+((r.open||[]).length?'; openings: '+r.open.map(o=>`${o.type} on ${o.wall} wall at ${o.at} m`).join(', '):'')).join('; ')}
+const GEM_PLACE=`You turn photos and/or a description of a real place into a simple 3D blockout for a mannequin director board. Reply with ONE JSON object only.
+WORLD: meters, floor y=0, +x = right, -z = away from the viewer. Estimate real sizes from standard objects (doors 2.1 m high and 0.9 m wide, counters 1.05 m high, ceilings 2.7 to 3 m, tables 0.75 m).
+ROOMS: the first room is the room in the first photo, centered at x=0, z=0, with its BACK wall being the wall the photo camera faces. For an apartment or several rooms, place each room beside the others so that shared walls touch exactly, and put a door opening on BOTH sides of each shared wall at the same spot.
+Opening "at" = meters from the wall's center: along +x for back/front walls, along +z for left/right walls. Types: door, window (with sill height), gap (open archway).
+PROPS (only these types; width x height x depth m; rot 0 = its front faces +z, 180 faces -z, 90 faces +x): ${Object.entries(PROPS).map(([k,p])=>k+' '+p.w+'x'+p.h+'x'+p.d+' ('+p.ar+')').join(', ')}. Put furniture against the walls where the photo shows it (e.g. shelves on the back wall have z = back wall + depth/2), never overlapping.
+SCHEMA: {"say":"one short Egyptian-Arabic sentence","placeDesc":"one English line describing the look: style, materials, colors, lighting","rooms":[{"name":"Arabic name","x":0,"z":0,"w":5,"d":4,"h":2.8,"wall":"#d8d2c6","floor":"#c2b49c","open":[{"wall":"left","type":"door","at":0.5,"w":0.9,"h":2.1}]}],"props":[{"type":"shelf","x":0,"z":-1.8,"rot":0}]}`;
+function bpApply(o){snapHist();const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];
+ const rooms=(Array.isArray(o.rooms)?o.rooms:[]).slice(0,8).map((r,i)=>({name:String(r.name||('أوضة '+(i+1))).slice(0,30),x:+num(r.x,0,-30,30).toFixed(2),z:+num(r.z,0,-30,30).toFixed(2),w:+num(r.w,4,1.5,20).toFixed(2),d:+num(r.d,4,1.5,20).toFixed(2),h:+num(r.h,2.8,2.2,6).toFixed(2),
+  wall:/^#[0-9a-f]{6}$/i.test(r.wall)?r.wall:'#d6d0c4',floor:/^#[0-9a-f]{6}$/i.test(r.floor)?r.floor:'#bfae95',open:(Array.isArray(r.open)?r.open:[]).filter(q=>q&&['back','front','left','right'].includes(q.wall)).slice(0,10).map(q=>({wall:q.wall,type:['door','window','gap'].includes(q.type)?q.type:'door',at:+num(q.at,0,-10,10).toFixed(2),w:+num(q.w,.9,.4,6).toFixed(2),h:+num(q.h,2.1,.5,4).toFixed(2),sill:+num(q.sill,.9,0,2).toFixed(2)}))}));
+ if(!rooms.length)throw new Error('جيميناي ما رجّعش أوض. جرّب صورة أوضح أو اكتب وصف.');
+ S.rooms=rooms;S.place='custom';if(typeof o.placeDesc==='string')S.placeDesc=o.placeDesc.slice(0,300);
+ if(Array.isArray(o.props))S.props=o.props.filter(p=>p&&PROPS[p.type]).slice(0,40).map((p,i)=>({id:'p'+Date.now()+i,type:p.type,x:+num(p.x,0,-30,30).toFixed(2),z:+num(p.z,0,-30,30).toFixed(2),rot:Math.round(num(p.rot,0,-360,360))}));
+ const r0=rooms[0];S.actors.forEach((A,i)=>{if(!rooms.some(r=>Math.abs(A.x-r.x)<r.w/2-.3&&Math.abs(A.z-r.z)<r.d/2-.3)){A.x=+(r0.x+(i-(S.actors.length-1)/2)*.9).toFixed(2);A.z=+(r0.z+r0.d*.1).toFixed(2)}});
+ const c=S.cam,tz=r0.z-r0.d*.15;Object.assign(c,{az:0,h:1.6,ty:1.2,lens:24,tx:r0.x,tz:+tz.toFixed(2),d:+Math.max(1.2,r0.z+r0.d/2-.35-tz).toFixed(2)});
+ buildPlace();syncProps();syncActors();rep.push(...gemSafe());gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}
+ rep.unshift('🏗️ اتبنى: '+rooms.map(r=>r.name+' '+r.w+'×'+r.d+' م').join('، ')+' • '+(S.props||[]).length+' قطعة');if(o.say)rep.push('🤖 '+o.say);return rep}
+function roomUI(){const el=$('roomList');if(!el)return;if(S.place!=='custom'||!(S.rooms||[]).length){el.innerHTML='';return}
+ el.innerHTML='<label class="m" style="display:block;margin-top:6px">📏 مقاسات الأوض (متر) — عدّل وهيتبني على طول</label>'+S.rooms.map((r,i)=>`<div class="row" style="align-items:center"><b style="min-width:70px">${CORE.esc(r.name)}</b>${['w','d','h'].map(k=>`<label class="m">${k==='w'?'العرض':k==='d'?'العمق':'الارتفاع'}<input type="number" step="0.1" min="1" max="20" data-ri="${i}" data-rk="${k}" value="${r[k]}" style="width:64px"></label>`).join('')}</div>`).join('');
+ el.querySelectorAll('input[data-ri]').forEach(inp=>inp.onchange=()=>{const r=S.rooms[+inp.dataset.ri],v=clampN(+inp.value||r[inp.dataset.rk],1,20);snapHist();r[inp.dataset.rk]=+v.toFixed(2);buildPlace();gemSafe();gemSketch();save();req()})}
+let bpFilesArr=[];
+$('bpUp').onclick=()=>$('bpFile').click();
+$('bpFile').onchange=e=>{bpFilesArr=[...(e.target.files||[])].slice(0,4);$('bpUp').textContent=bpFilesArr.length?'📷 '+bpFilesArr.length+' صور ✓':'📷 صور المكان';e.target.value=''};
+$('bpGo').onclick=async()=>{const t=$('bpTxt').value.trim();let files=bpFilesArr.slice();
+ if(!files.length&&(gemPhoto||mimURL)){const b=await fetch(gemPhoto||mimURL).then(r=>r.blob()).catch(()=>null);if(b)files=[b]}
+ if(!files.length&&!t){toast('ارفع صورة للمكان أو اكتب وصفه');return}if(!CORE.gemKey()){CORE.agentKeyBox();return}
+ const b=$('bpGo'),rp=$('bpRep'),old=b.textContent;b.disabled=true;b.textContent='⏳ جيميناي بيبني المكان…';rp.style.display='block';rp.textContent='';
+ try{const parts=[(files.length?files.length+' photo(s) of the place are attached, the first one is the main room. ':'')+(t?'Director notes: '+t:'Build the place in the photos.')];files.forEach((f,i)=>parts.push('Photo '+(i+1)+':',{blob:f}));
+  const o=gemParse(await CORE.gemRun(parts,s=>{rp.textContent=s},{sys:false,sysExtra:GEM_PLACE,temp:.2,preview:false}));
+  rp.textContent=bpApply(o).join('\n')+'\nℹ️ لف الكاميرا جوه المكان، وجرّب «من فوق بالأبعاد» و«مرجع المكان A/B» من تبويب الكاميرا. الحيطة اللي قدام الكاميرا بتختفي لوحدها.';toast('اتبنى المكان ✓',2500)}
+ catch(err){rp.textContent='❌ '+(err&&err.message||err)}b.disabled=false;b.textContent=old};
 /* ===== من فوق بالأبعاد + مرجع المكان A/B + نقل الكادر ===== */
-function roomBox(){return(S.place==='room'||S.place==='pharmacy')?{x0:-4,x1:4,z0:-3.2,z1:4.8}:null}
+function roomBox(first){if(S.place==='custom'&&(S.rooms||[]).length){if(first){const r=S.rooms[0];return{x0:r.x-r.w/2,x1:r.x+r.w/2,z0:r.z-r.d/2,z1:r.z+r.d/2,custom:1}}return Object.assign(roomsBBox(),{custom:1})}return(S.place==='room'||S.place==='pharmacy')?{x0:-4,x1:4,z0:-3.2,z1:4.8}:null}
 function hfov(){return Math.atan(Math.tan(cam.fov*DEG/2)*cam.aspect)}
 function planData(){applyCam();cam.updateMatrixWorld();const c=S.cam,cp=cam.position,rb=roomBox(),pl=PLACES[S.place]||PLACES.none;
  const f2=v=>+v.toFixed(2),dist=A=>f2(Math.hypot(A.x-cp.x,A.z-cp.z));
  return{cp:{x:f2(cp.x),y:f2(cp.y),z:f2(cp.z)},az:c.az,lens:c.lens,ratio:S.ratio,pitch:Math.round(Math.atan2(c.h-c.ty,c.d)/DEG),hf:Math.round(hfov()/DEG*2),
-  room:rb?{w:rb.x1-rb.x0,d:rb.z1-rb.z0}:null,place:(S.placeDesc||pl.en||'').trim(),
+  room:rb?{w:+(rb.x1-rb.x0).toFixed(2),d:+(rb.z1-rb.z0).toFixed(2)}:null,place:(S.placeDesc||pl.en||'').trim(),
   actors:S.actors.map(A=>({name:A.name,x:f2(A.x),z:f2(A.z),rot:A.rot,pose:(POSES[A.pose]||POSES.idle).en,d:dist(A)})),
   props:(S.props||[]).map(P=>{const d=PROPS[P.type];return{name:d.ar,type:P.type,x:f2(P.x),z:f2(P.z),rot:P.rot||0,w:d.w,dd:d.d,h:d.h}})}}
 function planTxt(noPeople){const d=planData(),dir=r=>{const fx=Math.sin(r*DEG),fz=Math.cos(r*DEG),t=[];if(fz>.38)t.push('the camera side (+z)');if(fz<-.38)t.push('the back wall (-z)');if(fx>.38)t.push('frame-right (+x)');if(fx<-.38)t.push('frame-left (-x)');return'toward '+t.join(' and ')};
  const L=['TOP-DOWN FLOOR PLAN (meters). Origin = room center on the floor; x = left/right as the default camera sees (+x right), z = depth (-z = back wall, +z = toward the camera side).'];
- if(d.room)L.push(`Room: ${d.room.w} m wide x ${d.room.d} m deep, back wall at z=-3.2, side walls at x=-4 and x=+4, open toward +z.`);
+ if(S.place==='custom'&&(S.rooms||[]).length)L.push('Rooms: '+roomsTxt()+'.');else if(d.room)L.push(`Room: ${d.room.w} m wide x ${d.room.d} m deep, back wall at z=-3.2, side walls at x=-4 and x=+4, open toward +z.`);
  if(d.place)L.push('Setting: '+d.place+'.');
  d.props.forEach(p=>L.push(`- ${p.type} (${p.name}): ${p.w} x ${p.dd} m, ${p.h} m high, center at x=${p.x}, z=${p.z}, rotated ${p.rot} deg.`));
  if(!noPeople)d.actors.forEach(a=>L.push(`- ${a.name}: standing spot x=${a.x}, z=${a.z}, facing ${dir(a.rot)} (rot ${a.rot} deg), ${a.pose}, ${a.d} m from the camera.`));
@@ -1193,7 +1251,16 @@ function planDraw(){const d=planData(),rb=roomBox(),cp=d.cp,xs=[cp.x],zs=[cp.z];
  const dimLine=(a,b,t,off)=>{g.strokeStyle='#b45309';g.fillStyle='#b45309';g.lineWidth=2;const nx=-(b[1]-a[1]),ny=b[0]-a[0],l=Math.hypot(nx,ny)||1,o=[nx/l*off,ny/l*off];
   g.beginPath();g.moveTo(a[0]+o[0],a[1]+o[1]);g.lineTo(b[0]+o[0],b[1]+o[1]);g.stroke();for(const p of[a,b]){g.beginPath();g.moveTo(p[0]+o[0]*.5,p[1]+o[1]*.5);g.lineTo(p[0]+o[0]*1.5,p[1]+o[1]*1.5);g.stroke()}
   g.font='bold 24px sans-serif';const m=[(a[0]+b[0])/2+o[0]*1.9,(a[1]+b[1])/2+o[1]*1.9];g.fillStyle='#fbfaf6';const tw=g.measureText(t).width+12;g.fillRect(m[0]-tw/2,m[1]-15,tw,30);g.fillStyle='#b45309';g.fillText(t,m[0],m[1])};
- if(rb){g.strokeStyle='#374151';g.lineWidth=10;g.lineCap='round';const A_=P(rb.x0,rb.z1),B_=P(rb.x0,rb.z0),C_=P(rb.x1,rb.z0),D_=P(rb.x1,rb.z1);g.beginPath();g.moveTo(A_[0],A_[1]);g.lineTo(B_[0],B_[1]);g.lineTo(C_[0],C_[1]);g.lineTo(D_[0],D_[1]);g.stroke();
+ if(rb&&rb.custom){g.lineCap='butt';for(const r of S.rooms){const x0_=r.x-r.w/2,x1_=r.x+r.w/2,z0_=r.z-r.d/2,z1_=r.z+r.d/2;
+   const walls={back:[[x0_,z0_],[x1_,z0_]],front:[[x0_,z1_],[x1_,z1_]],left:[[x0_,z0_],[x0_,z1_]],right:[[x1_,z0_],[x1_,z1_]]};
+   for(const side in walls){const[a,b]=walls[side],along=side==='back'||side==='front',L=along?r.w:r.d,cA=along?r.x:r.z;let cur=-L/2;const ops=(r.open||[]).filter(o=>o.wall===side).sort((p,q)=>p.at-q.at);
+    const seg=(u0,u1,col,w)=>{const p0=along?P(cA+u0,a[1]):P(a[0],cA+u0),p1=along?P(cA+u1,a[1]):P(a[0],cA+u1);g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke()};
+    for(const o of ops){const u0=o.at-o.w/2,u1=o.at+o.w/2;if(u0>cur)seg(cur,u0,'#374151',10);seg(u0,u1,o.type==='window'?'#38bdf8':'#f59e0b',o.type==='window'?6:3);
+     const m=along?P(cA+o.at,a[1]):P(a[0],cA+o.at);g.font='16px sans-serif';g.fillStyle='#6b7280';g.fillText(o.type==='window'?'شباك':o.type==='door'?'باب':'فتحة',m[0],m[1]+(along?(side==='back'?-16:16):0)+(along?0:0));cur=Math.max(cur,u1)}
+    if(cur<L/2)seg(cur,L/2,'#374151',10)}
+   const cc=P(r.x,z0_+.35);g.font='bold 22px sans-serif';g.fillStyle='#374151';g.fillText(r.name+' • '+r.w+'×'+r.d+' م',cc[0],cc[1])}
+  const B_=P(rb.x0,rb.z0),C_=P(rb.x1,rb.z0),A_=P(rb.x0,rb.z1);dimLine(B_,C_,+(rb.x1-rb.x0).toFixed(2)+' م',-34);dimLine(A_,B_,+(rb.z1-rb.z0).toFixed(2)+' م',-34)}
+ else if(rb){g.strokeStyle='#374151';g.lineWidth=10;g.lineCap='round';const A_=P(rb.x0,rb.z1),B_=P(rb.x0,rb.z0),C_=P(rb.x1,rb.z0),D_=P(rb.x1,rb.z1);g.beginPath();g.moveTo(A_[0],A_[1]);g.lineTo(B_[0],B_[1]);g.lineTo(C_[0],C_[1]);g.lineTo(D_[0],D_[1]);g.stroke();
   dimLine(B_,C_,(rb.x1-rb.x0)+' م',-34);dimLine(A_,B_,(rb.z1-rb.z0)+' م',-34);g.fillStyle='#6b7280';g.font='20px sans-serif';const t=P(0,rb.z0);g.fillText('الحيطة اللي ورا',t[0],t[1]+22)}
  /* الكادر: المخروط اللي الكاميرا شايفاه */
  const az=d.az*DEG,fw=[-Math.sin(az),-Math.cos(az)],hf=hfov(),far=Math.hypot(x1-x0,z1-z0),rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
@@ -1216,12 +1283,12 @@ function planDraw(){const d=planData(),rb=roomBox(),cp=d.cp,xs=[cp.x],zs=[cp.z];
  g.fillText('الكاميرا: ارتفاع '+cp.y+' م • عدسة '+d.lens+' مم (زاوية رؤية '+d.hf+'°) • '+(d.pitch>2?'بتبص لتحت '+d.pitch+'°':d.pitch<-2?'بتبص لفوق '+(-d.pitch)+'°':'في مستوى العين')+' • كادر '+d.ratio,W-30,92);
  g.fillText('كل مربع = 1 متر • الأزرق الشفاف = اللي باين في الكادر • السهم = الشخص بيبص فين',W-30,128);
  return cv}
-function abShots(withDolls){const rb=roomBox(),pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));
+function abShots(withDolls){const rb=roomBox(true),pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));
  const b=rb||{x0:Math.min(0,...pts.map(p=>p[0]))-3,x1:Math.max(0,...pts.map(p=>p[0]))+3,z0:Math.min(0,...pts.map(p=>p[1]))-3,z1:Math.max(0,...pts.map(p=>p[1]))+3};
- const zf=rb?Math.min(b.z1-.5,4.2):b.z1,cx=(b.x0+b.x1)/2,cz=(b.z0+zf)/2,keep=[];
+ const zf=rb?(rb.custom?b.z1-.4:Math.min(b.z1-.5,4.2)):b.z1,cx=(b.x0+b.x1)/2,cz=(b.z0+zf)/2,keep=[];
  if(!withDolls)for(const id in actorObjs){keep.push([actorObjs[id].root,actorObjs[id].root.visible]);actorObjs[id].root.visible=false}
  const cA=new THREE.PerspectiveCamera(70,4/3,.05,200),out=[];R.setSize(1280,960,false);applyLight();
- for(const[px,pz,tx,tz]of[[b.x0+.35,zf-.1,cx+(b.x1-cx)*.5,cz+(b.z0-cz)*.6],[b.x1-.7,b.z0+1.1,cx+(b.x0-cx)*.5,cz+(zf-cz)*.6]]){cA.position.set(px,1.6,pz);cA.lookAt(tx,1.15,tz);cA.updateProjectionMatrix();R.render(scene,cA);out.push(cv.toDataURL('image/jpeg',.9))}
+ for(const[px,pz,tx,tz]of[[b.x0+.35,zf-.1,cx+(b.x1-cx)*.5,cz+(b.z0-cz)*.6],[b.x1-.7,b.z0+1.1,cx+(b.x0-cx)*.5,cz+(zf-cz)*.6]]){cA.position.set(px,1.6,pz);cA.lookAt(tx,1.15,tz);cA.updateProjectionMatrix();cutaway(cA.position);R.render(scene,cA);out.push(cv.toDataURL('image/jpeg',.9))}
  keep.forEach(([o,v])=>o.visible=v);size();render();req();return out}
 function abPrompts(hasPhoto){const d=planData(),pl=d.place,lt=(S.light&&S.light.en)||'natural light',objs=d.props.map(p=>p.type+' '+p.w+'x'+p.dd+' m').join(', ');
  const what=hasPhoto?'the SAME place shown in Image 2 (a real photo of it): keep its exact walls, shelves, counter, signs, colors, materials, lights and decoration, and show the parts the photo does not show in the same style':'this place: '+(pl||'(describe the place here)');
