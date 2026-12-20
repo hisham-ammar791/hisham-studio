@@ -76,6 +76,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div class="row"><button class="p" id="gemGo">🎬 نفّذ</button><button id="gemNew">🆕 من الأول</button></div>
  <pre id="gemRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre></div>
 <div class="c" id="mimBar"><div class="row"><button id="mimUp">📷 ارفع صورة</button><button class="p" id="mimGo" disabled>🪄 قلّد الصورة</button><button id="mimCmp" disabled>👁️ قارن</button></div>
+ <label class="m" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="mimGem" checked> 🤖 جيميناي يشوف الصورة ويكمّل (يعد الناس، يضيف الناقص، يحط الأشياء ويراجع)</label>
  <input type="file" id="mimFile" accept="image/*" hidden><img id="mimImg" alt="" style="display:none;max-width:100%;max-height:200px;border-radius:8px;margin:6px auto 0"><canvas id="mimCv" style="display:none;max-width:100%;max-height:260px;border-radius:8px;margin:6px auto 0"></canvas>
  <pre id="mimRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre>
  <div class="m">ارفع صورة فيها ناس، ودوس «قلّد الصورة»: الدمى تاخد نفس وضعياتهم ومكانهم في الكادر (من شمال الصورة لليمين). أول مرة بتحتاج إنترنت. ظبط الكاميرا قبلها قريبة من كاميرا الصورة.</div></div>
@@ -911,7 +912,7 @@ function skDragTo(h,x,y){const o=skObj(h.ref);if(!o)return;
  else{const w=skToWorld(x,y);if(!w)return;o.rot=Math.round(Math.atan2(w[0]-o.x,w[1]-o.z)*R2D)}
  syncActors();syncProps();const keep=S.sketch.map;gemSketch();S.sketch.map=keep;skDraw();req()}
 
-async function gemGo(fromSk){fromSk=fromSk===true;const tb=$(fromSk?'skGemTxt':'gemTxt'),t=tb.value.trim(),n=fromSk?'':$('gemN').value;
+async function gemGo(fromSk,auto){fromSk=fromSk===true;const tb=$(fromSk?'skGemTxt':'gemTxt'),t=auto||tb.value.trim(),n=fromSk||auto?'':$('gemN').value;
  if(fromSk&&!S.sketch.strokes.concat(S.sketch.labels).some(x=>!x.ref)&&!t){toast('ارسم أو حط اسم جديد على الكروكي الأول. ولو عايز تحرّك حد بس، اسحب اسمه بالقلم.',4000);return}if(!fromSk&&!t&&!n){toast('اكتب وصف المشهد الأول');return}
  if(!CORE.gemKey()){CORE.agentKeyBox();return}
  const b=$(fromSk?'skGem':'gemGo'),rp=$(fromSk?'skGemRep':'gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
@@ -938,7 +939,7 @@ async function gemGo(fromSk){fromSk=fromSk===true;const tb=$(fromSk?'skGemTxt':'
     log.push(...gemApply(o2,fromSk));log.push('🔧 المراجعة '+r+': '+(o2.say||'عدّلت'));gemHist[gemHist.length-1].text=JSON.stringify(o2)}}
   if(follow&&mimRef&&mimPoseOK&&poseSig()!==sig0){mimPoseOK=false;log.push('📎 غيّرت الحركات عن الصورة الأصلية، فالصورة مش هتتبعت لـ ChatGPT كمرجع للوضعيات. الدمى هي اللي هتتبعت.')}
   log.push('ℹ️ راجع المشهد، ولو عايز تعديل اكتبه في نفس الخانة ودوس نفّذ. «🆕 من الأول» يبدأ مشهد جديد.');
-  rp.textContent=log.join('\n');tb.value='';toast('جيميناي ظبط المشهد ✓',2500)}
+  rp.textContent=log.join('\n');if(!auto)tb.value='';toast('جيميناي ظبط المشهد ✓',2500)}
  catch(err){rp.textContent=(log.length?log.join('\n')+'\n':'')+'❌ '+(err&&err.message||err)}
  b.disabled=false;b.textContent=old}
 $('gemGo').onclick=()=>gemGo(false);$('skGem').onclick=()=>gemGo(true);
@@ -1010,13 +1011,16 @@ function mimRefine(A,o,p,img,vis,Wd,lying){const W=img.w,H=img.h,r=cam.aspect,ar
  return{e0,e:best,n:BN.length}}
 /* قراءة الصورة على أجزاء: الناس اللازقين في بعض بيبانوا لما كل جزء فيه شخص واحد تقريبًا */
 function mimScan(lm,im,W,H){const all=[],cv=document.createElement('canvas'),x=cv.getContext('2d');
- const crops=W/H>1.15?[[0,1],[0,.6],[.4,1],[.2,.8]]:W/H>.8?[[0,1],[0,.65],[.35,1]]:[[0,1]];
+ const crops=[[0,1],[0,.6],[.4,1],[.2,.8]];
  const vm=p=>[11,12,23,24].reduce((a,i)=>a+(p.lm[i].visibility==null?1:p.lm[i].visibility),0)/4;
  for(const[a,b]of crops){const cw=Math.round(W*(b-a));cv.width=cw;cv.height=H;x.clearRect(0,0,cw,H);x.drawImage(im,a*im.naturalWidth,0,(b-a)*im.naturalWidth,im.naturalHeight,0,0,cw,H);
   const r=lm.detect(cv);(r.landmarks||[]).forEach((L,i)=>{const hx=(L[23].x+L[24].x)/2;if(a>0&&hx<.08||b<1&&hx>.92)return;
+   const sy=(L[11].y+L[12].y)/2,hy=(L[23].y+L[24].y)/2,t2=Math.hypot(((L[11].x+L[12].x)-(L[23].x+L[24].x))/2*(b-a)*W/H,sy-hy);if(hy-sy<-.5*t2)return;
    all.push({lm:L.map(q=>({x:a+q.x*(b-a),y:q.y,z:q.z,visibility:q.visibility})),wl:r.worldLandmarks[i],full:a===0&&b===1})})}
  const ctr=(p,i,j)=>[(p.lm[i].x+p.lm[j].x)/2*W/H,(p.lm[i].y+p.lm[j].y)/2],same=(p,q)=>{const a=ctr(p,11,12),b=ctr(q,11,12),c=ctr(p,23,24),d=ctr(q,23,24);return Math.hypot(a[0]-b[0],a[1]-b[1])<.08&&Math.hypot(c[0]-d[0],c[1]-d[1])<.1};
- const out=[];for(const p of all.sort((u,v)=>vm(v)-vm(u))){if(!out.some(q=>same(p,q)))out.push(p)}
+ const box=p=>{const xs=[],ys=[];for(const i of[0,11,12,13,14,15,16,23,24,25,26,27,28]){const q=p.lm[i];if((q.visibility==null?1:q.visibility)>.4){xs.push(q.x*W/H);ys.push(q.y)}}return xs.length?[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]:[0,0,0,0]};
+ const iou=(p,q)=>{const a=box(p),b=box(q),w=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])),h=Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])),i=w*h,u=(a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i;return u>0?i/Math.min((a[2]-a[0])*(a[3]-a[1])||1,(b[2]-b[0])*(b[3]-b[1])||1):0};
+ const out=[];for(const p of all.sort((u,v)=>vm(v)-vm(u))){if(!out.some(q=>same(p,q)||iou(p,q)>.55))out.push(p)}
  return{landmarks:out.map(p=>p.lm),worldLandmarks:out.map(p=>p.wl),n:out.length,full:all.filter(p=>p.full).length}}
 function mimApply(res,img){img=img||{w:1000,h:1000};const V=THREE.Vector3,rep=[];
  const P=(res.landmarks||[]).map((lm,i)=>({lm,wl:(res.worldLandmarks||[])[i]})).filter(p=>p.lm&&p.wl&&p.lm.length>=33&&p.wl.length>=33);
@@ -1133,7 +1137,7 @@ async function mimLoad(){if(mimLM)return mimLM;const T=await import('./vendor/me
  const fs=await T.FilesetResolver.forVisionTasks('./vendor/mediapipe/wasm'),buf=await mimModel();
  mimLM=await T.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numPoses:6,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4});return mimLM}
 $('mimUp').onclick=()=>$('mimFile').click();
-$('mimFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;mimRef='';mimLock.clear();if(mimURL)URL.revokeObjectURL(mimURL);mimURL=URL.createObjectURL(f);
+$('mimFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;mimRef='';mimLock.clear();gemHist=[];if(mimURL)URL.revokeObjectURL(mimURL);mimURL=URL.createObjectURL(f);
  const im=$('mimImg');im.onload=()=>{$('mimGo').disabled=false;$('mimCmp').disabled=false;$('mimOv').src=mimURL;gemPhoto=mimURL;$('mimRep').style.display='none';$('mimCv').style.display='none';im.style.display='block'};im.src=mimURL;e.target.value=''};
 $('mimCmp').onclick=()=>{const o=$('mimOv');if(!o.src)return;const on=o.style.display==='none';o.style.display=on?'block':'none';$('mimCmp').textContent=on?'🙈 اخفي المقارنة':'👁️ قارن'};
 $('mimGo').onclick=async()=>{const im=$('mimImg');if(!im.src||!im.naturalWidth){toast('ارفع صورة الأول');return}
@@ -1145,6 +1149,10 @@ $('mimGo').onclick=async()=>{const im=$('mimImg');if(!im.src||!im.naturalWidth){
   mimStamp++;const fresh=mimLastURL!==mimURL;mimLastURL=mimURL;const rep=mimApply(res,{w:W,h:H,fresh});syncActors();save();size();req();renderAll();buildPrompts();
   if(rep.map&&rep.map.length){mimDraw(im,rep.map);mimRef=mimURL;mimPoseOK=true;mimLock.clear();for(const m of rep.map){const A=S.actors.find(a=>a.name===m.name);if(A)mimLock.add(A.id)}rep.push('📎 الصورة دي هتتبعت مع صورة البداية لـ ChatGPT كمرجع للوضعيات بالظبط (من غير وشوش ولا لبس).')}$('mimRep').textContent=rep.join('\n');toast(rep.some(x=>x[0]==='✅')?'الدمى قلّدت الصورة ✓ راجع وقارن':'ما اتقلدش حاجة',3000)}
  catch(err){$('mimRep').textContent='❌ مقدرتش أشغّل التعرّف: '+(err&&err.message||err)+'\nلازم إنترنت أول مرة عشان ينزّل النموذج. أو استخدم ChatGPT يوصفلك الوضعيات واكتبها في خانة «حركاتك».'}
+ if($('mimGem').checked){if(!CORE.gemKey()){$('mimRep').textContent+='\n🔑 حط مفتاح Gemini عشان جيميناي يشوف الصورة ويكمّل لوحده.'}
+  else{if(!gemPhoto)gemPhoto=mimURL;b.textContent='🤖 جيميناي بيشوف الصورة…';$('mimRep').textContent+='\n🤖 جيميناي بيشوف الصورة ويكمّل… النتيجة في كارت «مخرج جيميناي» فوق.';
+   await gemGo(false,'طابق الصورة المرفقة بالظبط: عدد الناس كلهم (ما تنساش حد)، مكان كل واحد، بيبص لفين، وضعية جسمه وإيديه ورجليه، والأشياء اللي حواليهم (ترابيزة، كاونتر، كنبة، باب...) والكاميرا. الدمى اللي وضعيتها مقفولة اتقرت بدقة من الصورة، سيب وضعيتها. ضيف أي شخص ناقص بوضعيته من الصورة، واستخدم نفس ترتيبهم من الشمال لليمين.');
+   try{$('gemBar').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}}
  b.disabled=false;b.textContent=old};
 /* ===== لوحة الإرسال الموحّدة ===== */
 async function urlFile(url,name){try{const b=await (await fetch(url)).blob();return new File([b],name,{type:b.type||'image/jpeg'})}catch(e){return null}}
