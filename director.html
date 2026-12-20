@@ -157,7 +157,9 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div id="steps"></div>
  <label class="m" style="display:block;margin-top:8px">✍️ حركات وتفاصيل من عندك (اختياري، سطر لكل حركة، عربي أو إنجليزي)</label>
  <textarea id="extraAct" placeholder="مثلًا:&#10;عمو فهيم يقوم من على الكرسي&#10;دكتور إتش يحط الكوباية على المكتب" style="min-height:70px"></textarea>
- <div class="m">بتدخل برومبت الحركة بالترتيب بعد الخطوات، وبتوصل لـ ChatGPT في برومبت التحويل، وبترجع مع اللقطة للاستوديو.</div>
+ <div class="row"><button class="p" id="runAct">▶️ نفّذ على الدمى</button></div>
+ <pre id="actRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:4px 0"></pre>
+ <div class="m">اكتب اسم الدمية والفعل، مثلًا «أحمد يقعد على الكرسي» أو «كريم يمشي ناحية الباب». ▶️ بيحرّك الدمى ويصوّر النهاية لوحده، وبعدها تبعت لـ ChatGPT. والسطور بتدخل البرومبت كمان.</div>
  <div class="warn" id="warn"></div>
 
  <h3 style="margin-top:12px">3) البرومبتين</h3>
@@ -742,6 +744,53 @@ $('skUndo').onclick=()=>{const k=S.sketch;if(k.strokes.length)k.strokes.pop();el
 $('skClr').onclick=()=>{if(!hasSketch())return;if(!confirm('مسح الكروكي كله؟'))return;S.sketch.strokes=[];S.sketch.labels=[];skChanged()};
 $('skMode').onchange=e=>{S.sketch.mode=e.target.value;skChanged()};
 
+/* ===== تنفيذ سطور الحركة على الدمى ===== */
+const nz=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+const VERBS=[
+ {k:['يقعد','يجلس','قعد','جلس','يقعدوا'],pose:'sit',go:1},
+ {k:['يقوم','يقف','قام','وقف','يصحي'],pose:'idle'},
+ {k:['يجري','جري','يهرب'],pose:'run',go:1,far:1},
+ {k:['يمشي','يروح','يتحرك','يدخل','يقرب','يتقدم','يخرج'],pose:'walk',go:1},
+ {k:['يضرب','لكمه','بوكس','يلكم'],pose:'punch',face:1},
+ {k:['يزق','يدفع'],pose:'push',face:1,go:1},
+ {k:['يمسك','يشد'],pose:'push',face:1,go:1},
+ {k:['يقع','وقع','يتكعبل'],pose:'fallen'},
+ {k:['يترنح','يتراجع','يرجع لورا'],pose:'stagger'},
+ {k:['يتفاجئ','يتفاجا','مصدوم','يتصدم','يتخض','يتخض'],pose:'shocked'},
+ {k:['يشاور','يشير'],pose:'point',face:1},
+ {k:['يرفع ايده','يرفع ايديه','يستسلم'],pose:'handsup'},
+ {k:['يتكلم','يقول','يرد','يسال','يحكي'],pose:'talk',face:1},
+ {k:['يوطي','يقرفص','ينزل'],pose:'crouch'},
+ {k:['يحط','يدي','يناول','يسلم'],pose:'point',face:1,go:1},
+ {k:['يلف','يبص','يبوص','يلتفت','يواجه'],face:1}];
+const PNAME={'مكتب':'desk','ترابيزه':'table','طربيزه':'table','كرسي':'chair','باب':'door','كاونتر':'counter','شاشه':'screen','كنبه':'sofa','صندوق':'box','عربيه':'car'};
+function findTarget(line,self){const L=nz(line);
+ for(const A of S.actors)if(A!==self&&L.indexOf(nz(A.name))>-1)return{x:A.x,z:A.z,who:A.name,a:A};
+ if(/الكاميرا|للكاميرا/.test(L))return{x:cam.position.x,z:cam.position.z,who:'الكاميرا',cam:1};
+ for(const k in PNAME)if(L.indexOf(k)>-1){const P=S.props.find(p=>p.type===PNAME[k]);if(P)return{x:P.x,z:P.z,who:PROPS[P.type].ar,prop:P.type};
+  const lb=S.sketch&&S.sketch.labels.find(l=>nz(l.t).indexOf(k)>-1);if(lb)return{x:+((lb.x-.5)*6).toFixed(2),z:+((lb.y-.5)*5).toFixed(2),who:lb.t,prop:PNAME[k]}}
+ return null}
+function runLines(){const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);const rep=[];let last=null;
+ for(const line of lines){const L=nz(line);
+  const V=VERBS.find(v=>v.k.some(k=>L.indexOf(nz(k))>-1));const vi=V?Math.min(...V.k.map(k=>L.indexOf(nz(k))).filter(i=>i>-1)):L.length;
+  let A=null,ai=1e9;for(const a of S.actors){const i=L.indexOf(nz(a.name));if(i>-1&&i<vi&&i<ai){A=a;ai=i}}
+  if(!A&&last)A=last;if(!A&&S.actors.length===1)A=S.actors[0];
+  if(!A||!V){rep.push('❌ '+line+(A?' (ما فهمتش الفعل)':' (ما لقيتش اسم دمية)'));continue}
+  const T=findTarget(line,A);last=A;
+  if(V.go&&T&&!T.cam){const dx=T.x-A.x,dz=T.z-A.z,d=Math.hypot(dx,dz);const stop=T.prop==='chair'&&V.pose==='sit'?0:T.prop?0.85:(V.pose==='push'?0.55:0.9);
+   if(d>stop){const f=(d-stop)/d;A.x=+(A.x+dx*f).toFixed(2);A.z=+(A.z+dz*f).toFixed(2)}}
+  if((V.face||V.go)&&T){A.rot=Math.round(Math.atan2(T.x-A.x,T.z-A.z)/DEG)}
+  if(V.pose){A.pose=(V.pose==='walk'||V.pose==='run')&&V.go?'idle':V.pose;A.j={}}
+  if(T&&T.a&&V.pose==='punch'){T.a.rot=Math.round(Math.atan2(A.x-T.a.x,A.z-T.a.z)/DEG)}
+  rep.push('✅ '+line+' ← '+A.name+': '+(POSES[A.pose]||{}).ar+(T?' ناحية '+T.who:''))}
+ return rep}
+$('runAct').onclick=async()=>{if(!(S.extra||'').trim()){toast('اكتب سطر حركة الأول');return}
+ snapHist();if(!S.snapA)await snap('A');
+ const rep=runLines();syncActors();save();req();
+ applyCam();scene.updateMatrixWorld();const out=S.actors.filter(x=>{const f=framePos(x)[0];return f==='just out of frame'||f==='behind the camera'}).map(x=>x.name);if(out.length)rep.push('⚠️ '+out.join(' و')+' خرج برة الكادر. وسّع الكاميرا (لقطة واسعة) وصوّر النهاية تاني.');
+ const ok=rep.some(r=>r.startsWith('✅'));if(ok)await snap('B');
+ $('actRep').style.display='block';$('actRep').textContent=rep.join('\n')+(ok?'\n\n📸 اتصوّرت صورة النهاية بالوضع الجديد. لو عايز ترجع للبداية دوس «↩ رجّعها» تحت صورة البداية.':'\n\nما اتنفذش حاجة. اكتب اسم الدمية زي ما هو وفعل زي: يقعد، يقوم، يمشي ناحية، يبص على، يضرب، يقع.');
+ renderAll();buildPrompts();toast(ok?'اتنفّذت على الدمى ✓':'ما فهمتش السطور',2500)};
 /* ===== لوحة الإرسال الموحّدة ===== */
 async function urlFile(url,name){try{const b=await (await fetch(url)).blob();return new File([b],name,{type:b.type||'image/jpeg'})}catch(e){return null}}
 async function snapFiles(which,withRefs){const st=S['snap'+which];if(!st)return[];const fs=[];
