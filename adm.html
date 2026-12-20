@@ -242,6 +242,7 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
         <button data-mode="slideshow"><span class="ic">🖼️</span>سلايد شو صور</button>
         <button data-mode="offer"><span class="ic">🏷️</span>عرض وخصم</button>
         <button data-mode="toon"><span class="ic">🧑‍⚕️</span>كارتون يتكلم</button>
+        <button data-mode="whiteboard"><span class="ic">✍️</span>وايت بورد</button>
       </div>
     </div>
 
@@ -2194,7 +2195,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function pickTrans(rng,prev){const pl=TRANS_KEYS.filter(x=>x!==prev);return pick(rng,pl.length?pl:TRANS_KEYS)}
 function rerollScene(sc,i,n,keepLayout){
   const c=extract(sc);const rng=mulberry((Date.now()+i*977)&0x7fffffff);
-  if(c.toon)keepLayout=true;
+  if(c.toon||P.mode==='whiteboard')keepLayout=true;
   if(P.images.length&&!(c.img&&IMGS[c.img]))c.img=P.images[i%P.images.length];
   const prev=P.scenes[i-1],next=P.scenes[i+1];
   const opts=AUTO_KEYS.filter(l=>okLayout(l,c)&&l!==sc.layout&&!(prev&&prev.layout===l)&&!(next&&next.layout===l)&&(l!=='cta'||i===n-1)&&(l!=='lockup'||i===n-1)&&(l!=='inkopen'||i===0));
@@ -2323,6 +2324,19 @@ function localPlan(idea,biz,target){
   const mode=P.mode;
   const scs=[];
 
+  if(mode==='whiteboard'){
+    /* وضع وايت بورد: كل المشاهد يد وقلم. فقرة (سطر فاضي بينهم) = مشهد: أول سطر عنوان وباقي الأسطر نقاط (لحد 4) */
+    let blocks=String(idea).split(/\n\s*\n/).map(b=>b.split(/\n+/).map(x=>x.trim()).filter(Boolean)).filter(b=>b.length);
+    if(blocks.length===1&&blocks[0].length===1){const ps=parts.slice();blocks=[ps.slice(0,5)]}
+    if(!blocks.length)blocks=[[biz||'اكتب عنوان الوايت بورد','النقطة الأولى','النقطة الثانية']];
+    blocks.slice(0,8).forEach((b,i)=>{
+      const items=b.slice(1,5);
+      scs.push(makeScene({title:b[0],items,sub:i===0?(biz||''):''},'whiteboard',{dur:6,vi:0,pat:'none',trans:'fade',fx:'none'}));
+    });
+    const ph=(P.brand&&P.brand.phone)||'';
+    if(biz||ph)scs.push(makeScene({title:'تواصل معنا',items:[],sub:[biz,ph].filter(Boolean).join('  ·  ')},'whiteboard',{dur:4,vi:0,pat:'none',trans:'fade',fx:'none'}));
+    return scs;
+  }
   if(mode==='toon'){
     let sents=String(idea).split(/(?<=[.!؟?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.length>1);
     if(!sents.length)sents=['أهلاً بيك!',(biz?('أنا هنا أحكيلك عن '+biz):'اكتب هنا الكلام اللي الشخصية هتقوله')];
@@ -2506,6 +2520,7 @@ $('aiApply').onclick=()=>{
     if(i<0||j<i)throw new Error('لا يوجد JSON في النص الملصوق');
     const res=parseAiJson(raw.slice(i,j+1));const scs=normScenes(res.scenes,P.target);
     if(scs.length<1)throw new Error('لا توجد مشاهد صالحة');
+    if(P.mode==='whiteboard')scs.forEach(sc=>{sc.layout='whiteboard';relayout(sc,true)});
     pushUndo();P.scenes=scs;cur.scene=0;cur.layer=null;cur.mode='edit';rebuildAll();
     $('aiBox').style.display='none';$('aiReply').value='';setStatus('تم بناء '+scs.length+' مشاهد من رد الذكاء الاصطناعي.','ok');
   }catch(err){setStatus('تعذّر قراءة الرد: '+(err&&err.message||'خطأ')+'. تأكد أنك لصقت الـJSON كاملًا، أو اضغط «ابنِ محليًا».','err')}
