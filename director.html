@@ -29,6 +29,7 @@ main{padding:0 10px;max-width:820px;margin:auto}
 button,select,input,textarea{font-family:inherit;font-size:14px}
 button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;cursor:pointer}
 button.p{background:var(--accent);color:#1a1300;border:0;font-weight:800}
+#sendSheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:60}#sendSheet>div{background:#151a24;border-top:2px solid var(--accent);border-radius:16px 16px 0 0;padding:14px;width:100%;max-width:820px;margin:auto auto 0}#sendSheet button{width:100%;margin:5px 0;padding:13px;font-size:15px;text-align:right}#sendSheet small{display:block;opacity:.75;font-size:12px;font-weight:400;margin-top:2px}
 button.t{background:#0f3d38;border-color:var(--teal)}
 button.on{outline:2px solid var(--accent)}
 button.sm{padding:5px 8px;font-size:12.5px}
@@ -149,21 +150,26 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div class="row"><label>الستايل<select id="style"><option value="real">واقعي سينمائي</option><option value="3d">أنيميشن ثلاثي الأبعاد</option><option value="cartoon">كرتون مرسوم</option><option value="ref">نفس ستايل صور الشخصيات</option></select></label></div>
  <div class="row"><button class="p" id="cvA">📤 البداية لـ ChatGPT</button><button class="p" id="cvB">📤 النهاية لـ ChatGPT</button></div>
  <textarea id="pConv" readonly style="min-height:110px"></textarea>
- <div class="row"><button id="cpConv">📋 نسخ برومبت التحويل</button></div>
- <div class="m">الزرار بينسخ البرومبت ويفتح المشاركة بصورة الدمى ومعاها صور الشخصيات المربوطة من المكتبة. اختار ChatGPT والصق البرومبت. الصورة اللي تطلع استخدمها أول كادر في Seedance مع برومبت الحركة.</div>
+ <div class="m">كل زرار 📤 بيفتح لك اختيار: تنسخ بس عشان تلصق في نفس المحادثة، أو تفتح ChatGPT بالصور والبرومبت مع بعض، أو تحفظ الصور في الموبايل وترفعها بنفسك. البرومبت بيتنسخ في كل الحالات.</div>
 
  <h3 style="margin-top:12px">2) الحركة بالترتيب</h3>
  <div class="row"><label>المدة<select id="dur"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label><label>حركة الكاميرا<select id="move"></select></label></div>
  <div id="steps"></div>
+ <label class="m" style="display:block;margin-top:8px">✍️ حركات وتفاصيل من عندك (اختياري، سطر لكل حركة، عربي أو إنجليزي)</label>
+ <textarea id="extraAct" placeholder="مثلًا:&#10;عمو فهيم يقوم من على الكرسي&#10;دكتور إتش يحط الكوباية على المكتب" style="min-height:70px"></textarea>
+ <div class="m">بتدخل برومبت الحركة بالترتيب بعد الخطوات، وبتوصل لـ ChatGPT في برومبت التحويل، وبترجع مع اللقطة للاستوديو.</div>
  <div class="warn" id="warn"></div>
 
  <h3 style="margin-top:12px">3) البرومبتين</h3>
  <label class="m">برومبت الصورة (الكادر الأول)</label>
  <textarea id="pImg" readonly></textarea>
- <div class="row"><button class="p" id="cpImg">📋 نسخ برومبت الصورة</button></div>
+ <div class="row"><button class="p" id="cpImg">📤 برومبت صورة البداية</button></div>
+ <div id="imgBWrap" style="display:none"><label class="m">برومبت صورة النهاية (الكادر الأخير)</label>
+ <textarea id="pImgB" readonly></textarea>
+ <div class="row"><button class="p" id="cpImgB">📤 برومبت صورة النهاية</button></div></div>
  <label class="m">برومبت الحركة</label>
  <textarea id="pMot" readonly></textarea>
- <div class="row"><button class="p" id="cpMot">📋 نسخ برومبت الحركة</button><button id="cpBoth">📋 الاتنين مع بعض</button></div>
+ <div class="row"><button class="p" id="cpMot">📤 برومبت الحركة</button><button id="cpBoth">📤 الكل مع بعض</button></div>
  <label class="m">بالعربي عشان تراجع</label>
  <textarea id="pAr" class="ar" readonly style="min-height:120px"></textarea>
  <div class="m">🔇 اختبار الصوت المكتوم: اقرا الملخص العربي كأنك شايف الفيديو من غير صوت. لو فاهم مين عمل إيه وإحساس كل واحد، اللقطة سليمة.</div>
@@ -173,6 +179,11 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div class="shots" id="shots"></div>
 </div>
 </main>
+<div id="sendSheet"><div><h3 id="ssT" style="margin:0 0 6px"></h3>
+ <button id="ssCopy">📋 نسخ بس<small>تلصقه في نفس محادثة ChatGPT اللي إنت فيها</small></button>
+ <button id="ssShare" class="p">📤 افتح ChatGPT<small id="ssShareS"></small></button>
+ <button id="ssSave">💾 احفظ الصور في الموبايل<small>وبعدين ترفعها من المعرض في نفس المحادثة وتلصق البرومبت</small></button>
+ <button id="ssNo">إلغاء</button></div></div>
 
 <script src="core.js"></script>
 <script src="three.min.js"></script>
@@ -284,7 +295,7 @@ const KEY=HO?'hs_director_shot':'hs_director_v1';
 let S;
 const fresh=()=>({ratio:'9:16',cam:{az:0,h:1.55,d:4.2,lens:35,tx:0,ty:1.25,tz:0},light:Object.assign({id:'cine'},LIGHTS.cine),place:'none',placeDesc:'',
  actors:[{id:'a1',name:'أحمد',color:COLORS[0],x:-.7,z:0,rot:90,pose:'guard',h:1,head:0,desc:''},{id:'a2',name:'كريم',color:COLORS[1],x:.7,z:0,rot:-90,pose:'guard',h:1,head:0,desc:''}],
- props:[],sketch:{strokes:[],labels:[],mode:'text'},sel:'a1',showNames:true,thirds:true,safe:false,dur:4,move:'still',steps:{start:{a:'a1',v:'punch',t:'a2',x:''},contact:{cut:true},react:{a:'a2',v:'stagger',t:'',x:''},doer:{a:'a1',v:'freeze',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}},snapA:null,snapB:null});
+ props:[],sketch:{strokes:[],labels:[],mode:'text'},extra:'',sel:'a1',showNames:true,thirds:true,safe:false,dur:4,move:'still',steps:{start:{a:'a1',v:'punch',t:'a2',x:''},contact:{cut:true},react:{a:'a2',v:'stagger',t:'',x:''},doer:{a:'a1',v:'freeze',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}},snapA:null,snapB:null});
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.actors){S=Object.assign(fresh(),o);return}}}catch(e){}S=fresh()}
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o=Object.assign({},S);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){toast('⚠️ المساحة مليانة، الحفظ ما تمّش')}},250)}
 const hist=[];function snapHist(){try{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}catch(e){}}
@@ -450,6 +461,7 @@ function convPrompt(which){const d=convData(which),n=d.rows.length;
  `ATTACHED IMAGES\n${imgs.join('\n')}`,
  `KEEP EXACTLY FROM IMAGE 1\n- Exactly ${n} ${n>1?'people':'person'}: no extra people, none missing.\n- Their positions in the frame, who is nearer to the camera and who is farther, relative size and spacing.\n- Every body pose and facing direction exactly as listed below. Do not improve, straighten or reinterpret a pose, even if it looks unusual.\n- Camera: ${d.ss}, ${d.an}, ${d.ln}. Same framing and crop.`,
  `CHARACTERS (listed from frame-left to frame-right; "own left/right" means the character's own body side, not the side of the frame)\n${chars.join('\n')}`,
+ (S.extra||'').trim()?`DIRECTOR NOTES (show only what is visible in this single still frame, before any movement starts)\n${S.extra.trim().split('\n').filter(x=>x.trim()).map(x=>'- '+x.trim()).join('\n')}`:'',
  `SET AND LAYOUT\n${d.lay?'Layout: '+d.lay+'\n':''}${d.pl?'Setting: '+d.pl+'.\n':''}Keep furniture and props where the layout puts them.`,
  `LIGHTING\n${d.lt}.`,
  `STRICT RULES\n- Output ONE single image: no collage, no side-by-side, no borders.\n- No mannequins, no colored chest bands, no labels, arrows, text or watermark in the image.\n- Natural human anatomy, correct hands, the same person identity in every part of the image.\n- If any instruction conflicts with Image 1, Image 1 wins for pose, position and camera.`].filter(Boolean).join('\n\n')}
@@ -509,6 +521,8 @@ function buildPrompts(){
  if(split){lines.push('The shot ends just before contact; the impact is not shown, only heard on the cut.');arl.push('٢. اللقطة بتقف قبل التلامس بلحظة، والضربة بتتسمع على القطع.');cutAt=lines.length}
  else if(hit){lines.push('Contact happens quickly and clearly.');arl.push('٢. التلامس بيبان بسرعة.')}
  [['react','٣. '],['doer','٤. '],['witness','٥. ']].forEach(([k,n])=>{const r=one(k);if(r){lines.push(r[0]);arl.push(n+r[1])}});
+ const xl=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ if(xl.length){lines.push('Then, in this exact order: '+xl.map((x,i)=>(i+1)+') '+x.replace(/[.،]+$/,'')).join('; ')+'.');arl.push('✍️ حركاتك: '+xl.join('، ثم '))}
  let endEn='',endAr='';
  if(S.steps.end.auto&&S.snapB){const d=stateDesc(S.snapB,true);endEn='Ending state: '+d[0];endAr='٦. الوضع الأخير: '+d[1].replace(/\n/g,' ')}
  if(S.steps.end.x){endEn+=(endEn?' ':'Ending state: ')+S.steps.end.x.trim()+'.';endAr+=(endAr?' ':'٦. الوضع الأخير: ')+S.steps.end.x}
@@ -534,6 +548,7 @@ SHOT B (${dB}s): ${mv[1]} Same location, lighting and positions, starting a spli
 🎬 الحركة (${S.dur} ثواني، الكاميرا ${mv[0]}):
 `+(arl.join('\n')||'— لسه ما اخترتش حركة —');}
  $('pImg').value=img;$('pMot').value=mot;$('pAr').value=ar;
+ if(S.snapB){const sb=stateDesc(S.snapB,true);$('pImgB').value=`${ratioTxt()} cinematic film still, ${ss[0]}, ${an[0]}, ${ln[0]}. ${sb[0]}${place?' Setting: '+place+'.':''} Lighting: ${lt[0]}. Final frame of the shot: the action has just finished, everyone holds this end position, no motion blur, no text.`;$('imgBWrap').style.display='block'}else{$('pImgB').value='';$('imgBWrap').style.display='none'}
  // تحذيرات قواعد «معركة»
  const w=[];if(movers.size>2)w.push(`في ${movers.size} بيتحركوا في نفس اللقطة. خليهم اتنين بس، والباقي ثابت أو في لقطة لوحده.`);
  if(!split&&events>=3&&S.dur<=4)w.push('خطوات كتير على لقطة '+S.dur+' ثواني. قسّمها: لقطة للضربة (خطوة 1) ولقطة لردود الأفعال والوضع الأخير.');
@@ -580,7 +595,7 @@ function renderLists(){
  const pe=S.props.find(p=>p.id===S.selProp);$('propEdit').style.display=pe?'flex':'none';if(pe)$('pRot').value=pe.rot||0;
 }
 function syncUI(){const c=S.cam;$('lens').value=c.lens;$('lensV').textContent=c.lens+' مم';$('camH').value=c.h;$('camHV').textContent=c.h.toFixed(2)+' م';$('camD').value=c.d;$('camDV').textContent=c.d.toFixed(1)+' م'}
-function renderAll(){renderLists();syncUI();try{skSync()}catch(e){}
+function renderAll(){renderLists();syncUI();try{skSync()}catch(e){}try{if(document.activeElement!==$('extraAct'))$('extraAct').value=S.extra||''}catch(e){}
  chips($('ratios'),Object.keys(RATIOS).map(k=>[k,k]),S.ratio,k=>{S.ratio=k;size()});
  chips($('lenses'),[[18,'18 واسعة'],[24,'24'],[35,'35 طبيعية'],[50,'50'],[85,'85 بورتريه'],[135,'135 مقرّبة']],S.cam.lens,k=>{S.cam.lens=k});
  chips($('lightPre'),Object.entries(LIGHTS).map(([k,l])=>[k,l.ar]),S.light.id,k=>{S.light=Object.assign({id:k},LIGHTS[k])});
@@ -622,8 +637,6 @@ $('aHead').oninput=e=>{const A=main();if(A){A.head=+e.target.value;syncActors();
 $('aDesc').oninput=e=>{const A=main();if(A){A.desc=e.target.value;save();req()}};
 $('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
 $('jReset').onclick=()=>{const A=main();if(!A)return;snapHist();A.j={};syncActors();save();req();renderLists()};
-$('cvA').onclick=()=>sendConv('A');$('cvB').onclick=()=>sendConv('B');
-$('cpConv').onclick=()=>{const w=S.snapB&&!S.snapA?'B':'A';const t=$('pConv').value||(S['snap'+w]?convPrompt(w):'');if(!t){toast('صوّر صورة البداية الأول');return}$('pConv').value=t;CORE.copy(t,'اتنسخ برومبت التحويل ✓')};
 $('style').onchange=e=>{S.style=e.target.value;save();if(S.snapA)$('pConv').value=convPrompt('A')};
 try{CORE.libReady&&CORE.libReady().then(()=>renderLists())}catch(e){}
 $('aDel').onclick=()=>{const A=main();if(!A)return;snapHist();S.actors=S.actors.filter(a=>a!==A);S.sel=S.actors[0]&&S.actors[0].id;syncActors();save();req();renderAll()};
@@ -671,10 +684,6 @@ $('useA').onclick=()=>useSnap('A');$('useB').onclick=()=>useSnap('B');
 const shareSnap=w=>{const s=S['snap'+w];if(!s){toast('لسه ما صوّرتهاش');return}let url=window['_full'+w];
  if(!url){const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(s.actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req()}
  CORE.shareImage(url,(w==='A'?'start':'end')+'-frame.jpg')};
-$('shA').onclick=()=>shareSnap('A');$('shB').onclick=()=>shareSnap('B');
-$('cpImg').onclick=()=>{buildPrompts();CORE.copy($('pImg').value,'اتنسخ برومبت الصورة ✓')};
-$('cpMot').onclick=()=>{buildPrompts();CORE.copy($('pMot').value,'اتنسخ برومبت الحركة ✓')};
-$('cpBoth').onclick=()=>{buildPrompts();CORE.copy('IMAGE (first frame):\n'+$('pImg').value+'\n\nMOTION:\n'+$('pMot').value,'اتنسخ البرومبتين ✓')};
 
 /* ===== اللقطات المحفوظة ===== */
 function getShots(){try{return JSON.parse(localStorage.getItem(SHOTS)||'[]')}catch(e){return[]}}
@@ -733,6 +742,38 @@ $('skUndo').onclick=()=>{const k=S.sketch;if(k.strokes.length)k.strokes.pop();el
 $('skClr').onclick=()=>{if(!hasSketch())return;if(!confirm('مسح الكروكي كله؟'))return;S.sketch.strokes=[];S.sketch.labels=[];skChanged()};
 $('skMode').onchange=e=>{S.sketch.mode=e.target.value;skChanged()};
 
+/* ===== لوحة الإرسال الموحّدة ===== */
+async function urlFile(url,name){try{const b=await (await fetch(url)).blob();return new File([b],name,{type:b.type||'image/jpeg'})}catch(e){return null}}
+async function snapFiles(which,withRefs){const st=S['snap'+which];if(!st)return[];const fs=[];
+ let url=window['_full'+which];if(!url){const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(st.actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req()}
+ const f=await urlFile(url,(which==='A'?'1-start':'1-end')+'-mannequins.jpg');if(f)fs.push(f);
+ if(withRefs){let n=1;for(const A of st.actors){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img)){const r=await urlFile(c.img,(++n)+'-ref-'+(A.name||'char').replace(/[^\p{L}\p{N}]+/gu,'_')+'.jpg');if(r)fs.push(r)}}
+  if(S.sketch&&S.sketch.mode==='img'&&hasSketch()){try{const b=await new Promise(r=>skc.toBlob(r,'image/jpeg',.85));if(b)fs.push(new File([b],(n+1)+'-layout-sketch.jpg',{type:'image/jpeg'}))}catch(e){}}}
+ return fs}
+let SS=null;
+function sendSheet(title,text,getFiles){SS={text,getFiles};$('ssT').textContent=title;
+ $('ssShareS').textContent=getFiles?(text?'الصور والبرومبت مع بعض (البرومبت منسوخ كمان لو ما ظهرش)':'الصورة بس'):'البرومبت لوحده';
+ $('ssSave').style.display=getFiles?'block':'none';$('ssCopy').style.display=text?'block':'none';$('sendSheet').style.display='flex'}
+const ssClose=()=>{$('sendSheet').style.display='none'};
+$('ssNo').onclick=ssClose;$('sendSheet').onclick=e=>{if(e.target.id==='sendSheet')ssClose()};
+$('ssCopy').onclick=async()=>{ssClose();await CORE.copy(SS.text,'اتنسخ ✓ الصقه في نفس المحادثة')};
+$('ssShare').onclick=async()=>{ssClose();if(SS.text)await CORE.copy(SS.text,'اتنسخ البرومبت ✓');const files=SS.getFiles?await SS.getFiles():[];
+ const d=files.length?(SS.text?{files,text:SS.text}:{files}):{text:SS.text};
+ try{if(navigator.share&&(!files.length||(navigator.canShare&&navigator.canShare({files})))){await navigator.share(d);if(files.length&&SS.text)toast('لو البرومبت ما ظهرش جنب الصور، دوس مطوّل في خانة الكتابة واختار لصق',4000);return}}catch(e){if(e&&e.name==='AbortError')return}
+ toast('المشاركة مش متاحة هنا. البرومبت منسوخ، واحفظ الصور بزرار 💾',4000)};
+$('ssSave').onclick=async()=>{ssClose();if(SS.text)await CORE.copy(SS.text,'اتنسخ البرومبت ✓');const files=await SS.getFiles();
+ for(const f of files){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await new Promise(r=>setTimeout(r,350))}
+ toast('اتحفظت '+files.length+' صورة ✓ ارفعها في نفس المحادثة بالترتيب (1 هي الدمى)'+(SS.text?' والصق البرومبت':''),5000)};
+const needSnap=w=>{if(S['snap'+w])return true;toast(w==='A'?'صوّر صورة البداية الأول':'صوّر صورة النهاية الأول');return false};
+$('cvA').onclick=()=>{if(!needSnap('A'))return;const t=convPrompt('A');$('pConv').value=t;sendSheet('🧍➡️🧑 تحويل البداية لـ ChatGPT',t,()=>snapFiles('A',true))};
+$('cvB').onclick=()=>{if(!needSnap('B'))return;const t=convPrompt('B');$('pConv').value=t;sendSheet('🧍➡️🧑 تحويل النهاية لـ ChatGPT',t,()=>snapFiles('B',true))};
+$('cpImg').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة البداية',$('pImg').value,S.snapA?()=>snapFiles('A',true):null)};
+$('cpImgB').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة النهاية',$('pImgB').value,S.snapB?()=>snapFiles('B',true):null)};
+$('cpMot').onclick=()=>{buildPrompts();sendSheet('🎬 برومبت الحركة',$('pMot').value,null)};
+$('cpBoth').onclick=()=>{buildPrompts();const t='IMAGE (first frame):\n'+$('pImg').value+($('pImgB').value?'\n\nIMAGE (last frame):\n'+$('pImgB').value:'')+'\n\nMOTION:\n'+$('pMot').value;sendSheet('📦 كل البرومبتات',t,S.snapA?async()=>(await snapFiles('A',false)).concat(S.snapB?await snapFiles('B',false):[]):null)};
+$('shA').onclick=()=>{if(needSnap('A'))sendSheet('📸 صورة البداية (الدمى)',null,()=>snapFiles('A',false))};
+$('shB').onclick=()=>{if(needSnap('B'))sendSheet('📸 صورة النهاية (الدمى)',null,()=>snapFiles('B',false))};
+$('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A')};
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
 syncActors();syncProps();buildPlace();size();renderAll();loop();
