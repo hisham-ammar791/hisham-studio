@@ -1173,12 +1173,12 @@ function planData(){applyCam();cam.updateMatrixWorld();const c=S.cam,cp=cam.posi
   room:rb?{w:rb.x1-rb.x0,d:rb.z1-rb.z0}:null,place:(S.placeDesc||pl.en||'').trim(),
   actors:S.actors.map(A=>({name:A.name,x:f2(A.x),z:f2(A.z),rot:A.rot,pose:(POSES[A.pose]||POSES.idle).en,d:dist(A)})),
   props:(S.props||[]).map(P=>{const d=PROPS[P.type];return{name:d.ar,type:P.type,x:f2(P.x),z:f2(P.z),rot:P.rot||0,w:d.w,dd:d.d,h:d.h}})}}
-function planTxt(){const d=planData(),dir=r=>{const fx=Math.sin(r*DEG),fz=Math.cos(r*DEG),t=[];if(fz>.38)t.push('the camera side (+z)');if(fz<-.38)t.push('the back wall (-z)');if(fx>.38)t.push('frame-right (+x)');if(fx<-.38)t.push('frame-left (-x)');return'toward '+t.join(' and ')};
+function planTxt(noPeople){const d=planData(),dir=r=>{const fx=Math.sin(r*DEG),fz=Math.cos(r*DEG),t=[];if(fz>.38)t.push('the camera side (+z)');if(fz<-.38)t.push('the back wall (-z)');if(fx>.38)t.push('frame-right (+x)');if(fx<-.38)t.push('frame-left (-x)');return'toward '+t.join(' and ')};
  const L=['TOP-DOWN FLOOR PLAN (meters). Origin = room center on the floor; x = left/right as the default camera sees (+x right), z = depth (-z = back wall, +z = toward the camera side).'];
  if(d.room)L.push(`Room: ${d.room.w} m wide x ${d.room.d} m deep, back wall at z=-3.2, side walls at x=-4 and x=+4, open toward +z.`);
  if(d.place)L.push('Setting: '+d.place+'.');
  d.props.forEach(p=>L.push(`- ${p.type} (${p.name}): ${p.w} x ${p.dd} m, ${p.h} m high, center at x=${p.x}, z=${p.z}, rotated ${p.rot} deg.`));
- d.actors.forEach(a=>L.push(`- ${a.name}: standing spot x=${a.x}, z=${a.z}, facing ${dir(a.rot)} (rot ${a.rot} deg), ${a.pose}, ${a.d} m from the camera.`));
+ if(!noPeople)d.actors.forEach(a=>L.push(`- ${a.name}: standing spot x=${a.x}, z=${a.z}, facing ${dir(a.rot)} (rot ${a.rot} deg), ${a.pose}, ${a.d} m from the camera.`));
  L.push(`Camera: at x=${d.cp.x}, z=${d.cp.z}, lens height ${d.cp.y} m, ${d.lens}mm lens (horizontal field of view about ${d.hf} deg), tilted ${d.pitch>2?'down '+d.pitch:d.pitch<-2?'up '+(-d.pitch):'level, 0'} deg, frame ${d.ratio}.`);
  return L.join('\n')}
 function planDraw(){const d=planData(),rb=roomBox(),cp=d.cp,xs=[cp.x],zs=[cp.z];
@@ -1223,10 +1223,23 @@ function abShots(withDolls){const rb=roomBox(),pts=S.actors.map(A=>[A.x,A.z]).co
  const cA=new THREE.PerspectiveCamera(70,4/3,.05,200),out=[];R.setSize(1280,960,false);applyLight();
  for(const[px,pz,tx,tz]of[[b.x0+.35,zf-.1,cx+(b.x1-cx)*.5,cz+(b.z0-cz)*.6],[b.x1-.7,b.z0+1.1,cx+(b.x0-cx)*.5,cz+(zf-cz)*.6]]){cA.position.set(px,1.6,pz);cA.lookAt(tx,1.15,tz);cA.updateProjectionMatrix();R.render(scene,cA);out.push(cv.toDataURL('image/jpeg',.9))}
  keep.forEach(([o,v])=>o.visible=v);size();render();req();return out}
-function abPrompts(){const d=planData(),pl=d.place||'the place described by the director',lt=(S.light&&S.light.en)||'natural light',objs=d.props.map(p=>p.type+' '+p.w+'x'+p.dd+' m').join(', ');
- const base=`Use Image 1 (a 3D blockout of the set) as the exact layout guide. Create one photorealistic reference photo of this place: ${pl}. Keep every object exactly where the blockout puts it, with the same sizes and proportions${d.room?` (room about ${d.room.w} m wide and ${d.room.d} m deep)`:''}${objs?'; objects: '+objs:''}. Eye-level camera at 1.6 m, 24mm wide-angle lens, straight verticals. Lighting: ${lt}. No people, no mannequins, no text, no labels, no watermark. Real materials and textures, clean and detailed, one single image.`;
- return[`PLACE REFERENCE A — from the front-left corner looking diagonally across the room, so the back wall and the right wall are both visible.\n${base}`,
-  `PLACE REFERENCE B — the SAME place seen from the opposite back-right corner, looking diagonally toward the front-left (the other two sides of the room). Attach the image you made for reference A as Image 2: walls, floor, materials, colors and every object must match it exactly.\n${base}`]}
+function abPrompts(hasPhoto){const d=planData(),pl=d.place,lt=(S.light&&S.light.en)||'natural light',objs=d.props.map(p=>p.type+' '+p.w+'x'+p.dd+' m').join(', ');
+ const what=hasPhoto?'the SAME place shown in Image 2 (a real photo of it): keep its exact walls, shelves, counter, signs, colors, materials, lights and decoration, and show the parts the photo does not show in the same style':'this place: '+(pl||'(describe the place here)');
+ const base=`Create ONE photorealistic reference photo of ${what}. Image 1 is a 3D blockout: use it ONLY for the camera position and viewing direction${hasPhoto?'':' and where the objects stand'}${d.room?` (room about ${d.room.w} m wide and ${d.room.d} m deep)`:''}${!hasPhoto&&objs?'; objects: '+objs:''}. Eye-level camera at 1.6 m, 24mm wide-angle lens, straight verticals. Lighting: ${hasPhoto?'the same as in Image 2':lt}. The place is EMPTY: no people at all, no mannequins, no text added, no labels, no watermark. One single image, not a collage.`;
+ return[`PLACE REFERENCE A: view from the front-left corner of the room looking diagonally across it, so two walls are visible.\n${base}`,
+  `PLACE REFERENCE B: the same place from the OPPOSITE corner (back-right), looking diagonally toward the front-left, so the other two sides of the room are visible. Image ${hasPhoto?3:2} is the reference A you already made: walls, floor, materials, colors and every object must match it exactly.\n${base}`]}
+function abSheet(blk,photo){let o=$('planSheet');if(o)o.remove();o=document.createElement('div');o.id='planSheet';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000c;overflow:auto;padding:12px';
+ const P=abPrompts(!!photo),sec=(k,t,img,txt)=>`<div style="border:1px solid var(--border);border-radius:10px;padding:8px;margin:8px 0"><b>${t}</b><img src="${img}" style="width:100%;border-radius:8px;margin:6px 0"><pre style="white-space:pre-wrap;direction:ltr;text-align:left;font-size:12px;background:#0b0f17;padding:8px;border-radius:8px;max-height:160px;overflow:auto">${CORE.esc(txt)}</pre><div class="row"><button class="p" data-k="s${k}">📤 ابعت ${k}</button><button data-k="c${k}">📋 انسخ برومبت ${k}</button><button data-k="d${k}">💾 احفظ صور ${k}</button></div></div>`;
+ o.innerHTML=`<div style="background:#151a24;border:2px solid var(--accent);border-radius:14px;padding:12px;max-width:820px;margin:auto"><h3 style="margin:0 0 6px">🏠 مرجع المكان A و B</h3>
+ <div class="m">${photo?'✅ صورة المكان المرفوعة هتتبعت مع كل برومبت، عشان ChatGPT يعمل المكان ده نفسه من الركنين.':'💡 لو عندك صورة للمكان، ارفعها الأول من «📷 ارفع صورة» في كارت التقليد، عشان ChatGPT يعمل المكان ده نفسه.'}<br>ابعت A الأول. لما تطلع صورة A، ابعت B في نفس المحادثة وارفق معاه صورة A اللي طلعت.</div>
+ ${sec('A','١- مرجع A',blk[0],P[0])}${sec('B','٢- مرجع B (بعد A)',blk[1],P[1])}<button data-k="x" style="width:100%">إغلاق</button></div>`;
+ document.body.appendChild(o);
+ o.onclick=async e=>{const kb=e.target.closest('[data-k]');if(!kb){if(e.target===o)o.remove();return}const k=kb.dataset.k;if(k==='x'){o.remove();return}
+  const w=k[1],i=w==='A'?0:1,txt=P[i];if(k[0]==='c'){await CORE.copy(txt,'اتنسخ برومبت '+w+' ✓');return}
+  const fs=[];const f1=await urlFile(blk[i],'1-blockout-'+w+'.jpg');if(f1)fs.push(f1);if(photo){const f2=await urlFile(photo,'2-place-photo.jpg');if(f2)fs.push(f2)}
+  if(k[0]==='s'&&navigator.canShare&&fs.length&&navigator.canShare({files:fs})){try{await navigator.share({files:fs,text:txt})}catch(_){}return}
+  for(const f of fs){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+  if(k[0]==='s')await CORE.copy(txt,'الصور اتحفظت والبرومبت اتنسخ ✓');else toast('الصور اتحفظت ✓')}}
 function planSheet(title,imgs,text,names){let o=$('planSheet');if(o)o.remove();o=document.createElement('div');o.id='planSheet';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000c;overflow:auto;padding:12px';
  o.innerHTML=`<div style="background:#151a24;border:2px solid var(--accent);border-radius:14px;padding:12px;max-width:820px;margin:auto"><h3 style="margin:0 0 8px">${title}</h3>${imgs.map(u=>`<img src="${u}" style="width:100%;border-radius:10px;margin:4px 0">`).join('')}
  <pre style="white-space:pre-wrap;direction:ltr;text-align:left;font-size:12px;background:#0b0f17;padding:8px;border-radius:8px;max-height:220px;overflow:auto"></pre>
@@ -1238,7 +1251,7 @@ function planSheet(title,imgs,text,names){let o=$('planSheet');if(o)o.remove();o
    if(k==='share'&&navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs,text});return}catch(_){return}}
    for(const f of fs){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}if(k==='share'){await CORE.copy(text,'الصور اتحفظت والنص اتنسخ ✓')}else toast('الصور اتحفظت ✓')}}}
 $('planBtn').onclick=()=>{const cv=planDraw();planSheet('🗺️ المكان من فوق بالأبعاد',[cv.toDataURL('image/png')],planTxt(),['floor-plan.png'])};
-$('abBtn').onclick=()=>{const u=abShots($('abDolls').checked),p=abPrompts();planSheet('🏠 مرجع المكان A و B',u,p[0]+'\n\n———\n\n'+p[1]+'\n\n———\n\n'+planTxt(),['place-A-blockout.jpg','place-B-blockout.jpg'])};
+$('abBtn').onclick=()=>{const u=abShots($('abDolls').checked);abSheet(u,gemPhoto||mimURL||'')};
 $('camCopy').onclick=async()=>{try{localStorage.setItem('hs_dir_camclip',JSON.stringify({cam:S.cam,ratio:S.ratio,t:Date.now()}))}catch(e){}
  const d=planData();await CORE.copy(`Camera: x=${d.cp.x}, z=${d.cp.z}, height ${d.cp.y} m, ${d.lens}mm, tilt ${d.pitch} deg, frame ${d.ratio}.`,'اتنسخ ظبط الكادر ✓ افتح لقطة تانية ودوس «الصق الكادر»')};
 $('camPaste').onclick=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('hs_dir_camclip')||'null')}catch(e){}if(!c||!c.cam){toast('انسخ كادر الأول من لقطة تانية');return}
@@ -1303,7 +1316,7 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
 syncActors();syncProps();buildPlace();size();renderAll();loop();
-window.DIR={plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
+window.DIR={plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
