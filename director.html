@@ -825,6 +825,7 @@ JOINTS in degrees (all optional, 0 = neutral standing): ${JOINTS.map(([k,t,a,b])
  hX = thigh raised forward (90 = thigh horizontal, as when sitting); sX = leg opened sideways; kX = knee bend (90 when sitting on a chair); kXT = shin twist. X = L or R = the mannequin's own left/right.
 The app puts every mannequin on the floor automatically (feet or knees or body touch the ground), so never set drop. Sitting on a chair: put the chair under the pelvis (same x,z, chair back behind the person) and use pose "sit". Lying: pose "fallen".
 PROPS (type: width x height x depth m, origin at floor center, rot like mannequins, the front faces rot): ${Object.entries(PROPS).map(([k,p])=>k+' '+p.w+'x'+p.h+'x'+p.d+' ('+p.ar+')').join(', ')}. Hands on a table top mean wrists at its height and edge. Keep people at least 0.45 m from each other's body center, never inside props.
+ROOM LIMITS: place room/pharmacy has walls at x=-4, x=+4 and a back wall at z=-3.2, open toward +z: keep every person, prop AND the camera position inside x -3.6..3.6, z -2.85..4.5 (with az near 0 the camera sits on the +z side). place street has buildings at z<-5.5. Always make sure every person is fully inside the frame.
 LIGHTS: ${Object.entries(LIGHTS).map(([k,l])=>k+' ('+l.ar+')').join(', ')}. PLACES: ${Object.keys(PLACES).join(', ')}. RATIOS: ${Object.keys(RATIOS).join(', ')}. LENS mm: 18-135.
 
 OUTPUT SCHEMA:
@@ -848,10 +849,7 @@ function gemApply(o){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b)
    if(mimLock.has(A.id)&&it.keepPose!==false){}else{mimLock.delete(A.id);A.pose=POSES[it.pose]?it.pose:'idle';const j={};if(it.j&&typeof it.j==='object')for(const k in it.j)if(JK.has(k)&&isFinite(+it.j[k]))j[k]=Math.round(+it.j[k]);A.j=j;A.head=Math.round(num(it.head,0,-90,90))}A._face=it.face;out.push(A)}
   const gone=pool.map(a=>a.name);S.actors=out;if(gone.length)rep.push('🗑️ شلت: '+gone.join('، '));if(!S.actors.find(a=>a.id===S.sel))S.sel=S.actors[0]&&S.actors[0].id}
  if(Array.isArray(o.props)){S.props=o.props.filter(p=>p&&PROPS[p.type]).slice(0,12).map((p,i)=>({id:'p'+Date.now()+i,type:p.type,x:+num(p.x,0,-12,12).toFixed(2),z:+num(p.z,0,-12,12).toFixed(2),rot:Math.round(num(p.rot,0,-360,360))}));syncProps()}
- /* ما حدش يقف جوه ترابيزة أو مكتب: يتزق لأقرب حافة */
- for(const A of S.actors)for(const P of S.props||[]){if(P.type==='chair')continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
-  let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
-  if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=(lx<0?-1:1)*hx;else lz=(lz<0?-1:1)*hz;A.x=+(P.x+lx*co+lz*si).toFixed(2);A.z=+(P.z-lx*si+lz*co).toFixed(2);rep.push('↔️ زقّيت '+A.name+' بره ال'+d.ar)}
+ gemPush(rep);
  for(const A of S.actors){const f=A._face;delete A._face;if(!f)continue;let tx,tz;
   if(f==='camera'){tx=cam.position.x;tz=cam.position.z}else{const B=S.actors.find(a=>a.name===f&&a!==A);const P=!B&&(S.props||[]).find(p=>p.type===f);const T=B||P;if(!T)continue;tx=T.x;tz=T.z}
   if(Math.hypot(tx-A.x,tz-A.z)>.05)A.rot=Math.round(Math.atan2(tx-A.x,tz-A.z)*R2D)}
@@ -860,7 +858,27 @@ function gemApply(o){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b)
  if(o.place&&PLACES[o.place]){S.place=o.place;buildPlace()}if(typeof o.placeDesc==='string')S.placeDesc=o.placeDesc.slice(0,300);
  if(o.ratio&&RATIOS[o.ratio]&&!HO){S.ratio=o.ratio;size()}if(typeof o.extra==='string')S.extra=o.extra.slice(0,800);
  syncActors();applyCam();for(const A of S.actors){const ob=actorObjs[A.id];if(ob&&!(POSES[A.pose]||{}).lay)mimGround(ob,A)}
- gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
+ rep.push(...gemSafe());gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
+function gemPush(rep){
+ for(const A of S.actors)for(const P of S.props||[]){if(P.type==='chair')continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
+  let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
+  if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=(lx<0?-1:1)*hx;else lz=(lz<0?-1:1)*hz;A.x=+(P.x+lx*co+lz*si).toFixed(2);A.z=+(P.z-lx*si+lz*co).toFixed(2);if(!rep.includes('↔️ زقّيت '+A.name+' بره ال'+d.ar))rep.push('↔️ زقّيت '+A.name+' بره ال'+d.ar)}
+}
+/* أمان المشهد: كل حاجة جوه الأوضة، والكاميرا جوه، وكل الدمى باينة في الكادر */
+function gemSafe(){const rep=[],c=S.cam,room=S.place==='room'||S.place==='pharmacy',street=S.place==='street';
+ const X=room?3.6:12,Z0=room?-2.85:street?-5.2:-12,Z1=room?4.5:12;let moved=0;
+ for(const o of S.actors.concat(S.props||[])){const x=clampN(o.x,-X,X),z=clampN(o.z,Z0,Z1);if(x!==o.x||z!==o.z){o.x=+x.toFixed(2);o.z=+z.toFixed(2);moved++}}
+ if(moved)rep.push('🧱 رجّعت '+moved+' حاجة جوه المكان (كانت ورا الحيطة)');gemPush(rep);for(const A of S.actors){A.x=+clampN(A.x,-X,X).toFixed(2);A.z=+clampN(A.z,Z0,Z1).toFixed(2)}syncActors();syncProps();
+ const camOk=()=>{applyCam();const p=cam.position;return !room||(Math.abs(p.x)<3.85&&p.z>-3.05)};
+ if(!camOk()){let ok=false;for(let d=c.d;d>=.8;d-=.2){c.d=+d.toFixed(2);if(camOk()){ok=true;break}}
+  if(!ok){c.az=0;c.d=3;camOk()}rep.push('🎥 الكاميرا كانت ورا الحيطة، رجّعتها جوه')}
+ if(!S.actors.length){applyCam();return rep}
+ const inF=()=>{applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld();const a=c.az*DEG,rx=Math.cos(a)*.3,rz=-Math.sin(a)*.3;return S.actors.every(A=>{const h=A.h||1;return[[0,.05],[0,1.9*h],[1,1.3*h],[-1,1.3*h]].every(([k,y])=>{const v=new THREE.Vector3(A.x+k*rx,y,A.z+k*rz).project(cam);return v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<.97})})};
+ if(!inF()){const cx=S.actors.reduce((s,A)=>s+A.x,0)/S.actors.length,cz=S.actors.reduce((s,A)=>s+A.z,0)/S.actors.length;
+  c.tx=+cx.toFixed(2);c.tz=+cz.toFixed(2);c.ty=1;if(!camOk()){c.az=0;camOk()}let ok=inF();
+  for(let i=0;i<60&&!ok;i++){if(c.d<7||c.lens<=18){const nd=c.d+.3;c.d=+nd.toFixed(2);if(!camOk()){c.d=+(nd-.3).toFixed(2);if(c.lens>18)c.lens=Math.max(18,c.lens-4);else break}}else c.lens=Math.max(18,c.lens-4);ok=inF()}
+  rep.push(ok?'🎯 وسّعت الكادر عشان كل الدمى تبان':'⚠️ مش قادر أدخّل كل الدمى في الكادر، راجع الكاميرا')}
+ applyCam();return rep}
 /* الكروكي من المشهد: فوق = بعيد عن الكاميرا، تحت = ناحية الكاميرا */
 function gemSketch(){const c=S.cam,a=c.az*DEG,R=[Math.cos(a),-Math.sin(a)],T=[Math.sin(a),Math.cos(a)];
  const pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));if(!pts.length)return;
@@ -1128,7 +1146,7 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
 syncActors();syncProps();buildPlace();size();renderAll();loop();
-window.DIR={lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
+window.DIR={lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
