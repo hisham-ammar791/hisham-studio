@@ -958,7 +958,8 @@ function mimMerge(a,b){const hc=lm=>[(lm[23].x+lm[24].x)/2,(lm[23].y+lm[24].y)/2
  const av=(p,q)=>{const vp=p.visibility==null?1:p.visibility,vq=q.visibility==null?1:q.visibility,wp=vp+1e-3,wq=vq+1e-3,t=wp+wq;
   return{x:(p.x*wp+q.x*wq)/t,y:(p.y*wp+q.y*wq)/t,z:(p.z*wp+q.z*wq)/t,visibility:(vp+vq)/2}};
  (a.landmarks||[]).forEach((lm,i)=>{const h=hc(lm);let bj=-1,bd=.08;
-  (b.landmarks||[]).forEach((l2,j)=>{if(used.has(j))return;const g=hc(l2),d=Math.hypot(g[0]-h[0],g[1]-h[1]);if(d<bd){bd=d;bj=j}});
+  const sc=lm=>[(lm[11].x+lm[12].x)/2,(lm[11].y+lm[12].y)/2],s1=sc(lm),t1=Math.hypot(s1[0]-h[0],s1[1]-h[1])||1e-3;bd=.05;
+  (b.landmarks||[]).forEach((l2,j)=>{if(used.has(j))return;const g=hc(l2),s2=sc(l2),t2=Math.hypot(s2[0]-g[0],s2[1]-g[1]),d=Math.hypot(g[0]-h[0],g[1]-h[1]);if(d<bd&&Math.hypot(s2[0]-s1[0],s2[1]-s1[1])<.06&&Math.abs(t2/t1-1)<.25){bd=d;bj=j}});
   if(bj<0){L.push(lm);W.push(a.worldLandmarks[i]);return}used.add(bj);
   L.push(lm.map((p,k)=>av(p,b.landmarks[bj][k])));W.push(a.worldLandmarks[i].map((p,k)=>av(p,b.worldLandmarks[bj][k])))});
  return{landmarks:L,worldLandmarks:W}}
@@ -1037,6 +1038,17 @@ function mimApply(res,img){img=img||{w:1000,h:1000};const V=THREE.Vector3,rep=[]
   let T;if(Math.abs(D)>1e-9){T=[0,1,2].map(k=>det(M.map((row,i)=>row.map((x,j)=>j===k?B[i]:x)))/D)}
   if(!T||!(T[2]>.3)){const hx=((p.lm[23].x+p.lm[24].x)/2-.5)*img.w,hy=((p.lm[23].y+p.lm[24].y)/2-.5)*img.h;T=[hx*4/f,hy*4/f,4]}
   return cam.position.clone().add(new V(T[0],-T[1],-T[2]).applyQuaternion(Q))};
+ /* شخص متلخبط (ناس متداخلين) ما يتطبقش على دمية */
+ snapHistOnce();
+ {const L=(a,b)=>{const u=sub(a,b);return Math.hypot(u.x,u.y,u.z)};let bad=0;
+  for(let i=P.length-1;i>=0;i--){const w=P[i].wl,sw=L(w[11],w[12]),hw=L(w[23],w[24]),to=L(mid(w[11],w[12]),mid(w[23],w[24])),ua=Math.max(L(w[11],w[13]),L(w[12],w[14])),cv=Math.min(vis(P[i],11),vis(P[i],12),vis(P[i],23),vis(P[i],24));
+   if(!(to>.28&&to<.8&&sw>.18&&sw<.62&&hw>.08&&hw<.5&&ua<.5&&cv>.3)){P.splice(i,1);bad++}}
+  if(bad)rep.push('⚠️ '+(bad===1?'شخص في الصورة طلع متلخبط':bad+' أشخاص في الصورة طلعوا متلخبطين')+' (غالبًا ناس قاعدين لازقين في بعض أو حاجة مدارياهم)، فما طبّقتهمش. جرّب «🤖 مخرج جيميناي» واكتب: طابق الصورة.');
+  if(!P.length)return Object.assign(rep.concat(['❌ ما قدرتش أقرا وضعيات واضحة من الصورة دي. جيميناي هيعرف يقراها أحسن: اكتب له «طابق الصورة».']),{map:[]})}
+ /* دمى ناقصة: تتزود لحد عدد الأشخاص */
+ {let add=0;while(S.actors.length<Math.min(P.length,6)){const i=S.actors.length,used=new Set(S.actors.map(a=>a.color)),names=new Set(S.actors.map(a=>a.name));
+   S.actors.push({id:'a'+Date.now()+i,name:NAMES.find(n=>!names.has(n))||('شخص '+(i+1)),color:COLORS.find(c=>!used.has(c))||COLORS[i%COLORS.length],x:+(S.cam.tx+(i-1)*.8).toFixed(2),z:S.cam.tz,rot:0,pose:'idle',h:1,head:0,desc:''});add++}
+  if(add){syncActors();rep.push('➕ زوّدت '+add+(add===1?' دمية':' دمى')+' عشان العدد يبقى زي الصورة')}}
  for(const p of P)p.hx=(p.lm[23].x+p.lm[24].x)/2;P.sort((a,b)=>a.hx-b.hx);
  const dolls=S.actors.slice().sort((a,b)=>proj(a,1.2).x-proj(b,1.2).x),n=Math.min(P.length,dolls.length),dys=[],placed=[],map=[],fits=[];
  const qi=new THREE.Quaternion(),loc=(obj,v)=>v.clone().applyQuaternion(obj.getWorldQuaternion(qi).invert()).normalize();
