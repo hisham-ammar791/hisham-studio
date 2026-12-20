@@ -119,6 +119,10 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div class="row"><label>ارتفاع الكاميرا <b id="camHV"></b><input type="range" id="camH" min="0.15" max="6" step="0.05"></label><label>المسافة <b id="camDV"></b><input type="range" id="camD" min="0.6" max="14" step="0.1"></label></div>
  <label class="m">زوايا جاهزة (على الدمية المختارة)</label>
  <div class="chips" id="camPre"></div>
+ <div style="border:1px solid var(--border);border-radius:10px;padding:8px;margin-top:8px"><b>📐 المكان والكادر</b>
+  <div class="row"><button id="planBtn">🗺️ من فوق بالأبعاد</button><button id="abBtn">🏠 مرجع المكان A/B</button></div>
+  <label class="m" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="abDolls"> الدمى تظهر في مرجع المكان</label>
+  <div class="row"><button id="camCopy">📋 انسخ الكادر</button><button id="camPaste">📥 الصق الكادر</button></div></div>
 </div>
 
 <!-- الإضاءة -->
@@ -1160,6 +1164,85 @@ $('mimGo').onclick=async()=>{const im=$('mimImg');if(!im.src||!im.naturalWidth){
    await gemGo(false,'طابق الصورة المرفقة بالظبط: عدد الناس كلهم (ما تنساش حد)، مكان كل واحد، بيبص لفين، وضعية جسمه وإيديه ورجليه، والأشياء اللي حواليهم (ترابيزة، كاونتر، كنبة، باب...) والكاميرا. الدمى اللي وضعيتها مقفولة اتقرت بدقة من الصورة، سيب وضعيتها. ضيف أي شخص ناقص بوضعيته من الصورة، واستخدم نفس ترتيبهم من الشمال لليمين.');
    try{$('gemBar').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}}
  b.disabled=false;b.textContent=old};
+/* ===== من فوق بالأبعاد + مرجع المكان A/B + نقل الكادر ===== */
+function roomBox(){return(S.place==='room'||S.place==='pharmacy')?{x0:-4,x1:4,z0:-3.2,z1:4.8}:null}
+function hfov(){return Math.atan(Math.tan(cam.fov*DEG/2)*cam.aspect)}
+function planData(){applyCam();cam.updateMatrixWorld();const c=S.cam,cp=cam.position,rb=roomBox(),pl=PLACES[S.place]||PLACES.none;
+ const f2=v=>+v.toFixed(2),dist=A=>f2(Math.hypot(A.x-cp.x,A.z-cp.z));
+ return{cp:{x:f2(cp.x),y:f2(cp.y),z:f2(cp.z)},az:c.az,lens:c.lens,ratio:S.ratio,pitch:Math.round(Math.atan2(c.h-c.ty,c.d)/DEG),hf:Math.round(hfov()/DEG*2),
+  room:rb?{w:rb.x1-rb.x0,d:rb.z1-rb.z0}:null,place:(S.placeDesc||pl.en||'').trim(),
+  actors:S.actors.map(A=>({name:A.name,x:f2(A.x),z:f2(A.z),rot:A.rot,pose:(POSES[A.pose]||POSES.idle).en,d:dist(A)})),
+  props:(S.props||[]).map(P=>{const d=PROPS[P.type];return{name:d.ar,type:P.type,x:f2(P.x),z:f2(P.z),rot:P.rot||0,w:d.w,dd:d.d,h:d.h}})}}
+function planTxt(){const d=planData(),dir=r=>{const fx=Math.sin(r*DEG),fz=Math.cos(r*DEG),t=[];if(fz>.38)t.push('the camera side (+z)');if(fz<-.38)t.push('the back wall (-z)');if(fx>.38)t.push('frame-right (+x)');if(fx<-.38)t.push('frame-left (-x)');return'toward '+t.join(' and ')};
+ const L=['TOP-DOWN FLOOR PLAN (meters). Origin = room center on the floor; x = left/right as the default camera sees (+x right), z = depth (-z = back wall, +z = toward the camera side).'];
+ if(d.room)L.push(`Room: ${d.room.w} m wide x ${d.room.d} m deep, back wall at z=-3.2, side walls at x=-4 and x=+4, open toward +z.`);
+ if(d.place)L.push('Setting: '+d.place+'.');
+ d.props.forEach(p=>L.push(`- ${p.type} (${p.name}): ${p.w} x ${p.dd} m, ${p.h} m high, center at x=${p.x}, z=${p.z}, rotated ${p.rot} deg.`));
+ d.actors.forEach(a=>L.push(`- ${a.name}: standing spot x=${a.x}, z=${a.z}, facing ${dir(a.rot)} (rot ${a.rot} deg), ${a.pose}, ${a.d} m from the camera.`));
+ L.push(`Camera: at x=${d.cp.x}, z=${d.cp.z}, lens height ${d.cp.y} m, ${d.lens}mm lens (horizontal field of view about ${d.hf} deg), tilted ${d.pitch>2?'down '+d.pitch:d.pitch<-2?'up '+(-d.pitch):'level, 0'} deg, frame ${d.ratio}.`);
+ return L.join('\n')}
+function planDraw(){const d=planData(),rb=roomBox(),cp=d.cp,xs=[cp.x],zs=[cp.z];
+ d.actors.forEach(A=>{xs.push(A.x);zs.push(A.z)});d.props.forEach(P=>{const r=Math.hypot(P.w,P.dd)/2;xs.push(P.x-r,P.x+r);zs.push(P.z-r,P.z+r)});if(rb){xs.push(rb.x0,rb.x1);zs.push(rb.z0)}
+ const x0=Math.min(...xs)-1,x1=Math.max(...xs)+1,z0=Math.min(...zs)-1,z1=Math.max(...zs)+1;
+ const W=1080,sc=(W-140)/(x1-x0),H=Math.round(Math.min(1700,Math.max(800,(z1-z0)*sc+330))),sc2=Math.min(sc,(H-330)/(z1-z0)),ox=(W-(x1-x0)*sc2)/2,oy=170;
+ const P=(x,z)=>[ox+(x-x0)*sc2,oy+(z-z0)*sc2],cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+ g.fillStyle='#fbfaf6';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';
+ g.strokeStyle='#e4e0d4';g.lineWidth=1;g.fillStyle='#8a8576';g.font='18px sans-serif';
+ for(let x=Math.ceil(x0);x<=x1;x++){const a=P(x,z0),b=P(x,z1);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.fillText(x+'',a[0],oy-16)}
+ for(let z=Math.ceil(z0);z<=z1;z++){const a=P(x0,z),b=P(x1,z);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.fillText(z+'',ox-22,a[1])}
+ const dimLine=(a,b,t,off)=>{g.strokeStyle='#b45309';g.fillStyle='#b45309';g.lineWidth=2;const nx=-(b[1]-a[1]),ny=b[0]-a[0],l=Math.hypot(nx,ny)||1,o=[nx/l*off,ny/l*off];
+  g.beginPath();g.moveTo(a[0]+o[0],a[1]+o[1]);g.lineTo(b[0]+o[0],b[1]+o[1]);g.stroke();for(const p of[a,b]){g.beginPath();g.moveTo(p[0]+o[0]*.5,p[1]+o[1]*.5);g.lineTo(p[0]+o[0]*1.5,p[1]+o[1]*1.5);g.stroke()}
+  g.font='bold 24px sans-serif';const m=[(a[0]+b[0])/2+o[0]*1.9,(a[1]+b[1])/2+o[1]*1.9];g.fillStyle='#fbfaf6';const tw=g.measureText(t).width+12;g.fillRect(m[0]-tw/2,m[1]-15,tw,30);g.fillStyle='#b45309';g.fillText(t,m[0],m[1])};
+ if(rb){g.strokeStyle='#374151';g.lineWidth=10;g.lineCap='round';const A_=P(rb.x0,rb.z1),B_=P(rb.x0,rb.z0),C_=P(rb.x1,rb.z0),D_=P(rb.x1,rb.z1);g.beginPath();g.moveTo(A_[0],A_[1]);g.lineTo(B_[0],B_[1]);g.lineTo(C_[0],C_[1]);g.lineTo(D_[0],D_[1]);g.stroke();
+  dimLine(B_,C_,(rb.x1-rb.x0)+' م',-34);dimLine(A_,B_,(rb.z1-rb.z0)+' م',-34);g.fillStyle='#6b7280';g.font='20px sans-serif';const t=P(0,rb.z0);g.fillText('الحيطة اللي ورا',t[0],t[1]+22)}
+ /* الكادر: المخروط اللي الكاميرا شايفاه */
+ const az=d.az*DEG,fw=[-Math.sin(az),-Math.cos(az)],hf=hfov(),far=Math.hypot(x1-x0,z1-z0),rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
+ const l1=rot(fw,hf),l2=rot(fw,-hf),c0=P(cp.x,cp.z),e1=P(cp.x+l1[0]*far,cp.z+l1[1]*far),e2=P(cp.x+l2[0]*far,cp.z+l2[1]*far);
+ g.save();g.beginPath();g.rect(ox,oy,(x1-x0)*sc2,(z1-z0)*sc2);g.clip();g.fillStyle='rgba(56,189,248,.13)';g.beginPath();g.moveTo(c0[0],c0[1]);g.lineTo(e1[0],e1[1]);g.lineTo(e2[0],e2[1]);g.closePath();g.fill();
+ g.strokeStyle='rgba(2,132,199,.8)';g.lineWidth=3;g.setLineDash([12,8]);g.beginPath();g.moveTo(e1[0],e1[1]);g.lineTo(c0[0],c0[1]);g.lineTo(e2[0],e2[1]);g.stroke();g.setLineDash([]);g.restore();
+ d.props.forEach(p=>{const r=p.rot*DEG,co=Math.cos(r),si=Math.sin(r),q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const lx=u*p.w/2,lz=v*p.dd/2;return P(p.x+lx*co+lz*si,p.z-lx*si+lz*co)});
+  g.fillStyle=PROPS[p.type].col+'cc';g.strokeStyle='#1f2937';g.lineWidth=3;g.beginPath();q.forEach((pt,i)=>i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]));g.closePath();g.fill();g.stroke();
+  const m=P(p.x,p.z);g.font='bold 22px sans-serif';g.fillStyle='#111';g.fillText(p.name,m[0],m[1]-12);g.font='18px sans-serif';g.fillText(p.w+'×'+p.dd+' م',m[0],m[1]+14)});
+ S.actors.forEach(A=>{const m=P(A.x,A.z),r=.24*sc2,a=A.rot*DEG,t=P(A.x+Math.sin(a)*.55,A.z+Math.cos(a)*.55);g.fillStyle=A.color;g.strokeStyle='#111';g.lineWidth=3;g.beginPath();g.arc(m[0],m[1],r,0,7);g.fill();g.stroke();
+  g.lineWidth=5;g.beginPath();g.moveTo(m[0],m[1]);g.lineTo(t[0],t[1]);g.stroke();const ah=Math.atan2(t[1]-m[1],t[0]-m[0]);g.beginPath();g.moveTo(t[0],t[1]);g.lineTo(t[0]-14*Math.cos(ah-.5),t[1]-14*Math.sin(ah-.5));g.lineTo(t[0]-14*Math.cos(ah+.5),t[1]-14*Math.sin(ah+.5));g.closePath();g.fillStyle='#111';g.fill();
+  g.font='bold 24px sans-serif';const tw=g.measureText(A.name).width+16;g.fillStyle='#111c';g.fillRect(m[0]-tw/2,m[1]-r-40,tw,32);g.fillStyle='#fff';g.fillText(A.name,m[0],m[1]-r-24)});
+ /* الكاميرا */
+ g.save();g.translate(c0[0],c0[1]);g.rotate(Math.atan2(fw[1],fw[0]));g.fillStyle='#0f172a';g.fillRect(-26,-18,40,36);g.beginPath();g.moveTo(14,-12);g.lineTo(34,-22);g.lineTo(34,22);g.lineTo(14,12);g.closePath();g.fill();g.restore();
+ g.font='bold 22px sans-serif';g.fillStyle='#0f172a';g.fillText('📷 الكاميرا',c0[0],c0[1]+44);
+ const near=d.actors.slice().sort((a,b)=>a.d-b.d)[0];if(near){const A=S.actors.find(x=>x.name===near.name),m=P(A.x,A.z);g.strokeStyle='#0284c7';g.lineWidth=2;g.setLineDash([6,6]);g.beginPath();g.moveTo(c0[0],c0[1]);g.lineTo(m[0],m[1]);g.stroke();g.setLineDash([]);
+  g.font='bold 22px sans-serif';g.fillStyle='#0284c7';g.fillText(near.d+' م',(c0[0]+m[0])/2+26,(c0[1]+m[1])/2)}
+ g.textAlign='right';g.fillStyle='#111';g.font='bold 34px sans-serif';g.fillText('🗺️ المكان من فوق بالأبعاد',W-30,44);
+ g.font='24px sans-serif';g.fillStyle='#374151';
+ g.fillText('الكاميرا: ارتفاع '+cp.y+' م • عدسة '+d.lens+' مم (زاوية رؤية '+d.hf+'°) • '+(d.pitch>2?'بتبص لتحت '+d.pitch+'°':d.pitch<-2?'بتبص لفوق '+(-d.pitch)+'°':'في مستوى العين')+' • كادر '+d.ratio,W-30,92);
+ g.fillText('كل مربع = 1 متر • الأزرق الشفاف = اللي باين في الكادر • السهم = الشخص بيبص فين',W-30,128);
+ return cv}
+function abShots(withDolls){const rb=roomBox(),pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));
+ const b=rb||{x0:Math.min(0,...pts.map(p=>p[0]))-3,x1:Math.max(0,...pts.map(p=>p[0]))+3,z0:Math.min(0,...pts.map(p=>p[1]))-3,z1:Math.max(0,...pts.map(p=>p[1]))+3};
+ const zf=rb?Math.min(b.z1-.5,4.2):b.z1,cx=(b.x0+b.x1)/2,cz=(b.z0+zf)/2,keep=[];
+ if(!withDolls)for(const id in actorObjs){keep.push([actorObjs[id].root,actorObjs[id].root.visible]);actorObjs[id].root.visible=false}
+ const cA=new THREE.PerspectiveCamera(70,4/3,.05,200),out=[];R.setSize(1280,960,false);applyLight();
+ for(const[px,pz,tx,tz]of[[b.x0+.35,zf-.1,cx+(b.x1-cx)*.5,cz+(b.z0-cz)*.6],[b.x1-.7,b.z0+1.1,cx+(b.x0-cx)*.5,cz+(zf-cz)*.6]]){cA.position.set(px,1.6,pz);cA.lookAt(tx,1.15,tz);cA.updateProjectionMatrix();R.render(scene,cA);out.push(cv.toDataURL('image/jpeg',.9))}
+ keep.forEach(([o,v])=>o.visible=v);size();render();req();return out}
+function abPrompts(){const d=planData(),pl=d.place||'the place described by the director',lt=(S.light&&S.light.en)||'natural light',objs=d.props.map(p=>p.type+' '+p.w+'x'+p.dd+' m').join(', ');
+ const base=`Use Image 1 (a 3D blockout of the set) as the exact layout guide. Create one photorealistic reference photo of this place: ${pl}. Keep every object exactly where the blockout puts it, with the same sizes and proportions${d.room?` (room about ${d.room.w} m wide and ${d.room.d} m deep)`:''}${objs?'; objects: '+objs:''}. Eye-level camera at 1.6 m, 24mm wide-angle lens, straight verticals. Lighting: ${lt}. No people, no mannequins, no text, no labels, no watermark. Real materials and textures, clean and detailed, one single image.`;
+ return[`PLACE REFERENCE A — from the front-left corner looking diagonally across the room, so the back wall and the right wall are both visible.\n${base}`,
+  `PLACE REFERENCE B — the SAME place seen from the opposite back-right corner, looking diagonally toward the front-left (the other two sides of the room). Attach the image you made for reference A as Image 2: walls, floor, materials, colors and every object must match it exactly.\n${base}`]}
+function planSheet(title,imgs,text,names){let o=$('planSheet');if(o)o.remove();o=document.createElement('div');o.id='planSheet';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000c;overflow:auto;padding:12px';
+ o.innerHTML=`<div style="background:#151a24;border:2px solid var(--accent);border-radius:14px;padding:12px;max-width:820px;margin:auto"><h3 style="margin:0 0 8px">${title}</h3>${imgs.map(u=>`<img src="${u}" style="width:100%;border-radius:10px;margin:4px 0">`).join('')}
+ <pre style="white-space:pre-wrap;direction:ltr;text-align:left;font-size:12px;background:#0b0f17;padding:8px;border-radius:8px;max-height:220px;overflow:auto"></pre>
+ <div class="row"><button class="p" data-k="share">📤 ابعت (صور + نص)</button><button data-k="save">💾 احفظ الصور</button><button data-k="copy">📋 انسخ النص</button><button data-k="x">إغلاق</button></div></div>`;
+ o.querySelector('pre').textContent=text;document.body.appendChild(o);
+ o.onclick=async e=>{const kb=e.target.closest('[data-k]');if(!kb){if(e.target===o)o.remove();return}const k=kb.dataset.k;
+  if(k==='x')o.remove();else if(k==='copy')await CORE.copy(text,'اتنسخ ✓');
+  else{const fs=[];for(let i=0;i<imgs.length;i++){const f=await urlFile(imgs[i],names[i]);if(f)fs.push(f)}
+   if(k==='share'&&navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs,text});return}catch(_){return}}
+   for(const f of fs){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}if(k==='share'){await CORE.copy(text,'الصور اتحفظت والنص اتنسخ ✓')}else toast('الصور اتحفظت ✓')}}}
+$('planBtn').onclick=()=>{const cv=planDraw();planSheet('🗺️ المكان من فوق بالأبعاد',[cv.toDataURL('image/png')],planTxt(),['floor-plan.png'])};
+$('abBtn').onclick=()=>{const u=abShots($('abDolls').checked),p=abPrompts();planSheet('🏠 مرجع المكان A و B',u,p[0]+'\n\n———\n\n'+p[1]+'\n\n———\n\n'+planTxt(),['place-A-blockout.jpg','place-B-blockout.jpg'])};
+$('camCopy').onclick=async()=>{try{localStorage.setItem('hs_dir_camclip',JSON.stringify({cam:S.cam,ratio:S.ratio,t:Date.now()}))}catch(e){}
+ const d=planData();await CORE.copy(`Camera: x=${d.cp.x}, z=${d.cp.z}, height ${d.cp.y} m, ${d.lens}mm, tilt ${d.pitch} deg, frame ${d.ratio}.`,'اتنسخ ظبط الكادر ✓ افتح لقطة تانية ودوس «الصق الكادر»')};
+$('camPaste').onclick=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('hs_dir_camclip')||'null')}catch(e){}if(!c||!c.cam){toast('انسخ كادر الأول من لقطة تانية');return}
+ snapHist();S.cam=Object.assign({},S.cam,c.cam);if(c.ratio&&RATIOS[c.ratio]&&!HO){S.ratio=c.ratio;size()}save();req();renderAll();buildPrompts();toast('اتلصق ظبط الكادر ✓')};
 /* ===== لوحة الإرسال الموحّدة ===== */
 async function urlFile(url,name){try{const b=await (await fetch(url)).blob();return new File([b],name,{type:b.type||'image/jpeg'})}catch(e){return null}}
 async function snapFiles(which,withRefs){const st=S['snap'+which];if(!st)return[];const fs=[];
@@ -1220,7 +1303,7 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
 syncActors();syncProps();buildPlace();size();renderAll();loop();
-window.DIR={lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
+window.DIR={plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
