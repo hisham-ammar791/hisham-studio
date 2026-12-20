@@ -69,14 +69,14 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 
 <div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
-<div class="c" id="mimBar"><div class="row"><button id="mimUp">📷 ارفع صورة</button><button class="p" id="mimGo" disabled>🪄 قلّد الصورة</button></div>
- <input type="file" id="mimFile" accept="image/*" hidden><img id="mimImg" alt="" style="display:none;max-width:100%;max-height:200px;border-radius:8px;margin:6px auto 0">
+<div class="c" id="mimBar"><div class="row"><button id="mimUp">📷 ارفع صورة</button><button class="p" id="mimGo" disabled>🪄 قلّد الصورة</button><button id="mimCmp" disabled>👁️ قارن</button></div>
+ <input type="file" id="mimFile" accept="image/*" hidden><img id="mimImg" alt="" style="display:none;max-width:100%;max-height:200px;border-radius:8px;margin:6px auto 0"><canvas id="mimCv" style="display:none;max-width:100%;max-height:260px;border-radius:8px;margin:6px auto 0"></canvas>
  <pre id="mimRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre>
  <div class="m">ارفع صورة فيها ناس، ودوس «قلّد الصورة»: الدمى تاخد نفس وضعياتهم ومكانهم في الكادر (من شمال الصورة لليمين). أول مرة بتحتاج إنترنت. ظبط الكاميرا قبلها قريبة من كاميرا الصورة.</div></div>
 <div class="c" id="shotBar" style="display:none;border-color:#f5b942"><div id="shotTtl" style="font-size:13.5px"></div>
  <div class="row"><button class="p" id="backShot">✅ خلصت، رجّع للقطة</button><button id="cancelShot">إلغاء</button></div>
 </div>
-<div id="stageWrap"><canvas id="stage"></canvas><div id="ov"></div><div id="hud"><span id="hudL"></span><span id="hudR"></span></div></div>
+<div id="stageWrap"><canvas id="stage"></canvas><img id="mimOv" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;pointer-events:none;display:none"><div id="ov"></div><div id="hud"><span id="hudL"></span><span id="hudR"></span></div></div>
 <div class="row" style="justify-content:center">
  <button class="sm" id="bThirds">▦ الأثلاث</button><button class="sm" id="bSafe">▭ مكان الترجمة</button><button class="sm" id="bNames">🏷️ الأسماء</button><button class="sm" id="bFocus">🎯 توسيط</button><button class="sm" id="bUndo">↶</button>
 </div>
@@ -267,10 +267,10 @@ const ACTS={
  smile:{ar:'يبتسم',en:'{a} smiles'}
 };
 const STEPS=[['start','1. بداية الحركة'],['contact','2. التلامس'],['react','3. رد فعل اللي اتأثر'],['doer','4. رد فعل الفاعل'],['witness','5. رد فعل الشاهد'],['end','6. الوضع الأخير']];
-const JOINTS=[['lean','ميلة الجسم (+ لقدّام)',-40,60],['tw','لفة الجسم',-60,60],['hP','الراس لتحت (+) / لفوق (−)',-40,40],
- ['aRF','الدراع اليمين لقدّام',-60,180],['aRS','الدراع اليمين للجنب',0,170],['eR','كوع اليمين',0,150],
- ['aLF','الدراع الشمال لقدّام',-60,180],['aLS','الدراع الشمال للجنب',0,170],['eL','كوع الشمال',0,150],
- ['hR','الرجل اليمين لقدّام',-50,110],['kR','ركبة اليمين',0,140],['hL','الرجل الشمال لقدّام',-50,110],['kL','ركبة الشمال',0,140]];
+const JOINTS=[['lean','ميلة الجسم (+ لقدّام)',-40,60],['tw','لفة الجسم',-60,60],['roll','ميلة الجسم للجنب (+ ليمينه)',-60,60],['hP','الراس لتحت (+) / لفوق (−)',-40,40],['hRl','ميلة الراس للجنب (+ ليمينه)',-45,45],
+ ['aRF','الدراع اليمين لقدّام',-180,180],['aRS','الدراع اليمين للجنب',-60,170],['eR','كوع اليمين',0,150],['aRT','لفة ساعد اليمين',-180,180],
+ ['aLF','الدراع الشمال لقدّام',-180,180],['aLS','الدراع الشمال للجنب',-60,170],['eL','كوع الشمال',0,150],['aLT','لفة ساعد الشمال',-180,180],
+ ['hR','الرجل اليمين لقدّام',-50,110],['sR','فتح الرجل اليمين للجنب',-30,90],['kR','ركبة اليمين',0,140],['kRT','لفة ساق اليمين',-90,90],['hL','الرجل الشمال لقدّام',-50,110],['sL','فتح الرجل الشمال للجنب',-30,90],['kL','ركبة الشمال',0,140],['kLT','لفة ساق الشمال',-90,90]];
 function poseOf(A){return Object.assign({},POSES[A.pose]||POSES.idle,A.j||{})}
 function armTxt(f,sd,e,side){const en=[],ar=[],sideEn=side==='R'?'right':'left',sideAr=side==='R'?'اليمين':'الشمال';
  const up=Math.max(f,sd);let lv,la;
@@ -286,13 +286,16 @@ function legTxt(h,k,side){const sideEn=side==='R'?'right':'left',sideAr=side==='
  const kn=k>100?['knee deeply bent','الركبة متنية على الآخر']:k>35?['knee bent','الركبة متنية']:k>12?['knee slightly bent','الركبة متنية شوية']:['knee straight','الركبة مفرودة'];
  return[`their own ${sideEn} leg ${t[0]}, ${kn[0]}`,`الرجل ${sideAr} ${t[1]}، ${kn[1]}`]}
 function bodyTxt(A){const p=poseOf(A),n=k=>p[k]||0,en=[],ar=[];
- if(p.lay){en.push('lying flat on the back on the ground');ar.push('نايم على ضهره على الأرض')}
+ const PX=n('px'),PZ=n('pz');if(p.lay||PX<-50){en.push('lying flat on the back on the ground');ar.push('نايم على ضهره على الأرض')}else if(PX>50){en.push('lying face down on the ground');ar.push('نايم على بطنه على الأرض')}else if(Math.abs(PZ)>50){en.push('lying on its side on the ground');ar.push('نايم على جنبه على الأرض')}
  else if(n('drop')<-.3){en.push(n('hL')>60?'body lowered, sitting or crouching':'body lowered');ar.push('جسمه واطي')}
  const L=n('lean');if(L>8){en.push(`torso leaning forward about ${Math.round(L)}°`);ar.push(`الجسم مايل لقدّام حوالي ${Math.round(L)} درجة`)}else if(L<-8){en.push(`torso leaning back about ${Math.round(-L)}°`);ar.push(`الجسم مايل لورا حوالي ${Math.round(-L)} درجة`)}
  const T=n('tw');if(Math.abs(T)>12){en.push(`torso twisted ${T>0?'to its left':'to its right'}`);ar.push(`الجسم لافف ${T>0?'ناحية شماله':'ناحية يمينه'}`)}
+ const RL=n('roll');if(Math.abs(RL)>10){en.push(`torso tilted sideways toward its ${RL>0?'right':'left'} about ${Math.round(Math.abs(RL))}°`);ar.push(`الجسم مايل على جنبه ${RL>0?'اليمين':'الشمال'} حوالي ${Math.round(Math.abs(RL))} درجة`)}
+ const HR=n('hRl');if(Math.abs(HR)>10){en.push(`head tilted toward its ${HR>0?'right':'left'} shoulder`);ar.push(`الراس مايلة على كتفه ${HR>0?'اليمين':'الشمال'}`)}
+ if(n('sL')>20||n('sR')>20){en.push('legs spread apart');ar.push('الرجلين مفتوحين')}
  const hp=n('hP');if(hp>10){en.push('head tilted down');ar.push('الراس موطية لتحت')}else if(hp<-10){en.push('head tilted up');ar.push('الراس مرفوعة لفوق')}
  for(const s of['R','L']){const a=armTxt(n('a'+s+'F'),n('a'+s+'S'),n('e'+s),s);en.push(a[0]);ar.push(a[1])}
- if(!p.lay&&n('drop')>-.3||n('hL')||n('hR')){for(const s of['R','L']){const g=legTxt(n('h'+s),n('k'+s),s);en.push(g[0]);ar.push(g[1])}}
+ if(!p.lay&&Math.abs(PX)<50&&Math.abs(PZ)<50&&n('drop')>-.3||n('hL')||n('hR')){for(const s of['R','L']){const g=legTxt(n('h'+s),n('k'+s),s);en.push(g[0]);ar.push(g[1])}}
  return[en.join('; '),ar.join('، ')]}
 const COLORS=['#f5b942','#38bdf8','#f472b6','#4ade80','#a78bfa','#fb923c'];
 const NAMES=['أحمد','كريم','منى','سارة','عمو فهيم','د. هشام'];
@@ -362,14 +365,14 @@ function buildActor(A){
 function applyPose(o,A){
  const p=poseOf(A),g=k=>(p[k]||0)*DEG;
  o.root.position.set(A.x,0,A.z);o.root.rotation.y=A.rot*DEG;o.scaleG.scale.setScalar(A.h||1);
- o.pelvis.position.set(0,.95+(p.drop||0),0);o.pelvis.rotation.set(0,0,0);
+ o.pelvis.position.set(0,.95+(p.drop||0),0);o.pelvis.rotation.set(g('px'),g('py'),g('pz'));
  if(p.lay){o.pelvis.rotation.x=-Math.PI/2;o.pelvis.position.set(0,.16,-.3)}
- o.spine.rotation.set(g('lean'),g('tw'),0);
- o.neck.rotation.set(g('hP'),(A.head||0)*DEG,0);
+ o.spine.rotation.set(g('lean'),g('tw'),g('roll'));
+ o.neck.rotation.set(g('hP'),(A.head||0)*DEG,g('hRl'));
  o.limbs.L.sh.rotation.set(-g('aLF'),0,g('aLS'));o.limbs.R.sh.rotation.set(-g('aRF'),0,-g('aRS'));
- o.limbs.L.el.rotation.set(-g('eL'),0,0);o.limbs.R.el.rotation.set(-g('eR'),0,0);
- o.limbs.LL.hp.rotation.set(-g('hL'),0,0);o.limbs.RL.hp.rotation.set(-g('hR'),0,0);
- o.limbs.LL.kn.rotation.set(g('kL'),0,0);o.limbs.RL.kn.rotation.set(g('kR'),0,0);
+ o.limbs.L.el.rotation.set(-g('eL'),g('aLT'),0,'YXZ');o.limbs.R.el.rotation.set(-g('eR'),g('aRT'),0,'YXZ');
+ o.limbs.LL.hp.rotation.set(-g('hL'),0,g('sL'));o.limbs.RL.hp.rotation.set(-g('hR'),0,-g('sR'));
+ o.limbs.LL.kn.rotation.set(g('kL'),g('kLT'),0,'YXZ');o.limbs.RL.kn.rotation.set(g('kR'),g('kRT'),0,'YXZ');
  o.lab.visible=!!S.showNames;o.lab.position.y=2.05*(A.h||1);o.lab.scale.set(.6/(A.h||1),.15/(A.h||1),1);
 }
 function syncActors(){
@@ -803,63 +806,132 @@ $('runAct').onclick=async()=>{if(!(S.extra||'').trim()){toast('اكتب سطر �
  $('actRep').style.display='block';$('actRep').textContent=rep.join('\n')+(ok?'\n\n📸 اتصوّرت صورة النهاية بالوضع الجديد. لو عايز ترجع للبداية دوس «↩ رجّعها» تحت صورة البداية.':'\n\nما اتنفذش حاجة. اكتب اسم الدمية زي ما هو وفعل زي: يقعد، يقوم، يمشي ناحية، يبص على، يضرب، يقع.');
  renderAll();buildPrompts();toast(ok?'اتنفّذت على الدمى ✓':'ما فهمتش السطور',2500)};
 /* ===== تقليد وضعيات صورة بالدمى ===== */
-const MIM_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const MIM_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
+ MIM_OLD='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 const R2D=180/Math.PI,clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
-function mimConv(lm,wl){
- const sub=(a,b)=>[a.x-b.x,a.y-b.y,a.z-b.z],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2])||1e-6;
- const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2}),vis=i=>{const w=wl[i].visibility,n=lm[i].visibility;return w!=null?w:(n!=null?n:1)};
- const sM=mid(wl[11],wl[12]),hM=mid(wl[23],wl[24]),s=sub(wl[11],wl[12]),sl=Math.hypot(s[0],s[2])||1e-6;
- let l=[s[0]/sl,0,s[2]/sl],f=[-l[2],0,l[0]];const nz=sub(wl[0],sM);if(dot(f,[nz[0],0,nz[2]])<0)f=[-f[0],0,-f[2]];
- const front=lm[11].x>lm[12].x;let rel=Math.atan2(f[0],-f[2])*R2D;
- if(Math.abs(Math.cos(rel/R2D))>.2&&(Math.cos(rel/R2D)>0)!==front)rel=Math.atan2(f[0],f[2])*R2D;
- const fw=u=>dot(u,f),lt=u=>dot(u,l),notes=[],j={};
- const t=sub(sM,hM),up=-t[1];const lay=up<.35*len(t);
- j.lean=Math.round(clampN(Math.atan2(fw(t),up)*R2D,-40,60));
- const arm=(S_,sh,el,wr)=>{if(Math.min(vis(sh),vis(el),vis(wr))<.35){notes.push('دراع '+(S_==='L'?'شمال':'يمين')+' مش واضح');return}
-  const u1=sub(wl[el],wl[sh]),u2=sub(wl[wr],wl[el]),n1=len(u1),out=S_==='L'?lt(u1):-lt(u1);
-  const LR=j.lean/R2D,fc=fw(u1),uc=-u1[1],f2=fc*Math.cos(LR)-uc*Math.sin(LR),u2s=fc*Math.sin(LR)+uc*Math.cos(LR);j['a'+S_+'F']=Math.round(clampN(Math.atan2(f2,-u2s)*R2D,-60,180));j['a'+S_+'S']=Math.round(clampN(Math.asin(clampN(out/n1,-1,1))*R2D,0,170));
-  j['e'+S_]=Math.round(clampN(Math.acos(clampN(dot(u1,u2)/(n1*len(u2)),-1,1))*R2D,0,150))};
- arm('L',11,13,15);arm('R',12,14,16);
- const leg=(S_,hp,kn,an)=>{if(Math.min(vis(hp),vis(kn),vis(an))<.35){notes.push('رجل '+(S_==='L'?'شمال':'يمين')+' مش واضحة');return null}
-  const u1=sub(wl[kn],wl[hp]),u2=sub(wl[an],wl[kn]);j['h'+S_]=Math.round(clampN(Math.atan2(fw(u1),u1[1])*R2D,-50,110));
-  j['k'+S_]=Math.round(clampN(Math.acos(clampN(dot(u1,u2)/(len(u1)*len(u2)),-1,1))*R2D,0,140));return len(u1)+len(u2)};
- const ll=leg('L',23,25,27),rl=leg('R',24,26,28);const L=[ll,rl].filter(Boolean);
- let drop=0;if(L.length&&Math.min(vis(27),vis(28))>=.35){const aM=mid(wl[27],wl[28]),r=clampN((aM.y-hM.y)/(L.reduce((a,b)=>a+b,0)/L.length),.3,1);drop=+clampN((r-1)*.95,-.8,0).toFixed(2)}
- j.drop=drop;
- return{j,rel,lay,drop,hip:{x:(lm[23].x+lm[24].x)/2,y:(lm[23].y+lm[24].y)/2},notes}}
-function mimApply(res){const P=(res.landmarks||[]).map((lm,i)=>({lm,wl:res.worldLandmarks[i]})).filter(p=>p.lm&&p.wl&&p.lm.length>=29)
-  .map(p=>Object.assign(mimConv(p.lm,p.wl),{})).sort((a,b)=>a.hip.x-b.hip.x);
- applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld();
- const dolls=S.actors.slice().sort((a,b)=>proj(a,1.2).x-proj(b,1.2).x),rep=[],rc=new THREE.Raycaster(),out=new THREE.Vector3();
- if(!P.length)return['❌ ما لقيتش أشخاص في الصورة. جرّب صورة فيها الناس كاملين وواضحين.'];
- const n=Math.min(P.length,dolls.length);
- for(let i=0;i<n;i++){const A=dolls[i],q=P[i];snapHistOnce();
-  A.j={};for(const k of Object.keys(q.j))A.j[k]=q.j[k];
-  if(q.lay){A.pose='fallen';A.j={}}else A.pose='idle';
-  const yh=(0.95+(q.lay?-.8:q.drop))*(A.h||1);rc.setFromCamera(new THREE.Vector2(q.hip.x*2-1,1-q.hip.y*2),cam);
-  const hit=rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-yh),out);
-  if(hit&&Math.abs(out.x)<14&&Math.abs(out.z)<14){A.x=+out.x.toFixed(2);A.z=+out.z.toFixed(2)}else rep.push('⚠️ '+A.name+': ما قدرتش أحدد مكانه، فضل في مكانه');
-  A.rot=Math.round(S.cam.az+q.rel);
-  rep.push('✅ '+A.name+(q.lay?' ← واقع على الأرض (تقريبي)':' ← اتظبطت وضعيته من الشخص '+(i+1)+' (من شمال الصورة)')+(q.notes.length?' | '+q.notes.join('، '):''))}
- if(P.length>dolls.length)rep.push('ℹ️ في الصورة '+P.length+' أشخاص وإنت عندك '+dolls.length+' دمى بس. ضيف دمى (حتى 6).');
- if(P.length<dolls.length)rep.push('ℹ️ لقيت '+P.length+' أشخاص بس، والدمى الباقية فضلت زي ما هي.');
- rep.push('ℹ️ الأشياء (مكتب، باب...) ما بتتقلدش من الصورة. حطها من تبويب المكان أو الكروكي.');
- return rep}
 let _mh=0;function snapHistOnce(){if(_mh!==mimStamp){snapHist();_mh=mimStamp}}let mimStamp=0;
 let mimLM=null,mimURL='';
-async function mimModel(){const c=await caches.open('hs-models');let r=await c.match(MIM_MODEL);
- if(!r){toast('بحمّل نموذج التعرّف على الأجسام (مرة واحدة بس، حوالي 9 ميجا)…',6000);const n=await fetch(MIM_MODEL);if(!n.ok)throw new Error('model '+n.status);await c.put(MIM_MODEL,n.clone());r=n}
+const MIM_SW=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
+const MIM_BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,7],[0,8]];
+/* الصورة معكوسة: نبدّل الشمال واليمين ونعكس x */
+function mimMirror(r){const sw=i=>{for(const[a,b]of MIM_SW){if(i===a)return b;if(i===b)return a}return i};
+ return{landmarks:(r.landmarks||[]).map(lm=>lm.map((_,i)=>{const q=lm[sw(i)];return{x:1-q.x,y:q.y,z:q.z,visibility:q.visibility}})),
+  worldLandmarks:(r.worldLandmarks||[]).map(w=>w.map((_,i)=>{const q=w[sw(i)];return{x:-q.x,y:q.y,z:q.z,visibility:q.visibility}}))}}
+/* متوسط القراءتين (الأصلية والمعكوسة) لكل شخص، بوزن الوضوح */
+function mimMerge(a,b){const hc=lm=>[(lm[23].x+lm[24].x)/2,(lm[23].y+lm[24].y)/2],used=new Set(),L=[],W=[];
+ const av=(p,q)=>{const vp=p.visibility==null?1:p.visibility,vq=q.visibility==null?1:q.visibility,wp=vp+1e-3,wq=vq+1e-3,t=wp+wq;
+  return{x:(p.x*wp+q.x*wq)/t,y:(p.y*wp+q.y*wq)/t,z:(p.z*wp+q.z*wq)/t,visibility:(vp+vq)/2}};
+ (a.landmarks||[]).forEach((lm,i)=>{const h=hc(lm);let bj=-1,bd=.08;
+  (b.landmarks||[]).forEach((l2,j)=>{if(used.has(j))return;const g=hc(l2),d=Math.hypot(g[0]-h[0],g[1]-h[1]);if(d<bd){bd=d;bj=j}});
+  if(bj<0){L.push(lm);W.push(a.worldLandmarks[i]);return}used.add(bj);
+  L.push(lm.map((p,k)=>av(p,b.landmarks[bj][k])));W.push(a.worldLandmarks[i].map((p,k)=>av(p,b.worldLandmarks[bj][k])))});
+ return{landmarks:L,worldLandmarks:W}}
+function mimApply(res,img){img=img||{w:1000,h:1000};const V=THREE.Vector3,rep=[];
+ const P=(res.landmarks||[]).map((lm,i)=>({lm,wl:(res.worldLandmarks||[])[i]})).filter(p=>p.lm&&p.wl&&p.lm.length>=33&&p.wl.length>=33);
+ if(!P.length)return Object.assign(['❌ ما لقيتش أشخاص في الصورة. جرّب صورة فيها الناس كاملين وواضحين.'],{map:[]});
+ syncActors();
+ /* 1) مقاس الكادر زي الصورة */
+ if(!HO){const ar=img.w/img.h;let bk=S.ratio,bd=9;for(const k in RATIOS){const d=Math.abs(Math.log(RATIOS[k]/ar));if(d<bd){bd=d;bk=k}}
+  if(bk!==S.ratio){S.ratio=bk;size();rep.push('📐 مقاس الكادر بقى '+bk+' زي الصورة')}}
+ const vis=(p,i)=>{const v=p.wl[i].visibility,n=p.lm[i].visibility;return v!=null?v:(n!=null?n:1)};
+ const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2}),sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+ /* 2) اتجاه العمق في النموذج: نتأكد منه من الأنف والودان */
+ let vote=0;for(const p of P){const sw=Math.abs(p.lm[11].x-p.lm[12].x)*img.w,tl=Math.abs(p.lm[11].y-p.lm[23].y)*img.h;
+  if(sw<.25*tl||Math.min(vis(p,0),vis(p,7),vis(p,8))<.5)continue;const dz=p.wl[0].z-(p.wl[7].z+p.wl[8].z)/2;if(Math.abs(dz)<.02)continue;
+  vote+=((dz<0)===(p.lm[11].x>p.lm[12].x))?1:-1}
+ const zs=vote<0?-1:1,C=v=>new V(v.x,-v.y,-zs*v.z);
+ /* 3) ميل كاميرا الصورة من الناس الواقفين مفرودين */
+ const c=S.cam,pit=[];
+ for(const p of P){const w=p.wl;if(Math.min(...[11,12,23,24,25,26,27,28].map(i=>vis(p,i)))<.6)continue;
+  const bend=(a,b,d)=>C(sub(w[b],w[a])).angleTo(C(sub(w[d],w[b])));if(bend(23,25,27)>.45||bend(24,26,28)>.45)continue;
+  const u=C(sub(mid(w[11],w[12]),mid(w[27],w[28]))).normalize();if(u.y<.8)continue;pit.push(Math.atan2(u.z,u.y)*R2D)}
+ if(pit.length){pit.sort((a,b)=>a-b);const th=clampN(pit[pit.length>>1],-25,50);c.h=+(c.ty+c.d*Math.tan(th*DEG)).toFixed(2);
+  rep.push('🎥 زاوية الكاميرا اتظبطت على زاوية الصورة ('+(th>2?'من فوق '+Math.round(th)+'°':th<-2?'من تحت '+Math.round(-th)+'°':'في مستوى العين')+')')}
+ applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld();
+ const Q=cam.quaternion.clone(),Wd=v=>C(v).applyQuaternion(Q),vf=cam.fov*DEG,r=cam.aspect,ar=img.w/img.h;
+ const f=ar>=r?(img.h/2)/Math.tan(vf/2):(img.w/2)/(r*Math.tan(vf/2));
+ /* 4) مكان كل شخص بالأبعاد الحقيقية (حل هندسي لكل النقاط) */
+ const pnp=p=>{const M=[[0,0,0],[0,0,0],[0,0,0]],B=[0,0,0],add=(row,b,wt)=>{for(let i=0;i<3;i++){B[i]+=row[i]*b*wt;for(let k=0;k<3;k++)M[i][k]+=row[i]*row[k]*wt}};
+  for(let i=0;i<33;i++){const wt=vis(p,i);if(wt<.5)continue;const u=(p.lm[i].x-.5)*img.w,v=(p.lm[i].y-.5)*img.h,X=p.wl[i].x,Y=p.wl[i].y,Z=zs*p.wl[i].z;
+   add([f,0,-u],u*Z-f*X,wt);add([0,f,-v],v*Z-f*Y,wt)}
+  const det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]),D=det(M);
+  let T;if(Math.abs(D)>1e-9){T=[0,1,2].map(k=>det(M.map((row,i)=>row.map((x,j)=>j===k?B[i]:x)))/D)}
+  if(!T||!(T[2]>.3)){const hx=((p.lm[23].x+p.lm[24].x)/2-.5)*img.w,hy=((p.lm[23].y+p.lm[24].y)/2-.5)*img.h;T=[hx*4/f,hy*4/f,4]}
+  return cam.position.clone().add(new V(T[0],-T[1],-T[2]).applyQuaternion(Q))};
+ for(const p of P)p.hx=(p.lm[23].x+p.lm[24].x)/2;P.sort((a,b)=>a.hx-b.hx);
+ const dolls=S.actors.slice().sort((a,b)=>proj(a,1.2).x-proj(b,1.2).x),n=Math.min(P.length,dolls.length),dys=[],placed=[],map=[];
+ const qi=new THREE.Quaternion(),loc=(obj,v)=>v.clone().applyQuaternion(obj.getWorldQuaternion(qi).invert()).normalize();
+ const eul=(left,up)=>{up=up.clone().normalize();left=left.clone().addScaledVector(up,-left.dot(up)).normalize();
+  return new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(left,up,new V().crossVectors(left,up)),'XYZ')};
+ const KEYS=['lean','tw','roll','hP','hRl','aLF','aLS','eL','aLT','aRF','aRS','eR','aRT','hL','sL','kL','kLT','hR','sR','kR','kRT','px','py','pz','drop'];
+ for(let i=0;i<n;i++){const A=dolls[i],p=P[i],w=p.wl,o=actorObjs[A.id],notes=[];snapHistOnce();
+  const D=(a,b)=>Wd(sub(w[b],w[a])).normalize(),j={};KEYS.forEach(k=>j[k]=0);A.pose='idle';A.j=j;A.head=0;
+  const upd=()=>{applyPose(o,A);o.root.updateMatrixWorld(true)},dg=x=>Math.round(x*R2D);
+  const pos=pnp(p);A.x=+clampN(pos.x,-14,14).toFixed(2);A.z=+clampN(pos.z,-14,14).toFixed(2);
+  const hl=Wd(sub(w[23],w[24])),tu=Wd(sub(mid(w[11],w[12]),mid(w[23],w[24]))).normalize(),lying=tu.y<.5;
+  if(!lying)A.rot=dg(Math.atan2(-hl.z,hl.x));
+  else{A.rot=0;const e=eul(hl,tu);j.px=dg(e.x);j.py=dg(e.y);j.pz=dg(e.z)}
+  upd();
+  /* الجذع */
+  {const e=eul(loc(o.pelvis,Wd(sub(w[11],w[12]))),loc(o.pelvis,tu));j.lean=clampN(dg(e.x),-60,100);j.tw=clampN(dg(e.y),-90,90);j.roll=clampN(dg(e.z),-60,60);upd()}
+  /* الراس */
+  if(Math.min(vis(p,0),vis(p,7),vis(p,8))>.5){const lf=loc(o.spine,Wd(sub(w[7],w[8]))),fw=loc(o.spine,Wd(sub(w[0],mid(w[7],w[8]))));
+   const m=new THREE.Matrix4().makeRotationFromEuler(eul(lf,new V().crossVectors(fw,lf))).multiply(new THREE.Matrix4().makeRotationX(-15*DEG));
+   const e=new THREE.Euler().setFromRotationMatrix(m,'XYZ');j.hP=clampN(dg(e.x),-60,60);A.head=clampN(dg(e.y),-90,90);j.hRl=clampN(dg(e.z),-45,45);upd()}
+  else notes.push('الوش مش باين، الراس فضلت مستقيمة');
+  /* الدراعين */
+  for(const[S_,sh,el,wr]of[['L',11,13,15],['R',12,14,16]]){if(Math.min(vis(p,sh),vis(p,el),vis(p,wr))<.4){notes.push('دراع '+(S_==='L'?'شمال':'يمين')+' مش واضح');continue}
+   const d=loc(o.spine,D(sh,el)),sg=S_==='L'?1:-1;j['a'+S_+'S']=dg(Math.asin(clampN(sg*d.x,-1,1)));j['a'+S_+'F']=dg(Math.atan2(d.z,-d.y));upd();
+   const v=loc(o.limbs[S_].sh,D(el,wr)),e=Math.acos(clampN(-v.y,-1,1));j['e'+S_]=dg(e);j['a'+S_+'T']=e>.1?dg(Math.atan2(v.x,v.z)):0;upd()}
+  /* الرجلين */
+  let legs=0;for(const[S_,hp,kn,an]of[['L',23,25,27],['R',24,26,28]]){if(Math.min(vis(p,hp),vis(p,kn),vis(p,an))<.4){notes.push('رجل '+(S_==='L'?'شمال':'يمين')+' مش واضحة');continue}
+   const LG=o.limbs[S_+'L'],d=loc(o.pelvis,D(hp,kn)),sg=S_==='L'?1:-1;j['s'+S_]=dg(Math.asin(clampN(sg*d.x,-1,1)));j['h'+S_]=dg(Math.atan2(d.z,-d.y));upd();
+   const v=loc(LG.hp,D(kn,an)),k=Math.acos(clampN(-v.y,-1,1));j['k'+S_]=dg(k);j['k'+S_+'T']=k>.1?dg(Math.atan2(-v.x,-v.z)):0;upd();legs++}
+  /* يلمس الأرض: أوطى نقطة في الجسم على الأرض */
+  const ys=[],pt=(g,x,y,z,rr)=>ys.push(g.localToWorld(new V(x,y,z)).y-rr*(A.h||1));
+  for(const s of['LL','RL']){const k=o.limbs[s].kn;pt(k,0,-.485,-.07,0);pt(k,0,-.485,.17,0);pt(k,0,0,0,.07)}
+  for(const s of['L','R']){pt(o.limbs[s].el,0,-.29,0,.055);pt(o.limbs[s].el,0,0,0,.055)}
+  pt(o.neck,0,.13,0,.115);pt(o.pelvis,0,0,0,.13);pt(o.spine,0,.3,0,.15);
+  j.drop=+(-Math.min(...ys)/(A.h||1)).toFixed(3);upd();
+  if(!legs&&!lying)notes.push('الرجلين مقصوصين: افترضت إنه واقف');
+  dys.push(o.pelvis.getWorldPosition(new V()).y-pos.y);placed.push(A);
+  map.push({name:A.name,color:A.color,lm:p.lm});
+  rep.push('✅ '+A.name+' ← الشخص '+(i+1)+' من شمال الصورة'+(lying?' (نايم)':'')+(notes.length?' | '+notes.join('، '):''))}
+ /* 5) ارتفاع الكاميرا بحيث الناس تقف على الأرض في نفس مكانهم في الصورة، والهدف في نص المجموعة */
+ if(dys.length){dys.sort((a,b)=>a-b);const sh=dys[dys.length>>1],th=Math.atan2(c.h-c.ty,c.d);
+  const cp=cam.position.clone(),hN=clampN(cp.y+sh,.1,8),az=c.az*DEG;
+  const cx=placed.reduce((a,A)=>a+A.x,0)/placed.length,cz=placed.reduce((a,A)=>a+A.z,0)/placed.length;
+  const dN=clampN((cx-cp.x)*-Math.sin(az)+(cz-cp.z)*-Math.cos(az),.8,30);
+  c.h=+hN.toFixed(2);c.d=+dN.toFixed(2);c.tx=+(cp.x-Math.sin(az)*dN).toFixed(2);c.tz=+(cp.z-Math.cos(az)*dN).toFixed(2);c.ty=+(hN-dN*Math.tan(th)).toFixed(2);
+  applyCam();cam.updateMatrixWorld()}
+ if(P.length>dolls.length)rep.push('ℹ️ في الصورة '+P.length+' أشخاص وإنت عندك '+dolls.length+' دمى بس. ضيف دمى (حتى 6) ودوس قلّد تاني.');
+ if(P.length<dolls.length)rep.push('ℹ️ لقيت '+P.length+' أشخاص بس، والدمى الباقية فضلت زي ما هي.');
+ rep.push('ℹ️ الأشياء (مكتب، باب...) والصوابع واتجاه القدم ما بتتقلدش. حط الأشياء من تبويب المكان أو الكروكي.');
+ rep.push('👁️ دوس «قارن» تشوف الصورة شفافة فوق الدمى وتظبط أي فرق بإيدك.');
+ return Object.assign(rep,{map})}
+function mimDraw(im,map){const cv=$('mimCv'),k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight));cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);
+ const x=cv.getContext('2d');x.drawImage(im,0,0,cv.width,cv.height);x.lineWidth=Math.max(2,cv.width/220);x.font='bold '+Math.round(cv.width/22)+'px sans-serif';
+ for(const m of map){x.strokeStyle=x.fillStyle=m.color||'#ff0';for(const[a,b]of MIM_BONES){x.beginPath();x.moveTo(m.lm[a].x*cv.width,m.lm[a].y*cv.height);x.lineTo(m.lm[b].x*cv.width,m.lm[b].y*cv.height);x.stroke()}
+  const t=m.lm[0];x.fillStyle='#000';x.fillRect(t.x*cv.width-4,t.y*cv.height-cv.width/14,x.measureText(m.name).width+8,cv.width/18);x.fillStyle='#fff';x.fillText(m.name,t.x*cv.width,t.y*cv.height-cv.width/40)}
+ cv.style.display='block';$('mimImg').style.display='none'}
+async function mimModel(){const c=await caches.open('hs-models');try{await c.delete(MIM_OLD)}catch(e){}let r=await c.match(MIM_MODEL);
+ if(!r){toast('بحمّل نموذج التعرّف الدقيق (مرة واحدة بس، حوالي 30 ميجا)…',8000);const n=await fetch(MIM_MODEL);if(!n.ok)throw new Error('model '+n.status);await c.put(MIM_MODEL,n.clone());r=n}
  return new Uint8Array(await r.arrayBuffer())}
 async function mimLoad(){if(mimLM)return mimLM;const T=await import('./vendor/mediapipe/vision_bundle.mjs');
  const fs=await T.FilesetResolver.forVisionTasks('./vendor/mediapipe/wasm'),buf=await mimModel();
- mimLM=await T.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numPoses:6});return mimLM}
+ mimLM=await T.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numPoses:6,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4});return mimLM}
 $('mimUp').onclick=()=>$('mimFile').click();
 $('mimFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(mimURL)URL.revokeObjectURL(mimURL);mimURL=URL.createObjectURL(f);
- const im=$('mimImg');im.onload=()=>{$('mimGo').disabled=false;$('mimRep').style.display='none'};im.src=mimURL;im.style.display='block';e.target.value=''};
+ const im=$('mimImg');im.onload=()=>{$('mimGo').disabled=false;$('mimCmp').disabled=false;$('mimOv').src=mimURL;$('mimRep').style.display='none';$('mimCv').style.display='none';im.style.display='block'};im.src=mimURL;e.target.value=''};
+$('mimCmp').onclick=()=>{const o=$('mimOv');if(!o.src)return;const on=o.style.display==='none';o.style.display=on?'block':'none';$('mimCmp').textContent=on?'🙈 اخفي المقارنة':'👁️ قارن'};
 $('mimGo').onclick=async()=>{const im=$('mimImg');if(!im.src||!im.naturalWidth){toast('ارفع صورة الأول');return}
- const b=$('mimGo');b.disabled=true;const old=b.textContent;b.textContent='⏳ بحلّل الصورة…';$('mimRep').style.display='block';$('mimRep').textContent='';
- try{const lm=await mimLoad();const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const res=lm.detect(c);mimStamp++;const rep=mimApply(res);syncActors();save();req();renderAll();buildPrompts();$('mimRep').textContent=rep.join('\n');toast(rep.some(x=>x[0]==='✅')?'الدمى قلّدت الصورة ✓ راجع وعدّل':'ما اتقلدش حاجة',3000)}
+ const b=$('mimGo');b.disabled=true;const old=b.textContent;b.textContent='⏳ بحلّل الصورة بدقة…';$('mimRep').style.display='block';$('mimRep').textContent='';
+ try{const lm=await mimLoad();const k=Math.min(1,1920/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k);
+  const c1=document.createElement('canvas');c1.width=W;c1.height=H;c1.getContext('2d').drawImage(im,0,0,W,H);
+  const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d');x2.translate(W,0);x2.scale(-1,1);x2.drawImage(im,0,0,W,H);
+  const r1=lm.detect(c1),r2=mimMirror(lm.detect(c2)),res=mimMerge(r1,r2);
+  mimStamp++;const rep=mimApply(res,{w:W,h:H});syncActors();save();size();req();renderAll();buildPrompts();
+  if(rep.map&&rep.map.length)mimDraw(im,rep.map);$('mimRep').textContent=rep.join('\n');toast(rep.some(x=>x[0]==='✅')?'الدمى قلّدت الصورة ✓ راجع وقارن':'ما اتقلدش حاجة',3000)}
  catch(err){$('mimRep').textContent='❌ مقدرتش أشغّل التعرّف: '+(err&&err.message||err)+'\nلازم إنترنت أول مرة عشان ينزّل النموذج. أو استخدم ChatGPT يوصفلك الوضعيات واكتبها في خانة «حركاتك».'}
  b.disabled=false;b.textContent=old};
 /* ===== لوحة الإرسال الموحّدة ===== */
@@ -916,7 +988,7 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
 syncActors();syncProps();buildPlace();size();renderAll();loop();
-window.DIR={mim:{conv:mimConv,apply:mimApply},objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
+window.DIR={mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge},objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
