@@ -797,6 +797,7 @@ const LM={
  versus:{n:'قبل وبعد',f:['title','before','after'],need:'before'},
  cta:{n:'ختام ودعوة',f:['title','sub','cta','icon']},
  inkopen:{n:'افتتاح العلامة: خطوط ثم كتابة الاسم',f:['title','sub']},
+ whiteboard:{n:'وايت بورد: كتابة ورسم بيد وقلم',f:['title','items','sub']},
  lockup:{n:'ختام العلامة: الشعار بجانب الاسم',f:['title','sub','cta','icon']},
  logoEnd:{n:'ختام بشعارك الكبير',f:['title','sub','cta']},
  product:{n:'منتج بصورة',f:['title','sub','cta','img'],img:true},
@@ -1060,6 +1061,38 @@ const LAYOUTS={
   if(c.sub)out.push(T('sub',c.sub,.5*W,.91*H,fs(c.sub,42),{font:B,color:v.ink,alpha:.85,delay:1.0}));
   return out},
 
+whiteboard(c,v,F,B,W,H){
+  /* وايت بورد: ورقة بيضاء، اليد والقلم يكتبون ويرسمون العناصر بالترتيب، واليد تتبع القلم */
+  const ink='#16171b',red='#d8352f',blue='#1f5fbf',mk=l=>{l.ink=true;return l};
+  const out=[S('paper',.5*W,.5*H,W,H,'#fbfaf6',{anim:'none'})];
+  const items=(c.items||[]).filter(Boolean).slice(0,4),n=items.length;
+  const td=s=>Math.min(2.6,Math.max(.7,String(s||'').length*.06));
+  let t=.6;
+  const ts=fs(c.title,n?92:112),ty=n?.17*H:.36*H,tx=xl(c.title,ts,.86*W);
+  out.push(mk(T('title',c.title,.5*W,ty,ts,{font:F,weight:900,color:ink,maxW:.86*W,delay:t,dur:td(c.title),anim:'type'})));
+  t+=td(c.title)+.15;
+  out.push(mk(S('rect',.5*W,ty+ts*.72+tx*.5,Math.min(.62*W,String(c.title||'').length*ts*.42+80),9,red,{r:4,anim:'wipe',delay:t,dur:.5})));
+  t+=.7;
+  if(n){
+    const y0=.35*H,step=Math.min(.16*H,(.76*H-y0)/n);
+    items.forEach((it,i)=>{const y=y0+i*step,rx=.88*W;
+      out.push(mk(S('ring',rx,y,104,104,red,{stroke:7,anim:'draw',delay:t,dur:.5})));
+      out.push(mk(T('inum'+i,String(i+1),rx,y+4,54,{font:F,weight:900,color:red,maxW:90,delay:t+.5,dur:.25,anim:'type'})));
+      t+=.8;
+      const d=td(it);
+      out.push(mk(T('item'+i,it,rx-84,y,fs(it,56),{font:B,weight:800,color:ink,align:'right',maxW:.66*W,delay:t,dur:d,anim:'type'})));
+      t+=d+.3;
+    });
+  }
+  if(c.sub){
+    const sd=td(c.sub),sy=n?.87*H:.56*H;
+    out.push(mk(T('sub',c.sub,.5*W,sy,fs(c.sub,54),{font:B,weight:800,color:blue,maxW:.84*W,delay:t,dur:sd,anim:'type'})));
+    t+=sd+.2;
+    out.push(mk(S('rect',.5*W,sy+fs(c.sub,54)*.7,Math.min(.6*W,String(c.sub).length*fs(c.sub,54)*.4+60),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
+  }
+  out.push({id:uid(),role:'hand',type:'hand',x:0,y:0,w:2,h:2,size:.52*W,alpha:1,rot:0,anim:'none',delay:0,dur:.3,idle:'',hidden:false,locked:true});
+  return out},
+
 inkopen(c,v,F,B,W,H){return[
   S('rect',.5*W,.34*H,.5*W,5,v.acc,{anim:'wipe',dur:.5}),
   S('rect',.5*W,.34*H,5,.16*H,v.acc,{anim:'growY',dur:.5,delay:.12}),
@@ -1249,7 +1282,7 @@ inkopen(c,v,F,B,W,H){return[
 };
 const LAYOUT_KEYS=Object.keys(LAYOUTS);
 /* التخطيطات الجديدة (تعديل 76) تُختار يدويًا أو من الكتالوج فقط، ولا تدخل في الاختيار التلقائي ولا في برومبت الذكاء الاصطناعي لأنها تحتاج محتوى مخصصًا */
-const MANUAL_LAYS=['logoEnd','countdown','stamp','route','clock','crossout','equation','rings3','badge','team','tip','loyalty','stackwords','highlight','echo','split2','mapcard','ticket','greeting','alert','myth','callouts'];
+const MANUAL_LAYS=['logoEnd','countdown','stamp','route','clock','crossout','equation','rings3','badge','team','tip','loyalty','stackwords','highlight','echo','split2','mapcard','ticket','greeting','alert','myth','callouts','whiteboard'];
 const AUTO_KEYS=LAYOUT_KEYS.filter(k=>!MANUAL_LAYS.includes(k));
 
 /* ===== الخلفيات + مؤثرات المدارس البصرية ===== */
@@ -1457,7 +1490,8 @@ function drawLayer(ctx,L,t){
   else if(L.type==='video')drawVideoLayer(ctx,L,t);
   else if(L.type==='wave')drawWaveLayer(ctx,L,t);
   else if(L.type==='toon')TOON.draw(ctx,L,t,TOON_G+t,...dims());
-  else drawShape(ctx,L);
+  else if(L.type==='hand')drawHand(ctx,L,t);
+  else{INK_P=a.p;drawShape(ctx,L)}
   ctx.restore();
 }
 /* ===== الكارتون: شخصية مرسومة بالكود، الفم يتبع الصوت المرفوع أو توقيت الكلام ===== */
@@ -1695,6 +1729,45 @@ function drawWords(ctx,L,m,t){
     }
   });
 }
+/* ===== اليد والقلم (وايت بورد): القلم يتبع كل عنصر وهو بيتكتب أو بيترسم ===== */
+let INK_P=0,CUR_LAYERS=[],HAND_IMG=null;
+(function(){const im=new Image();im.onload=()=>{HAND_IMG=im;try{refresh()}catch(e){}};im.src='hand-pen.png'})();
+const HAND_TIP={x:2,y:594}; /* مكان سن القلم في صورة hand-pen.png (700×644) */
+function inkPos(L,p){
+  if(L.type==='text'){
+    const m=measure(L);setFont(scratch,L);let left=Math.floor(m.chars*p),i=0;
+    for(;i<m.lines.length-1;i++){const k=m.lines[i].length;if(left<=k)break;left-=k+1}
+    const ln=m.lines[i],pre=ln.slice(0,clamp(left,0,ln.length)),wpx=scratch.measureText(pre).width;
+    const right=L.align==='right'?L.x:L.align==='left'?L.x+m.widths[i]:L.x+m.widths[i]/2;
+    return{x:right-wpx,y:L.y+(i-(m.lines.length-1)/2)*m.lh+L.size*.26};
+  }
+  if(L.shape==='ring'){const an=-Math.PI/2+Math.PI*2*p;return{x:L.x+Math.cos(an)*L.w/2,y:L.y+Math.sin(an)*L.h/2}}
+  return{x:L.x+L.w/2-L.w*p,y:L.y};
+}
+function handTip(t,W,H){
+  const ls=CUR_LAYERS.filter(l=>l.ink&&!l.hidden).sort((a,b)=>a.delay-b.delay);
+  if(!ls.length)return null;
+  const lp=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}),es=k=>k*k*(3-2*k);
+  const S0=inkPos(ls[0],0);
+  if(t<ls[0].delay){const k=clamp(1-(ls[0].delay-t)/.55,0,1);return{...lp({x:S0.x+W*.75,y:S0.y+H*.2},S0,es(k)),w:false}}
+  for(let i=0;i<ls.length;i++){
+    const l=ls[i],end=l.delay+l.dur;
+    if(t<end)return{...inkPos(l,clamp((t-l.delay)/Math.max(.05,l.dur),0,1)),w:true};
+    const nx=ls[i+1];
+    if(nx&&t<nx.delay){const gap=nx.delay-end,k=clamp((t-end)/Math.max(.05,Math.min(gap,.45)),0,1);return{...lp(inkPos(l,1),inkPos(nx,0),es(k)),w:false}}
+  }
+  const last=ls[ls.length-1],E=inkPos(last,1),k=(t-(last.delay+last.dur))/.7;
+  if(k>=1)return null;
+  return{...lp(E,{x:E.x+W*.75,y:E.y+H*.2},es(clamp(k,0,1))),w:false};
+}
+function drawHand(ctx,L,t){
+  if(!HAND_IMG)return;const[W,H]=dims();const tip=handTip(t,W,H);if(!tip)return;
+  const hw=L.size||.52*W,hs=hw/HAND_IMG.width;
+  const wob=tip.w?Math.sin(t*41)*1.6:0,wob2=tip.w?Math.cos(t*33)*1.2:0;
+  const x=tip.x+wob-HAND_TIP.x*hs,y=tip.y+wob2-HAND_TIP.y*hs;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=hw*.03;ctx.shadowOffsetX=hw*.015;ctx.shadowOffsetY=hw*.02;
+  ctx.drawImage(HAND_IMG,x,y,hw,HAND_IMG.height*hs);ctx.restore();
+}
 function drawShape(ctx,L){
   const w=L.w,h=L.h;ctx.fillStyle=L.color;ctx.strokeStyle=L.strokeC||L.color;
   if(L.shadow){ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=getVS().hardShadow?0:L.shadow;ctx.shadowOffsetX=getVS().hardShadow?10:0;ctx.shadowOffsetY=getVS().hardShadow?10:L.shadow/3}
@@ -1702,7 +1775,8 @@ function drawShape(ctx,L){
    case'rect':rr(ctx,-w/2,-h/2,w,h,L.r||0);ctx.fill();if(L.stroke){ctx.shadowColor='transparent';ctx.lineWidth=L.stroke;ctx.stroke()}break;
    case'pill':rr(ctx,-w/2,-h/2,w,h,h/2);ctx.fill();if(L.stroke){ctx.shadowColor='transparent';ctx.lineWidth=L.stroke;ctx.stroke()}break;
    case'circle':ctx.beginPath();ctx.ellipse(0,0,w/2,h/2,0,0,7);ctx.fill();if(L.stroke){ctx.shadowColor='transparent';ctx.lineWidth=L.stroke;ctx.stroke()}break;
-   case'ring':ctx.beginPath();ctx.ellipse(0,0,w/2,h/2,0,0,7);ctx.lineWidth=L.stroke||8;ctx.strokeStyle=L.color;ctx.stroke();break;
+   case'ring':ctx.beginPath();if(L.anim==='draw'){ctx.ellipse(0,0,w/2,h/2,0,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.002,INK_P));ctx.lineCap='round'}else ctx.ellipse(0,0,w/2,h/2,0,0,7);ctx.lineWidth=L.stroke||8;ctx.strokeStyle=L.color;ctx.stroke();break;
+   case'paper':{ctx.fillStyle=L.color;ctx.fillRect(-w/2,-h/2,w,h);const g=ctx.createRadialGradient(0,0,Math.min(w,h)*.35,0,0,Math.hypot(w,h)*.55);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(60,50,30,.06)');ctx.fillStyle=g;ctx.fillRect(-w/2,-h/2,w,h);break}
    case'burst':{const n=24,ro=w/2,ri=w/2*.86;ctx.beginPath();for(let i=0;i<n*2;i++){const r=i%2?ri:ro,an=i*Math.PI/n;const x=Math.cos(an)*r,y=Math.sin(an)*r*(h/w);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.fill();break}
    case'shade':{const g=ctx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,hexA(L.color,0));g.addColorStop(.52,hexA(L.color,.5));g.addColorStop(1,hexA(L.color,.9));ctx.fillStyle=g;ctx.fillRect(-w/2,-h/2,w,h);break}
    case'arc':{ctx.beginPath();ctx.arc(0,0,w/2,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(L.frac||.75,.02,1));ctx.lineWidth=L.stroke||14;ctx.lineCap='round';ctx.strokeStyle=L.color;ctx.shadowColor='transparent';ctx.stroke();break}
@@ -1756,15 +1830,17 @@ function drawScene(ctx,sc,t,sceneIdx){
   drawVisualStyle(ctx,W,H,v,resolveVisualStyle(),t);
   drawFX(ctx,W,H,v,sc.fx,t);
   ctx.restore();
+  CUR_LAYERS=sc.layers;
   for(const L of sc.layers)drawLayer(ctx,L,t);
   const cg=COLOR_GRADES[P.colorGrade||'none'];
   if(cg&&cg.tint&&cg.alpha>0){ctx.save();ctx.fillStyle=hexA(cg.tint,cg.alpha);ctx.fillRect(0,0,W,H);ctx.restore()}
-  drawLightLeak(ctx,W,H,v,t);
+  const wbd=sc.layout==='whiteboard';
+  if(!wbd)drawLightLeak(ctx,W,H,v,t);
   const light=lum((v.c&&v.c[0])||'#000')>.6;
-  if(!light&&(getVS().grain||P.colorGrade==='vintage'||P.colorGrade==='cinema'))drawGrain(ctx,W,H,t);
-  drawVisualStyleOverlay(ctx,W,H,v);
+  if(!wbd&&!light&&(getVS().grain||P.colorGrade==='vintage'||P.colorGrade==='cinema'))drawGrain(ctx,W,H,t);
+  if(!wbd)drawVisualStyleOverlay(ctx,W,H,v);
   const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.hypot(W,H)*.62);
-  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,light?'rgba(0,0,0,.08)':'rgba(0,0,0,.24)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,wbd?'rgba(0,0,0,0)':light?'rgba(0,0,0,.08)':'rgba(0,0,0,.24)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   drawBrandMark(ctx,W,H,v);
   if(typeof sceneIdx==='number')drawCarouselBadge(ctx,W,H,v,sceneIdx);
 }
@@ -2065,7 +2141,8 @@ function relayout(sc,keep){
   if(!okLayout(sc.layout,c))sc.layout=okLayout('hero',c)?'hero':LAYOUT_KEYS.find(l=>okLayout(l,c))||'hero';
   const[W,H]=dims();const St=STYLES[P.style]||STYLES.gold;const v=St.v[sc.vi%St.v.length];
   sc.layers=LAYOUTS[sc.layout](Object.assign({title:'',sub:'',items:[]},c),v,sc.font||P.brand.font||St.head,St.body,W,H);
-  try{fitText(sc.layers,W,H)}catch(e){}
+  if(sc.layout==='whiteboard'){const e=Math.max(...sc.layers.filter(l=>l.ink).map(l=>(l.delay||0)+(l.dur||0)),0);sc.dur=Math.max(sc.dur||3,Math.ceil((e+1.2)*2)/2)}
+  else try{fitText(sc.layers,W,H)}catch(e){}
 }
 function makeScene(content,layout,o={}){
   const sc={id:uid(),dur:o.dur||3,content,layout,vi:o.vi||0,pat:o.pat||'dots',font:o.font||'',trans:o.trans||'fade',fx:o.fx||'none',cam:o.cam||'none',layers:[]};
@@ -3119,7 +3196,7 @@ const TEMPLATES=[
   {n:'تذكير بالكشف الدوري',d:'دعوة لزيارة الطبيب',mode:'motion',style:'forest',vs:'minimal',ratio:'9:16',idea:'الكشف الدوري خطوة بسيطة لراحة بالك. لا تؤجل موعدك. احجز اليوم',biz:'[الاسم]'}
 ];
 /* ===== معرض قوالب التصميم: 21 تخطيطًا بلا وسائط × 7 مظاهر = 147 قالبًا ===== */
-const GAL_LAYS=['hero','split','cards','bignum','checks','quote','burst','marquee','frame','question','steps','grid','versus','cta','chat','review','audiogram','menu','chart','inkopen','lockup','countdown','stamp','route','clock','crossout','equation','rings3','badge','team','tip','loyalty','stackwords','highlight','echo','split2','mapcard','ticket','greeting','alert','myth','callouts'];
+const GAL_LAYS=['hero','split','cards','bignum','checks','quote','burst','marquee','frame','question','steps','grid','versus','cta','chat','review','audiogram','menu','chart','inkopen','lockup','countdown','stamp','route','clock','crossout','equation','rings3','badge','team','tip','loyalty','stackwords','highlight','echo','split2','mapcard','ticket','greeting','alert','myth','callouts','whiteboard'];
 const GAL_LOOKS=[
  {k:'gold',n:'فخم ذهبي',st:'gold',vs:'luxury',vi:0,pat:'lines',trans:'fade',cam:'push'},
  {k:'med',n:'طبي نظيف',st:'medical',vs:'corporate',vi:0,pat:'dots',trans:'slide-u',cam:'none'},
