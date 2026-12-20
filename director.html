@@ -913,7 +913,7 @@ function skDragTo(h,x,y){const o=skObj(h.ref);if(!o)return;
  syncActors();syncProps();const keep=S.sketch.map;gemSketch();S.sketch.map=keep;skDraw();req()}
 
 async function gemGo(fromSk){fromSk=fromSk===true;const tb=$(fromSk?'skGemTxt':'gemTxt'),t=tb.value.trim(),n=fromSk?'':$('gemN').value;
- if(fromSk&&!hasSketch()){toast('ارسم الكروكي وحط الأسماء الأول');return}if(!fromSk&&!t&&!n){toast('اكتب وصف المشهد الأول');return}
+ if(fromSk&&!S.sketch.strokes.concat(S.sketch.labels).some(x=>!x.ref)&&!t){toast('ارسم أو حط اسم جديد على الكروكي الأول. ولو عايز تحرّك حد بس، اسحب اسمه بالقلم.',4000);return}if(!fromSk&&!t&&!n){toast('اكتب وصف المشهد الأول');return}
  if(!CORE.gemKey()){CORE.agentKeyBox();return}
  const b=$(fromSk?'skGem':'gemGo'),rp=$(fromSk?'skGemRep':'gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
  const log=[];try{
