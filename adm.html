@@ -1091,7 +1091,7 @@ whiteboard(c,v,F,B,W,H){
     t+=sd+.2;
     out.push(mk(S('rect',.5*W,sy+fs(c.sub,54)*.7,Math.min(.6*W,String(c.sub).length*fs(c.sub,54)*.4+60),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
   }
-  out.push({id:uid(),role:'hand',type:'hand',x:0,y:0,w:2,h:2,size:.52*W,alpha:1,rot:0,anim:'none',delay:0,dur:.3,idle:'',hidden:false,locked:true});
+  out.push({id:uid(),role:'hand',type:'hand',x:0,y:0,w:2,h:2,size:.42*W,alpha:1,rot:0,anim:'none',delay:0,dur:.3,idle:'',hidden:false,locked:true});
   return out},
 
 inkopen(c,v,F,B,W,H){return[
@@ -1763,11 +1763,12 @@ function handTip(t,W,H){
 }
 function drawHand(ctx,L,t){
   if(!HAND_IMG)return;const[W,H]=dims();const tip=handTip(t,W,H);if(!tip)return;
-  const hw=L.size||.52*W,hs=hw/HAND_IMG.width;
+  const hw=L.size||.42*W,hs=hw/HAND_IMG.width;
   const wob=tip.w?Math.sin(t*41)*1.6:0,wob2=tip.w?Math.cos(t*33)*1.2:0;
-  const x=tip.x+wob-HAND_TIP.x*hs,y=tip.y+wob2-HAND_TIP.y*hs;
-  ctx.save();ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=hw*.03;ctx.shadowOffsetX=hw*.015;ctx.shadowOffsetY=hw*.02;
-  ctx.drawImage(HAND_IMG,x,y,hw,HAND_IMG.height*hs);ctx.restore();
+  /* الكتابة عربية من اليمين لليسار: اليد تتقلب أفقيًا وتبقى على يسار القلم (ناحية الكلام اللي لسه ما اتكتبش)، فما تغطيش اللي اتكتب */
+  const x=tip.x+wob-(HAND_IMG.width-HAND_TIP.x)*hs,y=tip.y+wob2-HAND_TIP.y*hs;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=hw*.03;ctx.shadowOffsetX=-hw*.015;ctx.shadowOffsetY=hw*.02;
+  ctx.translate(x+hw,y);ctx.scale(-1,1);ctx.drawImage(HAND_IMG,0,0,hw,HAND_IMG.height*hs);ctx.restore();
 }
 function drawShape(ctx,L){
   const w=L.w,h=L.h;ctx.fillStyle=L.color;ctx.strokeStyle=L.strokeC||L.color;
