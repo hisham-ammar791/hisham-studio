@@ -67,7 +67,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 <main>
 <div class="c m" id="help" style="display:none">رتّب المشهد بالدمى قبل ما تولّد: حط الشخصيات، اختار الوضعية والكاميرا والإضاءة، وصوّر «صورة البداية» و«صورة النهاية». الصفحة بتكتبلك برومبتين: برومبت الصورة (اللحظة قبل الحركة) وبرومبت الحركة بالترتيب، وتقدر تبعت صورة اللقطة مرجع لـ ChatGPT أو Seedance. السحب على المسرح يلف الكاميرا (يمين وشمال)، ولفوق وتحت يغيّر ارتفاعها، والقرص بإصبعين يقرّب ويبعّد. السحب من على دمية أو قطعة يحرّكها على الأرض. كل حاجة بتتحفظ على الجهاز ده بس.</div>
 
-<div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button></div>
+<div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
 <div class="c" id="shotBar" style="display:none;border-color:#f5b942"><div id="shotTtl" style="font-size:13.5px"></div>
  <div class="row"><button class="p" id="backShot">✅ خلصت، رجّع للقطة</button><button id="cancelShot">إلغاء</button></div>
@@ -832,6 +832,16 @@ $('doneBtn').onclick=async()=>{const auto=await autoSnaps();buildPrompts();docum
  const w=S.snapB&&auto==='النهاية'?'B':'A';const t=convPrompt(w);$('pConv').value=t;
  if(auto)toast('اتصوّرت صورة '+auto+' ✓',2000);
  sendSheet(w==='A'?'✅ جاهز: تحويل البداية لـ ChatGPT':'✅ جاهز: تحويل النهاية لـ ChatGPT',t,()=>snapFiles(w,true))};
+
+$('newShot').onclick=async()=>{const has=S.snapA||S.snapB||(S.extra||'').trim()||hasSketch();
+ if(has){$('shotName').value='قبل لقطة جديدة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});await $('saveShot').onclick()}
+ else if(!confirm('تبدأ لقطة جديدة؟')){return}
+ snapHist();const f=fresh(),n=S.actors.length;applyCam();
+ S.actors.forEach((a,i)=>{a.pose='idle';a.j={};a.head=0;a.x=+((i-(n-1)/2)*1.2).toFixed(2);a.z=0;a.rot=Math.round(Math.atan2(cam.position.x-a.x,cam.position.z-a.z)/DEG)});
+ S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.sketch=f.sketch;S.props=[];S.move='still';
+ $('actRep').style.display='none';$('pConv').value='';$('extraAct').value='';
+ syncActors();syncProps();save();req();renderAll();buildPrompts();document.querySelector('#tabs button[data-p="actors"]').click();window.scrollTo({top:0,behavior:'smooth'});
+ toast(has?'اتحفظت اللقطة القديمة 💾 ودي لقطة جديدة':'لقطة جديدة ✓',3000)};
 $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A')};
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
