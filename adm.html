@@ -1069,13 +1069,16 @@ whiteboard(c,v,F,B,W,H){
   const items=(c.items||[]).filter(Boolean).slice(0,4),n=items.length;
   const td=s=>Math.min(2.6,Math.max(.7,String(s||'').length*.06));
   let t=.6;
-  const ts=fs(c.title,n?92:112),ty=n?.17*H:.36*H,tx=xl(c.title,ts,.86*W);
+  const ts=fs(c.title,n?92:112),tM=measure({text:String(c.title||''),size:ts,font:F,weight:900,maxW:.86*W});
+  /* مكان العنوان بعد حد الأمان العلوي (نفس قاعدة keepInFrame) علشان الخط يتحسب تحت الكلام الفعلي */
+  const ty=Math.max(n?.17*H:.36*H,Math.round(.115*H+tM.h/2)+2);
   out.push(mk(T('title',c.title,.5*W,ty,ts,{font:F,weight:900,color:ink,maxW:.86*W,delay:t,dur:td(c.title),anim:'type'})));
   t+=td(c.title)+.15;
-  out.push(mk(S('rect',.5*W,ty+ts*.72+tx*.5,Math.min(.62*W,String(c.title||'').length*ts*.42+80),9,red,{r:4,anim:'wipe',delay:t,dur:.5})));
+  const uy=ty+tM.h/2+ts*.14;
+  out.push(mk(S('rect',.5*W,uy,Math.min(.8*W,tM.w+60),9,red,{r:4,anim:'wipe',delay:t,dur:.5})));
   t+=.7;
   if(n){
-    const y0=.35*H,step=Math.min(.16*H,(.76*H-y0)/n);
+    const y0=Math.max(.35*H,uy+84),step=Math.min(.16*H,(.76*H-y0)/n);
     items.forEach((it,i)=>{const y=y0+i*step,rx=.88*W;
       out.push(mk(S('ring',rx,y,104,104,red,{stroke:7,anim:'draw',delay:t,dur:.5})));
       out.push(mk(T('inum'+i,String(i+1),rx,y+4,54,{font:F,weight:900,color:red,maxW:90,delay:t+.5,dur:.25,anim:'type'})));
@@ -1086,10 +1089,11 @@ whiteboard(c,v,F,B,W,H){
     });
   }
   if(c.sub){
-    const sd=td(c.sub),sy=n?.87*H:.56*H;
+    const sd=td(c.sub),sM=measure({text:String(c.sub),size:fs(c.sub,54),font:B,weight:800,maxW:.84*W});
+    const sy=Math.min(n?.87*H:.56*H,Math.round(.93*H-sM.h/2-fs(c.sub,54)*.12-10));
     out.push(mk(T('sub',c.sub,.5*W,sy,fs(c.sub,54),{font:B,weight:800,color:blue,maxW:.84*W,delay:t,dur:sd,anim:'type'})));
     t+=sd+.2;
-    out.push(mk(S('rect',.5*W,sy+fs(c.sub,54)*.7,Math.min(.6*W,String(c.sub).length*fs(c.sub,54)*.4+60),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
+    out.push(mk(S('rect',.5*W,sy+sM.h/2+fs(c.sub,54)*.12,Math.min(.8*W,sM.w+50),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
   }
   out.push({id:uid(),role:'hand',type:'hand',x:0,y:0,w:2,h:2,size:.34*W,alpha:1,rot:0,anim:'none',delay:0,dur:.3,idle:'',hidden:false,locked:true});
   return out},
