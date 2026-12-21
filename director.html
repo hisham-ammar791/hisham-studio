@@ -95,6 +95,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 <!-- الدمى -->
 <div class="pane on c" id="p-actors">
  <div class="row"><button class="p" id="addA">➕ دمية</button><button id="lookEach">👀 خليهم يبصّوا لبعض</button></div>
+ <label class="m">🎭 أوضاع جاهزة (بتحط أول دميتين، وتقدر تعدّل بعدها)</label><div class="row" id="scenePre"></div>
  <div id="aList"></div>
  <div id="aEdit" style="display:none">
   <div class="row"><label>الشخصية من المكتبة<select id="aLib"></select></label></div>
@@ -231,7 +232,16 @@ const POSES={
  shocked:{ar:'مصدوم',en:'hands raised to the face in shock',lean:-8,aLF:60,aRF:60,eL:132,eR:132,hP:-8},
  point:{ar:'بيشاور',en:'pointing forward',aRF:88,eR:0,aLS:8,eL:6},
  crouch:{ar:'مقرفص',en:'crouching low',hL:70,hR:70,kL:122,kR:122,drop:-0.45,lean:30,aLF:40,aRF:40,eL:30,eR:30},
- handsup:{ar:'رافع إيده',en:'both hands raised up',aLF:168,aRF:168,eL:8,eR:8}
+ handsup:{ar:'رافع إيده',en:'both hands raised up',aLF:168,aRF:168,eL:8,eR:8},
+ hug:{ar:'بيحضن',en:'wrapping both arms around the other person in a tight hug, torso leaning in, head resting beside theirs',lean:10,hRl:8,aLF:78,aRF:70,aLS:-48,aRS:-40,eL:52,eR:50},
+ carry:{ar:'شايل طفلة',en:'standing and carrying a small child in both arms against the chest, forearms supporting her from below',lean:-4,aLF:48,aRF:48,aLS:-26,aRS:-26,eL:78,eR:78},
+ carried:{ar:'متشالة',en:'a small child being carried, sitting on the carrier\'s forearms, legs hanging apart, arms wrapped around the carrier\'s neck',up:.82,drop:-.47,lean:-4,hL:78,hR:78,kL:75,kR:75,sL:38,sR:38,aLF:108,aRF:108,aLS:-8,aRS:-8,eL:28,eR:28}
+};
+/* ===== أوضاع جاهزة للمشهد (دميتين): تتحط الدمى والوضعيات والأماكن مرة واحدة ===== */
+const SCENE_PRESETS={
+ fight:{ar:'⚔️ معركة',a:[{x:-.7,rot:90,pose:'guard',h:1},{x:.7,rot:-90,pose:'guard',h:1}],fight:1},
+ hug:{ar:'🤗 أحضان',a:[{x:-.21,rot:90,pose:'hug',h:1},{x:.21,rot:-90,pose:'hug',h:1}]},
+ carry:{ar:'👨‍👧 شايل ابنته',a:[{x:-.13,rot:90,pose:'carry',h:1},{x:.12,rot:-90,pose:'carried',h:.55}]}
 };
 
 /* ===== الإضاءة الجاهزة ===== */
@@ -378,7 +388,7 @@ function buildActor(A){
 }
 function applyPose(o,A){
  const p=poseOf(A),g=k=>(p[k]||0)*DEG;
- o.root.position.set(A.x,0,A.z);o.root.rotation.y=A.rot*DEG;o.scaleG.scale.setScalar(A.h||1);
+ o.root.position.set(A.x,p.up||0,A.z);o.root.rotation.y=A.rot*DEG;o.scaleG.scale.setScalar(A.h||1);
  o.pelvis.position.set(0,.95+(p.drop||0),0);o.pelvis.rotation.set(g('px'),g('py'),g('pz'));
  if(p.lay){o.pelvis.rotation.x=-Math.PI/2;o.pelvis.position.set(0,.16,-.3)}
  o.spine.rotation.set(g('lean'),g('tw'),g('roll'));
@@ -658,6 +668,13 @@ function renderSteps(){const box=$('steps');box.innerHTML='';
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));if(b.dataset.p==='shot')buildPrompts()};
 $('hlp').onclick=()=>{const h=$('help');h.style.display=h.style.display==='none'?'block':'none'};
 $('addA').onclick=()=>{if(S.actors.length>=6){toast('أقصى حاجة 6 دمى');return}snapHist();const i=S.actors.length;const id='a'+Date.now();S.actors.push({id,name:NAMES[i]||('شخص '+(i+1)),color:COLORS[i%COLORS.length],x:+(S.cam.tx+(i%2?1:-1)*.6*(1+i/2)).toFixed(2),z:+(S.cam.tz-.4*i).toFixed(2),rot:0,pose:'idle',h:1,head:0,desc:''});S.sel=id;syncActors();save();req();renderAll()};
+function applyScenePreset(k){const P=SCENE_PRESETS[k];if(!P)return;snapHist();
+ while(S.actors.length<2){const i=S.actors.length;S.actors.push({id:'a'+Date.now()+i,name:NAMES[i]||('شخص '+(i+1)),color:COLORS[i%COLORS.length],x:0,z:0,rot:0,pose:'idle',h:1,head:0,desc:''})}
+ P.a.forEach((o,i)=>{const A=S.actors[i];Object.assign(A,{x:o.x,z:0,rot:o.rot,pose:o.pose,h:o.h,head:0,j:{}})});
+ const f=fresh().steps,e={a:'',v:'',t:'',x:''};
+ S.steps=P.fight?f:{start:Object.assign({},e),contact:{cut:true},react:Object.assign({},e),doer:Object.assign({},e),witness:Object.assign({},e),end:{auto:true,x:''}};
+ S.sel=S.actors[0].id;syncActors();save();req();renderAll();toast('تم: '+P.ar.replace(/^\S+\s/,'')+' — اضبط الكاميرا وعدّل الدمى لو عايز')}
+{const sp=$('scenePre');Object.keys(SCENE_PRESETS).forEach(k=>{const b=document.createElement('button');b.className='sm';b.textContent=SCENE_PRESETS[k].ar;b.onclick=()=>applyScenePreset(k);sp.appendChild(b)})}
 $('lookEach').onclick=()=>{if(S.actors.length<2)return;snapHist();const[a,b]=S.actors;a.rot=Math.round(Math.atan2(b.x-a.x,b.z-a.z)/DEG);b.rot=Math.round(Math.atan2(a.x-b.x,a.z-b.z)/DEG);
  for(const c of S.actors.slice(2)){const cx=(a.x+b.x)/2,cz=(a.z+b.z)/2;c.rot=Math.round(Math.atan2(cx-c.x,cz-c.z)/DEG)}syncActors();save();req();renderLists()};
 $('aName').oninput=e=>{const A=main();if(A){A.name=e.target.value||'—';syncActors();save();req();renderSteps()}};
