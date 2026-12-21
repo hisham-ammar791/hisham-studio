@@ -2203,7 +2203,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function pickTrans(rng,prev){const pl=TRANS_KEYS.filter(x=>x!==prev);return pick(rng,pl.length?pl:TRANS_KEYS)}
 function rerollScene(sc,i,n,keepLayout){
   const c=extract(sc);const rng=mulberry((Date.now()+i*977)&0x7fffffff);
-  if(c.toon||P.mode==='whiteboard')keepLayout=true;
+  if(c.toon||['whiteboard','chat','menu','chart','audiogram'].includes(P.mode))keepLayout=true;
   if(P.images.length&&!(c.img&&IMGS[c.img]))c.img=P.images[i%P.images.length];
   const prev=P.scenes[i-1],next=P.scenes[i+1];
   const opts=AUTO_KEYS.filter(l=>okLayout(l,c)&&l!==sc.layout&&!(prev&&prev.layout===l)&&!(next&&next.layout===l)&&(l!=='cta'||i===n-1)&&(l!=='lockup'||i===n-1)&&(l!=='inkopen'||i===0));
