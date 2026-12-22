@@ -45,7 +45,7 @@ textarea{resize:vertical}
 <header><button class="b" data-a="home" style="margin:0">🏠</button><h1>🎼 استوديو الأغاني والكليب</h1><button class="b" id="instBtn" style="margin:0;display:none">📲</button><button class="b" data-a="castGo" style="margin:0" title="الشخصيات والأماكن والأدوات والكادرات">👥</button><button class="b" data-a="hist" style="margin:0">🕘</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script>
 <script src="fieldtools.js"></script>
 <script>
 const {esc,toast}=CORE;
@@ -139,6 +139,7 @@ ${singerLine()}${F?'مرجع الكادر المرفق «'+F.name+'»: نفس أ
 الكاميرا: ${s.cam}
 الإضاءة: ${s.light}
 ${CORE.lessonsTxt()}ممنوع: أي نصوص أو حروف أو علامات مائية، أو تغيير شكل الشخصيات عن الوصف الثابت، أو أيدي وأصابع مشوهة.`};
+{const fr=f=>i=>f(i)+'\n'+CORE.FRAME(p().aspect);PR.shotP=fr(PR.shotP);PR.imgP=fr(PR.imgP)}
 {const _sp=PR.shotP;PR.shotP=i=>{const k=imgNeed(i);return _sp(i)+'\n'+(k.n?'':'صورة البداية المرفقة هي آخر كادر من اللقطة السابقة: كمّل منها بالظبط بنفس الأماكن والإضاءة.\n')+(p().shots[i]&&p().shots[i].contLock&&i>0?'CONTINUITY LOCK: this shot starts from the exact last frame of the previous shot, attached as the first frame. The very first frame must be pixel-identical to it: same position of every character and object, same pose, same location, same camera angle and framing, same lighting and colors. Change nothing at the start; only continue the motion from that frame.\n':'')+CORE.lessonsTxt()}}
 {const fx=f=>i=>{let t=f(i);if(lookAt(i)){t=t.replace(/(استمر من نفس [^\n]*?)\.?\n/,'$1، مع تطبيق تغيير الشكل المذكور فوق.\n').replace(/ممنوع:[^\n]*/,m=>m.replace(/\.?\s*$/,'')+' (ما عدا التغيير المقصود في الشكل المذكور فوق).')}return t};PR.shotP=fx(PR.shotP);PR.imgP=fx(PR.imgP)}
 {const _d1=PR.shotP,_d2=PR.imgP;PR.shotP=i=>_d1(i)+CORE.dirTxt(p(),p().shots[i],'v');PR.imgP=i=>_d2(i)+CORE.dirTxt(p(),p().shots[i],'i')}

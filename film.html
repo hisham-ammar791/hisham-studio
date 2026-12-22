@@ -45,7 +45,7 @@ textarea{resize:vertical}
 <header><button class="b" data-a="home" style="margin:0">🏠</button><h1>🎬 استوديو الأفلام والمسلسلات</h1><button class="b" id="instBtn" style="margin:0;display:none">📲</button><button class="b" data-a="castGo" style="margin:0" title="الشخصيات والأماكن والأدوات والكادرات">👥</button><button class="b" data-a="hist" style="margin:0">🕘</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script>
 <script src="fieldtools.js"></script>
 <script>
 const {esc,toast}=CORE;
@@ -156,6 +156,7 @@ ${singerLine()}${CORE.refNote(P,s)}${F?'مرجع الكادر المرفق «'+F
 الكاميرا: ${s.cam}
 الإضاءة: ${s.light}
 ${CORE.lessonsTxt()}ممنوع: أي نصوص أو حروف أو علامات مائية، أو تغيير شكل الشخصيات عن الوصف الثابت، أو أيدي وأصابع مشوهة.`};
+{const fr=f=>i=>f(i)+'\n'+CORE.FRAME(p().aspect);PR.shotP=fr(PR.shotP);PR.imgP=fr(PR.imgP)}
 {const _sp=PR.shotP;PR.shotP=i=>{const k=imgNeed(i);return _sp(i)+'\n'+(k.n?'':'صورة البداية المرفقة هي آخر كادر من اللقطة السابقة: كمّل منها بالظبط بنفس الأماكن والإضاءة.\n')+(p().shots[i]&&(p().shots[i].contLock&&i>0||i===0&&p().contLock&&p().cont)?'CONTINUITY LOCK: this shot starts from the exact last frame of the previous shot (or of the previous episode), attached as the first frame. The very first frame must be pixel-identical to it: same position of every character and object, same pose, same location, same camera angle and framing, same lighting and colors. Change nothing at the start; only continue the motion from that frame.\n':'')+CORE.lessonsTxt()}}
 {const fx=f=>i=>{let t=f(i);if(lookAt(i)){t=t.replace(/(استمر من نفس [^\n]*?)\.?\n/,'$1، مع تطبيق تغيير الشكل المذكور فوق.\n').replace(/ممنوع:[^\n]*/,m=>m.replace(/\.?\s*$/,'')+' (ما عدا التغيير المقصود في الشكل المذكور فوق).')}return t};PR.shotP=fx(PR.shotP);PR.imgP=fx(PR.imgP)}
 {const BGL=i=>{const c=((p().shots[i]||{}).bgChg||'').trim();return c?`BACKGROUND PROPS CONTINUITY (مع تعديل مقصود في اللقطة دي): صورة المكان المرفقة (Master Location Reference) هي المرجع الحاكم لكل حاجة في الكادر والخلفية ما عدا التعديل المقصود ده بس: «${c}». نفّذ التعديل ده بالظبط، وكل قطعة ديكور تانية تفضل في مكانها وشكلها وحجمها زي المرجع. ما تبتكرش ولا تحذف ولا تحرّك أي حاجة تانية.`:`BACKGROUND PROPS CONTINUITY (إلزامي): صورة المكان المرفقة (Master Location Reference) هي المرجع الحاكم للكادر والخلفية. ممنوع تبتكر أو تحذف أو تحرّك أو تغيّر شكل أو حجم أي قطعة أثاث أو ديكور أو إكسسوار موجودة في المرجع، وكل قطعة تفضل في مكانها بالظبط زي المرجع. ما تعيدش تصميم تكوين الخلفية في أي لقطة. لو في تعارض بين جمال اللقطة وثبات الخلفية، ثبات الخلفية هو اللي يكسب.`};

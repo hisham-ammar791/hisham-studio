@@ -45,7 +45,7 @@ textarea{resize:vertical}
 <header><button class="b" data-a="home" style="margin:0">🏠</button><h1>📣 استوديو الإعلانات</h1><button class="b" id="instBtn" style="margin:0;display:none">📲</button><button class="b" data-a="castGo" style="margin:0" title="الشخصيات والأماكن والأدوات والكادرات">👥</button><button class="b" data-a="hist" style="margin:0">🕘</button><a class="b" href="adm.html" style="margin:0;text-decoration:none" title="ماكينة الإعلانات: تصميم الإعلان المتحرك نفسه">🎞️</a><a class="b" href="execute.html?from=ad" style="margin:0;text-decoration:none" title="تنفيذ: اسكريبت ← لقطات ← ملف للمونتاج">🎬</a></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script>
 <script src="fieldtools.js"></script>
 <script>
 const {esc,toast}=CORE;
@@ -66,7 +66,7 @@ const voiceTxt=()=>p().voice==='custom'?('يتقلد بصمة العينة دي:
 const singerLine=()=>{const s=(p().singer||'').trim();return CORE.castTxt(p())+(s?'الشخصية/المقدم: '+s+'\n':'')};
 const MCTX=()=>{const P=p();return `إعلان ${kindName()}${P.bName?' لـ'+P.bName:''}، ${G()[1]}، مدته ${P.sec} ثانية.\n${(P.script||P.idea||'').slice(0,1500)}`};
 const kindName=()=>CORE.pick(KINDS,p().kind)[1].replace(/^\S+\s/,'');
-const brandTxt=()=>{const P=p();return [P.bName&&'البراند/المنتج: '+P.bName,P.bCat&&'الفئة: '+P.bCat,P.bAudience&&'الجمهور: '+P.bAudience,P.bOffer&&'العرض/السعر: '+P.bOffer,P.bIdentity&&'الهوية (ألوان، نبرة، شعار): '+P.bIdentity].filter(Boolean).join('\n')};
+const brandTxt=()=>{const P=p();return [P.bName&&'البراند/المنتج: '+P.bName,P.bCat&&'الفئة: '+P.bCat,P.bAudience&&'الجمهور: '+P.bAudience,P.bOffer&&'العرض/السعر: '+P.bOffer,P.bIdentity&&'الهوية (ألوان، نبرة، شعار): '+P.bIdentity,P.bIdentity&&CORE.IDRULE].filter(Boolean).join('\n')};
 const RULES=()=>p().health?'\n'+CORE.HEALTH+' ولو المنتج دواء أو مكمل اكتب «استشر الصيدلي أو الطبيب».':'';
 const STRUCT='الهيكل الإلزامي: (1) هوك في أول ثانيتين/أول سطر: لفظي + بصري + سمعي. (2) تضخيم ألم غياب المنتج بموقف حقيقي من حياة الجمهور. (3) الحل والتحول: المنتج وإزاي الحياة بتتغير. (4) بناء الثقة: دليل، تجربة، تفصيلة صادقة. (5) دعوة واضحة لإجراء واحد.';
 const base=()=>{const P=p();return `${brandTxt()}\n${CORE.castTxt(P)}فكرة/زاوية الإعلان: ${P.idea.trim()||'اقترح أقوى زاوية'}\nالمنصة: ${CORE.pick(PLATS,P.platform)[1]}\nالنوع: ${G()[1]} (${G()[2]}).\nاللغة: ${L()[2]}.\n${S()[2]?'السخرية: '+S()[2]+'.\n':''}البصمة: ${voiceTxt()}\n${CORE.hookEmoTxt(P)}${STRUCT}${RULES()}\n${CORE.WRITING}${CORE.WRITER('','ad')}`};
@@ -99,7 +99,7 @@ ab(){const P=p();return `أنت كاتب إعلانات عالمي. اكتب 3 �
 plats(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return `حوّل الإعلان ده لنسخ مخصصة لكل منصة: فيسبوك، إنستجرام (ريلز وبوست)، تيك توك، يوتيوب شورتس، حالة واتساب. لكل منصة: المدة أو الطول المناسب، والهوك المعدّل، والكابشن، والهاشتاجات، وملاحظة إخراج واحدة. حافظ على نفس الرسالة واللغة.${RULES()}\n\nالإعلان:\n"""\n${P.script.trim()}\n"""`},
 director(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return CORE.directorPrompt('إعلان '+kindName(),kindName()+' — '+(P.bOffer||P.bName||'')+(P.health?' (منتج صحي)':''),L()[1]+(S()[2]?'، '+S()[2]:''),P.script.trim(),CORE.TEAM.ad)},
 team(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return CORE.teamReview('إعلان '+kindName()+(P.health?' لمنتج صحي (افحص الالتزام بقواعده)':''),CORE.TEAM.ad,P.script.trim()+'\n\n'+brandTxt()+RULES())},
-design(){const P=p();return `أنت مصمم جرافيك ومخرج فني عالمي. اكتب أمر توليد صورة ${P.kind==='poster'?'البوستر':'الإعلان'} بالإنجليزي، مقاس ${P.aspect}، شكل: ${visName()} (${visRules()}).\n${brandTxt()}\nاستخدم ألوان وهوية البراند، ومساحة نظيفة للعنوان. لو المولّد بيغلط في الكتابة العربية: الصورة بدون نص، والنص يتضاف في تطبيق تصميم (اذكر أماكنه). ارجع بأمر واحد نهائي + سطر مكان كل نص.\n${P.script.trim()?'الإعلان:\n"""'+P.script.trim()+'"""':''}`},
+design(){const P=p();return `أنت مصمم جرافيك ومخرج فني عالمي. اكتب أمر توليد صورة ${P.kind==='poster'?'البوستر':'الإعلان'} بالإنجليزي، مقاس ${P.aspect}، شكل: ${visName()} (${visRules()}).\n${brandTxt()}\nاستخدم ألوان وهوية البراند في الديكور واليافطات وعناصر التصميم بس، ومساحة نظيفة للعنوان. لو المولّد بيغلط في الكتابة العربية: الصورة بدون نص، والنص يتضاف في تطبيق تصميم (اذكر أماكنه). ارجع بأمر واحد نهائي + سطر مكان كل نص.\n${P.script.trim()?'الإعلان:\n"""'+P.script.trim()+'"""':''}`},
 voiceDir(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return `أنت مخرج صوت ومعلّق عالمي. جهّز الإعلان ده للتسجيل باللهجة: ${L()[1]}.${CORE.castVoices(P)?'\nأصوات الشخصيات الثابتة (التزم بيها):\n'+CORE.castVoices(P):''}\nارجع بـ: (1) وصف صوت المعلق (السن، الطبقة، النبرة، السرعة) بالعربي وبالإنجليزي لتطبيقات توليد الصوت. (2) النص مقسم لجمل مع توجيه أداء لكل جملة [ضحكة] [وقفة] [همس] [حماس]، وتشكيل الكلمات اللي ممكن تتنطق غلط. (3) الموسيقى والمؤثرات وتوقيتها.\n\nالإعلان:\n"""\n${P.script.trim()}\n"""`},
 ctx(){const P=p();return `الشكل البصري: ${visName()} (${visRules()}).\n${singerLine()}المقاس: ${P.aspect}. مدة الإعلان: ${P.sec} ثانية.\n`},
 shots(k){const P=p(),n=CORE.partsN(P.sec,P.parts),[a,b]=CORE.partRange(P.sec,n,k);
@@ -138,6 +138,8 @@ ${singerLine()}${F?'مرجع الكادر المرفق «'+F.name+'»: نفس أ
 الكاميرا: ${s.cam}
 الإضاءة: ${s.light}
 ${CORE.lessonsTxt()}ممنوع: أي نصوص أو حروف أو علامات مائية، أو تغيير شكل الشخصيات عن الوصف الثابت، أو أيدي وأصابع مشوهة.`};
+{const idr=f=>i=>f(i)+(p().bIdentity?'\n'+CORE.IDRULE:'');PR.shotP=idr(PR.shotP);PR.imgP=idr(PR.imgP)}
+{const fr=f=>i=>f(i)+'\n'+CORE.FRAME(p().aspect);PR.shotP=fr(PR.shotP);PR.imgP=fr(PR.imgP)}
 {const _sp=PR.shotP;PR.shotP=i=>{const k=imgNeed(i);return _sp(i)+'\n'+(k.n?'':'صورة البداية المرفقة هي آخر كادر من اللقطة السابقة: كمّل منها بالظبط بنفس الأماكن والإضاءة.\n')+(p().shots[i]&&p().shots[i].contLock&&i>0?'CONTINUITY LOCK: this shot starts from the exact last frame of the previous shot, attached as the first frame. The very first frame must be pixel-identical to it: same position of every character and object, same pose, same location, same camera angle and framing, same lighting and colors. Change nothing at the start; only continue the motion from that frame.\n':'')+CORE.lessonsTxt()}}
 {const fx=f=>i=>{let t=f(i);if(lookAt(i)){t=t.replace(/(استمر من نفس [^\n]*?)\.?\n/,'$1، مع تطبيق تغيير الشكل المذكور فوق.\n').replace(/ممنوع:[^\n]*/,m=>m.replace(/\.?\s*$/,'')+' (ما عدا التغيير المقصود في الشكل المذكور فوق).')}return t};PR.shotP=fx(PR.shotP);PR.imgP=fx(PR.imgP)}
 {const _d1=PR.shotP,_d2=PR.imgP;PR.shotP=i=>_d1(i)+CORE.dirTxt(p(),p().shots[i],'v');PR.imgP=i=>_d2(i)+CORE.dirTxt(p(),p().shots[i],'i')}

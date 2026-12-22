@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro117';
+const CORE=window.CORE={};CORE.VER='html-pro118';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -32,6 +32,11 @@ CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('di
 /* مشاركة: الأمر الطويل بيتنسخ الأول وتفتح قايمة المشاركة بنص قصير (زي الاستوديو القديم) */
 CORE.send=async function(txt){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');
  if(navigator.share){try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}}};
+/* 🎨 ألوان الهوية للديكور واليافطات بس، مش للبس الناس */
+CORE.IDRULE='قاعدة ألوان الهوية (صارمة): ألوان البراند للديكور واليافطات وعناصر التصميم فقط. ممنوع تدخل في لبس أي شخص (ملابس، طرحة، بالطو، سكراب، إكسسوار). اللبس طبيعي بألوانه في المرجع أو الوصف. Brand colors apply ONLY to decor, signage and graphic elements, NEVER to anyone\'s clothing.';
+/* 📐 المقاس ثابت: الأداة ما تاخدش شكل الصور المرفقة */
+CORE.FRAME=a=>{a=String(a||'9:16').match(/\d+:\d+/);a=a?a[0]:'9:16';const M={'9:16':'VERTICAL portrait, 1080x1920, much taller than wide','16:9':'HORIZONTAL landscape, 1920x1080, much wider than tall','1:1':'SQUARE, 1080x1080','4:5':'VERTICAL portrait, 1080x1350, taller than wide'};
+ return 'FRAME FORMAT (strict): aspect ratio '+a+(M[a]?', '+M[a]:'')+'. Every image and video must use exactly this shape, never another one, even if the attached reference images have a different shape: extend the scene to fill the frame, do not stretch, rotate or add borders. المقاس '+a+' ثابت ولا يتغير.'};
 CORE.shareImage=async function(dataUrl,name){try{const r=await fetch(dataUrl),b=await r.blob(),f=new File([b],name||'frame.jpg',{type:b.type||'image/jpeg'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e&&e.name==='AbortError')return true}
  CORE.toast('المشاركة مش مدعومة هنا. اضغط مطوّلًا على الصورة واحفظها');return false};
@@ -237,7 +242,8 @@ C.refPrompt=(t,x,k)=>{const L=t==='chars'?CREF:PREF,r=L.find(z=>z[0]===k)||L[0],
 ${master?'':(t==='chars'?'The attached image is the approved MASTER reference: this is the exact same character. Preserve face identity, facial proportions, eye shape, nose structure, skin tone, hair style, body proportions, costume and signature accessories exactly. Do not redesign anything. If the written description below conflicts with the attached master image (clothing, accessories, hair), the attached image wins and the conflicting text is ignored.':'The attached image is the approved MASTER location reference: keep the same architecture, furniture layout, colors, materials, doors, windows and light sources exactly.')+'\n'}${t==='chars'?'Character':'Location'}: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,t==='chars'?CB:LB)}
-No text, no labels, no captions, no watermark.`)};
+No text, no labels, no captions, no watermark.
+${C.FRAME('9:16')}`)};
 /* مشاركة أمر مع صور (المرجع المعتمد) */
 C.dataFile=(d,n)=>{try{const [h,b]=d.split(','),m=(h.match(/:(.*?);/)||[])[1]||'image/jpeg',u=atob(b),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);return new File([a],n+'.'+(m.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:m})}catch(e){return null}};
 /* 📦 الباكدج: لو فيه صور بيسأل «ابعت لتطبيق» ولا «جهّز لموقع» (زي toolshus) */
@@ -245,6 +251,7 @@ C.pkgAsk=function(n){return new Promise(res=>{let o=document.getElementById('pkg
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b>📦 الباكدج جاهز: الأمر + ${n} صورة</b><div style="font-size:13px;color:#94a3b8;margin:4px 0 10px">الأمر بيبدأ بدور الفريق العالمي وفي آخره سطر الجودة.</div>
  <button data-pk="app" style="display:block;width:100%;padding:13px;border-radius:12px;border:0;background:#10b981;color:#04130d;font-weight:700;font-family:inherit;font-size:15px">📲 ابعت لتطبيق (Gemini، ChatGPT، Flow…)</button>
  <button data-pk="web" style="display:block;width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px">🌐 جهّز لموقع (زي toolshus): انسخ الأمر واحفظ الصور</button>
+ <button data-pk="copy" style="display:block;width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px">📋 انسخ الأمر فقط</button>
  <button data-pk="x" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-family:inherit">إلغاء</button></div>`;
  o.onclick=e=>{const b=e.target.closest('[data-pk]');if(!b&&e.target!==o)return;o.remove();res(b&&b.dataset.pk!=='x'?b.dataset.pk:null)};document.body.appendChild(o)})};
 /* للموقع: الأمر بيتنسخ، والصور بتتحفظ على الموبايل بالترتيب عشان ترفعها من المعرض */
@@ -252,8 +259,10 @@ C.pkgWeb=async function(txt,files){await C.copy(txt,'اتنسخ الأمر ✓')
  for(const f of files){try{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=String(k+1).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);k++;await new Promise(r=>setTimeout(r,450))}catch(e){}}
  C.toast('✓ الأمر اتنسخ و'+k+' صورة اتحفظت في التنزيلات بالترتيب. الصق الأمر في الموقع وارفع الصور.',7000);
  const u=C.vPlat&&C.vPlat();if(u&&u.url)setTimeout(()=>{try{window.open(u.url,'_blank')}catch(e){}},1200)};
-C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
- try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
+/* بعد ما المستخدم اختار «ابعت لتطبيق» خلاص، ما نسألوش تاني */
+C.rawShare=d=>navigator.share.raw?navigator.share.raw(d):navigator.share(d);
+C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='copy')return C.copy(txt,'اتنسخ الأمر ✓');if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
+ try{if(navigator.canShare&&navigator.canShare({files})){await C.rawShare({files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
  C.shareRetry(txt,files)};
 /* بيحوّل الصور لـJPEG عادي بحجم معقول (بعض الموبايلات بترفض PNG/WEBP الكبيرة أو أنواع تانية) */
 C.jpgFiles=async function(files){const out=[];for(const f of files){try{const u=URL.createObjectURL(f),im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u}),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));out.push(new File([b],String(out.length+1).padStart(2,'0')+'-ref.jpg',{type:'image/jpeg'}))}catch(e){out.push(f)}}return out};
@@ -265,7 +274,7 @@ C.shareRetry=function(txt,files){let o=document.getElementById('shRetry');if(o)o
  <button data-sr="x" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-family:inherit">إلغاء</button></div>`;
  o.onclick=async e=>{const b=e.target.closest('[data-sr]');if(!b&&e.target!==o)return;o.remove();const k=b&&b.dataset.sr;if(!k||k==='x')return;if(k==='web')return C.pkgWeb(txt,files);
   const T=txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)',J=await C.jpgFiles(files),tries=[{files,text:T},{files:J,text:T},{files:J},{files:J.slice(0,4),text:T}];
-  for(const d of tries){try{if(navigator.canShare&&!navigator.canShare(d))continue;await navigator.share(d);return}catch(err){if(err&&err.name==='AbortError')return}}
+  for(const d of tries){try{if(navigator.canShare&&!navigator.canShare(d))continue;await C.rawShare(d);return}catch(err){if(err&&err.name==='AbortError')return}}
   C.toast('المتصفح رفض يبعت الصور: هحفظها لك على الموبايل والأمر في الحافظة',5000);C.pkgWeb(txt,files)};document.body.appendChild(o)};
 /* المحرر */
 function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({id:t[0]+Date.now(),name:'',chars:[]},pre||{});let o=document.getElementById('castEd');if(o)o.remove();o=document.createElement('div');o.id='castEd';
@@ -365,15 +374,17 @@ ${C.itemDesc(t,x,ver)}`);
 C.verPrompt=(t,x,v)=>C.libQual(C.libRole(t==='chars'?'ver':t==='places'?'place':'prop')+`Create ONE image. The attached image is the approved MASTER reference of «${x.name}». Keep ${t==='chars'?'the exact same face, identity, facial proportions, body proportions, skin tone and hair':t==='places'?'the exact same architecture, furniture layout, doors and windows':'the exact same shape, proportions and materials'}; change ONLY what the version describes.
 ${t==='chars'?'Full body, front view, neutral pose, plain light grey studio background, even soft lighting.':'Same framing and angle as the master reference.'}
 Version «${v.name||''}» (Arabic, translate faithfully): ${v.desc||''}
-No text, no labels, no watermark.`);
+No text, no labels, no watermark.
+${C.FRAME(t==='chars'||t==='places'?'9:16':'1:1')}`);
 C.propRefPrompt=x=>C.libQual(C.libRole('prop')+`Create ONE prop reference image: front view and three-quarter view side by side on a plain light grey background, true colors, true scale, sharp material detail, even soft studio lighting.
 Prop: ${x.name}
 Description (Arabic, translate faithfully, do not add or change anything): ${x.desc||''}
-${x.owner?'Context: '+x.owner+'\n':''}No watermark.`);
+${x.owner?'Context: '+x.owner+'\n':''}No watermark.\n${C.FRAME('16:9')}`);
 C.frameRefPrompt=f=>{const ch=(f.chars||[]).map(id=>get('chars',id)).filter(Boolean),pl=get('places',f.place);
  return C.libQual(C.libRole('frame')+`Create ONE frame reference image (a staging reference for continuity). The attached images are the approved references of the characters and the location: keep every identity, outfit and the location layout exactly.
 ${C.itemDesc('frames',f)}
-${ch.length?'Characters:\n'+ch.map(c=>'- '+c.name+': '+C.charLook(c)).join('\n')+'\n':''}${pl?'Location: '+pl.name+' — '+(pl.desc||'')+'\n':''}Neutral expressions, natural standing positions exactly as described, vertical 9:16, lighting that matches the location. No text, no watermark.`)};
+${ch.length?'Characters:\n'+ch.map(c=>'- '+c.name+': '+C.charLook(c)).join('\n')+'\n':''}${pl?'Location: '+pl.name+' — '+(pl.desc||'')+'\n':''}Neutral expressions, natural standing positions exactly as described, vertical 9:16, lighting that matches the location. No text, no watermark.
+${C.FRAME('9:16')}`)};
 C.voicePrompt=x=>C.libRole('voice')+`Design ONE consistent character voice that will be reused unchanged in every scene (for voice-design tools such as ElevenLabs Voice Design, and for describing the voice to video models such as Google Flow / Veo).
 Character: ${x.name}
 Voice (Arabic, translate faithfully): ${x.voice||'(suggest the best voice for this character)'}

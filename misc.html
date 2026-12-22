@@ -78,7 +78,7 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 </div>
 <button class="b" id="clr" style="width:100%">🧹 طلب جديد</button>
 </main>
-<script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script>
 <script>
 (function(){const C=CORE,$=id=>document.getElementById(id);
 const TOOLS={
@@ -121,7 +121,7 @@ THE REQUEST (Arabic, translate faithfully, do not drop any detail):
 ${s.req||'(no description, base it on the attached image)'}
 ${img?`\nAn image is attached. ${/عدل|غير|شيل|ضيف|بدل|حط/.test(s.req)?'This is an EDIT of the attached image: keep everything identical (identity, face, proportions, outfit, colors, background, lighting, framing) except exactly what the request asks to change, and say so explicitly in the prompt.':'Use it as the visual reference: describe its key details precisely in the prompt so they are preserved.'}\n`:''}
 Aspect ratio: ${AR[s.ar]}
-${extra}
+${s.ar==='orig'?'':CORE.FRAME(s.ar)+'\n'}${extra}
 
 THE PROMPT MUST COVER, in this order, in rich concrete visual language:
 1) Subject and action (who/what, pose, expression, exact details)
