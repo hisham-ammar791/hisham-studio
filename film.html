@@ -55,7 +55,7 @@ const st=CORE.store('film',DEF);const p=()=>st.get();
 let OLD={chars:[],places:[],props:[]};CORE.oldStudio().then(o=>{OLD=o;render()}).catch(()=>{});
 const STEPS=['① القصة','② التقسيم','③ اللقطات والستوري بورد'];
 const FORMS=[['short','فيلم قصير'],['episode','حلقة مسلسل'],['film','فيلم طويل (بأجزاء)'],['sketch','سكتش/ريل كوميدي']];
-const ASPECTS=[['9:16','9:16 عمودي'],['16:9','16:9 أفقي'],['1:1','1:1 مربع']];
+const ASPECTS=[['9:16','9:16 عمودي'],['16:9','16:9 أفقي'],['1:1','1:1 مربع'],['4:5','4:5 بوست']];
 const VISL=CORE.VISUALS.map(v=>[v[0],v[1]]);
 const G=()=>CORE.pick(CORE.GENRES,p().genre),L=()=>CORE.pick(CORE.LANGS,p().lang),S=()=>CORE.pick(CORE.SATIRE,p().satire),VO=()=>CORE.pick(CORE.VOICES,p().voice),V=()=>CORE.pick(CORE.VISUALS,p().visual);
 const visName=()=>(p().customVisual||'').trim()||V()[1];

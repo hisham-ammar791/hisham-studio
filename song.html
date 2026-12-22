@@ -55,7 +55,7 @@ const st=CORE.store('song',DEF);const p=()=>st.get();
 let OLD={chars:[],places:[],props:[]};CORE.oldStudio().then(o=>{OLD=o;if(p().step===1)render()}).catch(()=>{});
 const STEPS=['① الأغنية','② الكليب','③ اللقطات','④ الستوري بورد'];
 const CLIPS=[['story','كليب قصة'],['perf','كليب أداء (المغني يغني)'],['abstract','كليب تجريدي'],['lyric','صورة واحدة متحركة + الكلمات']];
-const ASPECTS=[['9:16','9:16 عمودي'],['16:9','16:9 أفقي'],['1:1','1:1 مربع']];
+const ASPECTS=[['9:16','9:16 عمودي'],['16:9','16:9 أفقي'],['1:1','1:1 مربع'],['4:5','4:5 بوست']];
 const VISL=CORE.VISUALS.map(v=>[v[0],v[1]]);
 const G=()=>CORE.pick(CORE.GENRES,p().genre),L=()=>CORE.pick(CORE.LANGS,p().lang),S=()=>CORE.pick(CORE.SATIRE,p().satire),VO=()=>CORE.pick(CORE.VOICES,p().voice),V=()=>CORE.pick(CORE.VISUALS,p().visual);
 const visName=()=>(p().customVisual||'').trim()||V()[1];
