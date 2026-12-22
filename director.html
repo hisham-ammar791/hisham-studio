@@ -208,7 +208,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <button id="ssSave">💾 احفظ الصور في الموبايل<small>وبعدين ترفعها من المعرض في نفس المحادثة وتلصق البرومبت</small></button>
  <button id="ssNo">إلغاء</button></div></div>
 
-<script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script>
 <script src="three.min.js"></script>
 <script>
 (function(){
@@ -461,7 +461,7 @@ function angle(){const c=S.cam,hd=Math.max(.01,c.d),pitch=Math.atan2(c.ty-c.h,hd
  if(pitch<-55)return['top-down overhead angle','من فوق خالص'];if(pitch<-14)return['high angle looking down','من فوق (الكاميرا بتبص لتحت)'];if(pitch>14)return['low angle looking up','من تحت (الكاميرا بتبص لفوق)'];
  if(c.h<.8)return['low ground-level eye line','من مستوى قريب من الأرض'];return['eye-level','من مستوى العين']}
 function lensTxt(){const l=S.cam.lens;return l<24?[l+'mm wide-angle lens','عدسة واسعة '+l+' مم']:l<=55?[l+'mm lens','عدسة '+l+' مم']:l<=100?[l+'mm portrait lens, shallow depth of field','عدسة '+l+' مم بخلفية مغبشة']:[l+'mm telephoto lens, compressed background','عدسة مقرّبة '+l+' مم']}
-function ratioTxt(){return{'9:16':'Vertical 9:16','4:5':'Vertical 4:5','1:1':'Square 1:1','16:9':'Widescreen 16:9'}[S.ratio]}
+function ratioTxt(){return{'9:16':'Vertical 9:16','4:5':'Vertical 4:5','1:1':'Square 1:1','16:9':'Widescreen 16:9'}[S.ratio]+' (strict, never change the frame shape)'}
 function lightTxt(){const L=S.light,s=((L.side%360)+540)%360-180,a=Math.abs(s);
  let side=a<25?['frontal key light','الضوء الأساسي من قدّام']:a>140?['strong backlight from behind the subjects','ضوء قوي من ورا الشخصيات']:a>100?['edge light from behind frame-'+(s<0?'left':'right'),'ضوء جانبي من ورا ناحية '+(s<0?'الشمال':'اليمين')]:['key light from frame-'+(s<0?'left':'right'),'الضوء الأساسي من '+(s<0?'شمال':'يمين')+' الكادر'];
  const h=L.el<0?[' from below (underlighting)',' من تحت']:L.el<18?[', low and raking',' واطي']:L.el>65?[' from directly overhead',' من فوق مباشرة']:['',''];
@@ -1242,7 +1242,7 @@ function abShots(withDolls){const rb=roomBox(),pts=S.actors.map(A=>[A.x,A.z]).co
  keep.forEach(([o,v])=>o.visible=v);size();render();req();return out}
 function abPrompts(hasPhoto){const d=planData(),pl=d.place,lt=(S.light&&S.light.en)||'natural light',objs=d.props.map(p=>p.type+' '+p.w+'x'+p.dd+' m').join(', ');
  const what=hasPhoto?'the SAME place shown in Image 2 (a real photo of it): keep its exact walls, shelves, counter, signs, colors, materials, lights and decoration, and show the parts the photo does not show in the same style':'this place: '+(pl||'(describe the place here)');
- const base=`Create ONE photorealistic reference photo of ${what}. Image 1 is a 3D blockout: use it ONLY for the camera position and viewing direction${hasPhoto?'':' and where the objects stand'}${d.room?` (room about ${d.room.w} m wide and ${d.room.d} m deep)`:''}${!hasPhoto&&objs?'; objects: '+objs:''}. Eye-level camera at 1.6 m, 24mm wide-angle lens, straight verticals. Lighting: ${hasPhoto?'the same as in Image 2':lt}. The place is EMPTY: no people at all, no mannequins, no text added, no labels, no watermark. One single image, not a collage.`;
+ const base=`Create ONE photorealistic reference photo of ${what}. Image 1 is a 3D blockout: use it ONLY for the camera position and viewing direction${hasPhoto?'':' and where the objects stand'}${d.room?` (room about ${d.room.w} m wide and ${d.room.d} m deep)`:''}${!hasPhoto&&objs?'; objects: '+objs:''}. Eye-level camera at 1.6 m, 24mm wide-angle lens, straight verticals. Lighting: ${hasPhoto?'the same as in Image 2':lt}. The place is EMPTY: no people at all, no mannequins, no text added, no labels, no watermark. One single image, not a collage.\n${CORE.FRAME(S.ratio)}`;
  return[`PLACE REFERENCE A: view from the front-left corner of the room looking diagonally across it, so two walls are visible.\n${base}`,
   `PLACE REFERENCE B: the same place from the OPPOSITE corner (back-right), looking diagonally toward the front-left, so the other two sides of the room are visible. Image ${hasPhoto?3:2} is the reference A you already made: walls, floor, materials, colors and every object must match it exactly.\n${base}`]}
 function abSheet(blk,photo){let o=$('planSheet');if(o)o.remove();o=document.createElement('div');o.id='planSheet';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000c;overflow:auto;padding:12px';
