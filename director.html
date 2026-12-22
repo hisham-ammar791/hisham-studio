@@ -68,7 +68,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 <body>
 <header><a href="index.html" title="الرئيسية">↩</a><h1>🎬 لوحة الإخراج</h1><button class="sm" id="hlp">؟</button></header>
 <main>
-<div class="c m" id="help" style="display:none">رتّب المشهد بالدمى قبل ما تولّد: حط الشخصيات، اختار الوضعية والكاميرا والإضاءة، وصوّر «صورة البداية» و«صورة النهاية». الصفحة بتكتبلك برومبتين: برومبت الصورة (اللحظة قبل الحركة) وبرومبت الحركة بالترتيب، وتقدر تبعت صورة اللقطة مرجع لـ ChatGPT أو Seedance. المسرح مقفول في الأول: اللمس بيختار دمية بس. تحت المسرح اختار «🧍 حرّك الدمية» أو «🎥 حرّك الكاميرا»، واسحب أو استخدم الأسهم خطوة خطوة. الشرايط بتتحرك بالسحب يمين وشمال أو بـ + و −، ولمسة واحدة مش بتغيّرها. كل حاجة بتتحفظ على الجهاز ده بس.</div>
+<div class="c m" id="help" style="display:none">رتّب المشهد بالدمى قبل ما تولّد: حط الشخصيات، اختار الوضعية والكاميرا والإضاءة، وصوّر «صورة البداية» و«صورة النهاية». الصفحة بتكتبلك برومبتين: برومبت الصورة (اللحظة قبل الحركة) وبرومبت الحركة بالترتيب، وتقدر تبعت صورة اللقطة مرجع لـ ChatGPT أو Seedance. المسرح مقفول في الأول: اللمس بيختار دمية بس. تحت المسرح اختار «🧍 حرّك الدمية» أو «🎥 حرّك الكاميرا»، واسحب أو استخدم الأسهم خطوة خطوة. الشرايط بتتحرك بالسحب يمين وشمال أو بـ + و −، ولمسة واحدة مش بتغيّرها. من «🎭 الأفعال» اكتب أو اختار: كريم ينام على السرير ويشاهد التلفزيون، والدمى والقطع بتتظبط لوحدها. كل حاجة بتتحفظ على الجهاز ده بس.</div>
 
 <div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
@@ -94,7 +94,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 </div>
 
 <div class="tabs" id="tabs">
- <button data-p="actors" class="on">🧍 الدمى</button><button data-p="cam">🎥 الكاميرا</button><button data-p="light">💡 الإضاءة</button><button data-p="place">🏠 المكان</button><button data-p="sketch">🗺️ كروكي</button><button data-p="shot">📝 اللقطة</button>
+ <button data-p="actors" class="on">🧍 الدمى</button><button data-p="acts">🎭 الأفعال</button><button data-p="cam">🎥 الكاميرا</button><button data-p="light">💡 الإضاءة</button><button data-p="place">🏠 المكان</button><button data-p="sketch">🗺️ كروكي</button><button data-p="shot">📝 اللقطة</button>
 </div>
 
 <!-- الدمى -->
@@ -114,6 +114,23 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
   <input type="text" id="aDesc" placeholder="مثلًا: صيدلي شاب بالبالطو الأبيض ونظارة">
   <div class="row"><button class="sm" id="aDel" style="border-color:#ef4444">🗑 حذف الدمية</button></div>
  </div>
+</div>
+
+<!-- الأفعال -->
+<div class="pane c" id="p-acts">
+ <label class="m">✍️ اكتب اللي عايزه يحصل، سطر لكل خطوة، أو ابنيه من الدليل تحت</label>
+ <textarea id="extraAct" class="ar" placeholder="مثلًا:&#10;كريم ينام على السرير ويشاهد التلفزيون أمامه على ترابيزة&#10;أحمد يدخل ويصحى كريم" style="min-height:84px;font-size:14px"></textarea>
+ <div class="row"><button class="p" id="runState" type="button" style="flex:1">📌 خليهم كده من الأول</button><button class="t" id="runAct" type="button" style="flex:1">▶️ نفّذ كحركة</button></div>
+ <div class="m">📌 = الدمى في الوضع ده من أول كادر. ▶️ = من وضعهم الحالي للوضع ده، وبيصوّر البداية والنهاية.</div>
+ <div class="row"><label style="display:flex;align-items:center;gap:6px;flex:1"><input type="checkbox" id="fitX" style="width:20px;height:20px"> 🎯 وسّع الكادر لو حاجة خرجت</label><button class="sm" id="playX" type="button" style="display:none">🔁 شوف الحركة</button><button class="sm" id="clrX" type="button">🧹 امسح السطور</button></div>
+ <pre id="actRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0;border:1px solid var(--border);border-radius:10px;padding:8px"></pre>
+ <h3 style="margin-top:12px">📖 دليل الأفعال</h3>
+ <label class="m">مين؟</label><div class="chips" id="dWho"></div>
+ <input type="text" id="dQ" placeholder="🔎 دوّر على فعل: ينام، يضرب، يطبخ…" style="margin:8px 0">
+ <div class="chips" id="dCats" style="flex-wrap:nowrap;overflow-x:auto;padding:3px"></div>
+ <div class="chips" id="dVerbs" style="max-height:210px;overflow-y:auto;margin-top:8px;padding:3px"></div>
+ <div id="dMore"></div>
+ <details style="margin-top:10px"><summary style="font-weight:700;cursor:pointer">🧰 دليل الأشياء</summary><label class="m">في المكان (بتتحط قدام الدمية المختارة)</label><div class="chips" id="dObjs"></div><label class="m" style="display:block;margin-top:8px">في إيد الدمية المختارة</label><div class="chips" id="dHold"></div></details>
 </div>
 
 <!-- الكاميرا -->
@@ -182,11 +199,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <h3 style="margin-top:12px">2) الحركة بالترتيب</h3>
  <div class="row"><label>المدة<select id="dur"></select></label><label>حركة الكاميرا<select id="move"></select></label></div>
  <div id="steps"></div>
- <label class="m" style="display:block;margin-top:8px">✍️ حركات وتفاصيل من عندك (اختياري، سطر لكل حركة، عربي أو إنجليزي)</label>
- <textarea id="extraAct" placeholder="مثلًا:&#10;عمو فهيم يقوم من على الكرسي&#10;دكتور إتش يحط الكوباية على المكتب" style="min-height:70px"></textarea>
- <div class="row"><button class="p" id="runAct">▶️ نفّذ على الدمى</button></div>
- <pre id="actRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:4px 0"></pre>
- <div class="m">اكتب اسم الدمية والفعل، مثلًا «أحمد يقعد على الكرسي» أو «كريم يمشي ناحية الباب». ▶️ بيحرّك الدمى ويصوّر النهاية لوحده، وبعدها تبعت لـ ChatGPT. والسطور بتدخل البرومبت كمان.</div>
+ <div class="m" style="margin-top:8px">🎭 حركات الدمى بالكلام والدليل بقت في تبويب «🎭 الأفعال».</div>
  <div class="warn" id="warn"></div>
 
  <h3 style="margin-top:12px">3) البرومبتين</h3>
@@ -215,7 +228,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <button id="ssNo">إلغاء</button></div></div>
 
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="three.min.js"></script>
+<script src="doll-dict.js"></script><script src="three.min.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -268,6 +281,7 @@ const PLACES={
  street:{ar:'شارع',en:'on a city street',floor:'#2c2f35',wall:'#8a7f73'}
 };
 const PROPS={table:{ar:'ترابيزة',w:1.2,h:.75,d:.7,col:'#8b6b4a'},chair:{ar:'كرسي',w:.45,h:.9,d:.45,col:'#6b4f36'},box:{ar:'صندوق',w:.5,h:.5,d:.5,col:'#b08a55'},counter:{ar:'كاونتر',w:2,h:1.05,d:.6,col:'#9a6b45'},door:{ar:'باب',w:.95,h:2.1,d:.08,col:'#7a5a3a'},desk:{ar:'مكتب',w:1.6,h:.75,d:.8,col:'#7c5a3a'},screen:{ar:'شاشة ذكية',w:1.2,h:1.0,d:.08,col:'#1f2937'},sofa:{ar:'كنبة',w:1.8,h:.8,d:.8,col:'#6b7280'},car:{ar:'عربية',w:1.8,h:1.4,d:4.2,col:'#5577aa'}};
+Object.assign(POSES,window.DOLL.POSES);POSES.crouch.ns=1;Object.assign(PROPS,window.DOLL.PROPS);[['door','door'],['desk','desk'],['table','table'],['chair','chair'],['sofa','sofa'],['counter','counter'],['box','box'],['screen','smart screen'],['car','car']].forEach(([k,e])=>{PROPS[k].en=e});Object.assign(PROPS.door,{f:1,wl:1});const HOLD=window.DOLL.HOLD;
 const RATIOS={'9:16':9/16,'4:5':4/5,'1:1':1,'16:9':16/9};
 const MOVES={still:['ثابتة','Locked-off static camera.'],push:['دفع بطيء لقدّام','Slow gentle push-in.'],pull:['رجوع بطيء لورا','Slow pull-back.'],side:['حركة جانبية بطيئة','Slow lateral tracking move.'],tilt:['تلت بطيء لفوق','Slow tilt up.'],tiltD:['تلت بطيء لتحت','Slow tilt down.'],panL:['بان بطيء لليسار','Slow smooth pan to the left.'],panR:['بان بطيء لليمين','Slow smooth pan to the right.'],orbit:['لفّة حوالين الشخصية','Slow orbit around the subject.'],crane:['رافعة لفوق','Crane up rising above the scene.'],hand:['محمولة بهزة خفيفة','Handheld camera with subtle natural shake.'],dzoom:['دولي زووم (دوخة)','Dolly zoom (vertigo effect).']};
 const ACTS={
@@ -316,9 +330,9 @@ function legTxt(h,k,side){const sideEn=side==='R'?'right':'left',sideAr=side==='
  const kn=k>100?['knee deeply bent','الركبة متنية على الآخر']:k>35?['knee bent','الركبة متنية']:k>12?['knee slightly bent','الركبة متنية شوية']:['knee straight','الركبة مفرودة'];
  return[`their own ${sideEn} leg ${t[0]}, ${kn[0]}`,`الرجل ${sideAr} ${t[1]}، ${kn[1]}`]}
 function bodyTxt(A){const p=poseOf(A),n=k=>p[k]||0,en=[],ar=[];
- const PX=n('px'),PZ=n('pz');if(p.lay||PX<-50){en.push('lying flat on the back on the ground');ar.push('نايم على ضهره على الأرض')}else if(PX>50){en.push('lying face down on the ground');ar.push('نايم على بطنه على الأرض')}else if(Math.abs(PZ)>50){en.push('lying on its side on the ground');ar.push('نايم على جنبه على الأرض')}
+ const PX=n('px'),PZ=n('pz');const ON=n('up')>.2&&PROPS[A.on]?PROPS[A.on]:null;if(p.lay||PX<-50){en.push('lying on the back on the '+(ON?PEN[A.on]:'ground'));ar.push('نايم على ضهره على '+(ON?'ال'+ON.ar:'الأرض'));if(n('lean')>20){en.push('upper body propped up, looking toward their feet');ar.push('ضهره وراسه مرفوعين وبيبص ناحية رجليه')}}else if(PX>50){en.push('lying face down on the ground');ar.push('نايم على بطنه على الأرض')}else if(Math.abs(PZ)>50){en.push('lying on its side on the ground');ar.push('نايم على جنبه على الأرض')}
  else if(n('drop')<-.3){en.push(n('hL')>60?'body lowered, sitting or crouching':'body lowered');ar.push('جسمه واطي')}
- const L=n('lean');if(L>8){en.push(`torso leaning forward about ${Math.round(L)}°`);ar.push(`الجسم مايل لقدّام حوالي ${Math.round(L)} درجة`)}else if(L<-8){en.push(`torso leaning back about ${Math.round(-L)}°`);ar.push(`الجسم مايل لورا حوالي ${Math.round(-L)} درجة`)}
+ const L=p.lay?0:n('lean');if(L>8){en.push(`torso leaning forward about ${Math.round(L)}°`);ar.push(`الجسم مايل لقدّام حوالي ${Math.round(L)} درجة`)}else if(L<-8){en.push(`torso leaning back about ${Math.round(-L)}°`);ar.push(`الجسم مايل لورا حوالي ${Math.round(-L)} درجة`)}
  const T=n('tw');if(Math.abs(T)>12){en.push(`torso twisted ${T>0?'to its left':'to its right'}`);ar.push(`الجسم لافف ${T>0?'ناحية شماله':'ناحية يمينه'}`)}
  const RL=n('roll');if(Math.abs(RL)>10){en.push(`torso tilted sideways toward its ${RL>0?'right':'left'} about ${Math.round(Math.abs(RL))}°`);ar.push(`الجسم مايل على جنبه ${RL>0?'اليمين':'الشمال'} حوالي ${Math.round(Math.abs(RL))} درجة`)}
  const HR=n('hRl');if(Math.abs(HR)>10){en.push(`head tilted toward its ${HR>0?'right':'left'} shoulder`);ar.push(`الراس مايلة على كتفه ${HR>0?'اليمين':'الشمال'}`)}
@@ -439,37 +453,49 @@ function buildActor(A){
   const kn=new THREE.Group();kn.position.y=-.45;hp.add(kn);kn.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),joint),{castShadow:true}));
   const sh=cap(.055,.3,body);sh.position.y=-.21;kn.add(sh);const ft=new THREE.Mesh(new THREE.BoxGeometry(.1,.07,.24),joint);ft.position.set(0,-.45,.05);ft.castShadow=true;kn.add(ft);return{hp,kn}};
  limbs.L=arm(1);limbs.R=arm(-1);limbs.LL=leg(1);limbs.RL=leg(-1);
+ let held=null;if(HOLD[A.hold]){const H=HOLD[A.hold],m=new THREE.Mesh(new THREE.BoxGeometry(...H.s),mat(H.c));m.position.set(0,-.33,.05);m.castShadow=true;limbs.R.el.add(m);held={m,v:H.v}}
  const lab=label(A.name,A.color);lab.position.y=2.05;root.add(lab);
  root.traverse(o=>{o.userData.actor=A.id});
  scene.add(root);
- return{root,scaleG,pelvis,spine,neck,limbs,lab,acc};
+ return{root,scaleG,pelvis,spine,neck,limbs,lab,acc,held};
 }
 function applyPose(o,A){
  const p=poseOf(A),g=k=>(p[k]||0)*DEG;
  o.root.position.set(A.x,p.up||0,A.z);o.root.rotation.y=A.rot*DEG;o.scaleG.scale.setScalar(A.h||1);
  o.pelvis.position.set(0,.95+(p.drop||0),0);o.pelvis.rotation.set(g('px'),g('py'),g('pz'));
- if(p.lay){o.pelvis.rotation.x=-Math.PI/2;o.pelvis.position.set(0,.16,-.3)}
+ if(p.lay){const k=+p.lay;o.pelvis.rotation.x+=(-Math.PI/2-o.pelvis.rotation.x)*k;o.pelvis.position.set(0,(.95+(p.drop||0))*(1-k)+.16*k,-.3*k)}
  o.spine.rotation.set(g('lean'),g('tw'),g('roll'));
  o.neck.rotation.set(g('hP'),(A.head||0)*DEG,g('hRl'));
  o.limbs.L.sh.rotation.set(-g('aLF'),0,g('aLS'));o.limbs.R.sh.rotation.set(-g('aRF'),0,-g('aRS'));
  o.limbs.L.el.rotation.set(-g('eL'),g('aLT'),0,'YXZ');o.limbs.R.el.rotation.set(-g('eR'),g('aRT'),0,'YXZ');
  o.limbs.LL.hp.rotation.set(-g('hL'),0,g('sL'));o.limbs.RL.hp.rotation.set(-g('hR'),0,-g('sR'));
  o.limbs.LL.kn.rotation.set(g('kL'),g('kLT'),0,'YXZ');o.limbs.RL.kn.rotation.set(g('kR'),g('kRT'),0,'YXZ');
+ if(o.held&&o.held.v){o.root.updateMatrixWorld(true);const q=o.held.m.parent.getWorldQuaternion(new THREE.Quaternion()).invert();o.held.m.quaternion.copy(q)}
  o.lab.visible=!!S.showNames;o.lab.position.y=2.05*(A.h||1);o.lab.scale.set(.6/(A.h||1),.15/(A.h||1),1);
 }
 function syncActors(){
  for(const id in actorObjs){if(!S.actors.find(a=>a.id===id)){scene.remove(actorObjs[id].root);delete actorObjs[id]}}
- for(const A of S.actors){let o=actorObjs[A.id];if(o&&(o._n!==A.name||o._c!==A.color)){scene.remove(o.root);o=null}
-  if(!o){o=actorObjs[A.id]=buildActor(A);o._n=A.name;o._c=A.color}applyPose(o,A)}
+ for(const A of S.actors){let o=actorObjs[A.id];if(o&&(o._n!==A.name||o._c!==A.color||o._h!==(A.hold||''))){scene.remove(o.root);o=null}
+  if(!o){o=actorObjs[A.id]=buildActor(A);o._n=A.name;o._c=A.color;o._h=A.hold||''}applyPose(o,A)}
 }
 function buildProp(P){const d=PROPS[P.type];const g=new THREE.Group();const m=mat(d.col);
  if(P.type==='table'||P.type==='desk'){const top=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);top.position.y=d.h;g.add(top);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,d.h,.06),m);l.position.set(a*(d.w/2-.06),d.h/2,b*(d.d/2-.06));g.add(l)})}
  else if(P.type==='chair'){const s=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);s.position.y=.46;g.add(s);const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.45,.05),m);b.position.set(0,.7,-d.d/2+.03);g.add(b);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.46,.04),m);l.position.set(a*(d.w/2-.04),.23,c*(d.d/2-.04));g.add(l)})}
- else if(P.type==='car'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.7,d.d),m);b.position.y=.55;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(d.w*.9,.55,d.d*.5),mat('#9fb3c8'));t.position.set(0,1.15,-.2);g.add(t);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(a*d.w/2,.33,c*1.3);g.add(w)})}
- else{const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2;g.add(b)}
+ else if(P.type==='car'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.7,d.d),m);b.position.y=.55;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(d.w*.9,.55,d.d*.5),Object.assign(mat('#9fb3c8'),{transparent:true,opacity:.4}));t.position.set(0,1.15,-.2);g.add(t);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(a*d.w/2,.33,c*1.3);g.add(w)})}
+ else if(P.type==='bed'){const B=(w,h,q,x,y,z,c)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),mat(c));b.position.set(x,y,z);g.add(b)};B(d.w,.28,d.d,0,.16,0,'#7a5a3a');B(d.w-.06,.2,d.d-.06,0,.4,0,'#f1f5f9');B(d.w-.04,.03,d.d*.55,0,.505,d.d*.2,d.col);B(d.w,.95,.07,0,.48,-d.d/2,'#6b4f36');B(.55,.09,.32,-.35,.54,-d.d/2+.28,'#ffffff');B(.55,.09,.32,.35,.54,-d.d/2+.28,'#ffffff')}
+ else if(P.type==='sofa'){const B=(w,h,q,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),m);b.position.set(x,y,z);g.add(b)};B(d.w,.42,d.d,0,.21,0);B(d.w,.45,.18,0,.62,-d.d/2+.09);B(.16,.2,d.d,-d.w/2+.08,.5,0);B(.16,.2,d.d,d.w/2-.08,.5,0)}
+ else if(P.type==='tv'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2+.05;g.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(d.w-.08,d.h-.08,.01),mat('#3b82f6'));s.position.set(0,d.h/2+.05,d.d/2+.006);g.add(s);const st=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,.4),mat('#4b5563'));st.position.y=-.25;st.userData.stand=1;g.add(st)}
+ else if(P.type==='window'||P.type==='mirror'){const h=P.type==='window'?1.1:d.h-.2,y=P.type==='window'?1.5:.95,f=new THREE.Mesh(new THREE.BoxGeometry(d.w,h,d.d),mat('#e5e7eb'));f.position.y=y;g.add(f);const s=new THREE.Mesh(new THREE.BoxGeometry(d.w-.12,h-.12,.01),m);s.position.set(0,y,d.d/2+.006);g.add(s)}
+ else if(P.type==='tree'){const t=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1.4,10),mat('#7a5a3a'));t.position.y=.7;g.add(t);const l=new THREE.Mesh(new THREE.SphereGeometry(.85,14,12),m);l.position.y=2;g.add(l)}
+ else if(P.type==='bike'){[-.52,.52].forEach(z=>{const w=new THREE.Mesh(new THREE.TorusGeometry(.32,.03,8,22),mat('#111'));w.rotation.y=Math.PI/2;w.position.set(0,.34,z);g.add(w)});const B=(w,h,q,y,z,r)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),m);b.position.set(0,y,z);b.rotation.x=r||0;g.add(b)};B(.05,.05,1,.55,0,-.25);B(.05,.5,.05,.65,-.25);B(.16,.05,.26,.9,-.28);B(.05,.62,.05,.7,.45);B(.46,.04,.04,1,.42)}
+ else if(P.type==='ball'){const b=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),m);b.position.y=.12;g.add(b)}
+ else if(P.type==='shelf'){for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.04,d.d),m);b.position.y=.05+i*.46;g.add(b)}const k=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,.03),m);k.position.set(0,d.h/2,-d.d/2);g.add(k)}
+ else{const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2;g.add(b);if(P.type==='bench'){b.scale.y=.2;b.position.y=.4;[-1,1].forEach(a=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.36),m);l.position.set(a*.6,.2,0);g.add(l)})}}
  g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;o.userData.prop=P.id});scene.add(g);return g}
+/* القطعة الصغيرة بتقعد على السطح اللي تحتها، وبتتحرك معاه */
+function propY(P){const d=PROPS[P.type];if(!d||!d.t)return 0;let F=P.on&&S.props.find(p=>p.id===P.on);if(F){P.x=F.x+(P.ox||0);P.z=F.z+(P.oz||0)}else F=S.props.find(p=>{const q=PROPS[p.type];if(p===P||!(q.s||['table','desk','counter'].includes(p.type)))return false;const r=(p.rot||0)*DEG,dx=P.x-p.x,dz=P.z-p.z;return Math.abs(dx*Math.cos(r)-dz*Math.sin(r))<q.w/2&&Math.abs(dx*Math.sin(r)+dz*Math.cos(r))<q.d/2});return F?PROPS[F.type].h+.03:P.type==='tv'?.5:0}
 function syncProps(){for(const id in propObjs){if(!S.props.find(p=>p.id===id)){scene.remove(propObjs[id]);delete propObjs[id]}}
- for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);g.position.set(P.x,0,P.z);g.rotation.y=(P.rot||0)*DEG}}
+ for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);{const y=propY(P);g.position.set(P.x,y,P.z);g.traverse(o=>{if(o.userData.stand)o.visible=y===.5})}g.rotation.y=(P.rot||0)*DEG}}
 function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scene.add(placeGroup);const pl=PLACES[S.place]||PLACES.none;
  floor.material.color.set(pl.floor);
  if(pl.wall){const wm=new THREE.MeshStandardMaterial({color:pl.wall,roughness:.9,side:THREE.DoubleSide});
@@ -534,6 +560,7 @@ function colorAr(c){return{'warm white':'أبيض دافي','cool white':'أبي
 function extra(A){const e=[],a=[],hd=A.head||0,h=A.h||1;
  if(hd>=20){e.push('head turned to their left');a.push('راسه لافف ناحية شماله')}else if(hd<=-20){e.push('head turned to their right');a.push('راسه لافف ناحية يمينه')}
  if(h<.8){e.push('child-sized');a.push('حجم طفل')}else if(h>1.08){e.push('noticeably tall');a.push('طويل')}
+ if(A.on&&PROPS[A.on]){e.push('on the '+(PEN[A.on]||A.on));a.push('على ال'+PROPS[A.on].ar)}if(HOLD[A.hold]){e.push('holding '+HOLD[A.hold].en+' in the right hand');a.push('ماسك '+HOLD[A.hold].ar)}
  return[e.length?', '+e.join(', '):'',a.length?'، '+a.join('، '):'']}
 const CNAME=[['#f5b942','yellow','الأصفر'],['#38bdf8','light blue','اللبني'],['#f472b6','pink','البمبي'],['#4ade80','green','الأخضر'],['#a78bfa','purple','البنفسجي'],['#fb923c','orange','البرتقالي']];
 function bandName(c){let best=CNAME[0],bd=1e9;const[r,g,b]=hx(c);for(const x of CNAME){const[q,w,e]=hx(x[0]),d=(r-q)**2+(g-w)**2+(b-e)**2;if(d<bd){bd=d;best=x}}return best}
@@ -555,10 +582,10 @@ function convPrompt(which){const d=convData(which),n=d.rows.length;
  `ATTACHED IMAGES\n${imgs.join('\n')}`,
  `KEEP EXACTLY FROM IMAGE 1\n- Exactly ${n} ${n>1?'people':'person'}: no extra people, none missing.\n- Their positions in the frame, who is nearer to the camera and who is farther, relative size and spacing.\n- Every body pose and facing direction exactly as listed below. Do not improve, straighten or reinterpret a pose, even if it looks unusual.\n- Camera: ${d.ss}, ${d.an}, ${d.ln}. Same framing and crop.`,
  `CHARACTERS (listed from frame-left to frame-right; "own left/right" means the character's own body side, not the side of the frame)\n${chars.join('\n')}`,
- (S.extra||'').trim()?`DIRECTOR NOTES (show only what is visible in this single still frame, before any movement starts)\n${S.extra.trim().split('\n').filter(x=>x.trim()).map(x=>'- '+x.trim()).join('\n')}`:'',
+ (()=>{const X=S.xen||{},L=(S.extra||'').split('\n').map(x=>x.trim()).filter(x=>x&&!(X[x]&&S.xmode!=='state'&&which==='A')).map(x=>'- '+(X[x]||x));return L.length?`DIRECTOR NOTES (show only what is visible in this single still frame${which==='A'?', before any movement starts':''})\n${L.join('\n')}`:''})(),
  `SET AND LAYOUT\n${d.lay?'Layout: '+d.lay+'\n':''}${d.pl?'Setting: '+d.pl+'.\n':''}Keep furniture and props where the layout puts them.`,
  `LIGHTING\n${d.lt}.`,
- `STRICT RULES\n${fightRule()?'- '+fightRule()+'\n':''}- Output ONE single image: no collage, no side-by-side, no borders.\n- No mannequins, no colored chest bands, no labels, arrows, text or watermark in the image.\n- Natural human anatomy, correct hands, the same person identity in every part of the image.\n- If any instruction conflicts with Image 1, Image 1 wins for ${d.pr?`position and camera, and Image ${d.pr} wins for the exact body poses`:'pose, position and camera'}.`].filter(Boolean).join('\n\n')}
+ `STRICT RULES\n${fightRule()?'- '+fightRule()+'\n':''}${goreRule()?'- '+goreRule()+'\n':''}- Output ONE single image: no collage, no side-by-side, no borders.\n- No mannequins, no colored chest bands, no labels, arrows, text or watermark in the image.\n- Natural human anatomy, correct hands, the same person identity in every part of the image.\n- If any instruction conflicts with Image 1, Image 1 wins for ${d.pr?`position and camera, and Image ${d.pr} wins for the exact body poses`:'pose, position and camera'}.`].filter(Boolean).join('\n\n')}
 async function sendConv(which){if(!S['snap'+which]){toast(which==='A'?'صوّر صورة البداية الأول':'صوّر صورة النهاية الأول');return}
  const t=convPrompt(which);$('pConv').value=t;await CORE.copy(t,'اتنسخ برومبت التحويل ✓ الصقه في ChatGPT');
  let url=window['_full'+which];if(!url){const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(S['snap'+which].actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req()}
@@ -568,15 +595,15 @@ async function sendConv(which){if(!S['snap'+which]){toast(which==='A'?'صوّر 
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
  CORE.shareImage(url,(which==='A'?'start':'end')+'-mannequins.jpg')}
 
-const PEN={table:'table',desk:'desk',chair:'chair',box:'box',counter:'counter',door:'door',car:'car',screen:'smart screen',sofa:'sofa'};
+const PEN={table:'table',desk:'desk',chair:'chair',box:'box',counter:'counter',door:'door',car:'car',screen:'smart screen',sofa:'sofa'};for(const k in PROPS)if(PROPS[k].en)PEN[k]=PROPS[k].en;
 function fpPoint(x,z,y){const p=proj({x,z},y);if(p.z>1)return['behind the camera','ورا الكاميرا'];if(Math.abs(p.x)>1.05)return['just out of frame','برة الكادر'];return p.x<-.33?['on the left of frame','على شمال الكادر']:p.x>.33?['on the right of frame','على يمين الكادر']:['in the center of frame','في نص الكادر']}
 function propsTxt(acts){const en=[],ar=[];
- for(const P of S.props){const d=PROPS[P.type];if(!d)continue;const fp=fpPoint(P.x,P.z,d.h*.5);if(fp[0]==='behind the camera'||fp[0]==='just out of frame')continue;
+ for(const P of S.props){const d=PROPS[P.type];if(!d)continue;const SF=P.on&&S.props.find(p=>p.id===P.on),fp=fpPoint(P.x,P.z,d.h*.5+(d.t?propY(P):0));if(fp[0]==='behind the camera'||fp[0]==='just out of frame')continue;
   const half=Math.max(d.w,d.d)/2,dc=Math.hypot(cam.position.x-P.x,cam.position.z-P.z),fr=[],bk=[],at=[];
-  for(const A of acts){const dist=Math.hypot(A.x-P.x,A.z-P.z);
+  for(const A of acts){if(A.onId===P.id)continue;const dist=Math.hypot(A.x-P.x,A.z-P.z);
    if(['table','desk','counter'].includes(P.type)&&dist<half+1.5){const da=Math.hypot(cam.position.x-A.x,cam.position.z-A.z);if(da<dc-.25)fr.push(A.name);else if(da>dc+.25)bk.push(A.name);else at.push(A.name)}
    else if(dist<1.1)at.push(A.name)}
-  let e=`a ${PEN[P.type]||P.type} ${fp[0]}`,a=`${d.ar} ${fp[1]}`;const pe=[],pa=[];
+  let e=`a ${PEN[P.type]||P.type}${SF?' standing on the '+(PEN[SF.type]||SF.type):''} ${fp[0]}`,a=`${d.ar}${SF?' على ال'+PROPS[SF.type].ar:''} ${fp[1]}`;if(SF){en.push(e);ar.push(a);continue}for(const A of acts)if(A.onId===P.id){e+=`, ${A.name} is on it`;a+=`، ${A.name} عليها`}const pe=[],pa=[];
   if(fr.length){pe.push(`${fr.join(' and ')} in front of it on the camera side`);pa.push(`${fr.join(' و')} قدامه ناحية الكاميرا`)}
   if(bk.length){pe.push(`${bk.join(' and ')} behind it`);pa.push(`${bk.join(' و')} وراه`)}
   if(at.length){pe.push(`${at.join(' and ')} right at it`);pa.push(`${at.join(' و')} عنده`)}
@@ -605,12 +632,14 @@ function fightRule(){const FP=['guard','punch','push','stagger','fallen'],hitAct
  const fight=S.actors.some(a=>FP.includes(a.pose))||Object.values(S.steps).some(x=>x&&hitAct.includes(x.v))||/ضرب|خناق|عراك|مشاجر|لكم|fight|punch|brawl/i.test(S.extra||'');
  if(!fight)return'';
  const txt=(S.actors.map(a=>a.desc||'').join(' ')+' '+(S.extra||'')+' '+Object.values(S.steps).map(x=>x&&x.x||'').join(' ')+' '+(S.placeDesc||'')).toLowerCase();
+ if(S.actors.some(a=>HOLD[a.hold]&&HOLD[a.hold].wp))return'';
  if(/glove|weapon|knife|stick|bat\b|gun|helmet|قفاز|جلف|سلاح|سكين|مطو|عصاي|عصا|مسدس|خوذ|ملاكم/.test(txt))return'';
  return'Everyone is bare-handed and in ordinary everyday clothes: no gloves, no boxing gloves, no weapons, no protective gear or special equipment.'}
+function goreRule(){return S.xkill||S.actors.some(a=>['dead','hurt'].includes(a.pose))?'Non-graphic staging: no blood, no visible wounds, no gore; the impact itself is implied, not shown.':''}
 function buildPrompts(){
  const ss=shotSize(),an=angle(),ln=lensTxt(),lt=lightTxt(),pl=PLACES[S.place]||PLACES.none,place=(S.placeDesc||pl.en||'').trim();
  const st=stateDesc(S.snapA,false);
- const img=`${ratioTxt()} cinematic film still, ${ss[0]}, ${an[0]}, ${ln[0]}. ${st[0]}${place?' Setting: '+place+'.':''} Lighting: ${lt[0]}. ${fightRule()?fightRule()+' ':''}Frozen moment right before the action begins: nobody is moving yet, no motion blur, no text.`;
+ const img=`${ratioTxt()} cinematic film still, ${ss[0]}, ${an[0]}, ${ln[0]}. ${st[0]}${place?' Setting: '+place+'.':''} Lighting: ${lt[0]}. ${fightRule()?fightRule()+' ':''}${goreRule()?goreRule()+' ':''}Frozen moment right before the action begins: nobody is moving yet, no motion blur, no text.`;
  const arImg=`🖼️ الصورة: ${ss[1]}، ${an[1]}، ${ln[1]}.\n${st[1]}${pl.ar&&S.place!=='none'?'\nالمكان: '+pl.ar+'.':''}\nالإضاءة: ${lt[1]}.\nاللحظة قبل الحركة، محدش بيتحرك لسه.${fightRule()?'\n🥊 الكل بإيده فاضية وبلبس عادي: من غير قفازات ولا أسلحة ولا معدات، إلا لو كتبت غير كده.':''}`;
  const mv=MOVES[S.move]||MOVES.still,lines=[],arl=[],movers=new Set();let lip=null,hit=false,events=0;
  const one=(k)=>{const s=S.steps[k]||{},A=ACTS[s.v||''];if(!s.a||!A||!s.v)return null;const t=nm(s.t)||'the other person';
@@ -622,13 +651,15 @@ function buildPrompts(){
  else if(hit){lines.push('Contact happens quickly and clearly.');arl.push('٢. التلامس بيبان بسرعة.')}
  [['react','٣. '],['doer','٤. '],['witness','٥. ']].forEach(([k,n])=>{const r=one(k);if(r){lines.push(r[0]);arl.push(n+r[1])}});
  const xl=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
- if(xl.length){lines.push('Then, in this exact order: '+xl.map((x,i)=>(i+1)+') '+x.replace(/[.،]+$/,'')).join('; ')+'.');arl.push('✍️ حركاتك: '+xl.join('، ثم '))}
+ const xe=x=>(S.xen||{})[x]||x.replace(/[.،]+$/,'');
+ if(xl.length&&S.xmode==='state'){lines.push('Already true from the first frame and continuing through the shot: '+xl.map(xe).join('; ')+'. This simply continues naturally; no new action starts, nobody changes place.');arl.push('📌 من أول اللقطة: '+xl.join('، و'))}
+ else if(xl.length){lines.push('Then, in this exact order: '+xl.map((x,i)=>(i+1)+') '+xe(x)).join('; ')+'.');if(xl.some(x=>/punch|slap|kick|stab|shoot|strangl|kill|attack|hits|push/i.test(xe(x))))lines.push('Any hit is cut just before contact: the impact is implied and heard, not shown.');arl.push('✍️ حركاتك: '+xl.join('، ثم '))}
  let endEn='',endAr='';
  if(S.steps.end.auto&&S.snapB){const d=stateDesc(S.snapB,true);endEn='Ending state: '+d[0];endAr='٦. الوضع الأخير: '+d[1].replace(/\n/g,' ')}
  if(S.steps.end.x){endEn+=(endEn?' ':'Ending state: ')+S.steps.end.x.trim()+'.';endAr+=(endAr?' ':'٦. الوضع الأخير: ')+S.steps.end.x}
  if(endEn){lines.push(endEn);arl.push(endAr)}
  if(lip){lines.push(`Only ${nm(lip)}'s mouth moves while speaking; everyone else keeps their mouth closed and reacts with eyes and body.`);arl.push(`👄 شفايف ${nm(lip)} بس اللي بتتحرك، والباقيين بقهم مقفول.`)}
- const tail=' Keep identities, wardrobe and lighting consistent. Stable motion, natural physics.'+(fightRule()?' '+fightRule():'');
+ const tail=' Keep identities, wardrobe and lighting consistent. Stable motion, natural physics.'+(fightRule()?' '+fightRule():'')+(goreRule()?' '+goreRule():'');
  let mot,ar;
  if(split&&lines.length>cutAt){const dA=2,dB=Math.max(2,S.dur);
   mot=`SHOT A (${dA}s): ${mv[1]} Starting exactly from the first frame. ${lines.slice(0,cutAt).join(' ')}${tail}
@@ -670,7 +701,8 @@ function pick(e){ndc(e);ray.setFromCamera(ptr,cam);const objs=[];for(const id in
 let tm='lock';const TH=10;
 const selObj=()=>{const p=S.selProp&&S.props.find(x=>x.id===S.selProp);return p?{o:p,p:1,n:PROPS[p.type].ar}:main()?{o:main(),p:0,n:main().name}:null};
 const clampN2=(v,a,b)=>Math.min(b,Math.max(a,v));
-function moveSel(o,right,away){const r=camRight(),t=toCam();o.x=+clampN2(o.x+r[0]*right-t[0]*away,-7,7).toFixed(2);o.z=+clampN2(o.z+r[1]*right-t[1]*away,-7,7).toFixed(2)}
+function moveSel(o,right,away){const r=camRight(),t=toCam();if(o.type)delete o.on;o.x=+clampN2(o.x+r[0]*right-t[0]*away,-7,7).toFixed(2);o.z=+clampN2(o.z+r[1]*right-t[1]*away,-7,7).toFixed(2)}
+function carryOn(P,x0,z0){let n=0;for(const A of S.actors)if(A.onId===P.id){A.x=+(A.x+P.x-x0).toFixed(2);A.z=+(A.z+P.z-z0).toFixed(2);n++}if(n)syncActors()}
 function tmDraw(){const w=selObj();cv.style.touchAction=wrap.style.touchAction=tm==='lock'?'pan-y':'none';document.querySelectorAll('#tmBar button').forEach(b=>b.classList.toggle('on',b.dataset.tm===tm));
  $('tmHint').textContent=tm==='lock'?'اللمس بيختار بس، ومفيش حاجة بتتحرك.'+(w?' المختار: '+w.n:''):tm==='actor'?(w?'بتحرّك «'+w.n+'» بس. المس دمية تانية عشان تختارها.':'المس دمية الأول'):'السحب يمين/شمال يلف، وفوق/تحت يغيّر الارتفاع. الدمى ثابتة.';
  const P=tm==='actor'?[['mr','➡️ يمين'],['ml','⬅️ شمال'],['mu','⬆️ لورا'],['md','⬇️ لقدّام'],['rl','⟲ لف'],['rr','⟳ لف']]:tm==='cam'?[['cr','➡️ لف'],['cl','⬅️ لف'],['cu','⬆️ ارفع'],['cd','⬇️ نزّل'],['ci','➕ قرّب'],['co','➖ بعّد']]:[];
@@ -678,7 +710,7 @@ function tmDraw(){const w=selObj();cv.style.touchAction=wrap.style.touchAction=t
 $('tmBar').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;tm=b.dataset.tm;drag=null;touches.clear();tmDraw()};
 $('tmPad').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const k=b.dataset.tp,w=selObj(),c=S.cam;snapHist();
  if(k[0]==='c'){if(k==='cr')c.az+=5;if(k==='cl')c.az-=5;if(k==='cu')c.h=clampN2(c.h+.1,.15,6);if(k==='cd')c.h=clampN2(c.h-.1,.15,6);if(k==='ci')c.d=clampN2(c.d*.95,.6,14);if(k==='co')c.d=clampN2(c.d*1.05,.6,14);syncUI()}
- else if(w){const o=w.o;if(k==='mr')moveSel(o,.1,0);if(k==='ml')moveSel(o,-.1,0);if(k==='mu')moveSel(o,0,.1);if(k==='md')moveSel(o,0,-.1);if(k==='rl')o.rot=wrapA((o.rot||0)-15);if(k==='rr')o.rot=wrapA((o.rot||0)+15);w.p?syncProps():syncActors();renderLists()}
+ else if(w){const o=w.o,x0=o.x,z0=o.z;if(k==='mr')moveSel(o,.1,0);if(k==='ml')moveSel(o,-.1,0);if(k==='mu')moveSel(o,0,.1);if(k==='md')moveSel(o,0,-.1);if(k==='rl')o.rot=wrapA((o.rot||0)-15);if(k==='rr')o.rot=wrapA((o.rot||0)+15);if(w.p)carryOn(o,x0,z0);w.p?syncProps():syncActors();renderLists()}
  save();req()};
 const wrapA=a=>((a+180)%360+360)%360-180;
 cv.addEventListener('pointerdown',e=>{if(tm!=='lock')try{cv.setPointerCapture(e.pointerId)}catch(_){}touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -695,7 +727,7 @@ cv.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;touche
   else{const o=w.o,k=2*Math.max(.8,Math.hypot(cam.position.x-o.x,cam.position.z-o.z))*Math.tan(cam.fov*DEG/2)/cv.getBoundingClientRect().height;Object.assign(drag,{mode:'move',w,ox:o.x,oz:o.z,k})}return}
  if(drag.mode==='az'){S.cam.az=drag.az-dx*.2;req();return}
  if(drag.mode==='h'){S.cam.h=clampN2(drag.h+dy*.006,.15,6);syncUI();req();return}
- if(drag.mode==='move'){const o=drag.w.o;o.x=drag.ox;o.z=drag.oz;moveSel(o,dx*drag.k,-dy*drag.k*1.3);drag.w.p?syncProps():syncActors();req()}});
+ if(drag.mode==='move'){const o=drag.w.o,x0=o.x,z0=o.z;o.x=drag.ox;o.z=drag.oz;moveSel(o,dx*drag.k,-dy*drag.k*1.3);if(drag.w.p)carryOn(o,x0,z0);drag.w.p?syncProps():syncActors();req()}});
 const end=(e,cancel)=>{if(!touches.has(e.pointerId))return;touches.delete(e.pointerId);if(!drag)return;
  if(drag.mode==='wait'&&!cancel&&drag.hit){const p=drag.hit;if(p.type==='a'){S.sel=p.id;S.selProp=null}else S.selProp=p.id;save();renderAll();req();tmDraw()}
  else if(['az','h','move','pinch'].includes(drag.mode))save();
@@ -721,14 +753,14 @@ function renderLists(){
  const A=main();$('aEdit').style.display=A?'block':'none';
  if(A){$('aName').value=A.name;$('aColor').value=A.color;$('aRot').value=A.rot;$('aH').value=A.h||1;$('aHead').value=A.head||0;$('aDesc').value=A.desc||'';
   const ls=$('aLib');ls.innerHTML='<option value="">— بدون ربط —</option>'+((CORE.lib&&CORE.lib.chars)||[]).map(c=>`<option value="${c.id}"${c.id===A.lib?' selected':''}>${CORE.esc(c.name)}</option>`).join('');
-  chips($('poses'),Object.entries(POSES).map(([k,p])=>[k,p.ar]),A.pose,k=>{A.pose=k;A.j={};syncActors();if(k==='sit'&&seatFix()){toast('🪑 اتحط كرسي تحت الدمية');save();req();renderAll()}});
+  chips($('poses'),Object.entries(POSES).filter(([k,p])=>!p.x||k===A.pose).map(([k,p])=>[k,p.ar]),A.pose,k=>{A.pose=k;A.j={};A.on='';A.onId='';syncActors();if(k==='sit'&&seatFix()){toast('🪑 اتحط كرسي تحت الدمية');save();req();renderAll()}});
   const jb=$('joints');const pv=poseOf(A);jb.innerHTML=JOINTS.map(([k,t,mn,mx])=>`<label class="m" style="display:block">${t} <b data-jv="${k}">${Math.round(pv[k]||0)}°</b><input type="range" data-j="${k}" min="${mn}" max="${mx}" step="1" value="${pv[k]||0}"></label>`).join('');
   jb.querySelectorAll('[data-j]').forEach(el=>{el.onpointerdown=()=>snapHist();el.oninput=()=>{const A2=main();if(!A2)return;A2.j=A2.j||{};A2.j[el.dataset.j]=+el.value;jb.querySelector(`[data-jv="${el.dataset.j}"]`).textContent=el.value+'°';syncActors();save();req()}});
   const lb=$('lookBtns');lb.innerHTML='';for(const B of S.actors){if(B.id===A.id)continue;const b=document.createElement('button');b.className='sm';b.textContent='👀 يبص على '+B.name;b.onclick=()=>{snapHist();A.rot=Math.round(Math.atan2(B.x-A.x,B.z-A.z)/DEG);syncActors();save();req();renderLists()};lb.appendChild(b)}
   const c=document.createElement('button');c.className='sm';c.textContent='📷 يبص للكاميرا';c.onclick=()=>{snapHist();A.rot=Math.round(Math.atan2(cam.position.x-A.x,cam.position.z-A.z)/DEG);syncActors();save();req();renderLists()};lb.appendChild(c)}
  guardRanges();const pe=S.props.find(p=>p.id===S.selProp);$('propEdit').style.display=pe?'flex':'none';if(pe)$('pRot').value=pe.rot||0;
 }
-function syncUI(){guardRanges();const c=S.cam;$('lens').value=c.lens;$('lensV').textContent=c.lens+' مم';$('camH').value=c.h;$('camHV').textContent=c.h.toFixed(2)+' م';$('camD').value=c.d;$('camDV').textContent=c.d.toFixed(1)+' م'}
+function syncUI(){guardRanges();try{dDraw()}catch(e){}const c=S.cam;$('lens').value=c.lens;$('lensV').textContent=c.lens+' مم';$('camH').value=c.h;$('camHV').textContent=c.h.toFixed(2)+' م';$('camD').value=c.d;$('camDV').textContent=c.d.toFixed(1)+' م'}
 function renderAll(){renderLists();syncUI();try{skSync()}catch(e){}try{if(document.activeElement!==$('extraAct'))$('extraAct').value=S.extra||''}catch(e){}
  chips($('ratios'),Object.keys(RATIOS).map(k=>[k,k]),S.ratio,k=>{S.ratio=k;size()});
  chips($('lenses'),[[18,'18 واسعة'],[24,'24'],[35,'35 طبيعية'],[50,'50'],[85,'85 بورتريه'],[135,'135 مقرّبة']],S.cam.lens,k=>{S.cam.lens=k});
@@ -820,7 +852,7 @@ $('camPre').querySelectorAll('button').forEach((b,i)=>{const k=['eye','two','ots
 /* ===== صورة البداية والنهاية ===== */
 function capture(){const ns=S.showNames;S.showNames=false;syncActors();const ov=S.thirds;render();let url='';try{url=cv.toDataURL('image/jpeg',.9)}catch(e){}S.showNames=ns;syncActors();req();return url}
 function thumb(url,w){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=im.height/im.width;c.width=w;c.height=Math.round(w*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res('');im.src=url})}
-async function snap(which){const url=capture();const small=await thumb(url,360);const st={actors:JSON.parse(JSON.stringify(S.actors)),img:small};S['snap'+which]=st;window['_full'+which]=url;save();renderAll();buildPrompts();try{$('pConv').value=convPrompt(which)}catch(e){}toast(which==='A'?'اتصوّرت صورة البداية ✓':'اتصوّرت صورة النهاية ✓')}
+async function snap(which){const url=capture();const small=await thumb(url,360);const st={actors:JSON.parse(JSON.stringify(S.actors)),img:small,sig:snapSig()};S['snap'+which]=st;window['_full'+which]=url;save();renderAll();buildPrompts();try{$('pConv').value=convPrompt(which)}catch(e){}toast(which==='A'?'اتصوّرت صورة البداية ✓':'اتصوّرت صورة النهاية ✓')}
 $('capA').onclick=()=>snap('A');$('capB').onclick=()=>snap('B');
 const useSnap=w=>{const s=S['snap'+w];if(!s){toast('لسه ما صوّرتهاش');return}snapHist();S.actors=JSON.parse(JSON.stringify(s.actors));syncActors();save();req();renderAll()};
 $('useA').onclick=()=>useSnap('A');$('useB').onclick=()=>useSnap('B');
@@ -843,8 +875,10 @@ $('saveShot').onclick=async()=>{buildPrompts();const name=($('shotName').value||
 /* ===== الرجوع للقطة في الاستوديو ===== */
 function poseBlock(which){const snap=S['snap'+which];if(!snap)return '';const d=convData(which);
  const lines=d.rows.map(r=>`- ${r.fp[0]}: ${r.name}${r.look?': '+r.look:''}. Pose: ${r.pose}, ${r.fc[0]}. Exact body pose: ${r.body}.`);
- return lines.join('\n')+(d.lay?'\nLayout: '+d.lay:'')+'\nCamera: '+d.ss+', '+d.an+', '+d.ln+'.\nLighting: '+d.lt+'.'+(fightRule()?'\n'+fightRule():'')}
-function fullOf(which){let url=window['_full'+which];if(url)return url;const st=S['snap'+which];if(!st)return '';const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(st.actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req();return url}
+ return lines.join('\n')+(d.lay?'\nLayout: '+d.lay:'')+'\nCamera: '+d.ss+', '+d.an+', '+d.ln+'.\nLighting: '+d.lt+'.'+(fightRule()?'\n'+fightRule():'')+(goreRule()?'\n'+goreRule():'')}
+/* صورة قديمة بكاميرا أو قطع مختلفة؟ بتتصوّر تاني */
+const snapSig=()=>JSON.stringify([S.cam,S.light,S.place,S.ratio,S.props.map(p=>[p.type,p.x,p.z,p.rot])]);
+function fullOf(which){const st=S['snap'+which];if(!st)return '';let url=window['_full'+which];if(url&&(!st.sig||st.sig===snapSig()))return url;const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(st.actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req();return url}
 if(HO){$('shotBar').style.display='block';$('doneBar').style.display='none';$('shotTtl').innerHTML='🎬 بترتّب <b>لقطة '+(HO.i+1)+'</b>'+(HO.ttl?' من «'+CORE.esc(HO.ttl)+'»':'')+(HO.desc?'<div class="m">'+CORE.esc(String(HO.desc).slice(0,160))+'</div>':'')+'<div class="m">'+(!HO.state&&HO.prev?'🔗 بدأنا من ترتيب لقطة '+CORE.esc(HO.prev.lbl)+': نفس المكان والأماكن والإضاءة. ':'')+'الكاميرا والإضاءة من المكتوب في اللقطة لو كان واضح. عدّل اللي عايزه وبعدين دوس ✅.</div>';
  $('shotBar').parentNode.insertBefore($('shotBar'),$('doneBar'));
  {const redo=(m)=>{S.snapA=S.snapB=null;window._fullA=window._fullB=null;$('pConv').value='';syncActors();syncProps();buildPlace();size();save();req();renderAll();buildPrompts();toast(m,3000)},row=document.createElement('div');row.className='row';row.innerHTML=(HO.prev?'<button class="sm" id="hoPrev">🔗 كمّل من لقطة '+CORE.esc(HO.prev.lbl)+'</button>':'')+'<button class="sm" id="hoTxt">🎥 ظبّط من المكتوب</button><button class="sm" id="hoZero">🆕 من الصفر</button>';$('shotBar').appendChild(row);
@@ -893,51 +927,200 @@ $('skMode').onchange=e=>{S.sketch.mode=e.target.value;skChanged()};
 
 /* ===== تنفيذ سطور الحركة على الدمى ===== */
 const nz=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
-const VERBS=[
- {k:['يقعد','يجلس','قعد','جلس','يقعدوا'],pose:'sit',go:1},
- {k:['يقوم','يقف','قام','وقف','يصحي'],pose:'idle'},
- {k:['يجري','جري','يهرب'],pose:'run',go:1,far:1},
- {k:['يمشي','يروح','يتحرك','يدخل','يقرب','يتقدم','يخرج'],pose:'walk',go:1},
- {k:['يضرب','لكمه','بوكس','يلكم'],pose:'punch',face:1},
- {k:['يزق','يدفع'],pose:'push',face:1,go:1},
- {k:['يمسك','يشد'],pose:'push',face:1,go:1},
- {k:['يقع','وقع','يتكعبل'],pose:'fallen'},
- {k:['يترنح','يتراجع','يرجع لورا'],pose:'stagger'},
- {k:['يتفاجئ','يتفاجا','مصدوم','يتصدم','يتخض','يتخض'],pose:'shocked'},
- {k:['يشاور','يشير'],pose:'point',face:1},
- {k:['يرفع ايده','يرفع ايديه','يستسلم'],pose:'handsup'},
- {k:['يتكلم','يقول','يرد','يسال','يحكي'],pose:'talk',face:1},
- {k:['يوطي','يقرفص','ينزل'],pose:'crouch'},
- {k:['يحط','يدي','يناول','يسلم'],pose:'point',face:1,go:1},
- {k:['يلف','يبص','يبوص','يلتفت','يواجه'],face:1}];
-const PNAME={'مكتب':'desk','ترابيزه':'table','طربيزه':'table','كرسي':'chair','باب':'door','كاونتر':'counter','شاشه':'screen','كنبه':'sofa','صندوق':'box','عربيه':'car'};
-function findTarget(line,self){const L=nz(line);
- for(const A of S.actors)if(A!==self&&L.indexOf(nz(A.name))>-1)return{x:A.x,z:A.z,who:A.name,a:A};
- if(/الكاميرا|للكاميرا/.test(L))return{x:cam.position.x,z:cam.position.z,who:'الكاميرا',cam:1};
- for(const k in PNAME)if(L.indexOf(k)>-1){const P=S.props.find(p=>p.type===PNAME[k]);if(P)return{x:P.x,z:P.z,who:PROPS[P.type].ar,prop:P.type};
-  const lb=S.sketch&&S.sketch.labels.find(l=>nz(l.t).indexOf(k)>-1);if(lb)return{x:+((lb.x-.5)*6).toFixed(2),z:+((lb.y-.5)*5).toFixed(2),who:lb.t,prop:PNAME[k]}}
- return null}
-function runLines(){const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);const rep=[];let last=null;
- for(const line of lines){const L=nz(line);
-  const V=VERBS.find(v=>v.k.some(k=>L.indexOf(nz(k))>-1));const vi=V?Math.min(...V.k.map(k=>L.indexOf(nz(k))).filter(i=>i>-1)):L.length;
-  let A=null,ai=1e9;for(const a of S.actors){const i=L.indexOf(nz(a.name));if(i>-1&&i<vi&&i<ai){A=a;ai=i}}
-  if(!A&&last)A=last;if(!A&&S.actors.length===1)A=S.actors[0];
-  if(!A||!V){rep.push('❌ '+line+(A?' (ما فهمتش الفعل)':' (ما لقيتش اسم دمية)'));continue}
-  const T=findTarget(line,A);last=A;
-  if(V.go&&T&&!T.cam){const dx=T.x-A.x,dz=T.z-A.z,d=Math.hypot(dx,dz);const stop=T.prop==='chair'&&V.pose==='sit'?0:T.prop?0.85:(V.pose==='push'?0.55:0.9);
-   if(d>stop){const f=(d-stop)/d;A.x=+(A.x+dx*f).toFixed(2);A.z=+(A.z+dz*f).toFixed(2)}}
-  if((V.face||V.go)&&T){A.rot=Math.round(Math.atan2(T.x-A.x,T.z-A.z)/DEG)}
-  if(V.pose){A.pose=(V.pose==='walk'||V.pose==='run')&&V.go?'idle':V.pose;A.j={}}
-  if(T&&T.a&&V.pose==='punch'){T.a.rot=Math.round(Math.atan2(A.x-T.a.x,A.z-T.a.z)/DEG)}
-  rep.push('✅ '+line+' ← '+A.name+': '+(POSES[A.pose]||{}).ar+(T?' ناحية '+T.who:''))}
- return rep}
-$('runAct').onclick=async()=>{if(!(S.extra||'').trim()){toast('اكتب سطر حركة الأول');return}
- snapHist();if(!S.snapA)await snap('A');
- const rep=runLines();syncActors();save();req();
- applyCam();scene.updateMatrixWorld();const out=S.actors.filter(x=>{const f=framePos(x)[0];return f==='just out of frame'||f==='behind the camera'}).map(x=>x.name);if(out.length)rep.push('⚠️ '+out.join(' و')+' خرج برة الكادر. وسّع الكاميرا (لقطة واسعة) وصوّر النهاية تاني.');
- const ok=rep.some(r=>r.startsWith('✅'));if(ok)await snap('B');
- $('actRep').style.display='block';$('actRep').textContent=rep.join('\n')+(ok?'\n\n📸 اتصوّرت صورة النهاية بالوضع الجديد. لو عايز ترجع للبداية دوس «↩ رجّعها» تحت صورة البداية.':'\n\nما اتنفذش حاجة. اكتب اسم الدمية زي ما هو وفعل زي: يقعد، يقوم، يمشي ناحية، يبص على، يضرب، يقع.');
- renderAll();buildPrompts();toast(ok?'اتنفّذت على الدمى ✓':'ما فهمتش السطور',2500)};
+/* ===== 🎭 منفّذ الأفعال: بيفهم الجملة من الدليل (doll-dict.js) وينفّذها على الدمى والقطع ===== */
+const DD=window.DOLL,norm=t=>String(t||'').replace(/(^|\s)([وف]?)على(?=\s|$)/g,'$1$2#on').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[،,؛;.!؟?]|\sثم\s/g,' | ').replace(/\s+/g,' ').trim();
+const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),SUF='(?:وا|ون|ان|ين|ه|ها|هم)?$';
+/* كل كلمة فعل: 3 نفس الكلمة، 2 بتصريف (بينام، هتنام، ينامون)، 1 ماضي */
+const VX=[];DD.VERBS.forEach(v=>v[2].split('|').forEach(k=>{const w=norm(k.replace(/(^|\s)علي(?=\s)/g,'$1على')).split(' ');VX.push({v,w,k,rx:w.map((x,i)=>i===0&&x[0]==='ي'&&x.length>2?[new RegExp('^([وف]?)[بهحس]?[يتنا]'+reEsc(x.slice(1))+SUF),x.length>3?new RegExp('^([وف]?)[ب]?'+reEsc(x.slice(1))+'(?:وا|ت)?$'):null]:[new RegExp('^([وف]?)(?:ال|[بل])?'+reEsc(x)+'(?:ه|ها|ين)?$')])})}));
+const OX=[];DD.OBJS.forEach(o=>o[1].split('|').forEach(k=>OX.push({o,w:norm(k).split(' ').map(x=>new RegExp('^([وف]?)(ال|لل|بال|عال|[بل])?'+reEsc(x.replace(/^ال/,''))+'(?:ه|ها|هم|ي)?$')),n:norm(k).length})));
+const PREP=[['on',/^[وف]?(#on|علي|عليه|عليها|فوق|فوقه|فوقها)$/],['front',/^[وف]?(امام|قدام)(ه|ها|هم)?$/],['beside',/^[وف]?(جنب|بجوار|بجانب|جمب)(ه|ها|هم)?$/],['behind',/^[وف]?(ورا|وراء|خلف)(ه|ها|هم)?$/],['under',/^تحت(ه|ها)?$/],['in',/^(في|جوه|داخل)$/],['with',/^(مع|معه|معاه|معاها|بعض|بعضهم)$/],['from',/^من$/],['to',/^(الي|ناحيه|نحو|لحد|عند|اتجاه)$/]];
+const isSurf=t=>PROPS[t]&&(PROPS[t].s||['table','desk','counter'].includes(t));
+function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a.name),i]).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);
+ for(const[n,i]of acts)s=(' '+s+' ').replace(new RegExp('(\\s)(لل|[وفلب])?'+reEsc(n)+'(?=\\s)','g'),(m,a,p)=>a+'@'+i+(p||'')).trim();
+ const T=s.split(' ').filter(Boolean),out=[],bad=[];
+ for(let i=0;i<T.length;){const t=T[i];if(t==='|'){out.push({k:'|'});i++;continue}if(t[0]==='@'){out.push({k:'a',i:parseInt(t.slice(1)),p:t.replace(/^@\d+/,'')});i++;continue}
+  let best=null;for(const x of VX){if(i+x.w.length>T.length)continue;let sc=0,c='',ok=1;for(let j=0;j<x.w.length;j++){const u=T[i+j];if(u===x.w[j]){sc+=3;continue}const m1=x.rx[j][0].exec(u),m2=!m1&&x.rx[j][1]&&x.rx[j][1].exec(u);if(!m1&&!m2){ok=0;break}if(j===0)c=(m1||m2)[1];sc+=m1?2:1}if(!ok)continue;const val=x.w.length*10+sc/x.w.length+x.w[0].length*.01;if(!best||val>best.val)best={val,v:x.v,n:x.w.length,c,sc:sc/x.w.length}}
+  let ob=null;for(const x of OX){if(i+x.w.length>T.length)continue;let c='',ok=1;for(let j=0;j<x.w.length;j++){const m=x.w[j].exec(T[i+j]);if(!m){ok=0;break}if(j===0)c=m[2]||''}if(ok&&(!ob||x.w.length*100+x.n>ob.val))ob={val:x.w.length*100+x.n,o:x.o,n:x.w.length,c}}
+  if(best&&(!ob||best.n>ob.n||best.sc>=2)){out.push({k:'v',v:best.v,c:best.c});i+=best.n;continue}
+  if(ob){out.push({k:'o',o:ob.o,b:/^ب/.test(ob.c)});i+=ob.n;continue}
+  const p=PREP.find(x=>x[1].test(t));if(p){out.push({k:'p',p:p[0],s:/(ه|ها|هم)$/.test(t)&&!/^(ناحيه|معه)$/.test(t)});i++;continue}
+  if(/الكاميرا$/.test(t)){out.push({k:'c'});i++;continue}
+  bad.push(t);out.push({k:'?',w:t});i++}
+ /* تقسيم لأفعال، وكل فعل ليه فاعل */
+ const V=out.map((x,i)=>x.k==='v'?i:-1).filter(i=>i>=0),cl=[];let last=[];const taken=new Set();
+ V.forEach((vi,q)=>{const prev=q?V[q-1]:-1,nx=q<V.length-1?V[q+1]:out.length,seg=out.slice(prev+1,vi);let subs=[];
+  if(!q)subs=seg.filter(x=>x.k==='a').map(x=>x.i);
+  else{let j=vi-1;if(!out[vi].c&&j>prev&&out[j].k==='a'&&!/^(ل|لل|ب)$/.test(out[j].p)){subs=[out[j].i];taken.add(j);while(/و/.test(out[j].p)&&out[j-1]&&out[j-1].k==='a'&&j-1>prev&&out.slice(prev+1,j-1).some(x=>x.k==='a'||x.k==='|')){j--;subs.unshift(out[j].i);taken.add(j)}}}
+  let after=null;if(!subs.length&&!q){after=out.findIndex((x,i)=>i>vi&&i<nx&&x.k==='a'&&!/^(ل|لل|ب)$/.test(x.p)&&!(out[i-1].k==='p'));if(after>=0){subs=[out[after].i];taken.add(after)}}
+  if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:[];last=subs;cl.push({v:out[vi].v,subs,vi,nx})});
+ cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}
+   if(x.k==='p'){if(x.s&&c.it.length&&['front','beside','behind'].includes(x.p)){c.it[c.it.length-1].rel=x.p;pend=''}else pend=x.p;continue}
+   if(x.k==='a'){if(!taken.has(i)&&!c.subs.includes(x.i))c.t.push(x.i);pend='';continue}
+   if(x.k==='o'){const id=x.o[0],pv=c.it[c.it.length-1];if(pend==='on'&&pv&&isSurf(id)&&!(c.v[4].o||[]).includes(id))pv.on=id;else c.it.push({id,kind:x.o[2],rel:pend,b:x.b});pend=''}}});
+ return{cl,bad}}
+/* أقرب فعل في الدليل لكلمة غلط */
+function near1(w){const d=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
+ let b=null;const u=w.replace(/^[وف]?[بهح]?(?=[يتن])/,'').replace(/^[تن]/,'ي');for(const x of VX)if(x.w.length===1){const e=d(u,x.w[0]);if(e<=(u.length>5?2:1)&&u.slice(0,2)===x.w[0].slice(0,2)&&(!b||e<b.e))b={e,n:x.k}}return b&&b.n}
+
+/* ---------- هندسة ---------- */
+const FW=r=>[Math.sin(r*DEG),Math.cos(r*DEG)],ang=(a,b)=>Math.round(Math.atan2(b.x-a.x,b.z-a.z)/DEG),r2=v=>+v.toFixed(2);
+const lims=()=>S.place==='room'||S.place==='pharmacy'?[-3.6,3.6,-2.85,4.5]:S.place==='street'?[-10,10,-4.6,8]:[-10,10,-10,10];
+const inB=(x,z,m)=>{const L=lims();m=m||0;return x>=L[0]+m&&x<=L[1]-m&&z>=L[2]+m&&z<=L[3]-m};
+const at=(P,dist,side)=>{const f=FW(P.rot||0);return{x:r2(P.x+f[0]*dist+f[1]*(side||0)),z:r2(P.z+f[1]*dist-f[0]*(side||0))}};
+const ext=(P,x,z)=>{const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=x-P.x,dz=z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);return[Math.abs(lx)-d.w/2,Math.abs(lz)-d.d/2]};
+const clear=(x,z,rad,skip)=>S.props.every(P=>{if(skip.includes(P.id)||P.on)return true;const e=ext(P,x,z);return e[0]>rad||e[1]>rad})&&S.actors.every(A=>skip.includes(A.id)||Math.hypot(A.x-x,A.z-z)>rad+.25);
+let pn=0;
+function addProp(type,x,z,rot,more){const P=Object.assign({id:'p'+Date.now()+'_'+(pn++),type,x:r2(x),z:r2(z),rot:Math.round(rot||0)},more||{});S.props.push(P);syncProps();return P}
+function spot(type,cx,cz,rot,skip,front){const d=PROPS[type],rad=Math.max(w2(d),.12);if(d.wl&&(S.place==='room'||S.place==='pharmacy')){for(const dx of[0,.8,-.8,1.6,-1.6,2.4,-2.4,3,-3]){const x=clampN2(cx+dx,-3.2,3.2),z=-2.85+d.d/2;if(clear(x,z,Math.min(rad,.6),skip))return{x,z,rot:0}}}
+ const L=lims();for(let R=0;R<4;R+=.3)for(let k=0;k<(R?12:1);k++){const x=cx+Math.sin(k*30*DEG)*R,z=cz+Math.cos(k*30*DEG)*R;if(!inB(x,z,Math.min(rad,.6))||!clear(x,z,rad*.9,skip)||type!=='door'&&!doorFree(x,z,rad))continue;if(front){const f=FW(rot);if(!inB(x+f[0]*front,z+f[1]*front))continue}return{x,z,rot}}
+ return{x:clampN2(cx,L[0]+.6,L[1]-.6),z:clampN2(cz,L[2]+.6,L[3]-.6),rot}}
+/* قدام الباب يفضل فاضي عشان حد يدخل منه */
+const doorFree=(x,z,rad)=>S.props.every(P=>{if(P.type!=='door')return true;const q=at(P,.6);return Math.hypot(q.x-x,q.z-z)>rad+.35});
+const w2=d=>Math.max(d.w,d.d)/2;
+const findP=(type,A)=>S.props.filter(p=>p.type===type).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
+/* القطعة الجديدة ما تتحطش بين الدمية والكاميرا: لو باصص للكاميرا نلفّه بالجنب ناحية نص الكادر */
+const sideR=(A,k)=>{const d=wrapA((A.rot||0)-S.cam.az);if(Math.abs(d)>50&&Math.abs(d)<130)return A.rot;const r=camRight(),u=(A.x-S.cam.tx)*r[0]+(A.z-S.cam.tz)*r[1];return wrapA(S.cam.az+(u>.05?-1:1)*(k||62))};
+/* موجودة؟ استخدمها. مش موجودة؟ حطها في مكان فاضي قريب */
+function ens(type,A,c,rot,front){let P=findP(type,A);if(P)return P;if(type==='counter')A.rot=sideR(A,88);else if(type==='desk'||type==='table')rot=S.cam.az+180+28;const f=FW(A.rot||0),far=PROPS[type].f||PROPS[type].wl?1.7:type==='bed'||type==='chair'||type==='sofa'||type==='bench'?0:1;
+ const q=spot(type,A.x+f[0]*far,A.z+f[1]*far,rot!=null?rot:(PROPS[type].f?(A.rot||0)+180:A.rot||0),[A.id],front);P=addProp(type,q.x,q.z,q.rot);c.rep.push('   ➕ حطيت '+PROPS[type].ar);return P}
+function setP(A,pose,j){A.pose=pose;A.j=Object.assign({},j||{});const p=POSES[pose];if(!p.lay&&p.g&&!(A.j||{}).up){syncActors();const o=actorObjs[A.id];if(o)mimGround(o,A)}}
+const low=A=>A.on||['sit','floor','drive','sleep','prop'].includes(A.pose),lying=A=>!!(POSES[A.pose]||{}).lay;
+function leave(A){if(!A.on)return;const P=S.props.find(p=>p.id===A.onId);A.on='';A.onId='';if(P){const d=PROPS[P.type];const s=P.type==='bed'?at(P,0,d.w/2+.4):at(P,d.d/2+.4);if(inB(s.x,s.z)){A.x=s.x;A.z=s.z}else{const q=P.type==='bed'?at(P,0,-d.w/2-.4):at(P,-d.d/2-.4);A.x=q.x;A.z=q.z}}A.pose='idle';A.j={}}
+const seatOn=(A,P,up)=>{A.on=P.type;A.onId=P.id;if(up){A.j=A.j||{};A.j.up=up}};
+/* حركة إيد ووش بس: القاعد والنايم بيفضلوا مكانهم */
+function upper(A,pose){const p=POSES[pose]||{};if(!low(A)){setP(A,pose);return}if(A.pose==='sleep')setP(A,'prop',{up:(A.j||{}).up});if(pose==='idle')return;
+ const j=A.j||(A.j={});['aLF','aLS','eL','aRF','aRS','eR','hP','hRl'].forEach(k=>{j[k]=p[k]||0});if(lying(A)){j.aLF-=20;j.aRF-=20;j.hP=Math.max(8,j.hP)}else j.lean=Math.round((p.lean||0)*.6)}
+function pushOut(A){for(const P of S.props){if(P.on||PROPS[P.type].t||P.id===A.onId||['chair'].includes(P.type)&&A.pose==='sit')continue;const e=ext(P,A.x,A.z),m=.24;if(e[0]>=m||e[1]>=m)continue;const r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z,d=PROPS[P.type];let lx=dx*co-dz*si,lz=dx*si+dz*co;
+  const tryP=(a,b)=>{const x=r2(P.x+a*co+b*si),z=r2(P.z-a*si+b*co);return inB(x,z)?[x,z]:null},hx=d.w/2+m+.02,hz=d.d/2+m+.02,o=[[(lx<0?-1:1)*hx,lz,hx-Math.abs(lx)],[(lx<0?1:-1)*hx,lz,hx+Math.abs(lx)],[lx,(lz<0?-1:1)*hz,hz-Math.abs(lz)],[lx,(lz<0?1:-1)*hz,hz+Math.abs(lz)]].sort((a,b)=>a[2]-b[2]);for(const q of o){const g=tryP(q[0],q[1]);if(g){A.x=g[0];A.z=g[1];break}}}}
+function goTo(A,T,stop){const dx=T.x-A.x,dz=T.z-A.z,d=Math.hypot(dx,dz);if(d<.02){A.x=r2(T.x-stop);return}A.x=r2(T.x-dx/d*stop);A.z=r2(T.z-dz/d*stop);const L=lims();A.x=clampN2(A.x,L[0],L[1]);A.z=clampN2(A.z,L[2],L[3])}
+function toProp(A,P,gap){const d=PROPS[P.type];if(d.f||d.s||['door','counter','desk','table'].includes(P.type)){const q=at(P,d.d/2+(gap||.42));if(inB(q.x,q.z)){A.x=q.x;A.z=q.z}else{const b=at(P,-d.d/2-(gap||.42));A.x=b.x;A.z=b.z}}else goTo(A,P,w2(d)+(gap||.42));A.rot=ang(A,P)}
+function onSurf(id,surf,A,c,where){let P=findP(id,A);if(P&&P.on&&(!surf||(S.props.find(p=>p.id===P.on)||{}).type===surf))return P;
+ let F=surf?findP(surf,A):S.props.filter(p=>isSurf(p.type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
+ if(!F){const q=where||spot(surf||'table',A.x+FW(A.rot)[0],A.z+FW(A.rot)[1],A.rot+180,[A.id]);F=addProp(surf||'table',q.x,q.z,q.rot);c.rep.push('   ➕ حطيت '+PROPS[surf||'table'].ar)}
+ if(P){P.on=F.id;P.x=F.x;P.z=F.z;P.rot=F.rot;syncProps()}else{P=addProp(id,F.x,F.z,F.rot,{on:F.id});c.rep.push('   ➕ حطيت '+PROPS[id].ar+' على ال'+PROPS[F.type].ar)}return P}
+/* يقعد قدام مكتب أو ترابيزة: كرسي في وشها */
+function sitAt(A,F,c){const d=PROPS[F.type];let q=at(F,d.d/2+.28);if(!inB(q.x,q.z))q=at(F,-d.d/2-.28);let C=S.props.find(p=>p.type==='chair'&&Math.hypot(p.x-q.x,p.z-q.z)<.45);const r=ang(q,F);if(!C){C=addProp('chair',q.x,q.z,r);c.rep.push('   ➕ حطيت كرسي قدام ال'+d.ar)}A.x=C.x;A.z=C.z;A.rot=r;setP(A,'sit');seatOn(A,C)}
+
+/* ---------- تنفيذ فعل واحد ---------- */
+function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.slice(1);let T=c.t.length?S.actors[c.t[0]]:null;const main=c.it.find(x=>!x.b&&(o.o||[]).includes(x.id))||c.it.find(x=>!x.b)||null,tool=c.it.find(x=>HOLD[x.id]&&(x.b||x.kind!=='p'));
+ if(!T&&o.t===2){T=oth.length?S.actors[c.subs[1]]:S.actors.filter(x=>x!==A).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0]||null;if(!T){ctx.rep.push('❌ «'+v[2].split('|')[0]+'» محتاج دمية تانية. ضيفها من تبويب الدمى');return''}}
+ const face=(X,Y)=>{if(!lying(X)&&!(X.on&&X.on!=='chair'))X.rot=ang(X,Y)};let oen='',surf='',b=o.b;
+ const P0=()=>{const id=main?main.id:o.def;return id&&PROPS[id]?ens(id,A,ctx):null};
+ if(!o.up&&!['lie','sit','die','wake','stand','watch'].includes(b)&&A.on)leave(A);
+ if(!o.up&&b!=='hold')A.hold='';
+ if(b==='lie'){const id=main&&['bed','sofa','bench'].includes(main.id)?main.id:findP('bed',A)?'bed':'';if(id){if(A.onId&&(S.props.find(p=>p.id===A.onId)||{}).type!==id)leave(A);
+   let P=findP(id,A);if(!P){const rs=[S.cam.az+(RATIOS[S.ratio]<1?32:70),S.cam.az-(RATIOS[S.ratio]<1?32:70),90,-90,0,180];let q=null;for(const r of rs){const s=spot(id,A.x,A.z,id==='bed'?r:r-90,[A.id],id==='bed'?2.1:0);if(!q)q=s;const f=FW(s.rot);if(id!=='bed'||inB(s.x+f[0]*2.1,s.z+f[1]*2.1)){q=s;break}}P=addProp(id,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[id].ar)}
+   A.rot=wrapA(id==='bed'?P.rot:P.rot+90);const s=at({x:P.x,z:P.z,rot:A.rot},.14);A.x=s.x;A.z=s.z;setP(A,o.p,{up:id==='bed'?.47:.42});seatOn(A,P,id==='bed'?.47:.42);oen='on the '+PROPS[id].en}
+  else{setP(A,o.p);oen='on the floor'}}
+ else if(b==='sit'){const id=main?main.id:'chair';if(['desk','table','counter'].includes(id)){if(A.on)leave(A);const F=ens(id,A,ctx);sitAt(A,F,ctx);oen='at the '+PROPS[id].en}
+  else{const k=['chair','sofa','bed','bench'].includes(id)?id:'chair';let P=k==='chair'&&!A.on?S.props.find(p=>p.type==='chair'&&!S.actors.some(x=>x!==A&&x.onId===p.id)&&Math.hypot(p.x-A.x,p.z-A.z)<6):findP(k,A);if(!P){const q=spot(k,A.x,A.z,k==='bed'?S.cam.az+55:sideR(A,48),[A.id]);P=addProp(k,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[k].ar)}
+   const n=S.actors.filter(x=>x!==A&&x.onId===P.id).length,s=k==='bed'?at(P,-.3+n*.7,PROPS.bed.w/2-.22):k==='chair'?{x:P.x,z:P.z}:at(P,k==='sofa'?.08:0,n%2?-.45:n?.45:S.actors.length>1&&k!=='chair'?-.42*(1):0);
+   if(k!=='chair'&&k!=='bed'&&n){const g=at(P,k==='sofa'?.08:0,n===1?.42:0);s.x=g.x;s.z=g.z}A.x=s.x;A.z=s.z;A.rot=wrapA(k==='bed'?P.rot+90:P.rot);setP(A,'sit');seatOn(A,P,k==='bed'?.05:0);oen='on the '+PROPS[k].en}}
+ else if(b==='wake'){const P=A.onId&&S.props.find(p=>p.id===A.onId);if(P&&P.type==='bed'){const s=at(P,-.3,PROPS.bed.w/2-.22);A.x=s.x;A.z=s.z;A.rot=wrapA(P.rot+90);setP(A,'sit',{up:.05});seatOn(A,P,.05);upper(A,'stretch')}else{A.on='';setP(A,'stretch');oen='-'}}
+ else if(b==='stand'){leave(A);setP(A,'idle')}
+ else if(b==='die'){if(main&&['bed','sofa'].includes(main.id)&&!A.on){const P=ens(main.id,A,ctx,S.cam.az+(RATIOS[S.ratio]<1?32:70));seatOn(A,P)}if(!(A.on==='bed'||A.on==='sofa')){if(A.on)leave(A);A.on='';setP(A,'dead')}else{const u=(A.j||{}).up||.47;if(lying(A))setP(A,'dead',{up:u,aLS:12});else{const P=S.props.find(p=>p.id===A.onId);A.rot=wrapA(P.rot);const s=at(P,.14);A.x=s.x;A.z=s.z;setP(A,'dead',{up:u,aLS:12})}}}
+ else if(b==='watch'){const id=main&&(PROPS[main.id])?main.id:'tv';if(['phone','book'].includes(id)&&!(main&&main.on)){upper(A,'hands');A.hold=id;oen='a '+id}
+  else{let P=findP(id,A);if(lying(A)){setP(A,'prop',{up:(A.j||{}).up})}
+   if(!P&&!A.on)A.rot=sideR(A);if(!P||main&&main.on&&!P.on){const base=A.on==='bed'?S.props.find(p=>p.id===A.onId):null,f=FW(A.rot);let q;const dist=base?PROPS.bed.d/2+.65:1.9,cx=base?base.x:A.x,cz=base?base.z:A.z;q={x:cx+f[0]*dist,z:cz+f[1]*dist,rot:A.rot+180};
+     if(!inB(q.x,q.z)||!clear(q.x,q.z,.35,[A.id,A.onId||'',(P||{}).id||''])){if(!A.on){for(let r=30;r<360;r+=30){const g=FW(A.rot+r),z={x:cx+g[0]*dist,z:cz+g[1]*dist,rot:A.rot+r+180};if(inB(z.x,z.z)&&clear(z.x,z.z,.35,[A.id])){q=z;break}}}else{const L=lims();q.x=clampN2(q.x,L[0]+.2,L[1]-.2);q.z=clampN2(q.z,L[2]+.2,L[3]-.2)}}
+     if(main&&main.on){let F=S.props.find(p=>p.type===main.on&&Math.hypot(p.x-q.x,p.z-q.z)<1.2);if(!F){F=addProp(main.on,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[main.on].ar+' قدامه')}if(P){P.on=F.id;P.x=F.x;P.z=F.z;P.rot=F.rot;syncProps()}else{P=addProp(id,F.x,F.z,F.rot,{on:F.id});ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' على ال'+PROPS[main.on].ar)}}
+     else{P=addProp(id,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' قدامه')}}
+   if(!A.on)A.rot=ang(A,P);const F=P.on&&S.props.find(p=>p.id===P.on);oen='the '+PROPS[id].en+(F?' placed on a '+PROPS[F.type].en+' in front of them':' in front of them')}}
+ else if(b==='go'){const inn=o.inn,bk=o.back;let P=null;if(T){goTo(A,T,.95);face(A,T);oen='toward '+T.name}else if(main||o.def){P=P0();if(P){if(inn){const q=at(P,1.1);A.x=q.x;A.z=q.z;A.rot=wrapA(P.rot);/* اللي واقف في سكة الباب يوسّع */S.actors.forEach(x=>{if(x===A||x.on)return;const g=at(P,.5);if(Math.hypot(x.x-g.x,x.z-g.z)<.8){const k=[.95,-.95].map(v=>at(P,.6,v)).find(m=>inB(m.x,m.z,.2)&&clear(m.x,m.z,.2,[x.id,A.id]));if(k){x.x=k.x;x.z=k.z}}})}else toProp(A,P,bk?.3:.45);oen='toward the '+PROPS[P.type].en}}
+   else{const f=FW(A.rot),L=lims();A.x=r2(clampN2(A.x+f[0]*1.5,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*1.5,L[2],L[3]));oen='forward'}setP(A,o.keep?o.p:ctx.state?'walk':'idle')}
+ else if(b==='flee'||b==='back'){const r=T?ang(T,A):b==='back'?A.rot+180:A.rot,f=FW(r),L=lims(),d=b==='back'?.8:1.8;A.x=r2(clampN2(A.x+f[0]*d,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*d,L[2],L[3]));if(b==='flee')A.rot=wrapA(r);setP(A,o.p)}
+ else if(b==='look'){if(T)face(A,T);else if(c.cam)face(A,{x:cam.position.x,z:cam.position.z});else if(main){if(main.id==='phone'){upper(A,'hands');A.hold='phone'}else{const P=P0();if(P){face(A,P);oen='the '+PROPS[P.type].en}}}if(!low(A)&&!(main&&main.id==='phone')&&(v[0]!=='turn'))setP(A,'idle')}
+ else if(b==='turnback'){A.rot=wrapA(ang(A,T)+180);setP(A,'idle')}
+ else if(b==='near'||b==='chase'||b==='dist'||b==='kid'){if(T){if(b==='near'){if(o.t===1&&!T){}if(lying(T)&&(T.on||'')){const P=S.props.find(p=>p.id===T.onId),d=PROPS[P.type],k=P.type==='bed'?at(P,-.35,d.w/2+.4):at(P,d.d/2+.4);A.x=k.x;A.z=k.z}else if(T.on&&o.d<.8)goTo(A,T,Math.max(.75,o.d));else goTo(A,T,o.d*((A.h||1)+(T.h||1))/2);A.rot=ang(A,T)}
+    if(b==='dist'){if(Math.hypot(A.x-T.x,A.z-T.z)<o.d-.2)goTo(A,T,o.d);A.rot=ang(A,T)}
+    if(b==='chase'){const f=FW(ang(A,T));T.on='';setP(T,'run');T.rot=ang(A,T);goTo(A,T,1.4);A.rot=T.rot}
+    if(b==='kid'){A.on='';setP(A,'carry');const q=at(A,.25);T.on='';T.x=q.x;T.z=q.z;T.rot=wrapA(A.rot+180);setP(T,'carried');if((T.h||1)>.8)ctx.rep.push('   💡 صغّر طول '+T.name+' من تبويب الدمى عشان تبان طفلة')}
+    if(b!=='kid')setP(A,o.p);
+    if(o.r&&!ctx.fixed.has(T.id)){if(lying(T)&&o.r!=='dead'){}else if(o.r==='dead'&&T.on&&lying(T))setP(T,'dead',{up:(T.j||{}).up});else{if(T.on&&['dead','stagger','guard','hug','handsup','hurt'].includes(o.r))leave(T),b==='near'&&(goTo(A,T,o.d),A.rot=ang(A,T));T.rot=ang(T,A);setP(T,o.r)}}}else setP(A,o.p)}
+ else if(b==='counter'){if(T){const F=ens('counter',A,ctx),h=PROPS.counter.d/2+.42,q=at(F,h),k=at(F,-h);A.x=k.x;A.z=k.z;T.x=q.x;T.z=q.z;A.rot=ang(A,T);T.rot=ang(T,A);setP(T,'give')}setP(A,o.p)}
+ else if(b==='at'){const id=main?main.id:o.def||'desk';if(id==='laptop'||id==='desk'||id==='table'){const LP=id==='laptop'?onSurf('laptop',main&&main.on||'desk',A,ctx).on:'',F=LP?S.props.find(p=>p.id===LP):ens(id,A,ctx);if(A.pose!=='sit'||Math.hypot(A.x-F.x,A.z-F.z)>1.1){if(A.on)leave(A);sitAt(A,F,ctx)}upper(A,o.p);oen='the '+PROPS[F.type].en}
+  else{const P=ens(id,A,ctx);toProp(A,P,.4);setP(A,o.p);oen='the '+PROPS[id].en}}
+ else if(b==='put'){const id=main&&PROPS[main.id]?main.id:'cup',P=onSurf(id,main&&main.on||'',A,ctx),F=S.props.find(p=>p.id===P.on);if(!A.on){toProp(A,F,.36);setP(A,o.p)}else upper(A,o.p);oen='the '+PROPS[id].en;surf=' on the '+PROPS[F.type].en}
+ else if(b==='take'){const id=main&&PROPS[main.id]?main.id:'bag';let P=findP(id,A);if(!P){const f=FW(A.rot),q=spot(id,A.x+f[0]*.55,A.z+f[1]*.55,A.rot,[A.id]);P=addProp(id,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' على الأرض')}const F=P.on&&S.props.find(p=>p.id===P.on);if(F){toProp(A,F,.36);setP(A,'give')}else{goTo(A,P,.5);A.rot=ang(A,P);setP(A,o.p)}oen='the '+PROPS[id].en}
+ else if(b==='carry'){if(T){goTo(A,T,.3);setP(A,'carry');setP(T,'carried');T.rot=wrapA(A.rot+180);const q=at(A,.25);T.x=q.x;T.z=q.z;oen=T.name}else{A.hold=tool?tool.id:'box';setP(A,o.p);oen=HOLD[A.hold].en}}
+ else if(b==='hold'){if(T){goTo(A,T,.65);A.rot=ang(A,T);setP(A,'give');oen=T.name}else{A.hold=tool?tool.id:'cup';upper(A,o.p);oen=HOLD[A.hold].en}}
+ else if(b==='ball'){let P=findP('ball',A);if(!P){const q=at(A,.75);P=addProp('ball',q.x,q.z,0);ctx.rep.push('   ➕ حطيت كورة')}else{goTo(A,P,.75);A.rot=ang(A,P)}setP(A,o.p)}
+ else if(b==='ride'){const P=ens(main&&PROPS[main.id]?main.id:o.def,A,ctx,S.cam.az+60);A.rot=wrapA(P.rot);const q=P.type==='car'?at(P,.05,.38):at(P,-.18);A.x=q.x;A.z=q.z;setP(A,'drive',{up:P.type==='car'?.12:.42});seatOn(A,P,P.type==='car'?.12:.42);oen='the '+PROPS[P.type].en}
+ else if(b==='hide'){const P=P0(),d=PROPS[P.type],from=T||cam.position,r=Math.atan2(P.x-from.x,P.z-from.z),g=Math.min(d.w,d.d)/2+.45;A.x=r2(P.x+Math.sin(r)*g);A.z=r2(P.z+Math.cos(r)*g);A.rot=ang(A,P);setP(A,o.p);oen='the '+PROPS[P.type].en}
+ else{const tgt=T||(c.cam?{x:cam.position.x,z:cam.position.z}:null);if(b==='face'&&tgt)face(A,tgt);else if(main&&PROPS[main.id]&&!HOLD[main.id]){const P=ens(main.id,A,ctx);face(A,P);oen='the '+PROPS[P.type].en}if(o.up)upper(A,o.p);else setP(A,o.p)}
+ /* اللي في الإيد */
+ if(!['watch','carry','hold','look','put','take','at'].includes(b)||b==='at'&&o.hold){const w=tool&&tool.id||o.hold;if(w&&HOLD[w]&&!['sleep','sit','walk'].includes(v[0])){A.hold=w;if(!oen)oen=HOLD[w].en}else if(tool)A.hold=tool.id}
+ /* باقي الفاعلين بيعملوا نفس الحاجة */
+ if(oth.length&&!(o.t===2&&!c.t.length))for(const i of oth){const h=ctx.rep.length;doClause(Object.assign({},c,{subs:[i]}),Object.assign({},ctx,{quiet:1}))}
+ S.actors.forEach(x=>{if(!x.on&&!['hug','carry','carried'].includes(x.pose))pushOut(x)});if(!A.on&&!T&&!lying(A)&&!['hug','carry','carried'].includes(A.pose))for(const x of S.actors)if(x!==A&&!x.on&&Math.hypot(x.x-A.x,x.z-A.z)<.45){const r=camRight();for(const k of[.7,-.7]){const q={x:r2(x.x+r[0]*k),z:r2(x.z+r[1]*k)};if(inB(q.x,q.z)&&clear(q.x,q.z,.2,[A.id,x.id])){A.x=q.x;A.z=q.z;break}}}
+ syncActors();if(o.kill)ctx.kill=1;ctx.used.push(...S.actors.map(x=>x.onId).filter(Boolean));
+ const n=T?T.name:'the other person',thing=T?T.name:c.cam?'the camera':oen,wp=A.hold&&(HOLD[A.hold]||{}).wp?' with '+HOLD[A.hold].en:' bare-handed',who=c.subs.map(i=>S.actors[i].name).filter(x=>!(o.t===2&&!c.t.length&&T&&x===T.name)).join(' and ');
+ let en=(c.awake&&v[0]==='sleep'?'lies down {o}':v[0]==='wake'&&oen==='-'?'stretches after waking up':v[3]).replace('{o}',oen||'').replace('{surf}',surf).replace('{tto}',thing&&(T||c.cam)?'to '+thing:'').replace('{tat}',thing?'at '+thing:'').replace('{tface}',thing?'to face '+thing:'around').replace('{to}',oen).replace('{from}',T?' from '+n:'').replace('{tof}',T?'of '+n:'').replace('{tobj}',thing||'something off-screen').replace('{att}',T?' at '+n:'').replace('{wpn}',wp).split('{t}').join(n);
+ if(who.includes(' and '))en=en.replace(/^(\w+)/,w=>w==='is'?'are':/(ch|sh|ss)es$/.test(w)?w.slice(0,-2):/ies$/.test(w)?w.slice(0,-3)+'y':w.replace(/s$/,''));
+ if(!ctx.quiet){c.en=who+' '+en.replace(/\s+/g,' ').trim();ctx.fixed=new Set(c.subs.map(i=>S.actors[i].id))}return c.en}
+
+/* ---------- تنفيذ كل السطور ---------- */
+function execAll(state){const ctx={rep:[],used:[],fixed:new Set(),state},frames=[],xen={};let ok=0;const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ for(const line of lines){const p=parseLine(line);if(!p.cl.length){const g=p.bad.map(w=>[w,near1(w)]).find(x=>x[1]);ctx.rep.push('❌ '+line+(g?'\n   «'+g[0]+'» مش في الدليل. قصدك «'+g[1]+'»؟':'\n   ما لقيتش فعل من الدليل في السطر ده'));continue}
+  p.cl.forEach((c,i)=>{if(c.v[0]==='sleep'&&p.cl[i+1]&&p.cl[i+1].v[4].up&&p.cl[i+1].subs[0]===c.subs[0])c.awake=1});
+  if(!p.cl[0].subs.length){ctx.rep.push('❌ '+line+'\n   اكتب اسم الدمية زي ما هو: '+S.actors.map(a=>a.name).join('، '));continue}
+  const at0=ctx.rep.length,e=[];for(const c of p.cl){if(!c.subs.length)continue;ctx.quiet=0;const r=doClause(c,ctx);if(r){const pc=e.length&&c.subs.join()===e.sj,sn=c.subs.map(i=>S.actors[i].name).join(' and ')+' ';e.push((e.length?(pc&&c.v[4].up?' and ':', then '):'')+(pc&&r.indexOf(sn)===0?r.slice(sn.length):r));e.sj=c.subs.join();ok++;frames.push(JSON.stringify(S.actors))}}
+  if(e.length){ctx.rep.splice(at0,0,'✅ '+line);xen[line]=e.join('')}
+  const un=p.bad.filter(w=>!/^(وهو|وهي|هو|هي|كان|بعدها|بعدين|فجاه|بسرعه|ببطء|بشده|الارض|ثم|و|يا|ده|دي)$/.test(w));if(un.length)ctx.rep.push('   ℹ️ كلمات مش في الدليل واتسابت: '+un.join('، ')+(near1(un[0])?' (قصدك «'+near1(un[0])+'»؟)':''))}
+ S.xen=xen;S.xkill=ctx.kill?1:0;return{rep:ctx.rep,frames,ok}}
+/* الكادر يوسع بالقدر اللي يبيّن الناس وحاجتهم */
+function fitAll(){const c=S.cam,pts=[];for(const A of S.actors){const h=A.h||1,u=(A.j||{}).up||0;if(lying(A)){const f=FW(A.rot);[-1,.9].forEach(k=>{pts.push([A.x+f[0]*k,u,A.z+f[1]*k],[A.x+f[0]*k,u+.45,A.z+f[1]*k])})}else[[-.35,0],[.35,0],[0,0]].forEach(([a])=>{const r=camRight();pts.push([A.x+r[0]*a,.02,A.z+r[1]*a],[A.x+r[0]*a,1.85*h+u,A.z+r[1]*a])})}
+ for(const P of S.props){if(!S.actors.some(A=>Math.hypot(A.x-P.x,A.z-P.z)<2.4))continue;const d=PROPS[P.type],y=propY(P);if((d.w>3||d.d>3)&&!S.actors.some(A=>A.onId===P.id)||d.wl)continue;[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{const q=at(P,b*d.d/2,a*d.w/2);pts.push([q.x,y,q.z],[q.x,Math.min(1.9,y+d.h),q.z])})}
+ const ok=()=>{applyCam();cam.updateMatrixWorld();return pts.every(p=>{const v=new THREE.Vector3(...p).project(cam);return v.z<1&&Math.abs(v.x)<.96&&Math.abs(v.y)<.96})};if(!pts.length||ok())return'';
+ const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[2]),k0=JSON.stringify(c);c.tx=r2((Math.min(...xs)+Math.max(...xs))/2);c.tz=r2((Math.min(...zs)+Math.max(...zs))/2);c.ty=.85;c.h=Math.max(c.h,1.7);const room=S.place==='room'||S.place==='pharmacy',legal=()=>{applyCam();const q=cam.position;return!room||Math.abs(q.x)<3.85&&q.z>-3.05};
+ for(let i=0;i<90&&!ok();i++){const d=c.d;if(c.d<8){c.d=r2(c.d+.2);if(!legal()){c.d=d;if(c.lens>18)c.lens--;else break}}else if(c.lens>18)c.lens--;else break}
+ if(!legal()){Object.assign(c,JSON.parse(k0));applyCam();return'⚠️ الكاميرا مش قادرة توسع من الزاوية دي، لفّها شوية'}return ok()?'🎯 وسّعت الكادر عشان كله يبان (↶ للتراجع)':'⚠️ المشهد واسع على المقاس ده، راجع الكاميرا'}
+
+/* ---------- عرض الحركة ---------- */
+let playing=0,lastFr=null;const NUMK=['lean','tw','roll','hP','hRl','aLF','aLS','eL','aLT','aRF','aRS','eR','aRT','hL','sL','kL','kLT','hR','sR','kR','kRT','px','py','pz','drop','up','lay'];
+function playFr(fr){if(!fr||fr.length<2)return;const id=++playing,F=fr.map(x=>JSON.parse(x)),D=950,t0=performance.now(),ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+ const step=now=>{if(id!==playing)return;const q=Math.max(0,now-t0)/D,i=Math.min(F.length-2,Math.floor(q)),t=Math.min(1,q-i);if(q>=F.length-1){playing++;syncActors();req();return}
+  for(const A of S.actors){const a=F[i].find(x=>x.id===A.id)||A,b=F[i+1].find(x=>x.id===A.id)||A,o=actorObjs[A.id];if(!o)continue;const pa=poseOf(a),pb=poseOf(b),k=ez(t),mix=(u,w)=>u+(w-u)*k,j={},mv=Math.hypot(b.x-a.x,b.z-a.z);NUMK.forEach(n=>{j[n]=mix(+pa[n]||0,+pb[n]||0)});
+   if(mv>.45&&j.lay<.05&&t<.95){const s=Math.sin(t*Math.PI*2*Math.max(1,Math.round(mv/.9)))*28*Math.sin(t*Math.PI);j.hL+=s;j.hR-=s;j.kL+=Math.max(0,-s);j.kR+=Math.max(0,s);j.aLF-=s*.7;j.aRF+=s*.7}
+   const dr=((b.rot-a.rot+540)%360+360)%360-180;applyPose(o,{pose:'idle',j,x:mix(a.x,b.x),z:mix(a.z,b.z),rot:a.rot+dr*k,head:mix(a.head||0,b.head||0),h:b.h})}
+  req();requestAnimationFrame(step)};requestAnimationFrame(step)}
+
+/* ---------- الواجهة ---------- */
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+async function runDolls(state){if(!(S.extra||'').trim()){toast('اختار فعل من الدليل، أو اكتب سطر');return}
+ playing++;snapHist();/* المثال الجاهز (لكمة أحمد لكريم) ما يدخلش مع كلامه */{const f=fresh();if(JSON.stringify(S.steps)===JSON.stringify(f.steps)){S.steps={start:{a:'',v:'',t:'',x:''},contact:{cut:true},react:{a:'',v:'',t:'',x:''},doer:{a:'',v:'',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}};if(!S.snapA&&S.actors.length===2&&S.actors.every((x,i)=>x.pose==='guard'&&x.x===f.actors[i].x&&x.z===f.actors[i].z))S.actors.forEach(x=>{x.pose='idle';x.j={};x.rot=0});renderSteps()}}if(S.snapB&&S.snapB.run&&S.snapA&&same(S.actors,S.snapB.actors))S.actors=JSON.parse(JSON.stringify(S.snapA.actors));
+ const start=JSON.stringify(S.actors);let R=execAll(state),fit='';
+ if(!state&&R.ok){/* القطع اتحطت: نرجع الناس لمكانهم، نصوّر البداية، وننفّذ */
+  const added=R.rep;S.actors=JSON.parse(start);S.actors.forEach(x=>{if(!x.on)pushOut(x)});syncActors();const st0=JSON.stringify(S.actors);R=execAll(false);R.rep=added;
+  if($('fitX').checked)fit=fitAll();const end=S.actors;S.actors=JSON.parse(st0);syncActors();S.snapA=null;await snap('A');S.snapA.run=1;S.actors=end;syncActors();await snap('B');S.snapB.run=1;lastFr=[st0].concat(R.frames)}
+ else if(R.ok){S.snapA=S.snapB=null;window._fullA=window._fullB=null;$('pConv').value='';lastFr=[start].concat(R.frames);if($('fitX').checked)fit=fitAll()}
+ S.xmode=state?'state':'move';syncActors();syncProps();save();req();
+ $('actRep').style.display='block';$('actRep').textContent=R.rep.concat(fit?[fit]:[]).join('\n')+(R.ok?state?'\n\n📌 الدمى بقت في الوضع ده من أول اللقطة.':'\n\n📸 اتصوّرت البداية والنهاية.':'\n\nما اتنفذش حاجة.');
+ renderAll();tmDraw();buildPrompts();$('playX').style.display=R.ok?'':'none';if(R.ok)playFr(lastFr);toast(R.ok?'اتنفّذ على الدمى ✓':'راجع السطور',2500)}
+$('runAct').onclick=()=>runDolls(false);$('runState').onclick=()=>runDolls(true);$('playX').onclick=()=>playFr(lastFr);
+/* بناء الجملة بالاختيار */
+let dCat='all',dV=null,dT='',dO='',dF='';const vAr=v=>v[2].split('|')[0],oAr=id=>(PROPS[id]||HOLD[id]).ar;
+function sent(){const A=main();if(!A||!dV)return'';const o=dV[4],T=S.actors.find(a=>a.id===dT);let s=A.name+' '+vAr(dV);if(T)s+=o.tp==='لـ'?' لـ'+T.name:o.tp?' '+o.tp+' '+T.name:' '+T.name;if(dO)s+=(o.op?' '+o.op:'')+' '+oAr(dO);if(dF&&dO)s+=' على '+oAr(dF);return s.replace('لـ ','ل').replace('لـ','ل')}
+function dDraw(){const A=main(),btn=(k,v,t,on)=>`<button type="button" data-${k}="${v}"${on?' class="on"':''}>${t}</button>`;
+ $('dWho').innerHTML=S.actors.map(a=>btn('dw',a.id,'<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+a.color+'"></i> '+CORE.esc(a.name),A&&a.id===A.id)).join('');
+ $('dCats').innerHTML=DD.CATS.map(c=>btn('dc',c[0],c[1],dCat===c[0])).join('');
+ const q=norm($('dQ').value),L=DD.VERBS.filter(v=>q?norm(v[2]).includes(q)||norm(v[2]).split('|').some(k=>k.includes(q.replace(/^[به](?=[يتن])/,'').replace(/^[تن]/,'ي'))):dCat==='all'||v[1]===dCat);
+ $('dVerbs').innerHTML=L.map(v=>btn('dv',v[0],vAr(v),dV===v)).join('')||'<span class="m">مش في الدليل. جرّب كلمة تانية، أو اكتب في البحث أول حروف الفعل.</span>';
+ let h='';if(dV){const o=dV[4],ot=S.actors.filter(a=>A&&a.id!==A.id);if(o.t)h+='<label class="m">'+(o.t===2?'مع مين؟':'مع مين؟ (اختياري)')+'</label><div class="chips">'+(ot.map(a=>btn('dt',a.id,CORE.esc(a.name),dT===a.id)).join('')||'<span class="m">ضيف دمية تانية من تبويب 🧍 الدمى</span>')+'</div>';
+  if(o.o)h+='<label class="m">على إيه؟ (اختياري)</label><div class="chips">'+o.o.map(x=>btn('do',x,oAr(x),dO===x)).join('')+'</div>';
+  if(dO&&PROPS[dO]&&PROPS[dO].t&&['watch','put'].includes(dV[0]))h+='<label class="m">والـ'+oAr(dO)+' محطوط على؟ (اختياري)</label><div class="chips">'+['table','desk','nightstand','counter'].map(x=>btn('df',x,oAr(x),dF===x)).join('')+'</div>';
+  h+='<div style="border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:700">'+CORE.esc(sent())+'</div><div class="row"><button class="p" type="button" id="dAdd" style="flex:1">➕ أضف للسطور</button><button type="button" id="dAnd">➕ كمّل على آخر سطر</button></div>'}
+ $('dMore').innerHTML=h;
+ $('dObjs').innerHTML=Object.keys(PROPS).map(k=>btn('dp',k,'➕ '+PROPS[k].ar)).join('');$('dHold').innerHTML=btn('dh','','✋ فاضية',A&&!A.hold)+Object.keys(HOLD).map(k=>btn('dh',k,HOLD[k].ar,A&&A.hold===k)).join('')}
+$('dQ').oninput=dDraw;
+$('p-acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,A=main();
+ if(d.dw){S.sel=d.dw;S.selProp=null;if(dT===d.dw)dT='';save();renderAll();req();tmDraw();return}if(d.dc){dCat=d.dc;$('dQ').value='';dDraw();return}
+ if(d.dv){dV=DD.VERBS.find(v=>v[0]===d.dv);dO='';dF='';const ot=S.actors.filter(a=>A&&a.id!==A.id);dT=dV[4].t===2&&ot[0]?(ot.find(a=>a.id===dT)||ot[0]).id:'';dDraw();$('dMore').scrollIntoView({block:'nearest'});return}
+ if(d.dt){dT=dT===d.dt&&dV[4].t!==2?'':d.dt;dDraw();return}if(d.do){dO=dO===d.do?'':d.do;dF='';dDraw();return}if(d.df){dF=dF===d.df?'':d.df;dDraw();return}
+ if(b.id==='dAdd'||b.id==='dAnd'){const s=sent();if(!s)return;const L=(S.extra||'').split('\n').filter(x=>x.trim());if(b.id==='dAnd'&&L.length){const nm0=A.name;L[L.length-1]+=(s.indexOf(nm0+' ')===0&&L[L.length-1].includes(nm0)?' و'+s.slice(nm0.length+1):'، '+s)}else L.push(s);S.extra=L.join('\n');$('extraAct').value=S.extra;save();buildPrompts();dV=null;dT=dO=dF='';dDraw();toast('اتضاف. لما تخلص دوس «▶️ نفّذ»',2000);return}
+ if(d.dp){snapHist();const q=spot(d.dp,A?A.x+FW(A.rot)[0]:S.cam.tx,A?A.z+FW(A.rot)[1]:S.cam.tz,PROPS[d.dp].f&&A?A.rot+180:0,[]),P=addProp(d.dp,q.x,q.z,q.rot);S.selProp=P.id;save();req();renderAll();tmDraw();toast('➕ '+PROPS[d.dp].ar+' (↶ للتراجع)',1800);return}
+ if(d.dh!==undefined&&A){snapHist();A.hold=d.dh;syncActors();save();req();buildPrompts();dDraw()}});
+$('clrX').onclick=()=>{if(!(S.extra||'').trim())return;snapHist();S.extra='';S.xen={};S.xkill=0;$('extraAct').value='';save();buildPrompts()};
 /* ===== مخرج جيميناي: يبني المشهد بالدمى والأشياء والكروكي ويراجع نفسه ===== */
 let gemHist=[],mimLock=new Map(),gemPhoto='',mimPoseOK=true;
 const GEM_SYS=`You are the scene-blocking engine of a 3D mannequin director board. You turn the director's Egyptian-Arabic description into exact JSON that the app applies to the 3D scene. Reply with ONE JSON object only, no markdown, no text outside it.
@@ -956,7 +1139,7 @@ LIGHTS: ${Object.entries(LIGHTS).map(([k,l])=>k+' ('+l.ar+')').join(', ')}. PLAC
 
 OUTPUT SCHEMA:
 {"say":"one or two short Egyptian-Arabic sentences telling the director what you set and anything you could not do",
- "actors":[{"name":"Arabic name","desc":"optional look description","h":1,"x":0,"z":0,"rot":0,"face":"optional","pose":"idle","j":{},"head":0}],
+ "actors":[{"name":"Arabic name","desc":"optional look description","h":1,"x":0,"z":0,"rot":0,"face":"optional","pose":"idle","j":{},"head":0,"hold":"optional: ${Object.keys(HOLD).join('|')}"}],
  "props":[{"type":"table","x":0,"z":0,"rot":0}],
  "cam":{"az":0,"h":1.55,"d":4.2,"lens":35,"tx":0,"ty":1.25,"tz":0},
  "light":"day","place":"room","placeDesc":"English one-line setting","ratio":"9:16","extra":"optional short Arabic director notes for things the mannequins cannot show (expressions, eyes, hands detail)"}
@@ -973,7 +1156,7 @@ function gemApply(o,keepSk){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN
    if(A)pool.splice(pool.indexOf(A),1);else{const used=new Set(out.map(a=>a.color).concat(pool.map(a=>a.color)));A={id:'a'+Date.now()+out.length,color:COLORS.find(c=>!used.has(c))||COLORS[out.length%COLORS.length],x:0,z:0,rot:0,pose:'idle',h:1,head:0,desc:''}}
    A.name=name;if(it.desc!=null)A.desc=String(it.desc);A.h=num(it.h,A.h||1,.5,1.3);A.x=+num(it.x,A.x,-12,12).toFixed(2);A.z=+num(it.z,A.z,-12,12).toFixed(2);A.rot=Math.round(num(it.rot,A.rot||0,-360,360));
    {const lk=it.keepPose!==false&&mimLock.get(A.id);if(!lk)mimLock.delete(A.id);const old=A.j||{},oh=A.head||0;A.pose=POSES[it.pose]?it.pose:'idle';const j={};if(it.j&&typeof it.j==='object')for(const k in it.j)if(JK.has(k)&&isFinite(+it.j[k]))j[k]=Math.round(+it.j[k]);
-    A.head=Math.round(num(it.head,0,-90,90));if(lk){for(const k of lk){if(k==='head')A.head=oh;else if(old[k]!=null)j[k]=old[k]}}A.j=j}A._face=it.face;out.push(A)}
+    A.head=Math.round(num(it.head,0,-90,90));if(lk){for(const k of lk){if(k==='head')A.head=oh;else if(old[k]!=null)j[k]=old[k]}}A.j=j}A._face=it.face;if(it.hold!==undefined)A.hold=HOLD[it.hold]?it.hold:'';A.on='';A.onId='';out.push(A)}
   const gone=pool.map(a=>a.name);S.actors=out;if(gone.length)rep.push('🗑️ شلت: '+gone.join('، '));if(!S.actors.find(a=>a.id===S.sel))S.sel=S.actors[0]&&S.actors[0].id}
  if(Array.isArray(o.props)){S.props=o.props.filter(p=>p&&PROPS[p.type]).slice(0,12).map((p,i)=>({id:'p'+Date.now()+i,type:p.type,x:+num(p.x,0,-12,12).toFixed(2),z:+num(p.z,0,-12,12).toFixed(2),rot:Math.round(num(p.rot,0,-360,360))}));syncProps()}
  for(const A of S.actors){const f=A._face;delete A._face;if(!f)continue;let tx,tz;
@@ -986,12 +1169,12 @@ function gemApply(o,keepSk){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN
  syncActors();applyCam();for(const A of S.actors){const ob=actorObjs[A.id];if(ob&&!(POSES[A.pose]||{}).lay)mimGround(ob,A)}
  rep.push(...gemSafe());if(keepSk&&S.sketch.strokes.concat(S.sketch.labels).some(x=>!x.ref)){S.sketch.strokes=S.sketch.strokes.filter(x=>x.ref);S.sketch.labels=S.sketch.labels.filter(x=>x.ref);rep.push('🗺️ رسمك اتحوّل لكروكي مربوط بالمشهد (لو عايز رسمك الأصلي دوس ↶)')}gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
 /* قاعد ومافيش تحته حاجة؟ يتحط كرسي */
-function seatFix(rep){let add=0;for(const A of S.actors){const p=poseOf(A);if(p.lay||Math.abs(p.px||0)>50||Math.abs(p.pz||0)>50)continue;if(!((p.hL||0)>=55&&(p.hR||0)>=55))continue;
-  const under=(S.props||[]).some(P=>{if(P.type!=='chair'&&P.type!=='sofa'&&P.type!=='box')return false;const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=A.x-P.x,dz=A.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);return Math.abs(lx)<d.w/2+.2&&Math.abs(lz)<d.d/2+.25});
+function seatFix(rep){let add=0;for(const A of S.actors){const p=poseOf(A);if(p.ns||A.on)continue;if(p.lay||Math.abs(p.px||0)>50||Math.abs(p.pz||0)>50)continue;if(!((p.hL||0)>=55&&(p.hR||0)>=55))continue;
+  const under=(S.props||[]).some(P=>{if(P.type!=='chair'&&P.type!=='sofa'&&P.type!=='box'&&P.type!=='bed'&&P.type!=='bench')return false;const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=A.x-P.x,dz=A.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);return Math.abs(lx)<d.w/2+.2&&Math.abs(lz)<d.d/2+.25});
   if(under)continue;const r=A.rot*DEG;S.props=S.props||[];S.props.push({id:'p'+Date.now()+(add++),type:'chair',x:+(A.x-Math.sin(r)*.08).toFixed(2),z:+(A.z-Math.cos(r)*.08).toFixed(2),rot:A.rot});rep&&rep.push('🪑 حطيت كرسي تحت '+A.name+' عشان قاعد')}
  if(add)syncProps();return add}
 function gemPush(rep){
- for(const A of S.actors)for(const P of S.props||[]){if(P.type==='chair'||P.type==='sofa')continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
+ for(const A of S.actors)for(const P of S.props||[]){if(['chair','sofa','bed','bench','bike'].includes(P.type)||P.on||PROPS[P.type].t||A.onId===P.id)continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
   let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
   if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=(lx<0?-1:1)*hx;else lz=(lz<0?-1:1)*hz;A.x=+(P.x+lx*co+lz*si).toFixed(2);A.z=+(P.z-lx*si+lz*co).toFixed(2);if(!rep.includes('↔️ زقّيت '+A.name+' بره ال'+d.ar))rep.push('↔️ زقّيت '+A.name+' بره ال'+d.ar)}
 }
@@ -1420,7 +1603,7 @@ $('newShot').onclick=async()=>{mimRef='';gemPhoto='';mimLock.clear();const has=S
  else if(!confirm('تبدأ لقطة جديدة؟')){return}
  snapHist();const f=fresh();if(!HO){S.actors=JSON.parse(JSON.stringify(f.actors));S.sel=S.actors[0]&&S.actors[0].id;S.ratio=f.ratio;S.light=f.light;S.place=f.place;S.placeDesc=f.placeDesc;S.cam=Object.assign({},f.cam);buildPlace();size()}const n=S.actors.length;applyCam();
  S.actors.forEach((a,i)=>{a.pose='idle';a.j={};a.head=0;a.x=+((i-(n-1)/2)*1.2).toFixed(2);a.z=0;a.rot=Math.round(Math.atan2(cam.position.x-a.x,cam.position.z-a.z)/DEG)});
- S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.sketch=f.sketch;S.props=[];S.move='still';
+ S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.xen={};S.xkill=0;S.xmode='';S.sketch=f.sketch;S.props=[];S.move='still';
  $('actRep').style.display='none';$('pConv').value='';$('extraAct').value='';
  if(!HO)S.cam=Object.assign({},f.cam);mimPoseOK=true;mimLastURL='';gemHist=[];
  if(mimURL){try{URL.revokeObjectURL(mimURL)}catch(e){}mimURL=''}
@@ -1432,8 +1615,8 @@ $('newShot').onclick=async()=>{mimRef='';gemPhoto='';mimLock.clear();const has=S
 $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A')};
 /* ===== تشغيل ===== */
 window.addEventListener('resize',()=>{size();req()});
-syncActors();syncProps();buildPlace();size();renderAll();tmDraw();loop();
-window.DIR={plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
+$('fitX').checked=!HO;syncActors();syncProps();buildPlace();size();renderAll();tmDraw();loop();
+window.DIR={parse:s=>parseLine(s).cl.map(c=>c.v[0]),plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
