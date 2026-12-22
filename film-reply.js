@@ -39,7 +39,7 @@ function put(fn,k,t){const P=p(),done=()=>{P.pend=null;st.save();render();window
   P.step=2;P.paste=t;st.save();render();applyParse(add);if(!P.paste){P.pend=null;st.save();bar()}return}
  if(fn==='fix'){applyFix(t);return}
  if(fn==='team'){P.step=0;P.teamR=t;P.pend=null;st.save();render();applyTeam('teamR');return}
- if(fn==='teamBoard'){P.step=2;P.teamB=t;P.pend=null;st.save();render();const b=document.querySelector('[data-a="teamBApply"]');if(b)b.click();return}
+ if(fn==='teamBoard'){P.step=3;P.teamB=t;P.pend=null;st.save();render();const b=document.querySelector('[data-a="teamBApply"]');if(b)b.click();return}
  const f={ideas:'idea',write:'script',epSum:'epSum'}[fn];
  if((P[f]||'').trim()&&!confirm('الخانة فيها كلام. أبدّله بالرد؟ (القديم بيتحفظ في السجل 🕘)'))return;
  st.snap('قبل لصق رد الذكاء',true);P.step=0;P[f]=t;done();toast('✓ الرد اتحط في خانة '+NAMES[fn],3500);
