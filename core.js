@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro119';
+const CORE=window.CORE={};CORE.VER='html-pro120';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -51,14 +51,34 @@ CORE.oldStudio=async function(){let a=null,b=null;try{a=JSON.parse(localStorage.
  const S=(b&&(!a||(b._ts||0)>(a._ts||0)))?b:a;return {chars:(S&&S.chars||[]).filter(c=>c&&c.name),places:(S&&S.places)||[],props:(S&&S.props)||[]}};
 
 /* ---------- تخزين مشروع الاستوديو + سجل نسخ ---------- */
+/* نطلب من المتصفح ما يمسحش بيانات الاستوديو لما مساحة الموبايل تقل */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(y=>y||navigator.storage.persist()).catch(()=>{})}catch(e){}
+
+/* ---------- سجل النسخ: الكلام لكل نسخة، والصورة الواحدة محفوظة مرة واحدة مهما اتكررت ---------- */
+CORE.HISTN=20;
+CORE.histPack=(function(){const RX=/"(data:[a-z]+\/[^"]{1500,})"/g,seen=new Map();
+ const h=t=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
+ const id=t=>{let k=seen.get(t);if(!k){k=h(t);if(seen.size>300)seen.clear();seen.set(t,k)}return k};
+ return {pack:(raw,imgs)=>raw.replace(RX,(m,d)=>{const k=id(d);imgs[k]=d;return '"~img:'+k+'"'}),
+  open:(t,imgs)=>t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>'"'+(imgs[k]||'')+'"')}})();
+CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
+ const item=x=>{const o={ts:x.ts,why:x.why,t:x.t};Object.defineProperty(o,'raw',{get:()=>CORE.histPack.open(o.t,imgs)});return o};
+ const trim=()=>{const u=new Set();L=L.filter(x=>x.why!=='عند الفتح'&&x.why!=='تلقائي'||!u.has(x.t)&&(u.add(x.t),true)).slice(0,CORE.HISTN);const used={};L.forEach(x=>x.t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>{if(imgs[k])used[k]=imgs[k]}));imgs=used};
+ const write=()=>{const raw=JSON.stringify({v:2,imgs,list:L.map(x=>({ts:x.ts,why:x.why,t:x.t}))});wait=wait.then(()=>CORE.idb.set(H,{ts:Date.now(),raw})).then(ok=>{
+  if(ok){try{localStorage.removeItem(H)}catch(e){}return}
+  for(const n of [6,3,1]){try{localStorage.setItem(H,JSON.stringify(L.slice(0,n).map(x=>({ts:x.ts,why:x.why,raw:x.raw}))));return}catch(e){}}});return wait};
+ const add=j=>{let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;const l=Array.isArray(d)?d.map(x=>({ts:x.ts,why:x.why,t:CORE.histPack.pack(x.raw||'{}',imgs)})):(Object.assign(imgs,d.imgs||{}),d.list||[]);const have=new Set(L.map(x=>x.ts));l.forEach(x=>{if(x&&x.t&&!have.has(x.ts))L.push(x)})};
+ const load=CORE.idb.get(H).then(r=>{add(r&&r.raw);let old='';try{old=localStorage.getItem(H)||''}catch(e){}add(old);L.sort((a,b)=>b.ts-a.ts);trim();ready=true;if(old||L.length&&!(r&&r.raw))return write()});
+ return {list:()=>L.map(item),ready:load,push(why,raw){let ts=Date.now();if(L.length&&ts<=L[0].ts)ts=L[0].ts+1;L.unshift({ts,why,t:CORE.histPack.pack(raw,imgs)});if(ready){trim();return write()}return load.then(()=>{trim();return write()})}}};
+
 CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.assign({},def,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){P=Object.assign({},def)}
- let last='';const api={get:()=>P,
-  save(){const raw=JSON.stringify(P);CORE.persist(K,raw,()=>{Object.keys(localStorage).filter(k=>k.indexOf('hs_hist_')===0).forEach(k=>{let h=[];try{h=JSON.parse(localStorage.getItem(k)||'[]')}catch(x){}try{localStorage.setItem(k,JSON.stringify(h.slice(0,2)))}catch(x){localStorage.removeItem(k)}})})},
-  snap(why,force){try{const raw=JSON.stringify(P);if(!force&&raw===last)return;last=raw;let h=JSON.parse(localStorage.getItem(H)||'[]');h.unshift({ts:Date.now(),why:why||'',raw});for(const n of [12,6,3,1]){try{localStorage.setItem(H,JSON.stringify(h.slice(0,n)));break}catch(e){}}}catch(e){}},
-  hist(){try{return JSON.parse(localStorage.getItem(H)||'[]')}catch(e){return []}},
+ const HS=CORE.histStore(H);let last='';const api={get:()=>P,
+  save(){const raw=JSON.stringify(P);CORE.persist(K,raw)},
+  snap(why,force){try{const raw=JSON.stringify(P);if(!force&&raw===last)return;last=raw;HS.push(why||'',raw)}catch(e){CORE.log('snap '+ns,e)}},
+  hist(){return HS.list()},histReady:HS.ready,
   set(o){P=Object.assign({},def,o||{});api.save()},
   reset(){P=JSON.parse(JSON.stringify(def));api.save()},
-  restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;api.snap('قبل الاسترجاع',true);P=Object.assign({},def,JSON.parse(x.raw));api.save();return true}};
+  restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;const raw=x.raw;api.snap('قبل الاسترجاع',true);P=Object.assign({},def,JSON.parse(raw));api.save();return true}};
  setInterval(()=>api.snap('تلقائي'),300000);
  CORE.restoreBig(K).then(raw=>{if(!raw)return;try{P=Object.assign({},def,JSON.parse(raw));window.dispatchEvent(new CustomEvent('hs-store',{detail:ns}))}catch(e){}});
  return api};
@@ -718,25 +738,54 @@ C.gdUpload=async function(name,blob,props,parentId){const meta={name,parents:[pa
  const u=await fetch(loc,{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});if(!u.ok)throw new Error('رفع الملف فشل ('+u.status+')');return (await u.json()).id};
 C.gdFind=async function(q){const l=await (await f(API+'/drive/v3/files?q='+encodeURIComponent(q+' and trashed=false')+'&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime,size,appProperties)')).json();return l.files||[]};
 C.gdBlob=async function(id){return await (await f(API+'/drive/v3/files/'+id+'?alt=media')).blob()};
-C.backupCollect=async function(){const d={type:'hisham-studios-backup',v:2,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{}};
- for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1')d.keys[k]=localStorage.getItem(k)}
+/* أدوات بتحفظ في مخزن لوحدها: ماكينة الإعلانات وتنفيذ بلقطات جاهزة */
+const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة']],EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
+const extOpen=(n,s,make)=>new Promise(r=>{try{const q=indexedDB.open(n,make?1:undefined);q.onupgradeneeded=()=>{if(make)q.result.createObjectStore(s);else{try{q.transaction.abort()}catch(e){}}};q.onerror=()=>r(null);q.onblocked=()=>r(null);q.onsuccess=()=>{const d=q.result;if(d.objectStoreNames.contains(s))r(d);else{d.close();r(null)}}}catch(e){r(null)}});
+const extAll=async(n,s)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],q=d.transaction(s).objectStore(s).openCursor();q.onsuccess=()=>{const c=q.result;if(c){o.push([c.key,c.value]);c.continue()}else r(o)};q.onerror=()=>j(q.error)})}finally{d.close()}};
+const extPut=async(n,s,k,v)=>{const d=await extOpen(n,s,true);if(!d)return false;try{return await new Promise(r=>{try{const t=d.transaction(s,'readwrite');t.objectStore(s).put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}finally{d.close()}};
+const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
+const unb64=(t,type)=>{const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:type||''})};
+/* الملف الصغير بيدخل جوه النسخة، والكبير (فيديو) بيرجع في big عشان يترفع لوحده أو يتقال إنه مش موجود */
+C.backupCollect=async function(){const d={type:'hisham-studios-backup',v:3,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1'||EXTK.test(k))d.keys[k]=localStorage.getItem(k)}
  for(const k of await C.idb.keys()){if(/^hs_(?!trc|dirty|media_)/.test(k)&&!(k in d.keys)){const r=await C.idb.get(k);if(r&&r.raw)d.keys[k]=r.raw}}
+ for(const [n,s] of EXT){let l=[];try{l=await extAll(n,s)}catch(e){C.log('backup '+n,e);d.partial=(d.partial||[]).concat(n)}
+  for(const [k,v] of l){if(!(v instanceof Blob)){d.ext.push({n,s,k,v});continue}
+   if(v.size>SMALL||sum+v.size>TOTAL){big.push({n,s,k,blob:v});continue}
+   sum+=v.size;d.ext.push({n,s,k,type:v.type,name:v.name||'',b64:await b64(v)})}}
  try{const g=JSON.parse(localStorage.getItem(GDK)||'{}');d.keys[GDK]=JSON.stringify({cid:g.cid})}catch(e){}
- return d};
-C.backupApply=async function(d){Object.entries(d.keys||{}).forEach(([k,v])=>{if(/^hs_(film|ad|song|doc|montage|content|lib)$/.test(k))C.persist(k,v);else try{localStorage.setItem(k,v)}catch(x){}});await new Promise(r=>setTimeout(r,400))};
+ Object.defineProperty(d,'big',{value:big});return d};
+/* الرد بيقول الحقيقة: ok = اللي اتحفظ فعلًا، bad = أسماء اللي ما اتحفظش */
+const NMK=k=>({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
+const BIGK=/^hs_(film|ad|song|doc|montage|content|lib)$/;
+C.backupApply=async function(d){const R={ok:0,bad:[]},fail=n=>{if(!R.bad.includes(n))R.bad.push(n)},K=Object.entries(d.keys||{}),late=[];
+ for(const [k,v] of K)if(BIGK.test(k)||/^hs_hist_/.test(k)){const ts=Date.now(),ok=await C.idb.set(k,{ts,raw:v});
+  if(/^hs_hist_/.test(k)){if(ok){localStorage.removeItem(k);R.ok++}else fail(NMK(k));continue}
+  if(ok){localStorage.removeItem(k);R.ok++}late.push([k,v,ts,ok])}
+ for(const [k,v] of K)if(!BIGK.test(k)&&!/^hs_hist_/.test(k)){try{localStorage.setItem(k,v);R.ok++}catch(e){C.log('restore '+k,e);fail(NMK(k))}}
+ for(const [k,v,ts,ok] of late){try{localStorage.setItem(k,v);localStorage.setItem('hs_ts~'+k,ts);if(!ok)R.ok++}catch(e){try{localStorage.removeItem(k)}catch(x){}if(!ok)fail(NMK(k))}}
+ for(const x of d.ext||[]){const e=EXT.find(y=>y[0]===x.n&&y[1]===x.s);if(!e)continue;let v=x.v;if(x.b64!==undefined){v=unb64(x.b64,x.type);if(x.name)v=new File([v],x.name,{type:x.type||''})}
+  if(await extPut(x.n,x.s,x.k,v))R.ok++;else fail(e[2])}
+ return R};
+C.backupMsg=r=>r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما اتحفظتش: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.\nالمساحة غالبًا مليانة: فضّي مساحة على الجهاز وجرّب «رجّع» تاني. النسخة نفسها سليمة.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')';
 /* رفع: كل الشغل + (اختياري) ملفات المونتاج */
-C.backupToDrive=async function(withMedia,log){log=log||(()=>{});if(!(await C.gdConnect()))return false;const fid=await folder();const d=await C.backupCollect();d.media=[];
+C.backupToDrive=async function(withMedia,log){log=log||(()=>{});if(!(await C.gdConnect()))return false;const fid=await folder();const d=await C.backupCollect();d.media=[];d.extFiles=[];C._bkSkip=0;
  if(withMedia){let M=[];try{const J=JSON.parse(d.keys.hs_montage||'{}');M=(J.media||[]).slice();if(J.logo)M.push({id:'logo',name:'logo-'+(J.logo.name||'')})}catch(e){}const up=await C.gdFind("appProperties has { key='hsm' and value='1' }");
   for(let i=0;i<M.length;i++){const m=M[i],ex=up.find(x=>x.appProperties&&x.appProperties.mid===m.id);if(ex){d.media.push({id:m.id,fid:ex.id});continue}
    const r=await C.idb.get('hs_media_'+m.id);if(!r||!r.blob)continue;log('⬆️ برفع '+m.name+' ('+(i+1)+'/'+M.length+')…');
    const id=await C.gdUpload('مونتاج - '+m.name,r.blob,{hsm:'1',mid:m.id},fid);d.media.push({id:m.id,fid:id})}}
+ if(withMedia&&d.big.length){const up=await C.gdFind("appProperties has { key='hse' and value='1' }");
+  for(let i=0;i<d.big.length;i++){const x=d.big[i],xk=x.n+'|'+x.k+'|'+x.blob.size,ex=up.find(u=>u.appProperties&&u.appProperties.xk===xk);let id=ex&&ex.id;
+   if(!id){log('⬆️ برفع ملف كبير '+(i+1)+'/'+d.big.length+'…');id=await C.gdUpload('ملف - '+(x.blob.name||x.k),x.blob,{hse:'1',xk},fid)}
+   d.extFiles.push({n:x.n,s:x.s,k:x.k,name:x.blob.name||'',fid:id})}}else C._bkSkip=d.big.length;
  log('⬆️ برفع النسخة…');const name='نسخة احتياطية - '+d.device+' - '+new Date().toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+'.json';
  await C.gdUpload(name,new Blob([JSON.stringify(d)],{type:'application/json'}),{hsb:'1',dev:d.device},fid);
  try{localStorage.setItem('hs_lastbk',String(Date.now()))}catch(e){}return true};
 C.backupList=async function(){if(!(await C.gdConnect()))return null;return C.gdFind("appProperties has { key='hsb' and value='1' }")};
 C.backupFromDrive=async function(id,withMedia,log){log=log||(()=>{});log('⬇️ بنزّل النسخة…');const d=await (await C.gdBlob(id)).text().then(JSON.parse);if(d.type!=='hisham-studios-backup')throw new Error('الملف ده مش نسخة احتياطية');
- await C.backupApply(d);let n=0,bad=0;if(withMedia&&d.media){for(let i=0;i<d.media.length;i++){const x=d.media[i];if((await C.idb.get('hs_media_'+x.id)))continue;log('⬇️ بنزّل ملف مونتاج '+(i+1)+'/'+d.media.length+'…');try{const b=await C.gdBlob(x.fid);if(await C.idb.set('hs_media_'+x.id,{blob:b,name:'',type:b.type}))n++;else{bad++;log('⚠️ ملف مونتاج '+(i+1)+' ما اتحفظش (المساحة؟)')}}catch(e){bad++;C.log('media restore '+x.id,e);log('⚠️ ملف مونتاج '+(i+1)+' ما نزلش')}}}
- return {keys:Object.keys(d.keys||{}).length,media:n,failed:bad,at:d.at,device:d.device}};
+ const A=await C.backupApply(d);let n=0,bad=0;if(withMedia&&d.media){for(let i=0;i<d.media.length;i++){const x=d.media[i];if((await C.idb.get('hs_media_'+x.id)))continue;log('⬇️ بنزّل ملف مونتاج '+(i+1)+'/'+d.media.length+'…');try{const b=await C.gdBlob(x.fid);if(await C.idb.set('hs_media_'+x.id,{blob:b,name:'',type:b.type}))n++;else{bad++;log('⚠️ ملف مونتاج '+(i+1)+' ما اتحفظش (المساحة؟)')}}catch(e){bad++;C.log('media restore '+x.id,e);log('⚠️ ملف مونتاج '+(i+1)+' ما نزلش')}}}
+ if(withMedia)for(const x of d.extFiles||[]){log('⬇️ بنزّل ملف كبير…');try{let b=await C.gdBlob(x.fid);if(x.name)b=new File([b],x.name,{type:b.type});if(EXT.some(y=>y[0]===x.n&&y[1]===x.s)&&await extPut(x.n,x.s,x.k,b))n++;else bad++}catch(e){bad++;C.log('ext restore',e)}}
+ return {ok:A.ok,bad:A.bad,media:n,failed:bad,skipped:withMedia?0:(d.media||[]).length+(d.extFiles||[]).length,at:d.at,device:d.device}};
 C.gdLoad=async function(id){return await (await f(API+'/drive/v3/files/'+id+'?alt=media')).json()};
 
 /* الشخصيات والأماكن المختارة بتتحفظ مع العمل على Drive، وبترجع للمكتبة لما تفتحه على جهاز تاني */
