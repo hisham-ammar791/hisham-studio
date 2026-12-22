@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro120';
+const CORE=window.CORE={};CORE.VER='html-pro121';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1482,9 +1482,11 @@ C.lockTxt=function(P){const L=C.lockOf(P),o=[],r=[];
  if(L.product)r.push('المنتج أو العبوة: يظهر بدون أي كتابة أو حروف أو شعار مقروء؛ الملصق سطح نضيف بألوان البراند، واللوجو بيتضاف في المونتاج.');
  return r.length?r.join('\n')+'\n':''};
 /* 🎬 الربط بلوحة الإخراج (الدمى): وضعية اللقطة بتتبعت مع أمر الصورة، وصورة الدمى مرجع للوضعية بس */
-C.dollPose=function(P,i,w){const s=P&&(P.shots||[])[i],d=s&&s.dolls;const t=d&&(w==='b'?d.poseB:d.poseA);if(!t)return '';
- return '\n🎬 الوضعية من لوحة الإخراج (التزم بيها بالظبط). صورة الدمى المرفقة مرجع للوضعيات والأماكن وزاوية الكاميرا واتجاه الضوء بس، مش للشكل أو اللبس:\n'+t+'\nممنوع تظهر دمى أو أحزمة ملونة أو أسماء في الصورة.\n'};
-C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+d.mot+'\n':''};
+const dollOff=s=>{const d=s.dolls,a=d.at,x=k=>!!a&&(s[k]||'')!==(a[k]||'');return {cam:d.noCam||x('cam')||x('dlens'),light:d.noLight||x('light'),move:d.noMove||x('dmove')}};
+C.dollPose=function(P,i,w){const s=P&&(P.shots||[])[i],d=s&&s.dolls;let t=d&&(w==='b'?d.poseB:d.poseA);if(!t)return '';const off=dollOff(s);if(off.cam)t=t.replace(/\nCamera: [^\n]*/,'');if(off.light)t=t.replace(/\nLighting: [^\n]*/,'');
+ const kp=['لوضعيات','لأماكن',!off.cam&&'زاوية الكاميرا',!off.light&&'اتجاه الضوء'].filter(Boolean).map(x=>/^ل/.test(x)?'ا'+x:x).join(' و');
+ return '\n🎬 الوضعية من لوحة الإخراج (التزم بيها بالظبط). صورة الدمى المرفقة هي المرجع في '+kp+' بس، مش في الشكل أو اللبس:\n'+t+'\nممنوع تظهر دمى أو أحزمة ملونة أو أسماء في الصورة.\n'};
+C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+(dollOff(s).move&&d.mvEn?d.mot.split(d.mvEn+' ').join(''):d.mot)+'\n':''};
 C.dollFile=function(s,w){const d=s&&s.dolls,u=d&&d[w];return u?C.dataFile(u,'pose-mannequins-'+(w==='b'?'end':'start')):null};
 C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';
  return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+((s.endDesc||'').trim()?' («'+s.endDesc.trim()+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
@@ -1523,14 +1525,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dolls],[da
  if(b.dataset.dollsx!==undefined){if(!confirm('تشيل وضعية الدمى من اللقطة دي؟'))return;delete P.shots[+b.dataset.dollsx].dolls;sv();rr();return}
  const i=+b.dataset.dolls,s=P.shots[i];if(!s)return;let ch=[];try{ch=C.shotCast(P,s).chars.map(c=>({id:c.id,name:c.name,look:c.look||''}))}catch(x){}
  if(!ch.length){const tx=[s.desc,s.start,s.end,s.act].join(' ');ch=((C.lib&&C.lib.chars)||[]).filter(c=>c&&c.name&&tx.includes(c.name.trim())).map(c=>({id:c.id,name:c.name,look:c.look||''}))}
- const h={back:(location.pathname.split('/').pop()||'index.html')+location.search,i,ttl:P.wname||P.title||P.bName||'',desc:s.desc||'',dur:+s.dur||4,aspect:P.aspect||'9:16',chars:ch,state:s.dolls&&s.dolls.state||null,t:Date.now()};
+ /* آخر لقطة قبلها اتعملت بالدمى في نفس المشهد: منها بنكمّل */
+ let prev=null;for(let j=i-1;j>=0;j--){const q=P.shots[j];if(s.sc&&q.sc&&s.sc!==q.sc)break;if(q.dolls&&q.dolls.state){try{const o=JSON.parse(q.dolls.state);prev={lbl:String(window.__slbl?window.__slbl(j):j+1),actors:o.snapB&&o.snapB.actors||o.actors,cam:o.cam,light:o.light,place:o.place,placeDesc:o.placeDesc,props:o.props,style:o.style}}catch(x){}break}}
+ let place='';try{place=C.shotCast(P,s).places.map(x=>x.name).join(' ')}catch(x){}place+=' '+(P.place||'');
+ const h={cam:s.cam||'',light:s.light||'',dmove:s.dmove||'',dlens:s.dlens||'',lyric:s.lyric||'',place,prev,back:(location.pathname.split('/').pop()||'index.html')+location.search,i,ttl:P.wname||P.title||P.bName||'',desc:s.desc||'',dur:+s.dur||4,aspect:P.aspect||'9:16',chars:ch,state:s.dolls&&s.dolls.state||null,t:Date.now()};
  try{sv();localStorage.setItem('hs_dir_handoff',JSON.stringify(h))}catch(x){C.toast('⚠️ المساحة مليانة، مش قادر أفتح اللوحة');return}location.href='director.html?shot=1'});
 /* لما ترجع من لوحة الإخراج: الوضعية بتتحط في اللقطة */
 (function(){let r=null;try{r=JSON.parse(localStorage.getItem('hs_dir_return')||'null')}catch(x){}if(!r)return;
  const here=location.pathname.split('/').pop()||'index.html';if(String(r.back||'').split('?')[0]!==here)return;
  let n=0;const tick=()=>{const P=gP();const s=P&&P.shots&&P.shots[r.i];if(!s){if(++n<40)setTimeout(tick,200);return}
-  s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',state:r.state||null,t:Date.now()};if(r.b&&!s.fm)s.fm='end';
-  try{localStorage.removeItem('hs_dir_return')}catch(x){}sv();rr();C.toast('🎬 اتحطت وضعية الدمى في لقطة '+(r.i+1)+' ✓',3500)};
+  s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',mvEn:r.mvEn||'',state:r.state||null,t:Date.now()};if(r.b&&!s.fm)s.fm='end';
+  const df=Object.entries(r.diff||{}),end=()=>{const q=gP().shots[r.i];if(q&&q.dolls)q.dolls.at={cam:q.cam||'',dlens:q.dlens||'',light:q.light||'',dmove:q.dmove||''};try{localStorage.removeItem('hs_dir_return')}catch(x){}sv();rr()};
+  if(!df.length){end();C.toast('🎬 اتحطت وضعية الدمى في لقطة '+(r.i+1)+' ✓',3500);return}
+  sv();rr();dirAsk(s,r.i,df,end)};
+/* القديم والجديد جنب بعض: اللي ما يتعلّمش عليه بيفضل زي المكتوب، واللوحة تسكت عنه في الأمر */
+ function dirAsk(s,i,df,end){const N={cam:'🎥 الكاميرا',dmove:'🎛️ حركة الكاميرا',dlens:'🔭 العدسة',light:'💡 الإضاءة',dur:'⏱️ المدة'},sh=(k,v)=>k==='dmove'?(C.DMOVES.find(x=>x[0]===(v||''))||[])[1]||'':k==='dlens'?(C.DLENS.find(x=>x[0]===(v||''))||[])[1]||'':k==='dur'?v+' ث':v||'';
+  const o=document.createElement('div');o.id='dirAsk';o.dir='rtl';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
+  o.innerHTML='<div style="background:#0f172a;border:1px solid #f5b942;border-radius:16px 16px 0 0;width:100%;max-height:85vh;overflow:auto;padding:14px;color:#fff;box-sizing:border-box"><b>🎬 لوحة الإخراج غيّرت في لقطة '+(window.__slbl?window.__slbl(i):i+1)+'</b><div style="color:#94a3b8;font-size:13px;margin:4px 0">علّم على اللي يتحدّث في اللقطة. اللي تشيل علامته بيفضل زي المكتوب.</div>'
+   +df.map(([k,v])=>'<label style="display:flex;gap:10px;border-top:1px dashed #334155;padding:10px 0;font-size:14px;line-height:1.7"><input type="checkbox" data-dk="'+k+'" checked style="width:22px;height:22px;flex:none"><span><b>'+N[k]+'</b><br><s style="color:#fca5a5">'+(esc(sh(k,s[k]))||'(فاضي)')+'</s><br><span style="color:#86efac">'+esc(sh(k,v))+'</span></span></label>').join('')
+   +'<button type="button" data-dgo style="width:100%;padding:13px;border:0;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;font-family:inherit;font-size:15px">✓ اعتمد</button></div>';
+  document.body.appendChild(o);o.querySelector('[data-dgo]').onclick=()=>{const pg=C._page;try{pg&&pg.st.snap&&pg.st.snap('قبل تحديث اللقطة من اللوحة',true)}catch(x){}
+   const P=gP(),q=P.shots[i];if(!q){o.remove();end();return}const no=new Set();let n=0;df.forEach(([k,v])=>{if(o.querySelector('[data-dk="'+k+'"]').checked){q[k]=v;q.mine=Object.assign({},q.mine,{[k]:1});n++}else no.add(k)});
+   Object.assign(q.dolls,{noCam:no.has('cam')||no.has('dlens'),noLight:no.has('light'),noMove:no.has('dmove')});o.remove();end();C.toast(n?'✓ اتحدّثت '+n+' خانة من اللوحة':'✓ الوضعية اتحطت، والخانات زي ما هي',3500)}}
  setTimeout(tick,300)})();
 
 /* ✨ شريط إبداع تحت الستوري بورد */
