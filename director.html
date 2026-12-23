@@ -89,6 +89,8 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 <div id="stageWrap"><canvas id="stage"></canvas><img id="mimOv" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;pointer-events:none;display:none"><div id="ov"></div><div id="hud"><span id="hudL"></span><span id="hudR"></span></div></div>
 <div id="tmBar"><button data-tm="lock" class="on">🔒 مقفول</button><button data-tm="actor">🧍 حرّك الدمية</button><button data-tm="cam">🎥 حرّك الكاميرا</button></div>
 <div id="tmHint" class="m"></div><div id="tmPad"></div>
+<div id="qRow" style="display:none;gap:6px;max-width:520px;margin:6px auto"><input type="text" id="qIn" enterkeyhint="go" style="flex:1;min-width:0"><button class="p" type="button" id="qGo" style="flex:none">▶️ نفّذ</button></div>
+<div id="qRep" class="m" style="display:none;text-align:center;white-space:pre-wrap;margin:4px auto;max-width:520px"></div>
 <div class="row" style="justify-content:center">
  <button class="sm" id="bThirds">▦ الأثلاث</button><button class="sm" id="bSafe">▭ مكان الترجمة</button><button class="sm" id="bNames">🏷️ الأسماء</button><button class="sm" id="bFocus">🎯 توسيط</button><button class="sm" id="bUndo">↶ تراجع</button><button class="sm" id="bRedo">↷ إعادة</button>
 </div>
@@ -118,13 +120,13 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 
 <!-- الأفعال -->
 <div class="pane c" id="p-acts">
- <label class="m">✍️ اكتب اللي عايزه يحصل، سطر لكل خطوة، أو ابنيه من الدليل تحت</label>
+ <label class="m">✍️ اكتب اللي عايزه يحصل، سطر لكل خطوة. أو دوس على فعل من الدليل تحت والدمية المختارة تنفّذه على طول</label>
  <textarea id="extraAct" class="ar" placeholder="مثلًا:&#10;كريم ينام على السرير ويشاهد التلفزيون أمامه على ترابيزة&#10;أحمد يدخل ويصحى كريم" style="min-height:84px;font-size:14px"></textarea>
  <div class="row"><button class="p" id="runState" type="button" style="flex:1">📌 خليهم كده من الأول</button><button class="t" id="runAct" type="button" style="flex:1">▶️ نفّذ كحركة</button></div>
  <div class="m">📌 = الدمى في الوضع ده من أول كادر. ▶️ = من وضعهم الحالي للوضع ده، وبيصوّر البداية والنهاية.</div>
  <div class="row"><label style="display:flex;align-items:center;gap:6px;flex:1"><input type="checkbox" id="fitX" style="width:20px;height:20px"> 🎯 وسّع الكادر لو حاجة خرجت</label><button class="sm" id="playX" type="button" style="display:none">🔁 شوف الحركة</button><button class="sm" id="clrX" type="button">🧹 امسح السطور</button></div>
  <pre id="actRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0;border:1px solid var(--border);border-radius:10px;padding:8px"></pre>
- <h3 style="margin-top:12px">📖 دليل الأفعال</h3>
+ <h3 style="margin-top:12px">📖 دليل الأفعال (دوس يتنفّذ)</h3>
  <label class="m">مين؟</label><div class="chips" id="dWho"></div>
  <input type="text" id="dQ" placeholder="🔎 دوّر على فعل: ينام، يضرب، يطبخ…" style="margin:8px 0">
  <div class="chips" id="dCats" style="flex-wrap:nowrap;overflow-x:auto;padding:3px"></div>
@@ -706,7 +708,7 @@ function carryOn(P,x0,z0){let n=0;for(const A of S.actors)if(A.onId===P.id){A.x=
 function tmDraw(){const w=selObj();cv.style.touchAction=wrap.style.touchAction=tm==='lock'?'pan-y':'none';document.querySelectorAll('#tmBar button').forEach(b=>b.classList.toggle('on',b.dataset.tm===tm));
  $('tmHint').textContent=tm==='lock'?'اللمس بيختار بس، ومفيش حاجة بتتحرك.'+(w?' المختار: '+w.n:''):tm==='actor'?(w?'بتحرّك «'+w.n+'» بس. المس دمية تانية عشان تختارها.':'المس دمية الأول'):'السحب يمين/شمال يلف، وفوق/تحت يغيّر الارتفاع. الدمى ثابتة.';
  const P=tm==='actor'?[['mr','➡️ يمين'],['ml','⬅️ شمال'],['mu','⬆️ لورا'],['md','⬇️ لقدّام'],['rl','⟲ لف'],['rr','⟳ لف']]:tm==='cam'?[['cr','➡️ لف'],['cl','⬅️ لف'],['cu','⬆️ ارفع'],['cd','⬇️ نزّل'],['ci','➕ قرّب'],['co','➖ بعّد']]:[];
- $('tmPad').style.display=P.length?'flex':'none';$('tmPad').innerHTML=P.map(([k,t])=>`<button data-tp="${k}">${t}</button>`).join('')}
+ $('qRow').style.display=tm==='actor'&&main()&&!(w&&w.p)?'flex':'none';if(main())$('qIn').placeholder='اكتب لـ'+main().name+': ينام على السرير';$('tmPad').style.display=P.length?'flex':'none';$('tmPad').innerHTML=P.map(([k,t])=>`<button data-tp="${k}">${t}</button>`).join('')}
 $('tmBar').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;tm=b.dataset.tm;drag=null;touches.clear();tmDraw()};
 $('tmPad').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const k=b.dataset.tp,w=selObj(),c=S.cam;snapHist();
  if(k[0]==='c'){if(k==='cr')c.az+=5;if(k==='cl')c.az-=5;if(k==='cu')c.h=clampN2(c.h+.1,.15,6);if(k==='cd')c.h=clampN2(c.h-.1,.15,6);if(k==='ci')c.d=clampN2(c.d*.95,.6,14);if(k==='co')c.d=clampN2(c.d*1.05,.6,14);syncUI()}
@@ -935,6 +937,9 @@ const VX=[];DD.VERBS.forEach(v=>v[2].split('|').forEach(k=>{const w=norm(k.repla
 const OX=[];DD.OBJS.forEach(o=>o[1].split('|').forEach(k=>OX.push({o,w:norm(k).split(' ').map(x=>new RegExp('^([وف]?)(ال|لل|بال|عال|[بل])?'+reEsc(x.replace(/^ال/,''))+'(?:ه|ها|هم|ي)?$')),n:norm(k).length})));
 const PREP=[['on',/^[وف]?(#on|علي|عليه|عليها|فوق|فوقه|فوقها)$/],['front',/^[وف]?(امام|قدام)(ه|ها|هم)?$/],['beside',/^[وف]?(جنب|بجوار|بجانب|جمب)(ه|ها|هم)?$/],['behind',/^[وف]?(ورا|وراء|خلف)(ه|ها|هم)?$/],['under',/^تحت(ه|ها)?$/],['in',/^(في|جوه|داخل)$/],['with',/^(مع|معه|معاه|معاها|بعض|بعضهم)$/],['from',/^من$/],['to',/^(الي|ناحيه|نحو|لحد|عند|اتجاه)$/]];
 const isSurf=t=>PROPS[t]&&(PROPS[t].s||['table','desk','counter'].includes(t));
+const lev=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
+/* كلمة عامة مكان الاسم = الدمية المختارة (أو صاحب السطر اللي قبله) */
+const GEN=/^(و?(هو|هي)|(ال)?(راجل|رجل|ست|سيده|شخص|ولد|بنت|دميه|شخصيه|شاب|بطل)|خلي|خليه|خليها|عايز|عايزه|وهو|وهي|بعدها|بعدين|فجاه|يا)$/;let defSub=-1;
 function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a.name),i]).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);
  for(const[n,i]of acts)s=(' '+s+' ').replace(new RegExp('(\\s)(لل|[وفلب])?'+reEsc(n)+'(?=\\s)','g'),(m,a,p)=>a+'@'+i+(p||'')).trim();
  const T=s.split(' ').filter(Boolean),out=[],bad=[];
@@ -945,19 +950,20 @@ function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a
   if(ob){out.push({k:'o',o:ob.o,b:/^ب/.test(ob.c)});i+=ob.n;continue}
   const p=PREP.find(x=>x[1].test(t));if(p){out.push({k:'p',p:p[0],s:/(ه|ها|هم)$/.test(t)&&!/^(ناحيه|معه)$/.test(t)});i++;continue}
   if(/الكاميرا$/.test(t)){out.push({k:'c'});i++;continue}
+  if(t.length>3){const z=acts.find(x=>x[0].length>3&&!x[0].includes(' ')&&x[0][0]===t[0]&&lev(t,x[0])<=1);if(z){out.push({k:'a',i:z[1],p:''});i++;continue}}
   bad.push(t);out.push({k:'?',w:t});i++}
  /* تقسيم لأفعال، وكل فعل ليه فاعل */
- const V=out.map((x,i)=>x.k==='v'?i:-1).filter(i=>i>=0),cl=[];let last=[];const taken=new Set();
+ const V=out.map((x,i)=>x.k==='v'?i:-1).filter(i=>i>=0),cl=[];let last=[],auto=0;const lead=V.length&&out.slice(0,V[0]).some(x=>x.k==='a'||x.k==='?'&&!GEN.test(x.w));const taken=new Set();
  V.forEach((vi,q)=>{const prev=q?V[q-1]:-1,nx=q<V.length-1?V[q+1]:out.length,seg=out.slice(prev+1,vi);let subs=[];
   if(!q)subs=seg.filter(x=>x.k==='a').map(x=>x.i);
   else{let j=vi-1;if(!out[vi].c&&j>prev&&out[j].k==='a'&&!/^(ل|لل|ب)$/.test(out[j].p)){subs=[out[j].i];taken.add(j);while(/و/.test(out[j].p)&&out[j-1]&&out[j-1].k==='a'&&j-1>prev&&out.slice(prev+1,j-1).some(x=>x.k==='a'||x.k==='|')){j--;subs.unshift(out[j].i);taken.add(j)}}}
   let after=null;if(!subs.length&&!q){after=out.findIndex((x,i)=>i>vi&&i<nx&&x.k==='a'&&!/^(ل|لل|ب)$/.test(x.p)&&!(out[i-1].k==='p'));if(after>=0){subs=[out[after].i];taken.add(after)}}
-  if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:[];last=subs;cl.push({v:out[vi].v,subs,vi,nx})});
+  if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:defSub>=0&&!seg.some(x=>x.k==='?'&&!GEN.test(x.w))?(auto=1,[defSub]):[];last=subs;cl.push({v:out[vi].v,subs,vi,nx})});
  cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}
    if(x.k==='p'){if(x.s&&c.it.length&&['front','beside','behind'].includes(x.p)){c.it[c.it.length-1].rel=x.p;pend=''}else pend=x.p;continue}
    if(x.k==='a'){if(!taken.has(i)&&!c.subs.includes(x.i))c.t.push(x.i);pend='';continue}
    if(x.k==='o'){const id=x.o[0],pv=c.it[c.it.length-1];if(pend==='on'&&pv&&isSurf(id)&&!(c.v[4].o||[]).includes(id))pv.on=id;else c.it.push({id,kind:x.o[2],rel:pend,b:x.b});pend=''}}});
- return{cl,bad}}
+ return{cl,bad,auto,lead}}
 /* أقرب فعل في الدليل لكلمة غلط */
 function near1(w){const d=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
  let b=null;const u=w.replace(/^[وف]?[بهح]?(?=[يتن])/,'').replace(/^[تن]/,'ي');for(const x of VX)if(x.w.length===1){const e=d(u,x.w[0]);if(e<=(u.length>5?2:1)&&u.slice(0,2)===x.w[0].slice(0,2)&&(!b||e<b.e))b={e,n:x.k}}return b&&b.n}
@@ -1060,13 +1066,13 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
  if(!ctx.quiet){c.en=who+' '+en.replace(/\s+/g,' ').trim();ctx.fixed=new Set(c.subs.map(i=>S.actors[i].id))}return c.en}
 
 /* ---------- تنفيذ كل السطور ---------- */
-function execAll(state){const ctx={rep:[],used:[],fixed:new Set(),state},frames=[],xen={};let ok=0;const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function execAll(state){const ctx={rep:[],used:[],fixed:new Set(),state},frames=[],xen={};defSub=S.actors.findIndex(a=>a.id===S.sel);let ok=0;const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
  for(const line of lines){const p=parseLine(line);if(!p.cl.length){const g=p.bad.map(w=>[w,near1(w)]).find(x=>x[1]);ctx.rep.push('❌ '+line+(g?'\n   «'+g[0]+'» مش في الدليل. قصدك «'+g[1]+'»؟':'\n   ما لقيتش فعل من الدليل في السطر ده'));continue}
   p.cl.forEach((c,i)=>{if(c.v[0]==='sleep'&&p.cl[i+1]&&p.cl[i+1].v[4].up&&p.cl[i+1].subs[0]===c.subs[0])c.awake=1});
-  if(!p.cl[0].subs.length){ctx.rep.push('❌ '+line+'\n   اكتب اسم الدمية زي ما هو: '+S.actors.map(a=>a.name).join('، '));continue}
+  if(!p.cl[0].subs.length){ctx.rep.push('❌ '+line+'\n   الاسم ده مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '));continue}
   const at0=ctx.rep.length,e=[];for(const c of p.cl){if(!c.subs.length)continue;ctx.quiet=0;const r=doClause(c,ctx);if(r){const pc=e.length&&c.subs.join()===e.sj,sn=c.subs.map(i=>S.actors[i].name).join(' and ')+' ';e.push((e.length?(pc&&c.v[4].up?' and ':', then '):'')+(pc&&r.indexOf(sn)===0?r.slice(sn.length):r));e.sj=c.subs.join();ok++;frames.push(JSON.stringify(S.actors))}}
-  if(e.length){ctx.rep.splice(at0,0,'✅ '+line);xen[line]=e.join('')}
-  const un=p.bad.filter(w=>!/^(وهو|وهي|هو|هي|كان|بعدها|بعدين|فجاه|بسرعه|ببطء|بشده|الارض|ثم|و|يا|ده|دي)$/.test(w));if(un.length)ctx.rep.push('   ℹ️ كلمات مش في الدليل واتسابت: '+un.join('، ')+(near1(un[0])?' (قصدك «'+near1(un[0])+'»؟)':''))}
+  if(e.length){const ds=p.cl[p.cl.length-1].subs[0];if(ds>=0)defSub=ds;ctx.rep.splice(at0,0,'✅ '+line+(p.auto?' (الفاعل: '+S.actors[p.cl[0].subs[0]].name+')':''));xen[line]=e.join('')}
+  const un=p.bad.filter(w=>!/^(وهو|وهي|هو|هي|كان|بعدها|بعدين|فجاه|بسرعه|ببطء|بشده|الارض|ثم|و|يا|ده|دي)$/.test(w)&&!GEN.test(w));if(un.length)ctx.rep.push('   ℹ️ كلمات مش في الدليل واتسابت: '+un.join('، ')+(near1(un[0])?' (قصدك «'+near1(un[0])+'»؟)':''))}
  S.xen=xen;S.xkill=ctx.kill?1:0;return{rep:ctx.rep,frames,ok}}
 /* الكادر يوسع بالقدر اللي يبيّن الناس وحاجتهم */
 function fitAll(){const c=S.cam,pts=[];for(const A of S.actors){const h=A.h||1,u=(A.j||{}).up||0;if(lying(A)){const f=FW(A.rot);[-1,.9].forEach(k=>{pts.push([A.x+f[0]*k,u,A.z+f[1]*k],[A.x+f[0]*k,u+.45,A.z+f[1]*k])})}else[[-.35,0],[.35,0],[0,0]].forEach(([a])=>{const r=camRight();pts.push([A.x+r[0]*a,.02,A.z+r[1]*a],[A.x+r[0]*a,1.85*h+u,A.z+r[1]*a])})}
@@ -1087,17 +1093,30 @@ function playFr(fr){if(!fr||fr.length<2)return;const id=++playing,F=fr.map(x=>JS
 
 /* ---------- الواجهة ---------- */
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-async function runDolls(state){if(!(S.extra||'').trim()){toast('اختار فعل من الدليل، أو اكتب سطر');return}
- playing++;snapHist();/* المثال الجاهز (لكمة أحمد لكريم) ما يدخلش مع كلامه */{const f=fresh();if(JSON.stringify(S.steps)===JSON.stringify(f.steps)){S.steps={start:{a:'',v:'',t:'',x:''},contact:{cut:true},react:{a:'',v:'',t:'',x:''},doer:{a:'',v:'',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}};if(!S.snapA&&S.actors.length===2&&S.actors.every((x,i)=>x.pose==='guard'&&x.x===f.actors[i].x&&x.z===f.actors[i].z))S.actors.forEach(x=>{x.pose='idle';x.j={};x.rot=0});renderSteps()}}if(S.snapB&&S.snapB.run&&S.snapA&&same(S.actors,S.snapB.actors))S.actors=JSON.parse(JSON.stringify(S.snapA.actors));
+let runBusy=0;const showStage=()=>{const r=wrap.getBoundingClientRect(),h=document.querySelector('header'),t=(h?h.getBoundingClientRect().height:60)+8;if(r.top<t-4||r.bottom>innerHeight)scrollBy(0,r.top-t)};
+const failMsg=R=>R.rep.filter(x=>x[0]==='❌').join('\n');
+async function runDolls(state,ex){if(runBusy)return false;if(ex==null&&!(S.extra||'').trim()){showStage();toast('الخانة فاضية (الكلام الباهت مثال بس). اكتب سطر، أو دوس على فعل من الدليل',3500);return false}runBusy=1;try{return await runDolls0(state,ex)}finally{runBusy=0}}
+async function runDolls0(state,ex){const pre=JSON.stringify(S);
+ playing++;snapHist();if(ex!=null)S.extra=ex;/* المثال الجاهز (لكمة أحمد لكريم) ما يدخلش مع كلامه */{const f=fresh();if(JSON.stringify(S.steps)===JSON.stringify(f.steps)){S.steps={start:{a:'',v:'',t:'',x:''},contact:{cut:true},react:{a:'',v:'',t:'',x:''},doer:{a:'',v:'',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}};if(!S.snapA&&S.actors.length===2&&S.actors.every((x,i)=>x.pose==='guard'&&x.x===f.actors[i].x&&x.z===f.actors[i].z))S.actors.forEach(x=>{x.pose='idle';x.j={};x.rot=0});renderSteps()}}if(S.snapB&&S.snapB.run&&S.snapA&&same(S.actors,S.snapB.actors))S.actors=JSON.parse(JSON.stringify(S.snapA.actors));
  const start=JSON.stringify(S.actors);let R=execAll(state),fit='';
  if(!state&&R.ok){/* القطع اتحطت: نرجع الناس لمكانهم، نصوّر البداية، وننفّذ */
   const added=R.rep;S.actors=JSON.parse(start);S.actors.forEach(x=>{if(!x.on)pushOut(x)});syncActors();const st0=JSON.stringify(S.actors);R=execAll(false);R.rep=added;
   if($('fitX').checked)fit=fitAll();const end=S.actors;S.actors=JSON.parse(st0);syncActors();S.snapA=null;await snap('A');S.snapA.run=1;S.actors=end;syncActors();await snap('B');S.snapB.run=1;lastFr=[st0].concat(R.frames)}
  else if(R.ok){S.snapA=S.snapB=null;window._fullA=window._fullB=null;$('pConv').value='';lastFr=[start].concat(R.frames);if($('fitX').checked)fit=fitAll()}
- S.xmode=state?'state':'move';syncActors();syncProps();save();req();
+ const failed=failMsg(R);if(!R.ok){const x=S.extra;S=JSON.parse(pre);if(ex==null)S.extra=x}else S.xmode=state?'state':'move';syncActors();syncProps();save();req();
  $('actRep').style.display='block';$('actRep').textContent=R.rep.concat(fit?[fit]:[]).join('\n')+(R.ok?state?'\n\n📌 الدمى بقت في الوضع ده من أول اللقطة.':'\n\n📸 اتصوّرت البداية والنهاية.':'\n\nما اتنفذش حاجة.');
- renderAll();tmDraw();buildPrompts();$('playX').style.display=R.ok?'':'none';if(R.ok)playFr(lastFr);toast(R.ok?'اتنفّذ على الدمى ✓':'راجع السطور',2500)}
+ renderAll();tmDraw();buildPrompts();$('playX').style.display=R.ok?'':'none';if(R.ok)playFr(lastFr);$('extraAct').value=S.extra||'';$('qRep').style.display=failed?'block':'none';$('qRep').textContent=failed;showStage();toast(R.ok?failed?'اتنفّذ جزء، وفيه سطر ما اتفهمش':'اتنفّذ على الدمى ✓':'ما اتنفّذش. السبب تحت المسرح',3000);return!!R.ok}
 $('runAct').onclick=()=>runDolls(false);$('runState').onclick=()=>runDolls(true);$('playX').onclick=()=>playFr(lastFr);
+const linesNow=()=>(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
+$('qGo').onclick=async()=>{let t=$('qIn').value.trim();const A=main();if(!t){toast('اكتب الفعل الأول، مثلًا: يجلس على الكرسي');return}if(!A)return;if(!parseLine(t).lead)t=A.name+' '+t;$('qIn').blur();{defSub=S.actors.indexOf(A);const q=parseLine(t),w=!q.cl.length?'ما لقيتش فعل أعرفه في «'+t+'»'+(q.bad.map(near1).find(Boolean)?'. قصدك «'+q.bad.map(near1).find(Boolean)+'»؟':'. شوف الأفعال في تبويب 🎭'):!q.cl[0].subs.length?'«'+(q.bad[0]||'')+'» مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '):'';if(w){$('qRep').style.display='block';$('qRep').textContent='❌ '+w;return}}
+ if(await runDolls(false,linesNow().concat(t).join('\n')))$('qIn').value=''};
+$('qIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('qGo').click()}};
+/* اختيار من الدليل = تنفيذ على طول. تغيير «مع مين / على إيه» بيرجع للي قبله وينفّذ من جديد */
+let pick0=null;const sig=()=>JSON.stringify([S.actors,S.props,S.cam,S.extra]);
+async function pickRun(first){const s=sent(),A=main();if(!s||runBusy)return;if(dV[4].t===2&&!dT){toast('«'+vAr(dV)+'» محتاج دمية تانية. ضيفها من تبويب 🧍 الدمى',3000);return}
+ let base;if(!first&&pick0&&pick0.after===sig()){S=JSON.parse(pick0.before);syncActors();syncProps();base=pick0.before}else{base=JSON.stringify(S);if(!first&&pick0&&linesNow().pop()===pick0.line)S.extra=linesNow().slice(0,-1).join('\n')}
+ const L=linesNow(),l=L[L.length-1]||'';if(dV[4].up&&l.indexOf(A.name+' ')===0&&s.indexOf(A.name+' ')===0)L[L.length-1]=l+' و'+s.slice(A.name.length+1);else L.push(s);
+ if(await runDolls(false,L.join('\n')))pick0={before:base,after:sig(),line:L[L.length-1]};else pick0=null;dDraw()}
 /* بناء الجملة بالاختيار */
 let dCat='all',dV=null,dT='',dO='',dF='';const vAr=v=>v[2].split('|')[0],oAr=id=>(PROPS[id]||HOLD[id]).ar;
 function sent(){const A=main();if(!A||!dV)return'';const o=dV[4],T=S.actors.find(a=>a.id===dT);let s=A.name+' '+vAr(dV);if(T)s+=o.tp==='لـ'?' لـ'+T.name:o.tp?' '+o.tp+' '+T.name:' '+T.name;if(dO)s+=(o.op?' '+o.op:'')+' '+oAr(dO);if(dF&&dO)s+=' على '+oAr(dF);return s.replace('لـ ','ل').replace('لـ','ل')}
@@ -1109,15 +1128,14 @@ function dDraw(){const A=main(),btn=(k,v,t,on)=>`<button type="button" data-${k}
  let h='';if(dV){const o=dV[4],ot=S.actors.filter(a=>A&&a.id!==A.id);if(o.t)h+='<label class="m">'+(o.t===2?'مع مين؟':'مع مين؟ (اختياري)')+'</label><div class="chips">'+(ot.map(a=>btn('dt',a.id,CORE.esc(a.name),dT===a.id)).join('')||'<span class="m">ضيف دمية تانية من تبويب 🧍 الدمى</span>')+'</div>';
   if(o.o)h+='<label class="m">على إيه؟ (اختياري)</label><div class="chips">'+o.o.map(x=>btn('do',x,oAr(x),dO===x)).join('')+'</div>';
   if(dO&&PROPS[dO]&&PROPS[dO].t&&['watch','put'].includes(dV[0]))h+='<label class="m">والـ'+oAr(dO)+' محطوط على؟ (اختياري)</label><div class="chips">'+['table','desk','nightstand','counter'].map(x=>btn('df',x,oAr(x),dF===x)).join('')+'</div>';
-  h+='<div style="border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:700">'+CORE.esc(sent())+'</div><div class="row"><button class="p" type="button" id="dAdd" style="flex:1">➕ أضف للسطور</button><button type="button" id="dAnd">➕ كمّل على آخر سطر</button></div>'}
+  h+='<div style="border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:700">'+CORE.esc(sent())+'</div><div class="m">اتنفّذت على الدمية واتكتبت فوق. ↶ بيرجّعها.</div>'}
  $('dMore').innerHTML=h;
  $('dObjs').innerHTML=Object.keys(PROPS).map(k=>btn('dp',k,'➕ '+PROPS[k].ar)).join('');$('dHold').innerHTML=btn('dh','','✋ فاضية',A&&!A.hold)+Object.keys(HOLD).map(k=>btn('dh',k,HOLD[k].ar,A&&A.hold===k)).join('')}
 $('dQ').oninput=dDraw;
 $('p-acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,A=main();
  if(d.dw){S.sel=d.dw;S.selProp=null;if(dT===d.dw)dT='';save();renderAll();req();tmDraw();return}if(d.dc){dCat=d.dc;$('dQ').value='';dDraw();return}
- if(d.dv){dV=DD.VERBS.find(v=>v[0]===d.dv);dO='';dF='';const ot=S.actors.filter(a=>A&&a.id!==A.id);dT=dV[4].t===2&&ot[0]?(ot.find(a=>a.id===dT)||ot[0]).id:'';dDraw();$('dMore').scrollIntoView({block:'nearest'});return}
- if(d.dt){dT=dT===d.dt&&dV[4].t!==2?'':d.dt;dDraw();return}if(d.do){dO=dO===d.do?'':d.do;dF='';dDraw();return}if(d.df){dF=dF===d.df?'':d.df;dDraw();return}
- if(b.id==='dAdd'||b.id==='dAnd'){const s=sent();if(!s)return;const L=(S.extra||'').split('\n').filter(x=>x.trim());if(b.id==='dAnd'&&L.length){const nm0=A.name;L[L.length-1]+=(s.indexOf(nm0+' ')===0&&L[L.length-1].includes(nm0)?' و'+s.slice(nm0.length+1):'، '+s)}else L.push(s);S.extra=L.join('\n');$('extraAct').value=S.extra;save();buildPrompts();dV=null;dT=dO=dF='';dDraw();toast('اتضاف. لما تخلص دوس «▶️ نفّذ»',2000);return}
+ if(d.dv){dV=DD.VERBS.find(v=>v[0]===d.dv);dO='';dF='';const ot=S.actors.filter(a=>A&&a.id!==A.id);dT=dV[4].t===2&&ot[0]?(ot.find(a=>a.id===dT)||ot[0]).id:'';dDraw();pickRun(true);return}
+ if(d.dt){dT=dT===d.dt&&dV[4].t!==2?'':d.dt;dDraw();pickRun();return}if(d.do){dO=dO===d.do?'':d.do;dF='';dDraw();pickRun();return}if(d.df){dF=dF===d.df?'':d.df;dDraw();pickRun();return}
  if(d.dp){snapHist();const q=spot(d.dp,A?A.x+FW(A.rot)[0]:S.cam.tx,A?A.z+FW(A.rot)[1]:S.cam.tz,PROPS[d.dp].f&&A?A.rot+180:0,[]),P=addProp(d.dp,q.x,q.z,q.rot);S.selProp=P.id;save();req();renderAll();tmDraw();toast('➕ '+PROPS[d.dp].ar+' (↶ للتراجع)',1800);return}
  if(d.dh!==undefined&&A){snapHist();A.hold=d.dh;syncActors();save();req();buildPrompts();dDraw()}});
 $('clrX').onclick=()=>{if(!(S.extra||'').trim())return;snapHist();S.extra='';S.xen={};S.xkill=0;$('extraAct').value='';save();buildPrompts()};
