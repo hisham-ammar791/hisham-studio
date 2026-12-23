@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro127';
+const CORE=window.CORE={};CORE.VER='html-pro128';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -2102,12 +2102,13 @@ C.montagePrompt=function(P){const sh=P.shots||[],pg=(location.pathname.split('/'
 ${sound}
 - المؤثرات اللي ليها ملفات مرفوعة تتحط في لقطتها.
 
-الصورة: قطع نضيف على الإيقاع، ونفس درجة اللون في كل اللقطات. النص المكتوب على الشاشة مأخوذ من السكريبت بالحرف وبعيد عن الحواف، ومتضيفش سعر أو رقم أو ادعاء من عندك.
+الصورة: قطع نضيف على الإيقاع، ونفس درجة اللون في كل اللقطات. ${String(P.mtext||'').trim()||String(P.mphone||'').trim()?'اكتب على الشاشة النصوص دي بالحرف ومتضيفش غيرها:\n'+String(P.mtext||'').trim()+(String(P.mphone||'').trim()?'\nرقم التواصل في آخر لقطة: '+String(P.mphone).trim():'')+'\nالنص':'النص المكتوب على الشاشة مأخوذ من السكريبت بالحرف و'}بعيد عن الحواف، ومتضيفش سعر أو رقم أو ادعاء من عندك.
 
 التسليم: الفيديو، وجدول التوقيتات النهائي، وأي حاجة ما قدرتش تظبطها أو تتأكد منها.
 ${script?'\nالسكريبت:\n"""\n'+script+'\n"""\n':''}
 اللقطات:
 ${rows}`};
-const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?`<div class="c"><h3>✂️ المونتاج مع Claude</h3><div class="m">سمّي اللقطات 01.mp4 و02.mp4، والصوت: التعليق / الموسيقى / البداية / النهاية (أو الأغنية). ابعت الأمر في شات Claude وارفع الملفات معاه.</div><div class="pair"><button class="b g" data-mcmd="copy">📋 أمر المونتاج لـ Claude</button><button class="b" data-mcmd="send">📤</button></div></div>`:'';return card+_pc(P)};
+const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?`<div class="c"><h3>✂️ المونتاج مع Claude</h3><div class="m">سمّي اللقطات 01.mp4 و02.mp4، والصوت: التعليق / الموسيقى / البداية / النهاية (أو الأغنية). ابعت الأمر في شات Claude وارفع الملفات معاه.</div><label class="l">📝 نصوص تظهر على الفيديو (سطر لكل نص، ومعاه رقم اللقطة)</label><textarea data-mtext="mtext" rows="4" placeholder="طول الفيديو: مشهد تمثيلي مولّد بالذكاء الاصطناعي&#10;لقطة 7: احجز على واتساب">${C.esc(P.mtext||'')}</textarea><label class="l">📞 رقم يظهر في آخر الفيديو (اختياري)</label><input data-mtext="mphone" inputmode="tel" value="${C.esc(P.mphone||'')}"><div class="pair"><button class="b g" data-mcmd="copy">📋 أمر المونتاج لـ Claude</button><button class="b" data-mcmd="send">📤</button></div></div>`:'';return card+_pc(P)};
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mtext;if(!k||!cur)return;cur[k]=e.target.value;C._page&&C._page.st.save()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mcmd]');if(!b||!cur)return;const t=C.montagePrompt(cur);if(b.dataset.mcmd==='send')C.send(t);else C.copy(t,'اتنسخ أمر المونتاج ✓ الصقه في Claude مع الملفات')});
 })();
