@@ -19,7 +19,7 @@ const _cp=comp;comp=function(x,a,b,p,type,w,h,seed){if(!/^p-(dive|whip|iris|push
  x.restore()};
 
 /* ===== 🎥 الكاميرا: المشهد كله بيتحرك، وبحدود صغيرة عشان الكلام ما يخرجش من الكادر ===== */
-function pcam(m,t,d,hot,W,H){const p=cl(t/Math.max(.5,d)),k=hot?1.35:1;let z=1,x=0,y=0;
+function pcam(m,t,d,hot,W,H){const p=cl(t/Math.max(.5,d)),k=dk()==='swiss'?(hot?.7:.6):hot?1.3:1;let z=1,x=0,y=0;
  if(m==='push')z=1+.055*k*p;else if(m==='pull')z=1+.055*k*(1-p);
  else if(m==='panL'||m==='panR'){z=1+.045*k;x=(m==='panL'?.5-p:p-.5)*W*.034*k}
  else if(m==='crane'){z=1+.045*k;y=(.5-io(p))*H*.034*k}
