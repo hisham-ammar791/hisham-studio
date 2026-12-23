@@ -1496,7 +1496,7 @@ C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';
  return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+((s.endDesc||'').trim()?' («'+s.endDesc.trim()+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
 let myPR=null;const _w=C.wrapPR;
 C.wrapPR=function(PR,getP){const a=PR.shotP,b=PR.imgP;
- if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP())+C.dollMot(getP(),i);
+ if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP())+C.dollMot(getP(),i)+C.mrefTxt(getP(),i);
  if(b)PR.imgP=i=>b(i)+'\n'+C.lockTxt(getP())+C.dollPose(getP(),i,'a');
  _w(PR,getP);myPR=PR};
 C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
@@ -1505,7 +1505,7 @@ C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
  return 'IMPORTANT: this is the LAST frame (end frame) of shot '+(i+1)+', not the first.\n'+((s.endDesc||'').trim()?'آخر لحظة في اللقطة: '+s.endDesc.trim():'آخر لحظة بعد ما الحركة تخلص: '+(s.move||s.desc||''))+'\n'+(st?'صورة البداية المرفقة هي أول كادر في نفس اللقطة: نفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو نتيجة الحركة.\n':'')+base};
 /* 🎥 فيديو الحركة من لوحة الإخراج: بيتبعت مع أمر الفيديو للمنصات اللي بتقبل فيديو مرجعي */
 const mvOf=s=>{const g=s&&s.bvid,x=k=>(s[k]||'')!==((g.at||{})[k]||'');if(g)return {v:g,stale:x('cam')||x('dmove'),bl:1};const d=s&&s.dolls;if(!d||!d.vid)return null;const o=dollOff(s);return {v:d.vid,stale:o.cam||o.move}};
-C.mrefOn=s=>{const m=mvOf(s);if(!m||m.stale)return false;const off=s.vidOff!==undefined?s.vidOff:s.dolls&&s.dolls.vidOff;return off===undefined?!['flow','grok'].includes(C.target().v):!off};
+C.mrefOn=s=>{if(!s)return false;const m=mvOf(s);if(!m||m.stale)return false;const off=s.vidOff!==undefined?s.vidOff:s.dolls&&s.dolls.vidOff;return off===undefined?!['flow','grok'].includes(C.target().v):!off};
 /* لقطة صعبة = كاميرا بتلف أو بتتبع أو بتطير، أو خناقة ومطاردة، أو حد بيغيّر مكانه والكاميرا بتتحرك */
 C.hardShot=s=>{const cam=[s.cam,s.move].join(' '),t=[s.desc,s.act,s.move,s.start,s.end].join(' '),mv=s.dmove&&s.dmove!=='static',camMv=mv||/تتبع|تتبّع|بتلف|تلف حول|لفة|لفّة|دوران|كرين|رافعة|درون|درونز|بتقرب|تقرب|تقترب|بتبعد|تبتعد|دولي|تراك|orbit|track|crane|drone|dolly|arc/i.test(cam);
  if(['orbit','track','crane','dzoom'].includes(s.dmove)||/بتلف|تلف حول|لفة حو|لفّة حو|دوران حو|تتبع|تتبّع|كرين|رافعة|درون|orbit|tracking|crane|drone|dolly zoom/i.test(cam))return 'الكاميرا بتلف أو بتتبع';
@@ -1540,7 +1540,7 @@ C.mrefRow=(s,i)=>{const m=mvOf(s),h=C.hardShot(s);if(!m&&!h)return '';
  const bl='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b" data-blc="'+i+'" style="margin:0">🧊 أمر Blender لـ Claude</button><label class="b" style="margin:0;display:inline-block">📥 ارفع فيديو Blender<input type="file" accept="video/*" data-blup="'+i+'" hidden></label></div>';
  if(!m)return '<div class="m" style="color:#fcd34d;margin-top:4px">🎥 لقطة صعبة ('+h+'). اعملها مرجع حركة بطريقة من الاتنين: '+(s.dolls?'افتح الدمى':'رتّبها بالدمى')+' وصدّر الفيديو من «📝 اللقطة»، أو خلّي Claude يعملها في Blender.</div>'+bl;
  if(m.stale)return '<div class="m" style="color:#fca5a5;margin-top:4px">🎥 فيديو الحركة مش مطابق للكاميرا المكتوبة في اللقطة، فمش هيتبعت. اعمله تاني.</div>'+bl;
- return '<label class="m" style="display:flex;align-items:center;gap:8px;color:#fcd34d;margin-top:6px"><input type="checkbox" data-mref="'+i+'"'+(C.mrefOn(s)?' checked':'')+' style="width:20px;height:20px;flex:none"><span>🎥 ابعت فيديو '+(m.bl?'Blender':'الدمى')+' ('+m.v.dur+' ث) مع أمر الفيديو. لـ Seedance، وفي Flow سيبه مقفول.</span></label>'+(m.bl?'<button class="b r" data-blx="'+i+'" style="margin:6px 0 0">✕ شيل فيديو Blender</button>':h?bl:'')};
+ return '<label class="m" style="display:flex;align-items:center;gap:8px;color:#fcd34d;margin-top:6px"><input type="checkbox" data-mref="'+i+'"'+(C.mrefOn(s)?' checked':'')+' style="width:20px;height:20px;flex:none"><span>🎥 ابعت فيديو '+(m.bl?'Blender':'الدمى')+' ('+m.v.dur+' ث) مع أمر الفيديو: بيتحفظ في التنزيلات وترفعه مع الصور. لـ Seedance، وفي Flow سيبه مقفول.</span></label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b" data-mrs="'+i+'" style="margin:0">💾 احفظ الفيديو</button>'+(m.bl?'<button class="b r" data-blx="'+i+'" style="margin:0">✕ شيله</button>':'')+'</div>'+(!m.bl&&h?bl:'')};
 const vidDur=f=>new Promise(r=>{const v=document.createElement('video'),u=URL.createObjectURL(f),e=x=>{clearTimeout(t);URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>e(0),6000);v.preload='metadata';v.onloadedmetadata=()=>e(isFinite(v.duration)?v.duration:0);v.onerror=()=>e(-1);v.src=u});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)return;const P=gP();if(!P||!P.shots)return;
  if(t.dataset.mref!==undefined){const s=P.shots[+t.dataset.mref];if(s){s.vidOff=!t.checked;sv()}return}
@@ -1553,7 +1553,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-blc],[data
 const _vf=C.videoFiles;C.videoFiles=async function(P,i){const v=await _vf.call(C,P,i),s=(P.shots||[])[i];if(!C.mrefOn(s))return v;const g=mvOf(s).v,r=await C.idb.get('mref:'+g.id);
  if(!r||!r.blob){C.toast('⚠️ فيديو الحركة مش على الجهاز ده. ارفعه أو صدّره تاني',4500);return v}
  if(!v.files.length)v.files.push(...C.refFiles(P,s));
- v.files.push(new File([r.blob],'motion-ref.'+(/webm/.test(r.type)?'webm':'mp4'),{type:r.type}));v.notes.push(g.txt);return v};
+ v.files.push(new File([r.blob],'motion-ref.'+(/webm/.test(r.type)?'webm':'mp4'),{type:r.type}));return v};
+/* نص المرجع جوه أمر الفيديو نفسه، والملف بيتحفظ في التنزيلات مع النسخ عشان يترفع بإيده */
+C.mrefTxt=(P,i)=>{const s=(P&&P.shots||[])[i];return C.mrefOn(s)?'\n'+mvOf(s).v.txt+'\n':''};
+C.mrefSave=async function(i){const P=gP(),s=P&&(P.shots||[])[i],m=mvOf(s);if(!m)return false;const r=await C.idb.get('mref:'+m.v.id);if(!r||!r.blob){C.toast('⚠️ فيديو الحركة مش على الجهاز ده. ارفعه أو صدّره تاني',4500);return false}
+ const u=URL.createObjectURL(r.blob),a=document.createElement('a');a.href=u;a.download='لقطة '+(window.__slbl?window.__slbl(i):i+1)+' - motion-ref.'+(/webm/.test(r.type)?'webm':'mp4');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true};
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mrs],[data-fo],[data-nd^="go:"]');if(!b)return;const d=b.dataset;
+ if(d.mrs!==undefined){C.mrefSave(+d.mrs).then(ok=>ok&&C.toast('✓ فيديو الحركة اتحفظ في التنزيلات',3000));return}
+ const i=+(d.fo!==undefined?d.fo:d.nd.split(':')[1]),P=gP();if(P&&C.mrefOn((P.shots||[])[i]))C.mrefSave(i)},true);
 /* خانة الإطارات جوه كارت اللقطة */
 C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==='end',sug=!s.fm&&C.needEnd(s);
  return `<div style="background:#0b1220;border:1px dashed ${e?'#a78bfa':'#334155'};border-radius:10px;padding:8px;margin-top:8px">
