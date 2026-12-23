@@ -80,8 +80,8 @@ function ui(){if(!tab.classList.contains('on'))return;const F0=document.activeEl
  host.querySelectorAll('[data-v]').forEach(e=>e.onchange=()=>{vo()[e.dataset.v]=e.value;save();ui()});host.querySelectorAll('[data-x]').forEach(e=>e.onclick=()=>drop(e.dataset.x));
  const go=f=>()=>{if(S.staleStop('البرومبت'))return;f()};
  if($('voRe'))$('voRe').onclick=()=>{vo().edit='';save();ui()};
- $('voCp').onclick=go(()=>copy(voice(),tool()==='me'?'اتنسخت ورقة التسجيل ✓':'اتنسخ ✓ الصقه في '+TOOLS[tool()]+'، ونزّل الصوت، وارجع ارفعه هنا'));if($('voDs'))$('voDs').onclick=go(()=>copy(design(),'اتنسخ وصف الصوت ✓'));
- $('muCp').onclick=go(()=>copy(music(),'اتنسخ ✓ الصقه في Suno في خانة Style'+(jin()?'، والكلمات في Lyrics':'')+'، وارجع ارفع الملف هنا'));if($('muLy'))$('muLy').onclick=go(()=>copy(lyrics(),'اتنسخت الكلمات ✓'));
+ $('voCp').onclick=go(()=>copy(voice(),tool()==='me'?'اتنسخت ورقة التسجيل ✓':'اتنسخ صوت «'+(P.biz||'')+'» ✓ الصقه في '+TOOLS[tool()]+'، ونزّل الصوت، وارجع ارفعه هنا'));if($('voDs'))$('voDs').onclick=go(()=>copy(design(),'اتنسخ وصف الصوت ✓'));
+ $('muCp').onclick=go(()=>copy(music(),'اتنسخت موسيقى «'+(P.biz||'')+'» ✓ الصقه في Suno في خانة Style'+(jin()?'، والكلمات في Lyrics':'')+'، وارجع ارفع الملف هنا'));if($('muLy'))$('muLy').onclick=go(()=>copy(lyrics(),'اتنسخت الكلمات ✓'));
  $('sndAll').onclick=go(async()=>{const t=pack();if(navigator.share)try{await navigator.share({title:'برومبت الصوت والموسيقى',text:t});return}catch(e){if(e&&e.name==='AbortError')return}await saveFile('برومبت الصوت والموسيقى - '+((P.biz||'إعلان').replace(/[\\/:*?"<>|#&]/g,' ').trim())+'.txt',new Blob([t],{type:'text/plain;charset=utf-8'}))});
  $('upV').onclick=()=>$('aVoiceFile').click();$('upM').onclick=()=>$('aMusicFile').click()}
 /* الخانات القديمة: الرفع من الزراير الجديدة، والباقي تحت */

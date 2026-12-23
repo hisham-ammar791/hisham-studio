@@ -223,16 +223,42 @@ document.addEventListener('input',e=>{const t=e.target,P=p();
  if(t.dataset.f){const f=t.dataset.f;P[f]=t.type==='number'?(+t.value||0):t.value;if(f==='singerId'){const c=OLD.chars.find(x=>x.id===t.value);if(c){P.singer=(c.name||'')+': '+(c.ar||'');st.save();render();return}}
   st.save();return}
  if(t.dataset.si!==undefined){const s=P.shots[+t.dataset.si];if(s){s[t.dataset.sf]=t.dataset.sf==='dur'?(+t.value||0):t.value;st.save()}}});
-/* منتج جديد مكتوب فوق شغل إعلان قديم: السكريبت والإلهام واللقطات القديمة ما تدخلش في أوامر الجديد */
-let was=null;document.addEventListener('focusin',e=>{if(e.target.dataset.f==='bName')was=p().bName});
-function oldWork(){const P=p();return !!(P.script.trim()||P.inspo.trim()||P.idea.trim()||P.shots.length||(P.paste||'').trim())}
-function freshAd(from){const P=p();if(!from||!from.trim()||from.trim()===P.bName.trim()||!oldWork())return;if(!confirm('ده إعلان جديد لـ«'+(P.bName.trim()||'منتج تاني')+'»؟\n\nموافق: أشيل فكرة وسكريبت وإلهام ولقطات «'+from.trim()+'» عشان ما تدخلش في الأوامر الجديدة (ومحفوظين في سجل النسخ 🕘).\nإلغاء: سيبهم زي ما هم.'))return;st.snap('قبل إعلان جديد',true);Object.assign(P,{idea:'',script:'',inspo:'',shots:[],paste:'',sendIdx:0,sendMode:false,singer:'',singerId:'',wname:'',chkPaste:''});st.save();render();toast('🆕 الأوامر الجاية للإعلان الجديد بس')}
-document.addEventListener('change',e=>{if(e.target.dataset.f==='bName'){const w=was;was=p().bName;setTimeout(()=>freshAd(w),0)}});
+/* ===== إعلان جديد فوق شغل قديم: كل مرحلة مختومة بالمرحلة اللي طلعت منها، والقديم ما يدخلش في أوامر الجديد ===== */
+const nw=x=>String(x||'').replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(w=>w.length>2);
+const near=(x,y)=>{const A=nw(x),B=new Set(nw(y));return A.length&&B.size?A.filter(w=>B.has(w)).length/A.length:1};
+const srcOf=()=>({n:p().bName.trim(),i:p().idea.trim()}),moved=(o,c)=>!!o&&(!!o.n&&!!c.n&&o.n!==c.n||!!o.i&&!!c.i&&Math.max(near(o.i,c.i),near(c.i,o.i))<.4);
+function mark(k){const P=p();P.from=Object.assign({},P.from,{[k]:k==='shots'?{s:P.script.trim().slice(0,1500),...srcOf()}:srcOf()})}
+const BF=()=>['bCat','bOffer','bAudience','bIdentity',...CORE.CONTACTS],brandS=()=>BF().map(k=>p()[k]||'').join('|').replace(/\|/g,''),castS=()=>JSON.stringify(p().cast||null);
+function oldOnes(){const P=p(),F=P.from||{},c=srcOf(),o=[];
+ if(brandS().trim()&&F.brand&&F.brand.n&&c.n&&F.brand.n!==c.n)o.push('brand');
+ if(castN()&&F.cast&&moved(F.cast,c))o.push('cast');
+ if(P.script.trim()&&moved(F.script,c))o.push('script');
+ if(P.inspo.trim()&&moved(F.inspo,c))o.push('inspo');
+ if(P.shots.length){const ly=P.shots.map(s=>s.lyric||'').join(' '),f=F.shots;if(o.includes('script')||moved(f,c)||f&&f.s&&P.script.trim()&&Math.max(near(f.s,P.script),near(P.script,f.s))<.4||!f&&nw(ly).length>5&&P.script.trim()&&near(ly,P.script)<.3)o.push('shots')}
+ return o}
+const castN=()=>{try{const s=CORE.selOf(p());return ['chars','places','frames','props'].reduce((n,k)=>n+(s[k]||[]).length,0)}catch(e){return 0}};
+const ON={brand:'بيانات المنتج (الفئة والعرض والجمهور والهوية)',cast:'الشخصيات والأماكن المختارة',script:'السكريبت',inspo:'الإلهام',shots:'اللقطات'};
+function wipeOld(L){const P=p();st.snap('قبل مسح القديم',true);L.forEach(k=>{if(k==='brand')BF().forEach(x=>P[x]='');else if(k==='cast'){const s=CORE.selOf(P);['chars','places','frames','props'].forEach(x=>{s[x]=[]})}else P[k]=k==='shots'?[]:''});if(L.includes('shots')){P.paste='';P.sendIdx=0;P.sendMode=false;P.chkPaste=''}if(L.includes('script')){P.singer='';P.singerId=''}const F=Object.assign({},P.from);L.forEach(k=>delete F[k]);P.from=F;if(P.step>1&&!P.shots.length)P.step=P.script.trim()?1:0;st.save();render();toast('🆕 اتشال القديم. الأوامر الجاية للإعلان الجديد بس',4000)}
+function keepOld(L){L.forEach(mark);st.save();render()}
+function oldBar(){let b=document.getElementById('oldBar');const L=oldOnes();if(!b){b=document.createElement('div');b.id='oldBar';document.getElementById('app').before(b)}if(!L.length){b.innerHTML='';return}
+ b.innerHTML='<div class="c" style="border-color:#ef4444"><b>⚠️ '+L.map(k=>ON[k]).join(' و')+' من إعلان قديم</b><div class="m" style="margin:6px 0">غيّرت المنتج أو الفكرة، وده لسه بتاع القديم.</div><button class="b g" data-old="w">🆕 امسح القديم</button><button class="b" data-old="k">سيبه، ده نفس الإعلان</button></div>';
+ b.querySelector('[data-old=w]').onclick=()=>wipeOld(L);b.querySelector('[data-old=k]').onclick=()=>keepOld(L)}
+/* أي زرار بيطلّع أمر من حاجة قديمة بيقف، والحافظة بتتنضف من البرومبت القديم */
+const USE={write:['inspo','brand','cast'],world:['brand'],ab:['brand','cast'],design:['brand','cast'],plats:['script','brand'],director:['script','cast'],team:['script','brand'],voiceDir:['script','cast'],shots:['script','brand','cast'],shotP:['shots'],imgP:['shots'],shotEn:['shots'],sfx:['shots'],teamBoard:['shots'],kfSend:['shots'],pkgSend:['shots'],send:['shots'],toExec:['shots','script'],worldAg:['brand'],agentAll:['script','inspo','shots','brand','cast']};
+document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-a]');if(!b||b.dataset.old)return;const k=b.dataset.a?b.dataset.a.replace(/!$/,'').split(':')[0]:b.dataset.fo!==undefined||b.dataset.fa!==undefined||b.dataset.flowall!==undefined?'shotP':'';const L=oldOnes().filter(x=>(USE[k]||[]).includes(x));if(!L.length)return;e.preventDefault();e.stopImmediatePropagation();try{navigator.clipboard.writeText('⛔ الأمر ما اتنسخش: '+L.map(x=>ON[x]).join(' و')+' من إعلان قديم.').catch(()=>{})}catch(x){}oldBar();document.getElementById('oldBar').scrollIntoView({block:'center'});toast('وقفت: '+L.map(x=>ON[x]).join(' و')+' من إعلان قديم. اختار فوق',4500)},true);
+{const T={script:0,inspo:0,shots:0},_sv=st.save;let prev=null;const snapV=()=>{const P=p();return{script:P.script,inspo:P.inspo,shots:P.shots,n:P.shots.length,b:brandS(),c:castN()}};prev=snapV();
+ st.save=function(){const P=p(),c=snapV();if(c.script!==prev.script&&c.script.trim()&&(!prev.script.trim()||near(c.script,prev.script)<.5||!(P.from||{}).script))mark('script');if(c.inspo!==prev.inspo&&c.inspo.trim())mark('inspo');if(c.shots!==prev.shots&&c.n)mark('shots');if(c.b!==prev.b&&c.b)mark('brand');if(c.c!==prev.c&&c.c)mark('cast');prev=c;return _sv.apply(st,arguments)}}
+/* شغل محفوظ من قبل التحديث: لو السكريبت مالوش علاقة بالاسم ولا الفكرة نسأل عنه، غير كده نختمه */
+{const P=p(),F=Object.assign({},P.from);const c=srcOf(),sc=P.script.trim(),nameIn=c.n&&nw(c.n).some(w=>nw(sc).includes(w)),odd=sc&&!F.script&&(c.n||c.i)&&!nameIn&&(!c.i||near(c.i,sc)<.2);const X={n:'\u061C',i:'قديم سابق'};
+ if(odd){F.script=X;if(P.inspo.trim()&&!F.inspo)F.inspo=X}P.from=F;['script','inspo'].forEach(k=>{if((P[k]||'').trim()&&!F[k])mark(k)});if(brandS()&&!F.brand)mark('brand');if(castN()&&!F.cast)mark('cast')}
+{const _r=render;render=function(){_r();oldBar()}}
+document.addEventListener('change',e=>{if(['bName','idea','script','brandSel','bCat','bOffer'].includes(e.target.dataset.f))setTimeout(oldBar,0)});
+{const pre=()=>{const n=p().bName.trim()||p().idea.trim().slice(0,40);return n?'ده إعلان جديد مستقل لـ«'+n+'». تجاهل أي إعلان أو منتج اتكلمنا عنه قبل كده في المحادثة دي.\n\n':''};['write','world','ab','team','plats','voiceDir'].forEach(k=>{const f=PR[k];if(f)PR[k]=function(){const t=f.apply(PR,arguments);return t?pre()+t:t}});const s=PR.shots;PR.shots=k=>{const t=s(k);return t&&!k?pre()+t:t}}
 document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.cl!==undefined){const s=P.shots[+t.dataset.cl];if(s){s.contLock=t.checked;if(t.checked)s.imgMode='last';st.save();render()}return}
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.chk){P[t.dataset.chk]=t.checked;st.save();render();return}
- if(t.dataset.f&&t.tagName==='SELECT'){const w0=P.bName;if(t.dataset.f==='brandSel')setTimeout(()=>freshAd(w0),0);P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){CORE.CONTACTS.forEach(k=>P[k]='');Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
+ if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){CORE.CONTACTS.forEach(k=>P[k]='');Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
  if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const d=await lastFrame(t.files[0]);if(d){const q=P.shots[+t.dataset.vid];q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
  if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
