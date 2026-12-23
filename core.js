@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro124';
+const CORE=window.CORE={};CORE.VER='html-pro125';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -2070,3 +2070,40 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-imp]
 /* ---------- أوامر مشتركة: صوتيات اللقطات وحزمة النشر ---------- */
 CORE.sfxPrompt=function(kind,body){return `أنت مصمم صوت ومهندس مكساج محترف لـ ${kind}. من اللقطات دي اكتب خطة الصوت لكل لقطة: (1) المؤثرات المحددة بالاسم مع توقيتها داخل اللقطة بالثواني. (2) صوت الأجواء (مكان وخلفية). (3) أين الصمت المقصود. (4) مكان دخول وخروج الموسيقى ونوعها وشدتها. (5) أولوية الصوت: الكلام فوق الموسيقى، والمؤثر ما يغطيش الجملة.\nالناتج جدول: لقطة | الثواني | مؤثر أو أجواء | كلمة البحث بالإنجليزي | أين تتحمّل (Pixabay أو Mixkit أو Freesound برخصة واضحة) | شدة الصوت.\nقواعد: لا تقترح مؤثرًا ما يخدمش الحدث على الشاشة. لا تكرر نفس المؤثر أكتر من 3 مرات إلا لو هو هوية متعمدة. اذكر الترخيص لكل مؤثر وتحقق منه قبل الاستخدام التجاري. اختم بقايمة بأهم 5 مؤثرات تتحمّل مرة واحدة وتخدم العمل كله.\n\nاللقطات:\n"""\n${body}\n"""`};
 CORE.pubPack=function(kind,body){return `أنت مسؤول نشر ومحتوى محترف. لـ ${kind} ده جهّز حزمة النشر: (1) 5 عناوين بديلة بأنماط مختلفة (سؤال، رقم، غموض، فائدة، قصة) بدون كذب أو مبالغة. (2) فكرة صورة مصغرة واحدة: العنصر الرئيسي، نص من 3 كلمات كحد أقصى، التباين، وكيف تتولد في ChatGPT ثم تكتمل في Canva. (3) وصف من 3 أسطر، أول سطر منها هو الهوك. (4) 8 هاشتاجات متنوعة. (5) أول تعليق مثبّت يفتح نقاشًا. (6) أنسب وقت نشر للمنصة وليه.\nقواعد: لا ادعاءات بدون مصدر، ولا وعود طبية أو مالية، والنص بالعامية المصرية الواضحة.\n\nالعمل:\n"""\n${body}\n"""`};
+
+/* 🧩 رد التقسيم لو التطبيق لزق البنود في سطر واحد: كل بند يرجع لسطره قبل القراءة */
+window.CORE.splitInline=t=>String(t||'').replace(/[ \t|]+(?=(?:\*\*)?(?:رقم المشهد|(?<!رقم )المشهد|الكاميرا|الحركة|الإضاءة|الاضاءة|تغيير الشكل|تغيير اللبس|تغيير الملامح)(?:\*\*)?[ \t]*(?:\*\*)?[ \t]*[:：])/g,'\n');
+
+/* ✂️ أمر المونتاج لـ Claude: السكريبت واللقطات بتوقيتها وأماكن الصوت والموسيقى */
+(function(){
+const C=window.CORE;let cur=null;
+C.montagePrompt=function(P){const sh=P.shots||[],pg=(location.pathname.split('/').pop()||'').replace('.html',''),song=pg==='song';
+ const two=n=>String(n).padStart(2,'0'),m=Object.assign({intro:5,outro:8,theme:''},P.music||{}),total=sh.reduce((a,s)=>a+(+s.dur||0),0);
+ const title=P.title||P.bOffer||P.bName||P.series||(P.topic||'').slice(0,80)||'بدون اسم';
+ const script=String((song?P.lyrics:P.script)||'').trim();
+ let at=0;const rows=sh.map((s,i)=>{const a=at;at+=+s.dur||0;const L=[`لقطة ${i+1} | من ${a} إلى ${at} ث | ملف الفيديو ${two(i+1)}.mp4`,`${song?'سطر الأغنية':'الكلام'}: ${s.lyric||'بدون'}`];
+  [['المشهد',s.desc],['الكاميرا',s.cam],['الحركة',s.move],['الإضاءة',s.light],['المؤثرات',s.sfx]].forEach(x=>{if(x[1])L.push(x[0]+': '+x[1])});return L.join('\n')}).join('\n\n');
+ const sound=song
+  ?'- الأغنية.mp3 هي الصوت الأساسي. اقطع على الإيقاع، وكل لقطة تبدأ مع سطرها. اقفل صوت الفيديوهات.'
+  :`- صوت الفيديوهات نفسها: لو فيه حوار متولّد جواها سيبه ومتقصوش في نص الكلمة.
+- التعليق.mp3 (لو مرفوع): هو المرجع في التوقيت. حدد بداية ونهاية كل جملة من السكتات، وحط كل جملة على لقطتها حسب «الكلام» المكتوب تحتها. متغيرش سرعة الصوت.
+- البداية.mp3 (لو مرفوع): أول ${m.intro} ثانية. النهاية.mp3: آخر ${m.outro} ثانية.
+- الموسيقى.mp3: خلفية للباقي${m.theme?' (اللحن المميز «'+m.theme+'»)':''}. تحت الكلام واطية (حوالي -20dB) وتعلى في السكتات، وfade في الأول والآخر.`;
+ return `انت المونتير بتاعي. ركّب الفيديو ده من الملفات اللي برفعها معاك، ونفّذ المونتاج بنفسك وسلّمني MP4.
+العمل: ${title} | المقاس: ${P.aspect||'9:16'} | المدة المخططة: ${total} ثانية | عدد اللقطات: ${sh.length}
+
+قبل ما تبدأ: اعرض الملفات اللي وصلتك ومدة كل واحد. لو فيه لقطة ناقصة أو مش عارف ملف هو أنهي، اسألني ومتخمنش. التوقيتات تحت تقديرية، والمعتمد هو المدة الحقيقية للملفات والتعليق.
+
+الصوت:
+${sound}
+- المؤثرات اللي ليها ملفات مرفوعة تتحط في لقطتها.
+
+الصورة: قطع نضيف على الإيقاع، ونفس درجة اللون في كل اللقطات. النص المكتوب على الشاشة مأخوذ من السكريبت بالحرف وبعيد عن الحواف، ومتضيفش سعر أو رقم أو ادعاء من عندك.
+
+التسليم: الفيديو، وجدول التوقيتات النهائي، وأي حاجة ما قدرتش تظبطها أو تتأكد منها.
+${script?'\nالسكريبت:\n"""\n'+script+'\n"""\n':''}
+اللقطات:
+${rows}`};
+const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?`<div class="c"><h3>✂️ المونتاج مع Claude</h3><div class="m">سمّي اللقطات 01.mp4 و02.mp4، والصوت: التعليق / الموسيقى / البداية / النهاية (أو الأغنية). ابعت الأمر في شات Claude وارفع الملفات معاه.</div><div class="pair"><button class="b g" data-mcmd="copy">📋 أمر المونتاج لـ Claude</button><button class="b" data-mcmd="send">📤</button></div></div>`:'';return card+_pc(P)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mcmd]');if(!b||!cur)return;const t=C.montagePrompt(cur);if(b.dataset.mcmd==='send')C.send(t);else C.copy(t,'اتنسخ أمر المونتاج ✓ الصقه في Claude مع الملفات')});
+})();
