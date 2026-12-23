@@ -2081,6 +2081,8 @@ window.CORE.splitInline=t=>String(t||'').replace(/[ \t|]+(?=(?:\*\*)?(?:رقم �
 /* ✂️ أمر المونتاج لـ Claude: السكريبت واللقطات بتوقيتها وأماكن الصوت والموسيقى */
 (function(){
 const C=window.CORE;let cur=null;
+C.CONTACTS=['mphone','mland','mloc','mfb','mig','mtt'];
+C.followLines=P=>[['mfb','فيسبوك'],['mig','إنستجرام'],['mtt','تيك توك']].filter(x=>String(P[x[0]]||'').trim()).map(x=>'- '+x[1]+': '+String(P[x[0]]).trim()).join('\n');
 C.contactLines=P=>[['mphone','علامة موبايل'],['mland','علامة تليفون أرضي'],['mloc','علامة موقع (دبوس خريطة)']].filter(x=>String(P[x[0]]||'').trim()).map(x=>'- '+x[1]+' وجنبها: '+String(P[x[0]]).trim()).join('\n');
 C.montagePrompt=function(P){const sh=P.shots||[],pg=(location.pathname.split('/').pop()||'').replace('.html',''),song=pg==='song';
  const two=n=>String(n).padStart(2,'0'),m=Object.assign({intro:5,outro:8,theme:''},P.music||{}),total=sh.reduce((a,s)=>a+(+s.dur||0),0);
@@ -2103,13 +2105,13 @@ C.montagePrompt=function(P){const sh=P.shots||[],pg=(location.pathname.split('/'
 ${sound}
 - المؤثرات اللي ليها ملفات مرفوعة تتحط في لقطتها.
 
-الصورة: قطع نضيف على الإيقاع، ونفس درجة اللون في كل اللقطات. ${String(P.mtext||'').trim()||C.contactLines(P)?'اكتب على الشاشة النصوص دي بالحرف ومتضيفش غيرها:\n'+String(P.mtext||'').trim()+(C.contactLines(P)?'\nبيانات التواصل في آخر لقطة، كل واحدة في سطر وجنبها أيقونتها المرسومة (مش إيموجي)، والأرقام من الشمال لليمين:\n'+C.contactLines(P):'')+'\nالنص':'النص المكتوب على الشاشة مأخوذ من السكريبت بالحرف و'}بعيد عن الحواف، ومتضيفش سعر أو رقم أو ادعاء من عندك.
+الصورة: قطع نضيف على الإيقاع، ونفس درجة اللون في كل اللقطات. ${String(P.mtext||'').trim()||C.contactLines(P)||C.followLines(P)?'اكتب على الشاشة النصوص دي بالحرف ومتضيفش غيرها:\n'+String(P.mtext||'').trim()+(C.contactLines(P)?'\nبيانات التواصل في آخر لقطة، كل واحدة في سطر وجنبها أيقونتها المرسومة (مش إيموجي)، والأرقام من الشمال لليمين:\n'+C.contactLines(P):'')+(C.followLines(P)?'\nكارت «تابعونا» في آخر الفيديو، كل صفحة في سطر باسم المنصة واسم الصفحة (ولو رفعت لك أيقونات المنصات الرسمية استخدمها):\n'+C.followLines(P):'')+'\nالنص':'النص المكتوب على الشاشة مأخوذ من السكريبت بالحرف و'}بعيد عن الحواف، ومتضيفش سعر أو رقم أو ادعاء من عندك.
 
 التسليم: الفيديو، وجدول التوقيتات النهائي، وأي حاجة ما قدرتش تظبطها أو تتأكد منها.
 ${script?'\nالسكريبت:\n"""\n'+script+'\n"""\n':''}
 اللقطات:
 ${rows}`};
-const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?`<div class="c"><h3>✂️ المونتاج مع Claude</h3><div class="m">سمّي اللقطات 01.mp4 و02.mp4، والصوت: التعليق / الموسيقى / البداية / النهاية (أو الأغنية). ابعت الأمر في شات Claude وارفع الملفات معاه.</div><label class="l">📝 نصوص تظهر على الفيديو (سطر لكل نص، ومعاه رقم اللقطة)</label><textarea data-mtext="mtext" rows="4" placeholder="طول الفيديو: مشهد تمثيلي مولّد بالذكاء الاصطناعي&#10;لقطة 7: احجز على واتساب">${C.esc(P.mtext||'')}</textarea>${[['mphone','📱 موبايل','tel'],['mland','☎️ أرضي','tel'],['mloc','📍 العنوان أو الموقع','text']].map(x=>`<label class="l">${x[1]} (اختياري)</label><input data-mtext="${x[0]}" inputmode="${x[2]}" value="${C.esc(P[x[0]]||'')}">`).join('')}<div class="pair"><button class="b g" data-mcmd="copy">📋 أمر المونتاج لـ Claude</button><button class="b" data-mcmd="send">📤</button></div></div>`:'';return card+_pc(P)};
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mtext;if(!k||!cur)return;cur[k]=e.target.value;C._page&&C._page.st.save()});
+const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?`<div class="c"><h3>✂️ المونتاج مع Claude</h3><div class="m">سمّي اللقطات 01.mp4 و02.mp4، والصوت: التعليق / الموسيقى / البداية / النهاية (أو الأغنية). ابعت الأمر في شات Claude وارفع الملفات معاه.</div><label class="l">📝 نصوص تظهر على الفيديو (سطر لكل نص، ومعاه رقم اللقطة)</label><textarea data-mtext="mtext" rows="4" placeholder="طول الفيديو: مشهد تمثيلي مولّد بالذكاء الاصطناعي&#10;لقطة 7: احجز على واتساب">${C.esc(P.mtext||'')}</textarea>${[['mphone','📱 موبايل','tel'],['mland','☎️ أرضي','tel'],['mloc','📍 العنوان أو الموقع','text'],['mfb','👍 صفحة فيسبوك','text'],['mig','📷 إنستجرام','text'],['mtt','🎵 تيك توك','text']].map(x=>`<label class="l">${x[1]} (اختياري)</label><input data-mtext="${x[0]}" inputmode="${x[2]}" value="${C.esc(P[x[0]]||'')}">`).join('')}<div class="pair"><button class="b g" data-mcmd="copy">📋 أمر المونتاج لـ Claude</button><button class="b" data-mcmd="send">📤</button></div></div>`:'';return card+_pc(P)};
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mtext;if(!k||!cur)return;cur[k]=e.target.value;const br=C.CONTACTS.includes(k)&&cur.brandSel!==''&&cur.brands&&cur.brands[+cur.brandSel];if(br)br[k]=e.target.value;C._page&&C._page.st.save()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mcmd]');if(!b||!cur)return;const t=C.montagePrompt(cur);if(b.dataset.mcmd==='send')C.send(t);else C.copy(t,'اتنسخ أمر المونتاج ✓ الصقه في Claude مع الملفات')});
 })();

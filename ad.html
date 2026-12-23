@@ -227,7 +227,7 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.cl!==undefined){const s=P.shots[+t.dataset.cl];if(s){s.contLock=t.checked;if(t.checked)s.imgMode='last';st.save();render()}return}
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.chk){P[t.dataset.chk]=t.checked;st.save();render();return}
- if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
+ if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){CORE.CONTACTS.forEach(k=>P[k]='');Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
  if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const d=await lastFrame(t.files[0]);if(d){const q=P.shots[+t.dataset.vid];q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
  if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
@@ -239,7 +239,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='ins'){st.snap('قبل إضافة لقطة',true);P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
  if(a==='grid'){P.grid=!P.grid;st.save();render();return}
  if(a==='kind'){P.kind=b.dataset.k;st.save();render();return}
- if(a==='saveBrand'){if(!P.bName.trim()){alert('اكتب اسم البراند');return}const o={bName:P.bName,bCat:P.bCat,bAudience:P.bAudience,bOffer:P.bOffer,bIdentity:P.bIdentity,health:P.health};const k=P.brands.findIndex(x=>x.bName===P.bName);if(k>=0)P.brands[k]=o;else P.brands.push(o);P.brandSel=String(k>=0?k:P.brands.length-1);st.save();toast('اتحفظ البراند ✓');render();return}
+ if(a==='saveBrand'){if(!P.bName.trim()){alert('اكتب اسم البراند');return}const o={bName:P.bName,bCat:P.bCat,bAudience:P.bAudience,bOffer:P.bOffer,bIdentity:P.bIdentity,health:P.health,...Object.fromEntries(CORE.CONTACTS.map(k=>[k,P[k]||'']))};const k=P.brands.findIndex(x=>x.bName===P.bName);if(k>=0)P.brands[k]=o;else P.brands.push(o);P.brandSel=String(k>=0?k:P.brands.length-1);st.save();toast('اتحفظ البراند ✓');render();return}
  if(a==='delBrand'){if(confirm('تمسح البراند ده؟')){P.brands.splice(+P.brandSel,1);P.brandSel='';st.save();render()}return}
  if(a==='hist'){CORE.histBox(st,render);return}
  if(a==='go'){P.step=i;st.save();render();window.scrollTo(0,0);return}
