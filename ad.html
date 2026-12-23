@@ -223,11 +223,16 @@ document.addEventListener('input',e=>{const t=e.target,P=p();
  if(t.dataset.f){const f=t.dataset.f;P[f]=t.type==='number'?(+t.value||0):t.value;if(f==='singerId'){const c=OLD.chars.find(x=>x.id===t.value);if(c){P.singer=(c.name||'')+': '+(c.ar||'');st.save();render();return}}
   st.save();return}
  if(t.dataset.si!==undefined){const s=P.shots[+t.dataset.si];if(s){s[t.dataset.sf]=t.dataset.sf==='dur'?(+t.value||0):t.value;st.save()}}});
+/* منتج جديد مكتوب فوق شغل إعلان قديم: السكريبت والإلهام واللقطات القديمة ما تدخلش في أوامر الجديد */
+let was=null;document.addEventListener('focusin',e=>{if(e.target.dataset.f==='bName')was=p().bName});
+function oldWork(){const P=p();return !!(P.script.trim()||P.inspo.trim()||P.idea.trim()||P.shots.length||(P.paste||'').trim())}
+function freshAd(from){const P=p();if(!from||!from.trim()||from.trim()===P.bName.trim()||!oldWork())return;if(!confirm('ده إعلان جديد لـ«'+(P.bName.trim()||'منتج تاني')+'»؟\n\nموافق: أشيل فكرة وسكريبت وإلهام ولقطات «'+from.trim()+'» عشان ما تدخلش في الأوامر الجديدة (ومحفوظين في سجل النسخ 🕘).\nإلغاء: سيبهم زي ما هم.'))return;st.snap('قبل إعلان جديد',true);Object.assign(P,{idea:'',script:'',inspo:'',shots:[],paste:'',sendIdx:0,sendMode:false,singer:'',singerId:'',wname:'',chkPaste:''});st.save();render();toast('🆕 الأوامر الجاية للإعلان الجديد بس')}
+document.addEventListener('change',e=>{if(e.target.dataset.f==='bName'){const w=was;was=p().bName;setTimeout(()=>freshAd(w),0)}});
 document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.cl!==undefined){const s=P.shots[+t.dataset.cl];if(s){s.contLock=t.checked;if(t.checked)s.imgMode='last';st.save();render()}return}
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.chk){P[t.dataset.chk]=t.checked;st.save();render();return}
- if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){CORE.CONTACTS.forEach(k=>P[k]='');Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
+ if(t.dataset.f&&t.tagName==='SELECT'){const w0=P.bName;if(t.dataset.f==='brandSel')setTimeout(()=>freshAd(w0),0);P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){CORE.CONTACTS.forEach(k=>P[k]='');Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
  if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const d=await lastFrame(t.files[0]);if(d){const q=P.shots[+t.dataset.vid];q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
  if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;

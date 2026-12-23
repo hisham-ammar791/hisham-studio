@@ -216,6 +216,8 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
     <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="شريط الوقت">
     <span class="tm" id="tm">0:00 / 0:00</span>
   </div>
+  <div id="staleBar" style="display:none"></div>
+  <div id="recBar" style="display:none"></div>
   <div class="strip-wrap">
     <div class="strip-head">
       <span id="stripLabel">المشاهد</span>
@@ -237,6 +239,7 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
 
   <!-- ① الفكرة -->
   <div class="tab on" id="tab-idea">
+    <button class="sm" id="newAd3" style="width:100%">➕ إعلان جديد (يمسح القديم)</button>
     <h3>بتعمل إيه؟</h3>
     <div class="mode-pills" id="modePills">
       <button data-mode="pro"><span class="ic">🎬</span>إعلان فيديو</button>
@@ -2766,9 +2769,9 @@ $('lightLeak').onchange=e=>{pushUndo();P.lightLeak=e.target.checked;refresh();sa
 ['idea','biz','target','tone'].forEach(id=>$(id).addEventListener('change',()=>{readIdeaForm();save()}));
 $('goAI').onclick=goAI;$('goLocal').onclick=goLocal;
 $('newAd2').onclick=()=>{
-  if(P.scenes.length&&!confirm('بدء إعلان جديد؟ تُمسح الفكرة والمشاهد الحالية، وكمان شعار وهوية الإعلان القديم (عشان ما يظهرش في إعلان عميل تاني). الصور المرفوعة تبقى، ويمكنك التراجع.'))return;
+  if(P.scenes.length&&!confirm('بدء إعلان جديد؟ تُمسح الفكرة والمشاهد الحالية، وكمان شعار وهوية الإعلان القديم (عشان ما يظهرش في إعلان عميل تاني)، وصور المنتج والفيديوهات والتعليق والموسيقى المرفوعين. تقدر ترجع بزرار ↶ (ما عدا ملفات الصوت).'))return;
   stopPlay();pushUndo();$('idea').value='';$('biz').value='';$('proNote').style.display='none';window.__proSrc='';window.__proOut='';
-  P.brand=Object.assign({},P.brand,{name:'',handle:'',phone:'',logoId:''});P.scenes=[];cur.scene=0;cur.layer=null;cur.mode='edit';cur.t=0;readIdeaForm();rebuildAll();$('idea').focus();toast('إعلان جديد: اكتب فكرتك، وحط شعاره من «② الشكل».',4500)};
+  P.brand=Object.assign({},P.brand,{name:'',handle:'',phone:'',logoId:''});P.images=[];P.videos=[];AU.voice=null;P.struct='';P.scenes=[];cur.scene=0;cur.layer=null;cur.mode='edit';cur.t=0;readIdeaForm();rebuildAll();renderMediaList();$('idea').focus();toast('إعلان جديد: اكتب فكرتك، وحط شعاره من «② الشكل».',4500)};
 $('reroll').onclick=()=>{if(!P.scenes.length)return;pushUndo();directAd();P.scenes.forEach((sc,i)=>rerollScene(sc,i,P.scenes.length,false));cur.mode='edit';cur.layer=null;rebuildAll();toast('تم تنويع التصميم!')};
 
 $('scLayout').onchange=e=>{const sc=curScene();sc.content=extract(sc);const l=e.target.value;if(!okLayout(l,sc.content)){toast('هذا القالب يحتاج عناصر أو صورة/فيديو غير متوفرة في هذا المشهد');e.target.value=sc.layout;return}pushUndo();sc.layout=l;relayout(sc,true);cur.layer=null;buildSceneUI();buildLayerList();refresh();schedStrip()};
@@ -2926,13 +2929,12 @@ function audioStart(from,to,recDest){
     const live=[];const comp=c.createDynamicsCompressor();const master=c.createGain();master.gain.value=.9;
     analyserNode=c.createAnalyser();analyserNode.fftSize=128;analyserData=new Uint8Array(analyserNode.frequencyBinCount);
     master.connect(comp);comp.connect(analyserNode);analyserNode.connect(c.destination);if(recDest)comp.connect(recDest);
-    const mus=c.createGain();const ducked=(AU.voice&&P.audio.duck)?.32:1;mus.gain.value=P.audio.mv*ducked;mus.connect(master);
+    const mus=c.createGain(),when0=c.currentTime+.05,at=t=>when0+(t-from);mus.gain.value=P.audio.mv*(AU.music?ADM_MIX.music(AU.music):1);mus.connect(ADM_MIX.bus(c,master,from,to,at));
     const sfx=c.createGain();sfx.gain.value=P.audio.sv;sfx.connect(master);
-    const when0=c.currentTime+.05,at=t=>when0+(t-from);
     if(AU.music){const sr=c.createBufferSource();sr.buffer=AU.music;sr.loop=true;sr.connect(mus);sr.start(when0,(from+(+P.audio.musicOff||0))%AU.music.duration);sr.stop(when0+(to-from)+.1);live.push(sr)}
     else if(P.audio.music&&P.audio.music!=='none')scheduleMusic(c,mus,live,P.audio.music,from,to,at);
     if(P.audio.sfx)scheduleSfx(c,sfx,live,from,to,at);
-    if(AU.voice){const off=+P.audio.voiceOff||0;if(from+off<AU.voice.duration){const vs=c.createBufferSource();vs.buffer=AU.voice;vs.connect(master);vs.start(when0,from+off);live.push(vs)}}
+    if(AU.voice){const off=+P.audio.voiceOff||0;if(from+off<AU.voice.duration){const vs=c.createBufferSource();vs.buffer=AU.voice;const vg=c.createGain();vg.gain.value=ADM_MIX.voice(AU.voice);vs.connect(vg);vg.connect(master);vs.start(when0,from+off);live.push(vs)}}
     curAudio={live,master};
   }catch(e){curAudio=null}
 }
@@ -3398,6 +3400,7 @@ async function loadFonts(){
 <script src="adm-flow.js"></script>
 <script src="adm-frames.js"></script>
 <script src="adm-smart.js"></script>
+<script src="adm-voice.js"></script>
 <script>
 (function init(){
   let restored=false;
