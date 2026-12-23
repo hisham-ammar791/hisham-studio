@@ -19,8 +19,8 @@ function rows(){const P=p(),sh=P.shots||[],n=sh.length,R=[];
  R.push(!cast.length?['➖','الشخصيات والأماكن','لسه ما اخترتش من المكتبة','اختار الشخصيات','cast']:
   miss.length?['⚠️','الشخصيات والأماكن','من غير صورة مرجع: '+miss.map(x=>x.name).join('، '),'ارفع الصور','cast']:['✅','الشخصيات والأماكن','كلها ليها صور ('+cast.length+')']);
  if(!n){R.push(['⚠️','اللقطات','لسه ما اتقسمتش',script?'قسّم السيناريو':'',script?'split':'']);return R}
- const noImg=sh.map((s,i)=>i).filter(i=>!sh[i].done&&imgNeed(i).n&&!thumb(sh[i]));
- R.push(noImg.length?['⚠️','صور البداية','ناقصة '+noImg.length+': لقطة '+nums(noImg),'روح للقطة '+lbl(noImg[0]),'shot:'+noImg[0]]:['✅','صور البداية','مفيش ناقص']);
+ const noImg=sh.map((s,i)=>i).filter(i=>!sh[i].done&&(window.SHOTNEED?SHOTNEED.miss(i).some(x=>!x.ref&&!x.wait):imgNeed(i).n&&!thumb(sh[i])));
+ R.push(noImg.length?['⚠️','صور البداية والنهاية','ناقصة '+noImg.length+': لقطة '+nums(noImg),'روح للقطة '+lbl(noImg[0]),'shot:'+noImg[0]]:['✅','صور البداية والنهاية','مفيش ناقص']);
  const T=sh.reduce((a,s)=>a+(+s.dur||0),0),off=P.sec&&Math.abs(T-P.sec)>Math.max(5,P.sec*.15);
  R.push(off?['⚠️','المدة',T+' ث، والمطلوب '+P.sec+' ث','اضبط المدة','dur']:['✅','المدة',T+' ث']);
  const left=sh.map((s,i)=>i).filter(i=>!sh[i].done);
