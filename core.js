@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro129';
+const CORE=window.CORE={};CORE.VER='html-pro130';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1503,6 +1503,21 @@ C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
  const ep=(s.endDesc||s.end||'').trim();
  const base=(myPR&&myPR.imgP?myPR.imgP(i):'').replace(C.dollPose(P,i,'a'),C.dollPose(P,i,'b')).replace(/the exact first frame/i,'the exact LAST frame').replace('(اللحظة الأولى)','(قبل آخر لحظة)').replace(/\nوضع البداية: [^\n]*/,ep?'\nوضع النهاية (اللحظة المطلوبة في الصورة دي): '+ep:'');
  return 'IMPORTANT: this is the LAST frame (end frame) of shot '+(i+1)+', not the first.\n'+((s.endDesc||'').trim()?'آخر لحظة في اللقطة: '+s.endDesc.trim():'آخر لحظة بعد ما الحركة تخلص: '+(s.move||s.desc||''))+'\n'+(st?'صورة البداية المرفقة هي أول كادر في نفس اللقطة: نفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو نتيجة الحركة.\n':'')+base};
+/* 🎥 فيديو الحركة من لوحة الإخراج: بيتبعت مع أمر الفيديو للمنصات اللي بتقبل فيديو مرجعي */
+C.mrefOn=s=>{const d=s&&s.dolls;if(!d||!d.vid)return false;const o=dollOff(s);if(o.cam||o.move)return false;return d.vidOff===undefined?!['flow','grok'].includes(C.target().v):!d.vidOff};
+/* لقطة صعبة = كاميرا بتلف أو بتتبع أو بتطير، أو خناقة ومطاردة، أو حد بيغيّر مكانه والكاميرا بتتحرك */
+C.hardShot=s=>{const cam=[s.cam,s.move].join(' '),t=[s.desc,s.act,s.move,s.start,s.end].join(' '),mv=s.dmove&&s.dmove!=='static',camMv=mv||/تتبع|تتبّع|بتلف|تلف حول|لفة|لفّة|دوران|كرين|رافعة|درون|درونز|بتقرب|تقرب|تقترب|بتبعد|تبتعد|دولي|تراك|orbit|track|crane|drone|dolly|arc/i.test(cam);
+ if(['orbit','track','crane','dzoom'].includes(s.dmove)||/بتلف|تلف حول|لفة حو|لفّة حو|دوران حو|تتبع|تتبّع|كرين|رافعة|درون|orbit|tracking|crane|drone|dolly zoom/i.test(cam))return 'الكاميرا بتلف أو بتتبع';
+ if(/خناق|معركة|مشاجر|مطارد|لكم|بيجري|بتجري|تجري(?!ب)|يركض|يطارد|يقاتل|fight|chase/i.test(t))return 'حركة سريعة أو خناقة';
+ if(camMv&&/يدخل|يخرج|يمشي|بيمشي|يقترب من|يتقدم|يتحرك نحو|يتجه|رايح|walks|enters/i.test(t))return 'حد بيغيّر مكانه والكاميرا بتتحرك';return ''};
+C.mrefRow=(s,i)=>{const d=s.dolls||{};if(!d.vid){const h=C.hardShot(s);return h?'<div class="m" style="color:#fcd34d;margin-top:4px">🎥 لقطة صعبة ('+h+'): '+(s.dolls?'افتح الدمى':'رتّبها بالدمى')+' وصدّر «فيديو الحركة» من «📝 اللقطة»، وابعته لـ Seedance مع الأمر.</div>':''}const o=dollOff(s);
+ if(o.cam||o.move)return '<div class="m" style="color:#fca5a5;margin-top:4px">🎥 فيديو الحركة مش مطابق للكاميرا المكتوبة في اللقطة، فمش هيتبعت. افتح الدمى وصدّره تاني.</div>';
+ return '<label class="m" style="display:flex;align-items:center;gap:8px;color:#fcd34d;margin-top:6px"><input type="checkbox" data-mref="'+i+'"'+(C.mrefOn(s)?' checked':'')+' style="width:20px;height:20px;flex:none"><span>🎥 ابعت فيديو الحركة ('+d.vid.dur+' ث) مع أمر الفيديو. لـ Seedance، وفي Flow سيبه مقفول.</span></label>'};
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.mref===undefined)return;const P=gP(),s=P&&P.shots&&P.shots[+t.dataset.mref];if(s&&s.dolls){s.dolls.vidOff=!t.checked;sv()}});
+const _vf=C.videoFiles;C.videoFiles=async function(P,i){const v=await _vf.call(C,P,i),s=(P.shots||[])[i];if(!C.mrefOn(s))return v;const r=await C.idb.get('mref:'+s.dolls.vid.id);
+ if(!r||!r.blob){C.toast('⚠️ فيديو الحركة مش على الجهاز ده. صدّره تاني من لوحة الإخراج',4500);return v}
+ if(!v.files.length)v.files.push(...C.refFiles(P,s));
+ v.files.push(new File([r.blob],'motion-ref.'+(r.type==='video/mp4'?'mp4':'webm'),{type:r.type}));v.notes.push(s.dolls.vid.txt);return v};
 /* خانة الإطارات جوه كارت اللقطة */
 C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==='end',sug=!s.fm&&C.needEnd(s);
  return `<div style="background:#0b1220;border:1px dashed ${e?'#a78bfa':'#334155'};border-radius:10px;padding:8px;margin-top:8px">
@@ -1511,6 +1526,7 @@ C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==
  ${(()=>{const pv=P.shots[i-1];return pv&&pv.fm==='end'&&pv.endImg&&!s.img&&s.imgMode!=='new'?'<div class="m" style="color:#86efac;margin-top:4px">🔗 صورة نهاية اللقطة '+i+' هتتبعت تلقائي كصورة بداية للقطة دي.</div>':''})()}
  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="b" data-dolls="${i}" style="margin:0">🎬 ${s.dolls?'عدّل الوضعية بالدمى':'رتّب الوضعية بالدمى'}</button>${s.dolls?`<button class="b r" data-dollsx="${i}" style="margin:0">✕</button>${s.dolls.a?`<img src="${s.dolls.a}" alt="" style="height:54px;border-radius:6px">`:''}${s.dolls.b?`<img src="${s.dolls.b}" alt="" style="height:54px;border-radius:6px">`:''}`:''}</div>
  ${s.dolls?'<div class="m" style="color:#fcd34d;margin-top:4px">🎬 وضعية الدمى هتتبعت مع أمر الصورة'+(s.dolls.b?' وأمر صورة النهاية':'')+'.</div>':''}
+ <div class="mrRow">${C.mrefRow(s,i)}</div>
  ${sug?'<div class="m" style="color:#c4b5fd;margin-top:4px">💡 اللقطة فيها تحوّل أو نهاية محددة: الأضمن «بداية ونهاية».</div>':''}
  ${e?`<label class="l">آخر لحظة في اللقطة (هتخلص على إيه بالظبط)</label><textarea rows="2" data-si="${i}" data-sf="endDesc" placeholder="مثال: العبوة واقفة لوحدها في نص الرف والضوء عليها">${esc(s.endDesc||'')}</textarea>
  ${s.endImg?`<img src="${s.endImg}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px">`:''}
@@ -1538,7 +1554,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dolls],[da
 (function(){let r=null;try{r=JSON.parse(localStorage.getItem('hs_dir_return')||'null')}catch(x){}if(!r)return;
  const here=location.pathname.split('/').pop()||'index.html';if(String(r.back||'').split('?')[0]!==here)return;
  let n=0;const tick=()=>{const P=gP();const s=P&&P.shots&&P.shots[r.i];if(!s){if(++n<40)setTimeout(tick,200);return}
-  s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',mvEn:r.mvEn||'',state:r.state||null,t:Date.now()};if(r.b&&!s.fm)s.fm='end';
+  s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',mvEn:r.mvEn||'',state:r.state||null,vid:r.vid||null,vidOff:s.dolls&&s.dolls.vidOff,t:Date.now()};if(r.b&&!s.fm)s.fm='end';
   const df=Object.entries(r.diff||{}),end=()=>{const q=gP().shots[r.i];if(q&&q.dolls)q.dolls.at={cam:q.cam||'',dlens:q.dlens||'',light:q.light||'',dmove:q.dmove||''};try{localStorage.removeItem('hs_dir_return')}catch(x){}sv();rr()};
   if(!df.length){end();C.toast('🎬 اتحطت وضعية الدمى في لقطة '+(r.i+1)+' ✓',3500);return}
   sv();rr();dirAsk(s,r.i,df,end)};

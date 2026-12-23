@@ -339,7 +339,7 @@ function execView(){const P=p(),i=P.focus,w=document.querySelector('#focusWrap .
  const img=w.querySelector('[data-img]'),up=img&&find('[data-img]'),ex=document.createElement('div');
  ex.innerHTML=`<div style="font-size:15px;line-height:1.8;margin-top:4px">${esc(s.desc||'')}</div>${s.lyric?`<div class="m">💬 ${esc(s.lyric)}</div>`:''}`;
  const doneB=up&&up.querySelector('[data-a="done"]'),nb=imgNeed(i),need=document.createElement('div');need.className='m';need.style.cssText='margin-top:6px;color:'+(nb.n?'#7dd3fc':'#86efac');need.textContent=nb.n?'🖼️ محتاجة صورة بداية ('+nb.why+')':'🔗 صورة البداية = آخر كادر من اللقطة اللي قبلها';
- if(!ED.has(i))add(ex);add(need);add(up);{const dl=w.querySelector('[data-dolls]');if(s.fm==='end')add(find('[data-sf="endDesc"]')||find('[data-endimg]'));else if(dl)keep.push(dl.parentNode)}add(find('[data-a^="imgsP:"]'));add(find('[data-fo]'));
+ if(!ED.has(i))add(ex);add(need);add(up);{const dl=w.querySelector('[data-dolls]');if(s.fm==='end')add(find('[data-sf="endDesc"]')||find('[data-endimg]'));else if(dl){keep.push(dl.parentNode);const mr=w.querySelector('.mrRow');mr&&keep.push(mr)}}add(find('[data-a^="imgsP:"]'));add(find('[data-fo]'));
  const d=document.createElement('details');d.style.marginTop='10px';d.open=moreOpen||ED.has(i);d.ontoggle=()=>{moreOpen=d.open};d.innerHTML='<summary style="font-weight:700;cursor:pointer">⚙️ تفاصيل وتعديل</summary>';
  const ctl=document.createElement('div');[...hd.querySelectorAll('button')].forEach(b=>ctl.appendChild(b));d.appendChild(ctl);
  [...w.childNodes].forEach(x=>{if(x!==hd&&!keep.includes(x))d.appendChild(x)});
