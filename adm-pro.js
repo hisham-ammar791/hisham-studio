@@ -122,12 +122,12 @@ window.__admP=()=>P;Object.assign(ART,ADM_ART.arts({R,El,D,ra,lt,dk,mix,eo,back,
 const AK=Object.keys(ART);
 const prods=()=>P.images.filter(k=>k!==P.brand.logoId&&IMGS[k]);
 /* اختيار الرسمة حسب النشاط: adm-art.js */
-const artFor=s=>ADM_ART.pick(s);
+const artFor=(s,b,n)=>ADM_ART.pick(s,n);
 
 /* هل الصورة مقصوصة (خلفية شفافة)؟ */
 function cutout(im){if(im._cut!==undefined)return im._cut;try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let n=0;[[0,0],[23,0],[0,23],[23,23],[12,0],[0,12],[23,12]].forEach(([a,b])=>{if(d[(b*24+a)*4+3]<40)n++});im._cut=n>=4}catch(e){im._cut=false}return im._cut}
 /* على الخلفية الغامقة: الأجزاء الغامقة اللي بترسم حدود المنتج بتفتح عشان تبان */
-const EDGE=new Set('glasses watch scissors steth suitcase brief camera laptop shoe car spray bag scooter dumbbell house wrench toy'.split(' ')),lumi=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},ctr=(a,b)=>{const p=lumi(a),q=lumi(b);return(Math.max(p,q)+.05)/(Math.min(p,q)+.05)},APC={};
+const EDGE=new Set('glasses watch scissors steth suitcase brief camera laptop shoe car spray bag scooter syringe eye scales hammer plug tap roller sewing mic truck code caps micro helmet calc fish dumbbell house wrench toy'.split(' ')),lumi=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},ctr=(a,b)=>{const p=lumi(a),q=lumi(b);return(Math.max(p,q)+.05)/(Math.min(p,q)+.05)},APC={};
 function artPal(k,c){if(!EDGE.has(k)||!/^#/.test(c.bg)||lumi(c.bg)>.18)return c;const key=[k,c.bg,c.d,c.m,c.s].join();if(APC[key])return APC[key];const to=k==='glasses'||k==='steth'?c.s:c.m;let d=c.d,i=0;while(ctr(d,c.bg)<(k==='glasses'?6:2.6)&&i++<18)d=mix(d,to,.14);return APC[key]=Object.assign({},c,{d})}
 function drawArt(x,L,t){
  const d=L.dk||dirK(),X=DIR[d],c=L.pc||pal(d),T0=t-(L.delay||0),im=L.imgId&&IMGS[L.imgId];
@@ -168,7 +168,7 @@ const BG={
   dust().forEach(([a,b,s,q])=>{const y=((b-t*.012*(1+s))%1+1)%1;x.fillStyle=ra(c.ink,(.1+.4*q)*(.5+.5*Math.sin(t*1.3+q*9))*p);x.beginPath();x.arc(a*W+Math.sin(t*.6+q*8)*14,y*H,1.5+s*3.2,0,TAU);x.fill()})},
  paper(x,W,H,c,t,z,kd,i){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,c.bg);g.addColorStop(1,mix(c.bg,c.bg2,.5));x.fillStyle=g;x.fillRect(0,0,W,H);const u=Math.min(W,H*.62),p=eo(t/.9);
   const sh=(b,y)=>{x.shadowColor='rgba(50,20,40,.32)';x.shadowBlur=b*KS;x.shadowOffsetY=y*KS};
-  x.save();sh(26,10);const[ax,ay,as]=z.art||(kd==='pro_end'?[z.logo[0],z.logo[1],z.logo[2]*1.3]:[W*(z.wide&&kd!=='pro_quote'?.27:.5),H*.52,u*.8]);x.translate(ax,ay);x.rotate(t*.05);x.fillStyle=mix(c.bg,c.s,.75);x.fill(star(14,as*.74*p,.88));x.fillStyle=lt(c.bg,.55);sh(16,6);x.fill(El(0,0,as*.55*p));x.restore();
+  x.save();sh(26,10);const[ax,ay,as]=z.art||(kd==='pro_end'?[z.logo[0],z.logo[1],z.logo[2]*(z.wide?1.3:1.02)]:[W*(z.wide&&kd!=='pro_quote'?.27:.5),H*.52,u*.8]);x.translate(ax,ay);x.rotate(t*.05);x.fillStyle=mix(c.bg,c.s,.75);x.fill(star(14,as*.74*p,.88));x.fillStyle=lt(c.bg,.55);sh(16,6);x.fill(El(0,0,as*.55*p));x.restore();
   const base=kd==='pro_list'&&!z.art?.9:kd==='pro_end'?.8:.8;c.h.forEach((h,k)=>{const q=eo((t-k*.08)/.8),yb=H*(base+k*.055)+(1-q)*H*.25;x.save();sh(24,-7);x.fillStyle=h;x.beginPath();x.moveTo(-60,H+80);for(let X=-60;X<=W+60;X+=24)x.lineTo(X,yb+Math.sin(X/W*4.6+k*1.9+i)*H*.018*(1+k*.2)+Math.sin(X/W*9+k)*H*.005);x.lineTo(W+60,H+80);x.fill();x.restore()});
   [[.16,.14,1,.5],[.86,.2,.72,.8]].forEach(([a,b,s,v],k)=>{if(W>H*1.2&&k)return;x.save();sh(16,7);x.translate(W*a+Math.sin(t*.4+k*2)*22,H*(b-.055));x.scale(u/1080*s*1.05,u/1080*s*1.05);x.fillStyle='#fffdf8';x.fill(D('M-110,40 C-150,40 -150,-16 -104,-16 C-100,-66 -30,-78 -8,-38 C24,-70 84,-46 80,-4 C130,-4 128,40 90,40 Z'));x.restore()})},
  glass(X0,W,H,c,t,z){low(X0,W,H,x=>{x.fillStyle=c.bg;x.fillRect(0,0,W,H);const m=Math.max(W,H);[[.15,.16,.52,0],[.92,.42,.5,2],[.2,.86,.36,4],[.8,1,.55,1]].forEach(([a,b,r,q],k)=>{const X=W*(a+.09*Math.sin(t*.5+q)),Y=H*(b+.05*Math.cos(t*.42+q));const g=x.createRadialGradient(X,Y,0,X,Y,m*r);const cc=c.b[k],o=k===2?.6:.95;g.addColorStop(0,ra(cc,o));g.addColorStop(.45,ra(cc,o*.55));g.addColorStop(1,ra(cc,0));x.fillStyle=g;x.fillRect(0,0,W,H)})});const x=X0;
@@ -197,7 +197,7 @@ function zones(d,kd0,W,H,i,c){const kd=LISTY[kd0]?'pro_list':kd0;
  if(kd==='pro_end'){z.logo=[.5*W,.315*H,S*.44];z.title=B(.5,.535,.84,.15,'center',138);z.sub=B(.5,.635,.8,.05,'center',60);z.cta=[.5*W,.725*H,.8*W];
   if(d==='swiss'){z.logo=[.74*W,.24*H,S*.36];z.title=B(.93,.47,.86,.24,'right',190);z.sub=B(.93,.635,.86,.06,'right',62);z.cta=[.5*W,.755*H,.86*W]}
   if(d==='glass'){z.card=[.5*W,.6*H,.88*W,.42*H];z.logo=[.5*W,.26*H,S*.42];z.title=B(.5,.51,.76,.15,'center',124);z.sub=B(.5,.61,.76,.05,'center',58);z.cta=[.5*W,.715*H,.74*W]}
-  if(d==='paper'){z.logo=[.5*W,.3*H,S*.44];z.title=B(.5,.515,.86,.14,'center',140);z.sub=B(.5,.61,.8,.05,'center',62);z.cta=[.5*W,.7*H,.78*W]}
+  if(d==='paper'){z.logo=[.5*W,.265*H,S*.42];z.title=B(.5,.515,.86,.14,'center',140);z.sub=B(.5,.61,.8,.05,'center',62);z.cta=[.5*W,.7*H,.78*W]}
   if(sq&&d!=='swiss')z.logo[1]-=.035*H;return z}
  const hook=kd==='pro_hook',list=kd==='pro_list',num=kd==='pro_num',mx=hook?158:kd==='pro_say'?136:124;
  if(d==='studio'){z.ped=1;z.art=A(.5,.6,hook?.68:.72);z.title=B(.5,has?.225:.25,.88,has?.17:.22,'center',mx);z.sub=B(.5,.355,.8,.07,'center',52);
@@ -231,7 +231,7 @@ function PT(role,s,z,o){if(!z||!String(s||'').trim())return null;const[r,e]=o.em
  const L=T(role,r,z[0],z[1],z[5],{font:o.font,weight:o.w,color:o.c,maxW:z[2],align:z[4],anim:'pmask',delay:o.d||0,dur:.55,lh:o.lh||1.28});L.pro=1;L.em=e;L.emS=o.emS||'color';L.emC=o.emC;L.emO=o.emO;L.lk=o.lk||0;
  for(let k=0;k<40;k++){L._mk='';const m=measure(L);if(m.h<=z[3]&&m.w<=z[2]*1.004)break;L.size*=.95}L.size=Math.round(L.size);L._mk='';return L}
 /* الرسمة العريضة (نظارة، عربية…) لازم تبان كاملة جوه الكادر */
-const WIDE=new Set('glasses car shoe dumbbell book sofa laptop camera brief basket shirt house scooter gift toy cup cloche door'.split(' '));
+const WIDE=new Set('glasses car shoe dumbbell book sofa laptop camera brief basket shirt house scooter gift toy cup cloche door caps syringe brush eye bone mind apple scales helmet plug tap roller sewing chef bread meat fish ac mic truck code micro'.split(' '));
 const inFr=(z,a,W)=>{if(!WIDE.has(a))return z;const m=W*.06,w=Math.min(z[2],W-m*2),h=w*.49;return[Math.max(m+h,Math.min(W-m-h,z[0])),z[1],w]};
 const artL=(z,o)=>({id:uid(),role:'pic',type:'art',art:o.art||'orbit',imgId:o.img||'',x:z[0],y:z[1],w:z[2],h:z[2],color:'#ffffff',alpha:1,rot:0,anim:o.anim||'pbig',delay:o.d||.12,dur:.75,idle:'',dir:1,ground:o.g?1:0,hidden:false,locked:false,pro:1});
 let CSC=null,CDX=null;
@@ -352,7 +352,7 @@ const _cp=comp;comp=function(x,A,B,p,type,w,h,seed){if(!/^p-/.test(type))return 
 const UNI={pro:1,carousel:1,chat:1,menu:1,chart:1};
 const wc=s=>String(s).split(/\s+/).filter(Boolean).length,NUM=/\d+(?:[.,]\d+)?\s*[%٪]|[٠-٩]+\s*[%٪]/;
 function proBeats(idea){const out=[];String(idea).split(/\n+/).forEach(l=>(/^\s*[«"“]/.test(l)?[l]:l.split(/(?<=[^\s.]{2}[.…]|[!؟?])\s+/)).forEach(s=>{s=s.trim().replace(/[.،,]+$/,'').trim();if(s.length>1)out.push(s)}));return out.slice(0,14)}
-function toScene(s,i,biz){const c={title:s,sub:'',art:artFor(s,biz+' '+(P.idea||''))},n=s.match(NUM);
+function toScene(s,i,biz){const c={title:s,sub:'',art:artFor(s,'',i)},n=s.match(NUM);
  {const v=s.match(/^(?:قبل|من غير|بدل)\s*[:：]\s*(.+?)\s*(?:[|\/،]|→|←|-)\s*(?:بعد|مع|بقى)\s*[:：]\s*(.+)$/);if(v)return['pro_vs',Object.assign(c,{title:'',before:v[1],after:v[2]})];const q=s.match(/^[«"“](.+?)[»"”]\s*(?:[-–—:]\s*(.+))?$/);if(q&&wc(q[1])>2)return['pro_quote',Object.assign(c,{title:q[1],sub:q[2]||'[اسم العميل بعد إذنه]'})]}
  if(n){const a=s.slice(0,n.index).trim(),b=s.slice(n.index+n[0].length).trim();if(wc(a)<=6&&wc(b)<=9)return['pro_num',Object.assign(c,{num:n[0].replace(/\s/g,''),title:a,sub:b,art:'tag'})]}
  if(i===0)return['pro_hook',c];
