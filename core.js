@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro126';
+const CORE=window.CORE={};CORE.VER='html-pro127';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -2076,7 +2076,7 @@ CORE.sfxPrompt=function(kind,body){return `أنت مصمم صوت ومهندس �
 CORE.pubPack=function(kind,body){return `أنت مسؤول نشر ومحتوى محترف. لـ ${kind} ده جهّز حزمة النشر: (1) 5 عناوين بديلة بأنماط مختلفة (سؤال، رقم، غموض، فائدة، قصة) بدون كذب أو مبالغة. (2) فكرة صورة مصغرة واحدة: العنصر الرئيسي، نص من 3 كلمات كحد أقصى، التباين، وكيف تتولد في ChatGPT ثم تكتمل في Canva. (3) وصف من 3 أسطر، أول سطر منها هو الهوك. (4) 8 هاشتاجات متنوعة. (5) أول تعليق مثبّت يفتح نقاشًا. (6) أنسب وقت نشر للمنصة وليه.\nقواعد: لا ادعاءات بدون مصدر، ولا وعود طبية أو مالية، والنص بالعامية المصرية الواضحة.\n\nالعمل:\n"""\n${body}\n"""`};
 
 /* 🧩 رد التقسيم لو التطبيق لزق البنود في سطر واحد: كل بند يرجع لسطره قبل القراءة */
-window.CORE.splitInline=t=>String(t||'').replace(/[ \t|]+(?=(?:\*\*)?(?:رقم المشهد|(?<!رقم )المشهد|الكاميرا|الحركة|الإضاءة|الاضاءة|تغيير الشكل|تغيير اللبس|تغيير الملامح)(?:\*\*)?[ \t]*(?:\*\*)?[ \t]*[:：])/g,'\n');
+window.CORE.splitInline=t=>String(t||'').replace(/[ \t|]+(?=(?:\*\*)?(?:رقم المشهد|(?<!رقم )المشهد|الصوت|الكاميرا|الحركة|الإضاءة|الاضاءة|تغيير الشكل|تغيير اللبس|تغيير الملامح)(?:\*\*)?[ \t]*(?:\*\*)?[ \t]*[:：])/g,'\n');
 
 /* ✂️ أمر المونتاج لـ Claude: السكريبت واللقطات بتوقيتها وأماكن الصوت والموسيقى */
 (function(){
