@@ -2978,12 +2978,14 @@ function bindAudioUI(){
 /* ===== استيراد من استوديو الإعلانات (قراءة فقط) ===== */
 $('fromAd').onclick=()=>{
   let a={};try{a=JSON.parse(localStorage.getItem('hs_ad')||'{}')}catch(e){}
-  const txt=String(a.script||a.idea||'').trim();
+  let txt=String(a.script||'').trim();const idea=String(a.idea||'').trim();
+  if(txt&&!confirm('هجيب السكريبت ده'+(a.bName?' («'+a.bName+'»)':'')+':\n\n«'+txt.slice(0,160)+'…»\n\nده الإعلان اللي عايزه؟'))txt=idea&&confirm('طيب أجيب الفكرة دي؟\n\n«'+idea.slice(0,160)+'»')?idea:null;
+  if(txt===null)return;txt=txt||idea;
   if(!txt){setStatus('لا يوجد سكريبت أو فكرة محفوظة في استوديو الإعلانات. افتحه واكتب فكرتك أولًا.','err');return}
   $('idea').value=txt.slice(0,1500);if(a.bName)$('biz').value=String(a.bName).slice(0,60);
   if(RATIOS[a.aspect]){P.ratio=a.aspect;$('ratio').value=a.aspect}
   if(+a.sec){const opts=[...$('target').options].map(o=>+o.value);const best=opts.reduce((m,v)=>Math.abs(v-a.sec)<Math.abs(m-a.sec)?v:m,opts[0]);$('target').value=String(best)}
-  readIdeaForm();save();setStatus('اتجابت الفكرة من استوديو الإعلانات. اختر نوع المحتوى واضغط «ابنِ الإعلان».','ok');
+  P.typed=1;readIdeaForm();$('biz').dispatchEvent(new Event('change'));rebuildAll();save();setStatus('اتجابت الفكرة من استوديو الإعلانات. اختر نوع المحتوى واضغط «ابنِ الإعلان».','ok');
 };
 /* ===== أسلوب من مرجع + قوالب ===== */
 const rLum=h=>{const[r,g,b]=hexRGB(h);return(.2126*r+.7152*g+.0722*b)/255};

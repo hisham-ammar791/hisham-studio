@@ -94,13 +94,17 @@ const missing=()=>fields().filter(f=>!f.ok&&!f.skip);
 let open=false,lastS=null;
 const demo=()=>V('biz')==='لوكس كير'&&/^بشرتك ناشفة في الشتا؟/.test(V('idea'));
 /* كتبت كلام جديد ولسه ما بنيتش: المشاهد اللي ظاهرة بتاعة الإعلان القديم */
-const isStale=()=>!!P.typed&&P.scenes.length>0;
+const endName=()=>{const e=P.scenes[P.scenes.length-1];return e&&e.layout==='pro_end'?String(extract(e).title||'').trim():''};
+const isStale=()=>{if(!P.scenes.length)return false;if(P.typed)return true;const n=endName(),b=(P.biz||'').trim();return !P.madeFor&&!!n&&!!b&&!n.includes(b)&&!b.includes(n)&&n!==(P.brand.name||'').trim()};
+/* النسخ وقف: نشيل البرومبت القديم من الحافظة عشان ما يتلصقش بالغلط */
+const noOld=async w=>{try{await navigator.clipboard.writeText('⛔ البرومبت ما اتنسخش: '+w)}catch(e){}};
+const NEW=()=>'ده إعلان جديد مستقل لـ«'+(P.biz||'نشاط جديد')+'». تجاهل أي إعلان أو منتج اتكلمنا عنه قبل كده في المحادثة دي.\n\n';
 function staleUI(){const h=$('staleBar');if(!h)return;if(!isStale()){h.style.display='none';return}h.style.cssText='display:flex;gap:8px;align-items:center;border:1px solid var(--red);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13px';if(!h.firstChild){h.innerHTML='<span style="flex:1">⚠️ اللي ظاهر ده <b>الإعلان القديم</b>. كلامك الجديد لسه ما اتبناش.</span><button class="sm pri">⚡ ابنيه</button>';h.querySelector('button').onclick=()=>{showTab('idea');$('goLocal').click()}}}
 /* البرومبت بيتحدّث مع الكلام، وما يفضلش بتاع إعلان قديم */
 function aiSync(){if($('aiBox').style.display==='none')return;if(!V('idea')){aiHide();return}$('aiPromptTxt').value=buildAiPrompt()}
 function aiHide(){$('aiBox').style.display='none';$('aiPromptTxt').value='';$('aiReply').value='';aiFor=''}
 let aiFor='';
-const staleStop=w=>{if(!isStale())return false;toast('كلامك الجديد لسه ما اتبناش. ابنِ الإعلان الأول عشان '+w+' يطلع منه',5000);showTab('idea');$('goLocal').scrollIntoView({block:'center',behavior:'smooth'});return true};
+const staleStop=w=>{if(!isStale())return false;noOld('ابنِ الإعلان الجديد الأول.');toast('كلامك الجديد لسه ما اتبناش. ابنِ الإعلان الأول عشان '+w+' يطلع منه',5000);showTab('idea');$('goLocal').scrollIntoView({block:'center',behavior:'smooth'});return true};
 function go(f){if(f.k==='art'){artPick();return}if(f.k==='logo'){$('adLogo').click();return}const e=$(f.el);if(f.el==='mediaFiles'){e.click();return}e.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>e.focus({preventScroll:true}),350)}
 function dataUI(){const h=$('dataHost');if(!h)return;const L=fields(),ms=L.filter(f=>!f.ok&&!f.skip),dn=L.length-ms.length;['idea','biz','adPhone'].forEach(id=>{$(id).style.borderColor=open&&ms.some(f=>f.el===id)?'var(--red)':''});
  h.innerHTML=`<div style="font-weight:800;margin:10px 0 4px;color:${ms.length?open?'var(--red)':'var(--gold)':'var(--green)'}">${ms.length?(open?'⛔ لسه ناقص '+ms.length+': كمّلهم وبعدين ابنِ':'📋 البيانات: '+dn+' من '+L.length):'✅ البيانات كاملة'}</div>`;
@@ -123,8 +127,8 @@ const _rm=renderMediaList;renderMediaList=function(){_rm();dataUI()};
 function endCard(){const s=P.scenes[P.scenes.length-1];if(!s||s.layout!=='pro_end')return;const c=extract(s);if(P.ctaText)c.cta=P.ctaText;if(!c.sub&&P.brand.phone)c.sub=P.brand.phone;s.content=c;relayout(s,true)}
 const _go=$('goLocal').onclick;$('goLocal').onclick=()=>{if(!ready())return;const rc=recommend(),fresh=!P.scenes.length||isStale()||demoS;demoS=false;if(!P.motion)P.motion='cine';if(fresh&&P.autoRec!==false&&rc.frames[0]){if((P.pro||{}).p!==3)P.pro=Object.assign({},P.pro,{d:rc.dir,p:0});P.motion=rc.motion;P.frame=rc.frames[0].k;P.frameFx=F.ALL[P.frame].fx||'all'}_go();endCard();rebuildAll();A.panel();const r=recommend().frames[0];if(r&&r.k!=='none'&&P.frame===r.k)$('status').append(document.createElement('br'),'⭐ اتطبّق الأنسب: '+F.ALL[r.k].n+'. تقدر تغيّره من «② الشكل»');else if(r&&r.k!=='none'){const b=document.createElement('button');b.className='sm';b.textContent='⭐ الأنسب ليه: '+F.ALL[r.k].n+' — شوف الترشيح';b.style.marginTop='6px';b.onclick=()=>{showTab('look');$('recHost').scrollIntoView({block:'center',behavior:'smooth'})};$('status').append(document.createElement('br'),b)}};
 let demoS=!localStorage.getItem('hs_adm');
-['goAI','goGem'].forEach(k=>{const o=$(k).onclick;if(o)$(k).onclick=e=>{aiHide();if(!ready())return;aiFor=V('biz');return o.call($(k),e)}});
-const _bp=buildAiPrompt;buildAiPrompt=function(){let t=_bp();const x=[P.brand.phone&&'التواصل (اكتبه زي ما هو في مشهد الختام): '+P.brand.phone,P.ctaText&&'الدعوة المطلوبة في الختام: '+P.ctaText,ADM_ART.cat()&&'المنتج أو النشاط بصريًا: '+ART[ADM_ART.cat().k].n].filter(Boolean).join('\n');return x?t.replace(/^(النشاط: .*)$/m,(m)=>m+'\n'+x):t};
+['goAI','goGem'].forEach(k=>{const o=$(k).onclick;if(o)$(k).onclick=e=>{aiHide();readIdeaForm();const m=missing().filter(f=>f.no&&f.k!=='art'&&f.k!=='md');if(m.length){open=true;dataUI();noOld('ناقص '+m.map(f=>f.n).join('، '));toast('البرومبت ما اتنسخش. ناقص: '+m.map(f=>f.n).join('، '),5000);$('dataHost').scrollIntoView({block:'center',behavior:'smooth'});return}aiFor=V('biz');const r=o.call($(k),e);if(k==='goAI')Promise.resolve(r).then(()=>{if($('aiPromptTxt').value)toast('ده برومبت إعلان «'+V('biz')+'»',4000)});return r}});
+const _bp=buildAiPrompt;buildAiPrompt=function(){let t=_bp();const x=[P.brand.phone&&'التواصل (اكتبه زي ما هو في مشهد الختام): '+P.brand.phone,P.ctaText&&'الدعوة المطلوبة في الختام: '+P.ctaText,ADM_ART.cat()&&'المنتج أو النشاط بصريًا: '+ART[ADM_ART.cat().k].n].filter(Boolean).join('\n');return NEW()+(x?t.replace(/^(النشاط: .*)$/m,(m)=>m+'\n'+x):t)};
 {const o=$('aiCopy').onclick;$('aiCopy').onclick=e=>{readIdeaForm();aiSync();return o.call($('aiCopy'),e)};const q=$('pubCopy').onclick;$('pubCopy').onclick=e=>{if(!staleStop('كلام البوست'))return q.call($('pubCopy'),e)}}
 $('newAd3').onclick=()=>{showTab('idea');$('newAd2').click()};
 fetch('core.js').then(r=>r.text()).then(t=>{const v=(t.match(/CORE\.VER='([^']+)'/)||[])[1];if(v){const d=document.createElement('div');d.className='m';d.style.textAlign='center';d.textContent='إصدار '+v;$('tab-idea').appendChild(d)}}).catch(()=>{});
@@ -138,10 +142,10 @@ const ri=document.createElement('div');ri.id='recIdea';ri.style.marginTop='10px'
 {const j=document.querySelector('[data-jump=frameHost]'),b=j.cloneNode(false);b.dataset.jump='moHost';b.textContent='🎥 الحركة';b.onclick=()=>mh.scrollIntoView({block:'start',behavior:'smooth'});j.before(b)}
 function sync(){$('adPhone').value=P.brand.phone||'';$('adCta').value=P.ctaText||''}
 const _sy=syncTopControls;syncTopControls=function(){_sy();sync();dataUI()};
-const _rb=rebuildAll;rebuildAll=function(){if(lastS&&lastS!==P.scenes)P.typed=0;lastS=P.scenes;direct();_rb();if(document.activeElement!==$('adPhone'))sync();dataUI();recUI();staleUI();if($('tab-look').classList.contains('on'))moUI()};
+const _rb=rebuildAll;rebuildAll=function(){if(lastS&&lastS!==P.scenes){P.typed=0;P.madeFor=P.biz||''}lastS=P.scenes;direct();_rb();if(document.activeElement!==$('adPhone'))sync();dataUI();recUI();staleUI();if($('tab-look').classList.contains('on'))moUI()};
 const _st=showTab;showTab=function(n){_st(n);if(n==='look'){recUI();moUI()}if(n==='idea'){dataUI();recUI()}};
 document.querySelectorAll('#modePills [data-mode]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{open=false;dataUI()},0)));
 const _pk=F.onpick;F.onpick=()=>{_pk&&_pk();recUI()};
 sync();dataUI();recUI();
-window.ADM_SMART={isStale,staleStop,recommend,fields,missing,ready,direct,setMotion,pcam,MO,TS};
+window.ADM_SMART={isStale,staleStop,NEW,recommend,fields,missing,ready,direct,setMotion,pcam,MO,TS};
 })();
