@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro125';
+const CORE=window.CORE={};CORE.VER='html-pro126';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -604,11 +604,15 @@ C.matchLib=function(t,got,used){const L=(C.lib[t]||[]).filter(y=>!used.has(y.id)
  if(isC&&ag!=null){const tg=toksOf(got);let best=null,bs=0;L.forEach(y=>{if(hits.includes(y))return;const ay=ageOf(y);if(ay==null||Math.abs(ag-ay)>5)return;const ty=toksOf(y);let c=0;tg.forEach(w=>{if(ty.has(w))c++});if(c>bs){bs=c;best=y}});if(best&&bs>=3)return {x:best,how:'linked'}}
  return {x:null,how:hits.length?'sameName':'new'}};
 C.uniqName=function(t,got){const has=nm=>(C.lib[t]||[]).some(y=>nrm(y.name)===nrm(nm));if(!has(got.name))return got.name;const a=t==='chars'?ageOf(got):null,base=got.name+(a?' ('+a+')':'');let k=2,nm=base;while(has(nm))nm=base+' '+(k++);return nm};
-function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');const parts=v.split(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+\s*[=#*]*\s*$/m);if(parts.length<3){if(q)return null;alert('مش لاقي «=== شخصية ===» أو «=== مكان ===» في الرد. الصق الرد كامل.');return null}
+function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');v=v.replace(/^([ \t=#*]*=+[ \t]*(?:شخصية|مكان)[ \t]*=+[=#*]*)[ \t]+(?=\S)/gm,'$1\n');
+ const LBS=CB.concat(LB).map(x=>x[1]).sort((p,q)=>q.length-p.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+ v=v.replace(new RegExp('([.!؟])[ \\t]+(?=(?:\\*\\*)?(?:'+LBS+')(?:\\*\\*)?[ \\t]*:)','g'),'$1\n');
+ const parts=v.split(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+\s*[=#*]*\s*$/m);if(parts.length<3){if(q)return null;alert('مش لاقي «=== شخصية ===» أو «=== مكان ===» في الرد. الصق الرد كامل.');return null}
  const s=C.selOf(P),used=new Set();let neu=0,old=0,noimg=0;const linked=[],renamed=[];
  for(let i=1;i<parts.length;i+=2){const t=parts[i]==='شخصية'?'chars':'places',L=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length),got={};let cur=null;
   parts[i+1].split('\n').forEach(l=>{const c=l.replace(/^[\s\-•*]+/,'').replace(/\*\*/g,'');const m=L.find(([,lb])=>c.startsWith(lb+':')||c.startsWith(lb+' :'));
    if(m){cur=m[0];got[cur]=c.slice(c.indexOf(':')+1).trim()}else if(cur&&c.trim())got[cur]+='\n'+c.trim()});
+  if(got.name)got.name=got.name.replace(/[.\s]+$/,'');
   const nm=(got.name||'').trim();if(!nm||nm==='...')continue;
   const mm=C.matchLib(t,got,used);let x=mm.x;
   if(x&&mm.how==='linked'&&(q||!confirm('«'+nm+'» في القصة بيشبه «'+x.name+'» الموجود في المكتبة (نفس السن والملامح).\nتعتبرهم نفس الشخصية؟\n\nموافق = نفس الشخصية • إلغاء = شخصية جديدة')))x=null;
