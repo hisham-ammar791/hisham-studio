@@ -327,18 +327,11 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
 
   <!-- ② الشكل -->
   <div class="tab" id="tab-look">
+    <div class="btns"><button class="sm" data-jump="proHost">🎬 الأسلوب</button><button class="sm" data-jump="proX">🎨 الألوان والشعار</button><button class="sm" data-jump="frameHost">📺 الإعلان يظهر فين</button></div>
     <div id="convBox" class="note" style="display:none">المشاهد دي من الأنواع القديمة. <button id="convPro" class="pri" style="width:100%;margin-top:8px">🎬 حوّلها لإخراج احترافي بنفس الكلام</button></div>
     <div id="proHost"></div>
     <button id="reroll">🎲 جرّب شكل تاني</button>
-    <label>الإعلان يظهر كأنه
-      <select id="exFrame">
-        <option value="none">عادي (بدون إطار)</option>
-        <option value="phone">📱 موبايل بيتصفح (تمرير بين المشاهد)</option>
-        <option value="book">📖 كتاب بيقلب صفحاته</option>
-        <option value="story">⭕ ستوري (شرائط التقدم فوق)</option>
-        <option value="film">🎞️ شريط فيلم سينما قديم</option>
-      </select>
-    </label>
+    <div id="frameHost" style="scroll-margin-top:56px"></div><div style="display:none"><select id="exFrame"></select></div>
     <div class="btns"><button id="svPreset" class="sm">💾 احفظ الأسلوب والألوان</button><select id="ldPreset" style="flex:1"><option value="">أساليبي المحفوظة…</option></select></div>
     <details class="sec" id="oldLook"><summary>🗃️ إعدادات الأنواع القديمة</summary>
       <div class="grid2">
@@ -2000,7 +1993,7 @@ function drawFrame(fr,o){
       const iy=py+ph+acH*.36,liked=lt>dur-1.1,pop=liked?1+.35*Math.max(0,1-(lt-(dur-1.1))/.35):1;
       txt(c,liked?'❤️':'🤍',sx+sw-60*su,iy,acH*.34*pop,'#fff',400,'center');txt(c,'💬',sx+sw-150*su,iy,acH*.3,'#fff',400,'center');txt(c,'↗️',sx+sw-240*su,iy,acH*.3,'#fff',400,'center');
       txt(c,'🔖',sx+60*su,iy,acH*.3,'#fff',400,'center');
-      txt(c,'أعجب بهذا '+(1240+idx*317+(liked?1:0)).toLocaleString('ar-EG')+' شخصًا',sx+sw-40*su,py+ph+acH*.78,acH*.2,'#d8dbe0',700);
+      txt(c,'أعجبني · تعليق · مشاركة',sx+sw-40*su,py+ph+acH*.78,acH*.2,'#d8dbe0',700);
     };
     if(o.tr){const off=e*blk;post(bufA,top-off,o.i-1,P.scenes[o.i-1].dur,P.scenes[o.i-1].dur);post(bufB,top-off+blk,o.i,o.lt,o.sc.dur);
       const fy=sy+sh*(.78-.45*e),fa=Math.sin(Math.PI*o.p);c.save();c.globalAlpha=.55*fa;c.fillStyle='#fff';c.beginPath();c.arc(sx+sw*.55,fy,34*su,0,7);c.fill();c.restore()}
@@ -3320,9 +3313,9 @@ $('btnTemplates').onclick=()=>openModal('📚 مكتبة القوالب',body=>{
   const b1=document.createElement('button');b1.className='sm on';b1.textContent='🗃️ القوالب القديمة ('+GAL_LAYS.length*GAL_LOOKS.length+')';
   const b2=document.createElement('button');b2.className='sm';b2.textContent='💡 أفكار جاهزة ('+TEMPLATES.length+')';
   const b3=document.createElement('button');b3.className='sm';b3.textContent='🗂️ الكتالوج الشامل ('+AD_CAT.length+')';
-  const b4=document.createElement('button');b4.className='sm';b4.textContent='📱 أشكال العرض (5)';
+  const b4=document.createElement('button');b4.className='sm';b4.textContent='📺 الإعلان يظهر فين (13)';
   const b0=document.createElement('button');b0.className='sm';b0.textContent='🎬 قوالب احترافية (198)';b0.onclick=()=>show(0);tabs.appendChild(b0);
-  tabs.appendChild(b2);tabs.appendChild(b3);tabs.appendChild(b1);body.appendChild(tabs);
+  tabs.appendChild(b4);tabs.appendChild(b2);tabs.appendChild(b3);tabs.appendChild(b1);body.appendChild(tabs);
   const pane=document.createElement('div');body.appendChild(pane);
   const show=n=>{b0.classList.toggle('on',n===0);b1.classList.toggle('on',n===1);b2.classList.toggle('on',n===2);b3.classList.toggle('on',n===3);b4.classList.toggle('on',n===4);pane.innerHTML='';n===0?buildPro(pane):n===1?buildGallery(pane):n===2?buildIdeas(pane):n===3?buildCatalog(pane):buildFrames(pane)};
   b1.onclick=()=>show(1);b2.onclick=()=>show(2);b3.onclick=()=>show(3);b4.onclick=()=>show(4);show(0)
@@ -3402,12 +3395,13 @@ async function loadFonts(){
 </script>
 <script src="adm-pro.js"></script>
 <script src="adm-flow.js"></script>
+<script src="adm-frames.js"></script>
 <script>
 (function init(){
   let restored=false;
   try{
     const raw=localStorage.getItem('hs_adm');
-    if(raw){const d=JSON.parse(raw);if(d&&d.P&&d.P.refPal)mkRef(d.P.refPal);if(d&&d.P&&Array.isArray(d.P.scenes)&&d.P.scenes.length){Object.assign(P,d.P);cur.scene=clamp(d.sel|0,0,P.scenes.length-1);restored=true}}
+    if(raw){const d=JSON.parse(raw);if(d&&d.P&&d.P.refPal)mkRef(d.P.refPal);if(d&&d.P&&Array.isArray(d.P.scenes)&&d.P.scenes.length){Object.assign(P,d.P);cur.scene=clamp(d.sel|0,0,P.scenes.length-1);if(!d.P.frameFx)P.frameFx='all';restored=true}}
   }catch(e){}
   P.audio=Object.assign({sfx:true,duck:true,music:'energetic',auto:true,mv:.48,sv:.8,musicOff:0,voiceOff:0,seed:777},P.audio||{});
   P.brand=Object.assign({name:'',handle:'',phone:'',color:'#eab54f',logoId:'',font:'Cairo'},P.brand||{});
