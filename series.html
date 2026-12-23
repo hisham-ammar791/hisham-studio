@@ -44,7 +44,7 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 <div class="row"><select id="sel"></select><button class="b g" id="new">➕ سلسلة جديدة</button></div></div>
 <div id="box"></div><input type="file" id="fl" accept="image/*" hidden>
 </main>
-<script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script>
 <script>
 (function(){const C=CORE,$=id=>document.getElementById(id),esc=C.esc,K='hs_series';
 let S={cur:'',list:[]};try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}

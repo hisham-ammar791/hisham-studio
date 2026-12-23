@@ -45,7 +45,7 @@ textarea{resize:vertical}
 <header><button class="b" data-a="home" style="margin:0">🏠</button><h1>📣 استوديو الإعلانات</h1><button class="b" id="instBtn" style="margin:0;display:none">📲</button><button class="b" data-a="castGo" style="margin:0" title="الشخصيات والأماكن والأدوات والكادرات">👥</button><button class="b" data-a="hist" style="margin:0">🕘</button><a class="b" href="adm.html" style="margin:0;text-decoration:none" title="ماكينة الإعلانات: تصميم الإعلان المتحرك نفسه">🎞️</a><a class="b" href="execute.html?from=ad" style="margin:0;text-decoration:none" title="تنفيذ: اسكريبت ← لقطات ← ملف للمونتاج">🎬</a></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script>
 <script src="fieldtools.js"></script>
 <script>
 const {esc,toast}=CORE;
@@ -66,7 +66,7 @@ const voiceTxt=()=>p().voice==='custom'?('يتقلد بصمة العينة دي:
 const singerLine=()=>{const s=(p().singer||'').trim();return CORE.castTxt(p())+(s?'الشخصية/المقدم: '+s+'\n':'')};
 const MCTX=()=>{const P=p();return `إعلان ${kindName()}${P.bName?' لـ'+P.bName:''}، ${G()[1]}، مدته ${P.sec} ثانية.\n${(P.script||P.idea||'').slice(0,1500)}`};
 const kindName=()=>CORE.pick(KINDS,p().kind)[1].replace(/^\S+\s/,'');
-const brandTxt=()=>{const P=p();return [P.bName&&'البراند/المنتج: '+P.bName,P.bCat&&'الفئة: '+P.bCat,P.bAudience&&'الجمهور: '+P.bAudience,P.bOffer&&'العرض/السعر: '+P.bOffer,P.bIdentity&&'الهوية (ألوان، نبرة، شعار): '+P.bIdentity].filter(Boolean).join('\n')};
+const brandTxt=()=>{const P=p();return [P.bName&&'البراند/المنتج: '+P.bName,P.bCat&&'الفئة: '+P.bCat,P.bAudience&&'الجمهور: '+P.bAudience,P.bOffer&&'العرض/السعر: '+P.bOffer,P.bIdentity&&'الهوية (ألوان، نبرة، شعار): '+P.bIdentity,P.bIdentity&&CORE.IDRULE].filter(Boolean).join('\n')};
 const RULES=()=>p().health?'\n'+CORE.HEALTH+' ولو المنتج دواء أو مكمل اكتب «استشر الصيدلي أو الطبيب».':'';
 const STRUCT='الهيكل الإلزامي: (1) هوك في أول ثانيتين/أول سطر: لفظي + بصري + سمعي. (2) تضخيم ألم غياب المنتج بموقف حقيقي من حياة الجمهور. (3) الحل والتحول: المنتج وإزاي الحياة بتتغير. (4) بناء الثقة: دليل، تجربة، تفصيلة صادقة. (5) دعوة واضحة لإجراء واحد.';
 const base=()=>{const P=p();return `${brandTxt()}\n${CORE.castTxt(P)}فكرة/زاوية الإعلان: ${P.idea.trim()||'اقترح أقوى زاوية'}\nالمنصة: ${CORE.pick(PLATS,P.platform)[1]}\nالنوع: ${G()[1]} (${G()[2]}).\nاللغة: ${L()[2]}.\n${S()[2]?'السخرية: '+S()[2]+'.\n':''}البصمة: ${voiceTxt()}\n${CORE.hookEmoTxt(P)}${STRUCT}${RULES()}\n${CORE.WRITING}${CORE.WRITER('','ad')}`};
@@ -99,7 +99,7 @@ ab(){const P=p();return `أنت كاتب إعلانات عالمي. اكتب 3 �
 plats(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return `حوّل الإعلان ده لنسخ مخصصة لكل منصة: فيسبوك، إنستجرام (ريلز وبوست)، تيك توك، يوتيوب شورتس، حالة واتساب. لكل منصة: المدة أو الطول المناسب، والهوك المعدّل، والكابشن، والهاشتاجات، وملاحظة إخراج واحدة. حافظ على نفس الرسالة واللغة.${RULES()}\n\nالإعلان:\n"""\n${P.script.trim()}\n"""`},
 director(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return CORE.directorPrompt('إعلان '+kindName(),kindName()+' — '+(P.bOffer||P.bName||'')+(P.health?' (منتج صحي)':''),L()[1]+(S()[2]?'، '+S()[2]:''),P.script.trim(),CORE.TEAM.ad)},
 team(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return CORE.teamReview('إعلان '+kindName()+(P.health?' لمنتج صحي (افحص الالتزام بقواعده)':''),CORE.TEAM.ad,P.script.trim()+'\n\n'+brandTxt()+RULES())},
-design(){const P=p();return `أنت مصمم جرافيك ومخرج فني عالمي. اكتب أمر توليد صورة ${P.kind==='poster'?'البوستر':'الإعلان'} بالإنجليزي، مقاس ${P.aspect}، شكل: ${visName()} (${visRules()}).\n${brandTxt()}\nاستخدم ألوان وهوية البراند، ومساحة نظيفة للعنوان. لو المولّد بيغلط في الكتابة العربية: الصورة بدون نص، والنص يتضاف في تطبيق تصميم (اذكر أماكنه). ارجع بأمر واحد نهائي + سطر مكان كل نص.\n${P.script.trim()?'الإعلان:\n"""'+P.script.trim()+'"""':''}`},
+design(){const P=p();return `أنت مصمم جرافيك ومخرج فني عالمي. اكتب أمر توليد صورة ${P.kind==='poster'?'البوستر':'الإعلان'} بالإنجليزي، مقاس ${P.aspect}، شكل: ${visName()} (${visRules()}).\n${brandTxt()}\nاستخدم ألوان وهوية البراند في الديكور واليافطات وعناصر التصميم بس، ومساحة نظيفة للعنوان. لو المولّد بيغلط في الكتابة العربية: الصورة بدون نص، والنص يتضاف في تطبيق تصميم (اذكر أماكنه). ارجع بأمر واحد نهائي + سطر مكان كل نص.\n${P.script.trim()?'الإعلان:\n"""'+P.script.trim()+'"""':''}`},
 voiceDir(){const P=p();if(!P.script.trim()){alert('الصق الإعلان الجاهز الأول');return ''}return `أنت مخرج صوت ومعلّق عالمي. جهّز الإعلان ده للتسجيل باللهجة: ${L()[1]}.${CORE.castVoices(P)?'\nأصوات الشخصيات الثابتة (التزم بيها):\n'+CORE.castVoices(P):''}\nارجع بـ: (1) وصف صوت المعلق (السن، الطبقة، النبرة، السرعة) بالعربي وبالإنجليزي لتطبيقات توليد الصوت. (2) النص مقسم لجمل مع توجيه أداء لكل جملة [ضحكة] [وقفة] [همس] [حماس]، وتشكيل الكلمات اللي ممكن تتنطق غلط. (3) الموسيقى والمؤثرات وتوقيتها.\n\nالإعلان:\n"""\n${P.script.trim()}\n"""`},
 ctx(){const P=p();return `الشكل البصري: ${visName()} (${visRules()}).\n${singerLine()}المقاس: ${P.aspect}. مدة الإعلان: ${P.sec} ثانية.\n`},
 shots(k){const P=p(),n=CORE.partsN(P.sec,P.parts),[a,b]=CORE.partRange(P.sec,n,k);
@@ -117,12 +117,12 @@ shotEn(i){return `ترجم أمر توليد الفيديو ده للإنجلي�
 const HDR=/^[ \t]*[^\n؀-ۿA-Za-z0-9]{0,8}(?:ال)?(?:لقطة|لقطه|shot)\s*(?:رقم\s*)?[\d٠-٩]+/im;
 const num=x=>{const m=String(x).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').match(/\d+(?:\.\d+)?/);return m?+m[0]:0};
 function parseShots(t){const re=new RegExp(HDR.source,'gim'),idx=[];let m;while((m=re.exec(t)))idx.push(m.index);
- return idx.map((s0,k)=>{const blk=t.slice(s0,idx[k+1]||t.length),lines=blk.split('\n').map(l=>l.replace(/\*\*/g,'').trim());
+ return idx.map((s0,k)=>{const blk=CORE.splitInline(t.slice(s0,idx[k+1]||t.length)),lines=blk.split('\n').map(l=>l.replace(/\*\*/g,'').trim());
   const head=lines[0].replace(HDR,'').replace(/^[\s:|\-–]+/,''),h=head.split('|').map(x=>x.trim());
   const g=(...ks)=>{for(const k of ks){const l=lines.find(x=>new RegExp('^[\\-•\\s]*'+k+'\\s*[:：]').test(x));if(l)return l.replace(/^[^:：]*[:：]\s*/,'').trim()}return ''};
   const none=v=>/^\s*(بدون|لا يوجد|لا شيء|لا|none|-|—)\s*[.)(]*\s*$/i.test(v||'')?'':(v||'');
   let dur=num(h[0]||'');if(!dur)dur=4;
-  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),img:'',done:false,...(k>0&&/^\s*تام/.test(g('استمرارية','الاستمرارية'))?{contLock:true,imgMode:'last'}:{})}})}
+  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلام المنطوق','الكلام','الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),sfx:none(g('الصوت','المؤثرات')),img:'',done:false,...(k>0&&/^\s*تام/.test(g('استمرارية','الاستمرارية'))?{contLock:true,imgMode:'last'}:{})}})}
 
 
 /* ---------- صورة البداية + الاستمرار ---------- */
@@ -138,6 +138,8 @@ ${singerLine()}${F?'مرجع الكادر المرفق «'+F.name+'»: نفس أ
 الكاميرا: ${s.cam}
 الإضاءة: ${s.light}
 ${CORE.lessonsTxt()}ممنوع: أي نصوص أو حروف أو علامات مائية، أو تغيير شكل الشخصيات عن الوصف الثابت، أو أيدي وأصابع مشوهة.`};
+{const idr=f=>i=>f(i)+(p().bIdentity?'\n'+CORE.IDRULE:'');PR.shotP=idr(PR.shotP);PR.imgP=idr(PR.imgP)}
+{const fr=f=>i=>f(i)+'\n'+CORE.FRAME(p().aspect);PR.shotP=fr(PR.shotP);PR.imgP=fr(PR.imgP)}
 {const _sp=PR.shotP;PR.shotP=i=>{const k=imgNeed(i);return _sp(i)+'\n'+(k.n?'':'صورة البداية المرفقة هي آخر كادر من اللقطة السابقة: كمّل منها بالظبط بنفس الأماكن والإضاءة.\n')+(p().shots[i]&&p().shots[i].contLock&&i>0?'CONTINUITY LOCK: this shot starts from the exact last frame of the previous shot, attached as the first frame. The very first frame must be pixel-identical to it: same position of every character and object, same pose, same location, same camera angle and framing, same lighting and colors. Change nothing at the start; only continue the motion from that frame.\n':'')+CORE.lessonsTxt()}}
 {const fx=f=>i=>{let t=f(i);if(lookAt(i)){t=t.replace(/(استمر من نفس [^\n]*?)\.?\n/,'$1، مع تطبيق تغيير الشكل المذكور فوق.\n').replace(/ممنوع:[^\n]*/,m=>m.replace(/\.?\s*$/,'')+' (ما عدا التغيير المقصود في الشكل المذكور فوق).')}return t};PR.shotP=fx(PR.shotP);PR.imgP=fx(PR.imgP)}
 {const _d1=PR.shotP,_d2=PR.imgP;PR.shotP=i=>_d1(i)+CORE.dirTxt(p(),p().shots[i],'v');PR.imgP=i=>_d2(i)+CORE.dirTxt(p(),p().shots[i],'i')}
@@ -193,14 +195,14 @@ function shotCard(s,i){const P=p();return `<div class="shot${s.done?' done':''}"
  ${CORE.castFrames(P).length?`<label class="l">🖼️ مرجع الكادر</label><select data-si="${i}" data-sf="frame"><option value="">—</option>${CORE.castFrames(P).map(f=>`<option value="${f.id}"${f.id===s.frame?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}${s.img?`<img src="${s.img}" alt="">`:(s.frame&&CORE.frameImg(s.frame)?`<img src="${CORE.frameImg(s.frame)}" alt="" style="opacity:.8">`:'')}
  <div><label class="b" style="display:inline-block">🖼️ ${s.img?'غيّر':'ارفع'} صورة البداية<input type="file" accept="image/*" data-img="${i}" hidden></label>${i>0?`<label class="b g" style="display:inline-block;margin-inline-start:6px">🎞️ ارفع فيديو اللقطة ${i} (آخر كادر تلقائي)<input type="file" accept="video/*" data-vid="${i}" hidden></label><label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" data-cl="${i}" ${s.contLock?'checked':''} style="width:auto">🔒 استمرارية تامة: تبدأ من نفس الوضع والمكان بدون أي تغيير</label>`:''}
  <button class="b${s.done?' on':''}" data-a="done" data-i="${i}">✓ ${s.done?'اتنفذت':'تمت'}</button></div>
- ${imgBadge(i)}${CORE.frameBox(P,i)}<label class="l">صورة البداية</label><select data-si="${i}" data-sf="imgMode"><option value="">تلقائي</option><option value="new"${s.imgMode==='new'?' selected':''}>صورة جديدة</option><option value="last"${s.imgMode==='last'?' selected':''}>آخر كادر من اللي قبلها</option></select><div class="pair"><button class="b bl" data-a="imgP:${i}">📋 أمر صورة البداية (إنجليزي)</button><button class="b" data-a="kfSend" data-i="${i}" title="ابعته لتطبيق مع صور المراجع">📤</button></div><div class="pair"><button class="b g" data-fo="${i}">🎬 أمر الفيديو (انسخ وافتح ${esc((CORE.VURL[CORE.target().v]||CORE.vPlat())?CORE.targetName():'Flow')})</button><button class="b" data-a="shotP:${i}!" title="أرسل لتطبيق">📤</button></div></div>`}
+ ${imgBadge(i)}${CORE.frameBox(P,i)}<label class="l">صورة البداية</label><select data-si="${i}" data-sf="imgMode"><option value="">تلقائي</option><option value="new"${s.imgMode==='new'?' selected':''}>صورة جديدة</option><option value="last"${s.imgMode==='last'?' selected':''}>آخر كادر من اللي قبلها</option></select><div class="pair"><button class="b bl" data-a="imgP:${i}">📋 أمر صورة البداية (إنجليزي)</button><button class="b" data-a="kfSend" data-i="${i}" title="ابعته لتطبيق مع صور المراجع">📤</button></div><div class="pair"><button class="b g" data-fo="${i}">🎬 أمر الفيديو (انسخ وافتح ${esc((CORE.VURL[CORE.target().v]||CORE.vPlat())?CORE.targetName():'Flow')})</button><button class="b" data-a="shotP:${i}!" title="أرسل لتطبيق">📤</button></div><button class="b bl" data-a="shotP:${i}" style="width:100%">📋 انسخ الأمر فقط</button></div>`}
 function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
  if(P.sendMode&&P.shots.length){const i=Math.min(P.sendIdx,P.shots.length-1),s=P.shots[i];
   return `<div class="c"><div class="hd"><b>▶ وضع الإرسال لـ ${esc(CORE.targetName())}: لقطة ${i+1} من ${P.shots.length}</b><button class="b" data-a="exitSend" style="margin:0">خروج</button></div>
   <div class="m">1) صورة البداية  2) انسخ أمر الفيديو  3) تمت ✓</div>${imgBadge(i)}
   ${(s.img||CORE.frameImg(s.frame))?`<img src="${s.img||CORE.frameImg(s.frame)}" style="max-width:100%;border-radius:10px;margin-top:8px">`:'<div class="m">مفيش صورة بداية للقطة دي (ارفعها أو اختار مرجع كادر).</div>'}
   <button class="b bl" data-a="shareImg" data-i="${i}" style="width:100%">📤 شارك الصورة</button>
-  <div class="pair"><button class="b bl" data-a="imgP:${i}">📋 أمر صورة البداية (إنجليزي)</button><button class="b" data-a="kfSend" data-i="${i}" title="ابعته لتطبيق مع صور المراجع">📤</button></div><div class="pair"><button class="b g" data-fo="${i}">🎬 أمر الفيديو (انسخ وافتح ${esc((CORE.VURL[CORE.target().v]||CORE.vPlat())?CORE.targetName():'Flow')})</button><button class="b" data-a="shotP:${i}!" title="أرسل لتطبيق">📤</button></div>
+  <div class="pair"><button class="b bl" data-a="imgP:${i}">📋 أمر صورة البداية (إنجليزي)</button><button class="b" data-a="kfSend" data-i="${i}" title="ابعته لتطبيق مع صور المراجع">📤</button></div><div class="pair"><button class="b g" data-fo="${i}">🎬 أمر الفيديو (انسخ وافتح ${esc((CORE.VURL[CORE.target().v]||CORE.vPlat())?CORE.targetName():'Flow')})</button><button class="b" data-a="shotP:${i}!" title="أرسل لتطبيق">📤</button></div><button class="b bl" data-a="shotP:${i}" style="width:100%">📋 انسخ الأمر فقط</button>
   <button class="b g" data-a="nextSend" style="width:100%">✓ تمت والتالي</button>
   <div class="m" style="margin-top:8px">${esc(PR.shotP(i)).replace(/\n/g,'<br>')}</div></div>`}
  return `<div class="c"><h3>📥 رد الذكاء الاصطناعي</h3><textarea data-f="paste" rows="6" placeholder="الصق الرد هنا (لقطة 1 | ...). أي طول، وبيتحفظ لوحده">${esc(P.paste)}</textarea>
@@ -225,7 +227,7 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.cl!==undefined){const s=P.shots[+t.dataset.cl];if(s){s.contLock=t.checked;if(t.checked)s.imgMode='last';st.save();render()}return}
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.chk){P[t.dataset.chk]=t.checked;st.save();render();return}
- if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
+ if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='brandSel'&&t.value!==''){CORE.CONTACTS.forEach(k=>P[k]='');Object.assign(P,P.brands[+t.value]);st.save()}if(['voice','genre','visual','parts','brandSel'].includes(t.dataset.f))render();return}
  if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const d=await lastFrame(t.files[0]);if(d){const q=P.shots[+t.dataset.vid];q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
  if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
@@ -237,7 +239,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='ins'){st.snap('قبل إضافة لقطة',true);P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
  if(a==='grid'){P.grid=!P.grid;st.save();render();return}
  if(a==='kind'){P.kind=b.dataset.k;st.save();render();return}
- if(a==='saveBrand'){if(!P.bName.trim()){alert('اكتب اسم البراند');return}const o={bName:P.bName,bCat:P.bCat,bAudience:P.bAudience,bOffer:P.bOffer,bIdentity:P.bIdentity,health:P.health};const k=P.brands.findIndex(x=>x.bName===P.bName);if(k>=0)P.brands[k]=o;else P.brands.push(o);P.brandSel=String(k>=0?k:P.brands.length-1);st.save();toast('اتحفظ البراند ✓');render();return}
+ if(a==='saveBrand'){if(!P.bName.trim()){alert('اكتب اسم البراند');return}const o={bName:P.bName,bCat:P.bCat,bAudience:P.bAudience,bOffer:P.bOffer,bIdentity:P.bIdentity,health:P.health,...Object.fromEntries(CORE.CONTACTS.map(k=>[k,P[k]||'']))};const k=P.brands.findIndex(x=>x.bName===P.bName);if(k>=0)P.brands[k]=o;else P.brands.push(o);P.brandSel=String(k>=0?k:P.brands.length-1);st.save();toast('اتحفظ البراند ✓');render();return}
  if(a==='delBrand'){if(confirm('تمسح البراند ده؟')){P.brands.splice(+P.brandSel,1);P.brandSel='';st.save();render()}return}
  if(a==='hist'){CORE.histBox(st,render);return}
  if(a==='go'){P.step=i;st.save();render();window.scrollTo(0,0);return}

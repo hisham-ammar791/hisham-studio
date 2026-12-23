@@ -19,15 +19,19 @@ function rows(){const P=p(),sh=P.shots||[],n=sh.length,R=[];
  R.push(!cast.length?['➖','الشخصيات والأماكن','لسه ما اخترتش من المكتبة','اختار الشخصيات','cast']:
   miss.length?['⚠️','الشخصيات والأماكن','من غير صورة مرجع: '+miss.map(x=>x.name).join('، '),'ارفع الصور','cast']:['✅','الشخصيات والأماكن','كلها ليها صور ('+cast.length+')']);
  if(!n){R.push(['⚠️','اللقطات','لسه ما اتقسمتش',script?'قسّم السيناريو':'',script?'split':'']);return R}
- const noImg=sh.map((s,i)=>i).filter(i=>!sh[i].done&&imgNeed(i).n&&!thumb(sh[i]));
- R.push(noImg.length?['⚠️','صور البداية','ناقصة '+noImg.length+': لقطة '+nums(noImg),'روح للقطة '+lbl(noImg[0]),'shot:'+noImg[0]]:['✅','صور البداية','مفيش ناقص']);
+ const noImg=sh.map((s,i)=>i).filter(i=>!sh[i].done&&(window.SHOTNEED?SHOTNEED.miss(i).some(x=>!x.ref&&!x.wait):imgNeed(i).n&&!thumb(sh[i])));
+ R.push(noImg.length?['⚠️','صور البداية والنهاية','ناقصة '+noImg.length+': لقطة '+nums(noImg),'روح للقطة '+lbl(noImg[0]),'shot:'+noImg[0]]:['✅','صور البداية والنهاية','مفيش ناقص']);
  const T=sh.reduce((a,s)=>a+(+s.dur||0),0),off=P.sec&&Math.abs(T-P.sec)>Math.max(5,P.sec*.15);
  R.push(off?['⚠️','المدة',T+' ث، والمطلوب '+P.sec+' ث','اضبط المدة','dur']:['✅','المدة',T+' ث']);
  const left=sh.map((s,i)=>i).filter(i=>!sh[i].done);
  R.push(left.length?['🎬','التنفيذ','اتنفذ '+(n-left.length)+' من '+n,'نفّذ لقطة '+lbl(left[0]),'shot:'+left[0]]:['✅','التنفيذ','كل اللقطات اتنفذت']);
  return R}
 
-function draw(){const R=rows(),next=R.find(r=>r[4]&&r[0]!=='➖')||(p().shots.length?null:R.find(r=>r[4]));
+/* خريطة الإنتاج بتتحرك لوحدها مع الشغل. لو حركتها بإيدك بتفضل مكانها لحد ما المرحلة نفسها تتغيّر */
+function mapSync(){const P=p(),sh=P.shots||[],dn=sh.filter(s=>s.done).length;if(!sh.length&&!(P.script||'').trim()&&!(P.idea||'').trim())return;
+ const ps=CORE.pubStatus(P),k=ps?9:sh.length&&dn===sh.length?8:dn?5:sh.length?3:(P.script||'').trim()?2:1,v=(P.wname||'')+'|'+k;
+ try{if(localStorage.getItem('hs_map_auto')!==v){localStorage.setItem('hs_map_auto',v);localStorage.setItem('hs_map_step',k)}}catch(e){}}
+function draw(){mapSync();const R=rows(),next=R.find(r=>r[4]&&r[0]!=='➖')||(p().shots.length?null:R.find(r=>r[4]));
  const head=next?next[0]+' '+next[1]+': '+next[2]:'✅ المشروع كله تمام';
  const btn=(r,cls)=>`<button class="b ${cls}" data-st="${r[4]}" style="margin:0;flex:none;font-size:13px;padding:6px 10px">${esc(r[3])}</button>`;
  const html=`<div class="c" style="padding:8px 10px;margin:4px 0">
@@ -43,8 +47,8 @@ box.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)ret
  if(a==='script'){step(0);to(()=>document.querySelector('[data-f="script"]'),'center')}
  else if(a==='cast'){step(0);to(()=>[...app.querySelectorAll('.c')].find(x=>/الشخصيات والأماكن/.test(x.textContent.slice(0,80))))}
  else if(a==='split')step(1);
- else if(a==='sug'){step(2);to(()=>document.getElementById('sugCard'))}
- else if(a==='team'){step(2);to(()=>document.querySelector('[data-f="teamB"]'),'center')}
+ else if(a==='sug'){step(3);to(()=>document.getElementById('sugCard'))}
+ else if(a==='team'){step(3);to(()=>document.querySelector('[data-f="teamB"]'),'center')}
  else if(a==='dur'){step(2);to(()=>{const d=[...app.querySelectorAll('details')].find(x=>/المدة والمنصة/.test((x.querySelector('summary')||{}).textContent||''));return d&&d.querySelector('summary')})}
  else if(a.startsWith('shot:')){const P=p();P.step=2;P.sendMode=false;goFocus(+a.slice(5))}
  draw()});

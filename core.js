@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro110';
+const CORE=window.CORE={};CORE.VER='html-pro133';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -32,6 +32,15 @@ CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('di
 /* مشاركة: الأمر الطويل بيتنسخ الأول وتفتح قايمة المشاركة بنص قصير (زي الاستوديو القديم) */
 CORE.send=async function(txt){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');
  if(navigator.share){try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}}};
+/* 🎨 ألوان الهوية للديكور واليافطات بس، مش للبس الناس */
+CORE.IDRULE='قاعدة ألوان الهوية (صارمة): ألوان البراند للديكور واليافطات وعناصر التصميم فقط. ممنوع تدخل في لبس أي شخص (ملابس، طرحة، بالطو، سكراب، إكسسوار). اللبس طبيعي بألوانه في المرجع أو الوصف. Brand colors apply ONLY to decor, signage and graphic elements, NEVER to anyone\'s clothing.';
+/* 📐 المقاس ثابت: الأداة ما تاخدش شكل الصور المرفقة */
+CORE.FRAME=a=>{a=String(a||'9:16').match(/\d+:\d+/);a=a?a[0]:'9:16';const M={'9:16':'VERTICAL portrait, 1080x1920, much taller than wide','16:9':'HORIZONTAL landscape, 1920x1080, much wider than tall','1:1':'SQUARE, 1080x1080','4:5':'VERTICAL portrait, 1080x1350, taller than wide'};
+ return 'FRAME FORMAT (strict): aspect ratio '+a+(M[a]?', '+M[a]:'')+'. Every image and video must use exactly this shape, never another one, even if the attached reference images have a different shape: extend the scene to fill the frame, do not stretch, rotate or add borders. المقاس '+a+' ثابت ولا يتغير.'};
+/* 📐 مقاس صور المكتبة على حسب اختيار هشام (فاضي = تلقائي حسب النوع) */
+CORE.libAR=def=>{let v='';try{v=localStorage.getItem('hs_libAspect')||''}catch(e){}return v||def};
+CORE.libARsel=()=>'<label class="l">📐 مقاس صور المكتبة</label><select data-libar>'+[['','تلقائي حسب النوع'],['9:16','9:16 طولي'],['16:9','16:9 عرضي'],['1:1','1:1 مربع'],['4:5','4:5 بوست']].map(a=>'<option value="'+a[0]+'"'+(a[0]===CORE.libAR('')?' selected':'')+'>'+a[1]+'</option>').join('')+'</select>';
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('select[data-libar]')){try{localStorage.setItem('hs_libAspect',t.value)}catch(x){}}},true);
 CORE.shareImage=async function(dataUrl,name){try{const r=await fetch(dataUrl),b=await r.blob(),f=new File([b],name||'frame.jpg',{type:b.type||'image/jpeg'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e&&e.name==='AbortError')return true}
  CORE.toast('المشاركة مش مدعومة هنا. اضغط مطوّلًا على الصورة واحفظها');return false};
@@ -42,14 +51,34 @@ CORE.oldStudio=async function(){let a=null,b=null;try{a=JSON.parse(localStorage.
  const S=(b&&(!a||(b._ts||0)>(a._ts||0)))?b:a;return {chars:(S&&S.chars||[]).filter(c=>c&&c.name),places:(S&&S.places)||[],props:(S&&S.props)||[]}};
 
 /* ---------- تخزين مشروع الاستوديو + سجل نسخ ---------- */
+/* نطلب من المتصفح ما يمسحش بيانات الاستوديو لما مساحة الموبايل تقل */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(y=>y||navigator.storage.persist()).catch(()=>{})}catch(e){}
+
+/* ---------- سجل النسخ: الكلام لكل نسخة، والصورة الواحدة محفوظة مرة واحدة مهما اتكررت ---------- */
+CORE.HISTN=20;
+CORE.histPack=(function(){const RX=/"(data:[a-z]+\/[^"]{1500,})"/g,seen=new Map();
+ const h=t=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
+ const id=t=>{let k=seen.get(t);if(!k){k=h(t);if(seen.size>300)seen.clear();seen.set(t,k)}return k};
+ return {pack:(raw,imgs)=>raw.replace(RX,(m,d)=>{const k=id(d);imgs[k]=d;return '"~img:'+k+'"'}),
+  open:(t,imgs)=>t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>'"'+(imgs[k]||'')+'"')}})();
+CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
+ const item=x=>{const o={ts:x.ts,why:x.why,t:x.t};Object.defineProperty(o,'raw',{get:()=>CORE.histPack.open(o.t,imgs)});return o};
+ const trim=()=>{const u=new Set();L=L.filter(x=>x.why!=='عند الفتح'&&x.why!=='تلقائي'||!u.has(x.t)&&(u.add(x.t),true)).slice(0,CORE.HISTN);const used={};L.forEach(x=>x.t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>{if(imgs[k])used[k]=imgs[k]}));imgs=used};
+ const write=()=>{const raw=JSON.stringify({v:2,imgs,list:L.map(x=>({ts:x.ts,why:x.why,t:x.t}))});wait=wait.then(()=>CORE.idb.set(H,{ts:Date.now(),raw})).then(ok=>{
+  if(ok){try{localStorage.removeItem(H)}catch(e){}return}
+  for(const n of [6,3,1]){try{localStorage.setItem(H,JSON.stringify(L.slice(0,n).map(x=>({ts:x.ts,why:x.why,raw:x.raw}))));return}catch(e){}}});return wait};
+ const add=j=>{let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;const l=Array.isArray(d)?d.map(x=>({ts:x.ts,why:x.why,t:CORE.histPack.pack(x.raw||'{}',imgs)})):(Object.assign(imgs,d.imgs||{}),d.list||[]);const have=new Set(L.map(x=>x.ts));l.forEach(x=>{if(x&&x.t&&!have.has(x.ts))L.push(x)})};
+ const load=CORE.idb.get(H).then(r=>{add(r&&r.raw);let old='';try{old=localStorage.getItem(H)||''}catch(e){}add(old);L.sort((a,b)=>b.ts-a.ts);trim();ready=true;if(old||L.length&&!(r&&r.raw))return write()});
+ return {list:()=>L.map(item),ready:load,push(why,raw){let ts=Date.now();if(L.length&&ts<=L[0].ts)ts=L[0].ts+1;L.unshift({ts,why,t:CORE.histPack.pack(raw,imgs)});if(ready){trim();return write()}return load.then(()=>{trim();return write()})}}};
+
 CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.assign({},def,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){P=Object.assign({},def)}
- let last='';const api={get:()=>P,
-  save(){const raw=JSON.stringify(P);CORE.persist(K,raw,()=>{Object.keys(localStorage).filter(k=>k.indexOf('hs_hist_')===0).forEach(k=>{let h=[];try{h=JSON.parse(localStorage.getItem(k)||'[]')}catch(x){}try{localStorage.setItem(k,JSON.stringify(h.slice(0,2)))}catch(x){localStorage.removeItem(k)}})})},
-  snap(why,force){try{const raw=JSON.stringify(P);if(!force&&raw===last)return;last=raw;let h=JSON.parse(localStorage.getItem(H)||'[]');h.unshift({ts:Date.now(),why:why||'',raw});for(const n of [12,6,3,1]){try{localStorage.setItem(H,JSON.stringify(h.slice(0,n)));break}catch(e){}}}catch(e){}},
-  hist(){try{return JSON.parse(localStorage.getItem(H)||'[]')}catch(e){return []}},
+ const HS=CORE.histStore(H);let last='';const api={get:()=>P,
+  save(){const raw=JSON.stringify(P);CORE.persist(K,raw)},
+  snap(why,force){try{const raw=JSON.stringify(P);if(!force&&raw===last)return;last=raw;HS.push(why||'',raw)}catch(e){CORE.log('snap '+ns,e)}},
+  hist(){return HS.list()},histReady:HS.ready,
   set(o){P=Object.assign({},def,o||{});api.save()},
   reset(){P=JSON.parse(JSON.stringify(def));api.save()},
-  restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;api.snap('قبل الاسترجاع',true);P=Object.assign({},def,JSON.parse(x.raw));api.save();return true}};
+  restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;const raw=x.raw;api.snap('قبل الاسترجاع',true);P=Object.assign({},def,JSON.parse(raw));api.save();return true}};
  setInterval(()=>api.snap('تلقائي'),300000);
  CORE.restoreBig(K).then(raw=>{if(!raw)return;try{P=Object.assign({},def,JSON.parse(raw));window.dispatchEvent(new CustomEvent('hs-store',{detail:ns}))}catch(e){}});
  return api};
@@ -237,7 +266,8 @@ C.refPrompt=(t,x,k)=>{const L=t==='chars'?CREF:PREF,r=L.find(z=>z[0]===k)||L[0],
 ${master?'':(t==='chars'?'The attached image is the approved MASTER reference: this is the exact same character. Preserve face identity, facial proportions, eye shape, nose structure, skin tone, hair style, body proportions, costume and signature accessories exactly. Do not redesign anything. If the written description below conflicts with the attached master image (clothing, accessories, hair), the attached image wins and the conflicting text is ignored.':'The attached image is the approved MASTER location reference: keep the same architecture, furniture layout, colors, materials, doors, windows and light sources exactly.')+'\n'}${t==='chars'?'Character':'Location'}: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,t==='chars'?CB:LB)}
-No text, no labels, no captions, no watermark.`)};
+No text, no labels, no captions, no watermark.
+${C.FRAME(C.libAR('9:16'))}`)};
 /* مشاركة أمر مع صور (المرجع المعتمد) */
 C.dataFile=(d,n)=>{try{const [h,b]=d.split(','),m=(h.match(/:(.*?);/)||[])[1]||'image/jpeg',u=atob(b),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);return new File([a],n+'.'+(m.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:m})}catch(e){return null}};
 /* 📦 الباكدج: لو فيه صور بيسأل «ابعت لتطبيق» ولا «جهّز لموقع» (زي toolshus) */
@@ -245,6 +275,7 @@ C.pkgAsk=function(n){return new Promise(res=>{let o=document.getElementById('pkg
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b>📦 الباكدج جاهز: الأمر + ${n} صورة</b><div style="font-size:13px;color:#94a3b8;margin:4px 0 10px">الأمر بيبدأ بدور الفريق العالمي وفي آخره سطر الجودة.</div>
  <button data-pk="app" style="display:block;width:100%;padding:13px;border-radius:12px;border:0;background:#10b981;color:#04130d;font-weight:700;font-family:inherit;font-size:15px">📲 ابعت لتطبيق (Gemini، ChatGPT، Flow…)</button>
  <button data-pk="web" style="display:block;width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px">🌐 جهّز لموقع (زي toolshus): انسخ الأمر واحفظ الصور</button>
+ <button data-pk="copy" style="display:block;width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px">📋 انسخ الأمر فقط</button>
  <button data-pk="x" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-family:inherit">إلغاء</button></div>`;
  o.onclick=e=>{const b=e.target.closest('[data-pk]');if(!b&&e.target!==o)return;o.remove();res(b&&b.dataset.pk!=='x'?b.dataset.pk:null)};document.body.appendChild(o)})};
 /* للموقع: الأمر بيتنسخ، والصور بتتحفظ على الموبايل بالترتيب عشان ترفعها من المعرض */
@@ -252,8 +283,10 @@ C.pkgWeb=async function(txt,files){await C.copy(txt,'اتنسخ الأمر ✓')
  for(const f of files){try{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=String(k+1).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);k++;await new Promise(r=>setTimeout(r,450))}catch(e){}}
  C.toast('✓ الأمر اتنسخ و'+k+' صورة اتحفظت في التنزيلات بالترتيب. الصق الأمر في الموقع وارفع الصور.',7000);
  const u=C.vPlat&&C.vPlat();if(u&&u.url)setTimeout(()=>{try{window.open(u.url,'_blank')}catch(e){}},1200)};
-C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
- try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
+/* بعد ما المستخدم اختار «ابعت لتطبيق» خلاص، ما نسألوش تاني */
+C.rawShare=d=>navigator.share.raw?navigator.share.raw(d):navigator.share(d);
+C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='copy')return C.copy(txt,'اتنسخ الأمر ✓');if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length){if(navigator.share)try{await navigator.share(txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'})}catch(e){}return}
+ try{if(navigator.canShare&&navigator.canShare({files})){await C.rawShare({files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(e&&e.name==='AbortError')return}
  C.shareRetry(txt,files)};
 /* بيحوّل الصور لـJPEG عادي بحجم معقول (بعض الموبايلات بترفض PNG/WEBP الكبيرة أو أنواع تانية) */
 C.jpgFiles=async function(files){const out=[];for(const f of files){try{const u=URL.createObjectURL(f),im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u}),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));out.push(new File([b],String(out.length+1).padStart(2,'0')+'-ref.jpg',{type:'image/jpeg'}))}catch(e){out.push(f)}}return out};
@@ -265,7 +298,7 @@ C.shareRetry=function(txt,files){let o=document.getElementById('shRetry');if(o)o
  <button data-sr="x" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-family:inherit">إلغاء</button></div>`;
  o.onclick=async e=>{const b=e.target.closest('[data-sr]');if(!b&&e.target!==o)return;o.remove();const k=b&&b.dataset.sr;if(!k||k==='x')return;if(k==='web')return C.pkgWeb(txt,files);
   const T=txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)',J=await C.jpgFiles(files),tries=[{files,text:T},{files:J,text:T},{files:J},{files:J.slice(0,4),text:T}];
-  for(const d of tries){try{if(navigator.canShare&&!navigator.canShare(d))continue;await navigator.share(d);return}catch(err){if(err&&err.name==='AbortError')return}}
+  for(const d of tries){try{if(navigator.canShare&&!navigator.canShare(d))continue;await C.rawShare(d);return}catch(err){if(err&&err.name==='AbortError')return}}
   C.toast('المتصفح رفض يبعت الصور: هحفظها لك على الموبايل والأمر في الحافظة',5000);C.pkgWeb(txt,files)};document.body.appendChild(o)};
 /* المحرر */
 function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({id:t[0]+Date.now(),name:'',chars:[]},pre||{});let o=document.getElementById('castEd');if(o)o.remove();o=document.createElement('div');o.id='castEd';
@@ -282,7 +315,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   <div style="display:flex;gap:6px"><button class="b bl" data-ex="bible" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="bible!">📤 ابعته</button></div>
   <button class="b bl" data-ex="imgdesc" style="width:100%">🔍 اوصف من الصورة الرئيسية (ابعت الصورة والأمر)</button><div class="m" style="font-size:12px">ارفع الصورة الرئيسية من «المراجع المعتمدة»، ابعتها مع الأمر لأي تطبيق تختاره، والصق الرد تحت. الخانات بتتملي وتقدر تعدّلها قبل الحفظ.</div>
   <textarea data-bp rows="3" placeholder="الصق رد ChatGPT هنا"></textarea><button class="b g" data-ex="parse" style="width:100%">✍️ املا الخانات من الرد</button></details>`:'';
- const refs=L?`<details style="margin-top:8px;border:1px solid #38bdf8;border-radius:10px;padding:8px"><summary style="font-weight:700">🖼️ المراجع المعتمدة (${(x.img?1:0)+Object.keys(x.refs).filter(k=>x.refs[k]).length}/${(t==='chars'?CREF:PREF).length})</summary><div class="m">الرئيسية كفاية في الغالب. أي مرجع إضافي بيتبعت ومعاه الرئيسية علشان يطلع نفس ${t==='chars'?'الشخصية':'المكان'}. لما الصورة تعجبك ارفعها في خانتها واضغط حفظ.</div>
+ const refs=L?`<details style="margin-top:8px;border:1px solid #38bdf8;border-radius:10px;padding:8px"><summary style="font-weight:700">🖼️ المراجع المعتمدة (${(x.img?1:0)+Object.keys(x.refs).filter(k=>x.refs[k]).length}/${(t==='chars'?CREF:PREF).length})</summary>${C.libARsel()}<div class="m">الرئيسية كفاية في الغالب. أي مرجع إضافي بيتبعت ومعاه الرئيسية علشان يطلع نفس ${t==='chars'?'الشخصية':'المكان'}. لما الصورة تعجبك ارفعها في خانتها واضغط حفظ.</div>
   <div style="border:1px dashed #38bdf8;border-radius:10px;padding:8px;margin:6px 0"><b style="font-size:13px">✏️ عدّل الصورة الرئيسية</b><div class="m" style="font-size:12px">ارفع الصورة في «الرئيسية» الأول، اكتب التعديل، وابعتها لتطبيق الصور. الباقي بيفضل زي ما هو. لما ترجع بالنتيجة ارفعها في «الرئيسية» واضغط حفظ.</div><textarea data-edtx rows="2" placeholder="مثال: غيّر لون البالطو لأزرق، وضيف نضارة، وسيب باقي الملامح زي ما هي"></textarea><button class="b bl" data-ex="imgedit" style="width:100%">✏️ ابعت الصورة مع التعديل</button></div>
   ${(t==='chars'?CREF:PREF).map(([k,l],ix)=>{const im=k==='img'?x.img:x.refs[k];return (ix===1?'<details style="margin-top:6px"><summary class="m">➕ مراجع إضافية (اختياري، لو الشكل بيتغير في زوايا معينة)</summary>':'')+`<div style="border-top:1px dashed #334155;padding:6px 0"><b style="font-size:13px">${l}</b><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><img data-rimg="${k}" ${im?`src="${im}"`:'style="display:none"'} width="56" height="56" style="object-fit:cover;border-radius:8px"><button class="b bl" data-ex="ref:${k}" style="margin:0">📤 اطلبها${k==='img'?'':' (مع الرئيسية)'}</button><button class="b" data-ex="refc:${k}" style="margin:0">📋</button><label class="b" style="margin:0">⬆️ ارفع<input type="file" accept="image/*" data-rup="${k}" hidden></label>${im&&k!=='img'?`<button class="b r" data-ex="rdel:${k}" style="margin:0">✕</button>`:''}</div></div>`}).join('')}</details></details>`:'';
  if(t==='chars')body+=gen+f('look','الشكل المختصر (سطر بيدخل في كل أمر)',2,'مثال: رجل خمسيني أصلع بنضارة دهبي وبالطو أبيض وشنب رمادي')+f('style','الأسلوب البصري',0,'مثال: 3D ناعم بإضاءة سينمائية')
@@ -365,15 +398,17 @@ ${C.itemDesc(t,x,ver)}`);
 C.verPrompt=(t,x,v)=>C.libQual(C.libRole(t==='chars'?'ver':t==='places'?'place':'prop')+`Create ONE image. The attached image is the approved MASTER reference of «${x.name}». Keep ${t==='chars'?'the exact same face, identity, facial proportions, body proportions, skin tone and hair':t==='places'?'the exact same architecture, furniture layout, doors and windows':'the exact same shape, proportions and materials'}; change ONLY what the version describes.
 ${t==='chars'?'Full body, front view, neutral pose, plain light grey studio background, even soft lighting.':'Same framing and angle as the master reference.'}
 Version «${v.name||''}» (Arabic, translate faithfully): ${v.desc||''}
-No text, no labels, no watermark.`);
+No text, no labels, no watermark.
+${C.FRAME(C.libAR(t==='chars'||t==='places'?'9:16':'1:1'))}`);
 C.propRefPrompt=x=>C.libQual(C.libRole('prop')+`Create ONE prop reference image: front view and three-quarter view side by side on a plain light grey background, true colors, true scale, sharp material detail, even soft studio lighting.
 Prop: ${x.name}
 Description (Arabic, translate faithfully, do not add or change anything): ${x.desc||''}
-${x.owner?'Context: '+x.owner+'\n':''}No watermark.`);
+${x.owner?'Context: '+x.owner+'\n':''}No watermark.\n${C.FRAME(C.libAR('16:9'))}`);
 C.frameRefPrompt=f=>{const ch=(f.chars||[]).map(id=>get('chars',id)).filter(Boolean),pl=get('places',f.place);
  return C.libQual(C.libRole('frame')+`Create ONE frame reference image (a staging reference for continuity). The attached images are the approved references of the characters and the location: keep every identity, outfit and the location layout exactly.
 ${C.itemDesc('frames',f)}
-${ch.length?'Characters:\n'+ch.map(c=>'- '+c.name+': '+C.charLook(c)).join('\n')+'\n':''}${pl?'Location: '+pl.name+' — '+(pl.desc||'')+'\n':''}Neutral expressions, natural standing positions exactly as described, vertical 9:16, lighting that matches the location. No text, no watermark.`)};
+${ch.length?'Characters:\n'+ch.map(c=>'- '+c.name+': '+C.charLook(c)).join('\n')+'\n':''}${pl?'Location: '+pl.name+' — '+(pl.desc||'')+'\n':''}Neutral expressions, natural standing positions exactly as described, vertical 9:16, lighting that matches the location. No text, no watermark.
+${C.FRAME(C.libAR('9:16'))}`)};
 C.voicePrompt=x=>C.libRole('voice')+`Design ONE consistent character voice that will be reused unchanged in every scene (for voice-design tools such as ElevenLabs Voice Design, and for describing the voice to video models such as Google Flow / Veo).
 Character: ${x.name}
 Voice (Arabic, translate faithfully): ${x.voice||'(suggest the best voice for this character)'}
@@ -419,9 +454,10 @@ C.pkgSheet=async function(t,id,k0,v0){const x=get(t,id);if(!x)return;let o=docum
   ${kind==='use'?`<label class="l">إيه المطلوب؟ (اختياري، بالعربي)</label><textarea data-pw rows="2" placeholder="مثال: فهيم واقف ورا الكاونتر بيضحك وبيدي الزبون كيس الدوا">${esc(want)}</textarea>`:''}
   ${L.length?`<label class="l">🖼️ الصور اللي هتتبعت (علّم اللي عايزه)</label><div style="display:flex;gap:8px;flex-wrap:wrap">${L.map(([k,src,l])=>`<label style="width:78px;text-align:center;font-size:11px;color:#cbd5e1"><img src="${src}" style="width:78px;height:78px;object-fit:cover;border-radius:8px;outline:${sel[k]?'3px solid #10b981':'1px solid #334155'}"><input type="checkbox" data-pi="${k}" ${sel[k]?'checked':''} style="width:auto"> ${esc(l)}</label>`).join('')}</div>`:`<div class="m" style="margin-top:6px">مفيش صور مرجعية لسه${kind==='ref'?'، والأمر ده هيعمل أول صورة':''}.</div>`}
   ${voice&&voice.blob?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" data-pa ${aud?'checked':''} style="width:auto">🎙️ ابعت عينة الصوت كمان (${esc(voice.name||'')})</label>`:''}
+  ${kind==='ref'?C.libARsel():''}
   <label class="l">الأمر (بيبدأ بدور الفريق المتخصص، وتقدر تعدّله)</label><textarea data-pt rows="9" style="direction:ltr;font-size:12px">${esc(txt())}</textarea>
   <button class="b g" data-pk2="copy" style="width:100%;margin-top:8px">📋 انسخ الأمر</button>
-  <div class="m" style="margin-top:6px">الصق الأمر في التطبيق اللي تختاره، وارفع صور المرجع بنفسك.</div></div>`};
+  <div class="m" style="margin-top:6px">الصق الأمر في التطبيق اللي تختاره، وارفع صور المرجع بنفسك.</div></div>`;const ar=o.querySelector('[data-libar]');if(ar)ar.addEventListener('change',()=>setTimeout(draw,0))};
  draw();
  o.addEventListener('input',e=>{if(e.target.dataset.pw!==undefined){want=e.target.value;const p=o.querySelector('[data-pt]');if(p)p.value=txt()}});
  o.addEventListener('change',e=>{const d=e.target.dataset;if(d.pv!==undefined){vid=e.target.value;sel=null;draw()}if(d.pi){sel[d.pi]=e.target.checked;draw()}if(d.pa!==undefined)aud=e.target.checked});
@@ -568,11 +604,15 @@ C.matchLib=function(t,got,used){const L=(C.lib[t]||[]).filter(y=>!used.has(y.id)
  if(isC&&ag!=null){const tg=toksOf(got);let best=null,bs=0;L.forEach(y=>{if(hits.includes(y))return;const ay=ageOf(y);if(ay==null||Math.abs(ag-ay)>5)return;const ty=toksOf(y);let c=0;tg.forEach(w=>{if(ty.has(w))c++});if(c>bs){bs=c;best=y}});if(best&&bs>=3)return {x:best,how:'linked'}}
  return {x:null,how:hits.length?'sameName':'new'}};
 C.uniqName=function(t,got){const has=nm=>(C.lib[t]||[]).some(y=>nrm(y.name)===nrm(nm));if(!has(got.name))return got.name;const a=t==='chars'?ageOf(got):null,base=got.name+(a?' ('+a+')':'');let k=2,nm=base;while(has(nm))nm=base+' '+(k++);return nm};
-function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');const parts=v.split(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+\s*[=#*]*\s*$/m);if(parts.length<3){if(q)return null;alert('مش لاقي «=== شخصية ===» أو «=== مكان ===» في الرد. الصق الرد كامل.');return null}
+function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');v=v.replace(/^([ \t=#*]*=+[ \t]*(?:شخصية|مكان)[ \t]*=+[=#*]*)[ \t]+(?=\S)/gm,'$1\n');
+ const LBS=CB.concat(LB).map(x=>x[1]).sort((p,q)=>q.length-p.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+ v=v.replace(new RegExp('([.!؟])[ \\t]+(?=(?:\\*\\*)?(?:'+LBS+')(?:\\*\\*)?[ \\t]*:)','g'),'$1\n');
+ const parts=v.split(/^\s*[=#*]*\s*=+\s*(شخصية|مكان)\s*=+\s*[=#*]*\s*$/m);if(parts.length<3){if(q)return null;alert('مش لاقي «=== شخصية ===» أو «=== مكان ===» في الرد. الصق الرد كامل.');return null}
  const s=C.selOf(P),used=new Set();let neu=0,old=0,noimg=0;const linked=[],renamed=[];
  for(let i=1;i<parts.length;i+=2){const t=parts[i]==='شخصية'?'chars':'places',L=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length),got={};let cur=null;
   parts[i+1].split('\n').forEach(l=>{const c=l.replace(/^[\s\-•*]+/,'').replace(/\*\*/g,'');const m=L.find(([,lb])=>c.startsWith(lb+':')||c.startsWith(lb+' :'));
    if(m){cur=m[0];got[cur]=c.slice(c.indexOf(':')+1).trim()}else if(cur&&c.trim())got[cur]+='\n'+c.trim()});
+  if(got.name)got.name=got.name.replace(/[.\s]+$/,'');
   const nm=(got.name||'').trim();if(!nm||nm==='...')continue;
   const mm=C.matchLib(t,got,used);let x=mm.x;
   if(x&&mm.how==='linked'&&(q||!confirm('«'+nm+'» في القصة بيشبه «'+x.name+'» الموجود في المكتبة (نفس السن والملامح).\nتعتبرهم نفس الشخصية؟\n\nموافق = نفس الشخصية • إلغاء = شخصية جديدة')))x=null;
@@ -585,14 +625,15 @@ C.castXParse=castXParse;
 /* 🧬 هوية الشخصية: الصورة الرئيسية + شيت واحد فيه كل الزوايا + بصمة ثابتة */
 const kitFiles=x=>[x.img&&C.dataFile(x.img,'1-master-'+(x.name||'char')),(x.refs||{}).sheet&&C.dataFile(x.refs.sheet,'2-sheet-'+(x.name||'char'))].filter(Boolean);
 const idTxt=x=>{const keep=x.img?['age','face','features','skin','hair','body']:['age','face','features','skin','hair','body','costume','acc','lock'];return CB.filter(([k])=>keep.includes(k)&&(x[k]||'').trim()).map(([k,l])=>l+': '+x[k].trim()).join('\n')+(x.img?'\nCLOTHING AND ACCESSORIES: copy exactly what the attached master image shows, nothing else. Do NOT add any garment or accessory that is not visible in the master image (no vest, waistcoat, jacket, scarf, hat or jewelry unless the master shows it).':'')};
-C.kitPrompt=function(x){return C.libQual(C.libRole('char')+`Create ONE image: a CHARACTER IDENTITY SHEET (turnaround model sheet), landscape 16:9, on a plain light grey studio background with even soft lighting, so an AI video tool can learn this identity.
+C.kitPrompt=function(x){return C.libQual(C.libRole('char')+`Create ONE image: a CHARACTER IDENTITY SHEET (turnaround model sheet), aspect ratio ${C.libAR('16:9')}, on a plain light grey studio background with even soft lighting, so an AI video tool can learn this identity.
 Top row, full body, the same neutral standing pose in four views: front, three-quarter, side, back, all at the same scale and standing on the same ground line.
 Bottom row, head and shoulders in four views: front, three-quarter, side, plus one close-up of the face with a calm natural expression.
 ${x.img?'The attached image is the approved MASTER reference: the front view must match it exactly, and every view must keep the exact same face identity, facial proportions, eye shape, nose, skin tone, hair, body proportions, costume and signature accessories. Do not redesign anything. IMPORTANT: if the written description below conflicts with the attached master image (clothing, accessories, hair, anything), the attached image WINS, so copy it exactly and ignore the conflicting text.\n':'All views must show the exact same face, body and costume, with no variation between them.\n'}Character: ${x.name||''}
 ${(x.op||'').trim()?'OWNER OVERRIDE (highest priority, beats every other instruction and any conflicting detail): '+x.op.trim()+'\n':''}${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${idTxt(x)}
 One single image only, never several. No text, no numbers, no labels, no captions anywhere inside the image, no watermark.
-After the image, write ONE text line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions.`)};
+After the image, write ONE text line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions.
+${C.FRAME(C.libAR('16:9'))}`)};
 C.dnaPrompt=x=>`Look at the attached reference images of the character «${x.name||''}». Write ONE line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions. Reply with that line only.
 Description for help (Arabic, face and body only; clothing comes from the images): ${x.img?[x.age,x.face,x.features,x.skin,x.hair,x.body].filter(v=>(v||'').trim()).join('، '):C.charLook(x)+((x.lock||'').trim()?' | ثوابت: '+x.lock.trim():'')}`;
 C.platPack=x=>`🧬 هوية الشخصية «${x.name||''}» — ${kitFiles(x).length} صور مرفقة (الرئيسية + الشيت).
@@ -701,25 +742,54 @@ C.gdUpload=async function(name,blob,props,parentId){const meta={name,parents:[pa
  const u=await fetch(loc,{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});if(!u.ok)throw new Error('رفع الملف فشل ('+u.status+')');return (await u.json()).id};
 C.gdFind=async function(q){const l=await (await f(API+'/drive/v3/files?q='+encodeURIComponent(q+' and trashed=false')+'&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime,size,appProperties)')).json();return l.files||[]};
 C.gdBlob=async function(id){return await (await f(API+'/drive/v3/files/'+id+'?alt=media')).blob()};
-C.backupCollect=async function(){const d={type:'hisham-studios-backup',v:2,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{}};
- for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1')d.keys[k]=localStorage.getItem(k)}
+/* أدوات بتحفظ في مخزن لوحدها: ماكينة الإعلانات وتنفيذ بلقطات جاهزة */
+const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة']],EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
+const extOpen=(n,s,make)=>new Promise(r=>{try{const q=indexedDB.open(n,make?1:undefined);q.onupgradeneeded=()=>{if(make)q.result.createObjectStore(s);else{try{q.transaction.abort()}catch(e){}}};q.onerror=()=>r(null);q.onblocked=()=>r(null);q.onsuccess=()=>{const d=q.result;if(d.objectStoreNames.contains(s))r(d);else{d.close();r(null)}}}catch(e){r(null)}});
+const extAll=async(n,s)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],q=d.transaction(s).objectStore(s).openCursor();q.onsuccess=()=>{const c=q.result;if(c){o.push([c.key,c.value]);c.continue()}else r(o)};q.onerror=()=>j(q.error)})}finally{d.close()}};
+const extPut=async(n,s,k,v)=>{const d=await extOpen(n,s,true);if(!d)return false;try{return await new Promise(r=>{try{const t=d.transaction(s,'readwrite');t.objectStore(s).put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}finally{d.close()}};
+const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
+const unb64=(t,type)=>{const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:type||''})};
+/* الملف الصغير بيدخل جوه النسخة، والكبير (فيديو) بيرجع في big عشان يترفع لوحده أو يتقال إنه مش موجود */
+C.backupCollect=async function(){const d={type:'hisham-studios-backup',v:3,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1'||EXTK.test(k))d.keys[k]=localStorage.getItem(k)}
  for(const k of await C.idb.keys()){if(/^hs_(?!trc|dirty|media_)/.test(k)&&!(k in d.keys)){const r=await C.idb.get(k);if(r&&r.raw)d.keys[k]=r.raw}}
+ for(const [n,s] of EXT){let l=[];try{l=await extAll(n,s)}catch(e){C.log('backup '+n,e);d.partial=(d.partial||[]).concat(n)}
+  for(const [k,v] of l){if(!(v instanceof Blob)){d.ext.push({n,s,k,v});continue}
+   if(v.size>SMALL||sum+v.size>TOTAL){big.push({n,s,k,blob:v});continue}
+   sum+=v.size;d.ext.push({n,s,k,type:v.type,name:v.name||'',b64:await b64(v)})}}
  try{const g=JSON.parse(localStorage.getItem(GDK)||'{}');d.keys[GDK]=JSON.stringify({cid:g.cid})}catch(e){}
- return d};
-C.backupApply=async function(d){Object.entries(d.keys||{}).forEach(([k,v])=>{if(/^hs_(film|ad|song|doc|montage|content|lib)$/.test(k))C.persist(k,v);else try{localStorage.setItem(k,v)}catch(x){}});await new Promise(r=>setTimeout(r,400))};
+ Object.defineProperty(d,'big',{value:big});return d};
+/* الرد بيقول الحقيقة: ok = اللي اتحفظ فعلًا، bad = أسماء اللي ما اتحفظش */
+const NMK=k=>({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
+const BIGK=/^hs_(film|ad|song|doc|montage|content|lib)$/;
+C.backupApply=async function(d){const R={ok:0,bad:[]},fail=n=>{if(!R.bad.includes(n))R.bad.push(n)},K=Object.entries(d.keys||{}),late=[];
+ for(const [k,v] of K)if(BIGK.test(k)||/^hs_hist_/.test(k)){const ts=Date.now(),ok=await C.idb.set(k,{ts,raw:v});
+  if(/^hs_hist_/.test(k)){if(ok){localStorage.removeItem(k);R.ok++}else fail(NMK(k));continue}
+  if(ok){localStorage.removeItem(k);R.ok++}late.push([k,v,ts,ok])}
+ for(const [k,v] of K)if(!BIGK.test(k)&&!/^hs_hist_/.test(k)){try{localStorage.setItem(k,v);R.ok++}catch(e){C.log('restore '+k,e);fail(NMK(k))}}
+ for(const [k,v,ts,ok] of late){try{localStorage.setItem(k,v);localStorage.setItem('hs_ts~'+k,ts);if(!ok)R.ok++}catch(e){try{localStorage.removeItem(k)}catch(x){}if(!ok)fail(NMK(k))}}
+ for(const x of d.ext||[]){const e=EXT.find(y=>y[0]===x.n&&y[1]===x.s);if(!e)continue;let v=x.v;if(x.b64!==undefined){v=unb64(x.b64,x.type);if(x.name)v=new File([v],x.name,{type:x.type||''})}
+  if(await extPut(x.n,x.s,x.k,v))R.ok++;else fail(e[2])}
+ return R};
+C.backupMsg=r=>r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما اتحفظتش: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.\nالمساحة غالبًا مليانة: فضّي مساحة على الجهاز وجرّب «رجّع» تاني. النسخة نفسها سليمة.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')';
 /* رفع: كل الشغل + (اختياري) ملفات المونتاج */
-C.backupToDrive=async function(withMedia,log){log=log||(()=>{});if(!(await C.gdConnect()))return false;const fid=await folder();const d=await C.backupCollect();d.media=[];
+C.backupToDrive=async function(withMedia,log){log=log||(()=>{});if(!(await C.gdConnect()))return false;const fid=await folder();const d=await C.backupCollect();d.media=[];d.extFiles=[];C._bkSkip=0;
  if(withMedia){let M=[];try{const J=JSON.parse(d.keys.hs_montage||'{}');M=(J.media||[]).slice();if(J.logo)M.push({id:'logo',name:'logo-'+(J.logo.name||'')})}catch(e){}const up=await C.gdFind("appProperties has { key='hsm' and value='1' }");
   for(let i=0;i<M.length;i++){const m=M[i],ex=up.find(x=>x.appProperties&&x.appProperties.mid===m.id);if(ex){d.media.push({id:m.id,fid:ex.id});continue}
    const r=await C.idb.get('hs_media_'+m.id);if(!r||!r.blob)continue;log('⬆️ برفع '+m.name+' ('+(i+1)+'/'+M.length+')…');
    const id=await C.gdUpload('مونتاج - '+m.name,r.blob,{hsm:'1',mid:m.id},fid);d.media.push({id:m.id,fid:id})}}
+ if(withMedia&&d.big.length){const up=await C.gdFind("appProperties has { key='hse' and value='1' }");
+  for(let i=0;i<d.big.length;i++){const x=d.big[i],xk=x.n+'|'+x.k+'|'+x.blob.size,ex=up.find(u=>u.appProperties&&u.appProperties.xk===xk);let id=ex&&ex.id;
+   if(!id){log('⬆️ برفع ملف كبير '+(i+1)+'/'+d.big.length+'…');id=await C.gdUpload('ملف - '+(x.blob.name||x.k),x.blob,{hse:'1',xk},fid)}
+   d.extFiles.push({n:x.n,s:x.s,k:x.k,name:x.blob.name||'',fid:id})}}else C._bkSkip=d.big.length;
  log('⬆️ برفع النسخة…');const name='نسخة احتياطية - '+d.device+' - '+new Date().toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+'.json';
  await C.gdUpload(name,new Blob([JSON.stringify(d)],{type:'application/json'}),{hsb:'1',dev:d.device},fid);
  try{localStorage.setItem('hs_lastbk',String(Date.now()))}catch(e){}return true};
 C.backupList=async function(){if(!(await C.gdConnect()))return null;return C.gdFind("appProperties has { key='hsb' and value='1' }")};
 C.backupFromDrive=async function(id,withMedia,log){log=log||(()=>{});log('⬇️ بنزّل النسخة…');const d=await (await C.gdBlob(id)).text().then(JSON.parse);if(d.type!=='hisham-studios-backup')throw new Error('الملف ده مش نسخة احتياطية');
- await C.backupApply(d);let n=0,bad=0;if(withMedia&&d.media){for(let i=0;i<d.media.length;i++){const x=d.media[i];if((await C.idb.get('hs_media_'+x.id)))continue;log('⬇️ بنزّل ملف مونتاج '+(i+1)+'/'+d.media.length+'…');try{const b=await C.gdBlob(x.fid);if(await C.idb.set('hs_media_'+x.id,{blob:b,name:'',type:b.type}))n++;else{bad++;log('⚠️ ملف مونتاج '+(i+1)+' ما اتحفظش (المساحة؟)')}}catch(e){bad++;C.log('media restore '+x.id,e);log('⚠️ ملف مونتاج '+(i+1)+' ما نزلش')}}}
- return {keys:Object.keys(d.keys||{}).length,media:n,failed:bad,at:d.at,device:d.device}};
+ const A=await C.backupApply(d);let n=0,bad=0;if(withMedia&&d.media){for(let i=0;i<d.media.length;i++){const x=d.media[i];if((await C.idb.get('hs_media_'+x.id)))continue;log('⬇️ بنزّل ملف مونتاج '+(i+1)+'/'+d.media.length+'…');try{const b=await C.gdBlob(x.fid);if(await C.idb.set('hs_media_'+x.id,{blob:b,name:'',type:b.type}))n++;else{bad++;log('⚠️ ملف مونتاج '+(i+1)+' ما اتحفظش (المساحة؟)')}}catch(e){bad++;C.log('media restore '+x.id,e);log('⚠️ ملف مونتاج '+(i+1)+' ما نزلش')}}}
+ if(withMedia)for(const x of d.extFiles||[]){log('⬇️ بنزّل ملف كبير…');try{let b=await C.gdBlob(x.fid);if(x.name)b=new File([b],x.name,{type:b.type});if(EXT.some(y=>y[0]===x.n&&y[1]===x.s)&&await extPut(x.n,x.s,x.k,b))n++;else bad++}catch(e){bad++;C.log('ext restore',e)}}
+ return {ok:A.ok,bad:A.bad,media:n,failed:bad,skipped:withMedia?0:(d.media||[]).length+(d.extFiles||[]).length,at:d.at,device:d.device}};
 C.gdLoad=async function(id){return await (await f(API+'/drive/v3/files/'+id+'?alt=media')).json()};
 
 /* الشخصيات والأماكن المختارة بتتحفظ مع العمل على Drive، وبترجع للمكتبة لما تفتحه على جهاز تاني */
@@ -1416,21 +1486,81 @@ C.lockTxt=function(P){const L=C.lockOf(P),o=[],r=[];
  if(L.product)r.push('المنتج أو العبوة: يظهر بدون أي كتابة أو حروف أو شعار مقروء؛ الملصق سطح نضيف بألوان البراند، واللوجو بيتضاف في المونتاج.');
  return r.length?r.join('\n')+'\n':''};
 /* 🎬 الربط بلوحة الإخراج (الدمى): وضعية اللقطة بتتبعت مع أمر الصورة، وصورة الدمى مرجع للوضعية بس */
-C.dollPose=function(P,i,w){const s=P&&(P.shots||[])[i],d=s&&s.dolls;const t=d&&(w==='b'?d.poseB:d.poseA);if(!t)return '';
- return '\n🎬 الوضعية من لوحة الإخراج (التزم بيها بالظبط). صورة الدمى المرفقة مرجع للوضعيات والأماكن وزاوية الكاميرا واتجاه الضوء بس، مش للشكل أو اللبس:\n'+t+'\nممنوع تظهر دمى أو أحزمة ملونة أو أسماء في الصورة.\n'};
-C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+d.mot+'\n':''};
+const dollOff=s=>{const d=s.dolls,a=d.at,x=k=>!!a&&(s[k]||'')!==(a[k]||'');return {cam:d.noCam||x('cam')||x('dlens'),light:d.noLight||x('light'),move:d.noMove||x('dmove')}};
+C.dollPose=function(P,i,w){const s=P&&(P.shots||[])[i],d=s&&s.dolls;let t=d&&(w==='b'?d.poseB:d.poseA);if(!t)return '';const off=dollOff(s);if(off.cam)t=t.replace(/\nCamera: [^\n]*/,'');if(off.light)t=t.replace(/\nLighting: [^\n]*/,'');
+ const kp=['لوضعيات','لأماكن',!off.cam&&'زاوية الكاميرا',!off.light&&'اتجاه الضوء'].filter(Boolean).map(x=>/^ل/.test(x)?'ا'+x:x).join(' و');
+ return '\n🎬 الوضعية من لوحة الإخراج (التزم بيها بالظبط). صورة الدمى المرفقة هي المرجع في '+kp+' بس، مش في الشكل أو اللبس:\n'+t+'\nممنوع تظهر دمى أو أحزمة ملونة أو أسماء في الصورة.\n'};
+C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+(dollOff(s).move&&d.mvEn?d.mot.split(d.mvEn+' ').join(''):d.mot)+'\n':''};
 C.dollFile=function(s,w){const d=s&&s.dolls,u=d&&d[w];return u?C.dataFile(u,'pose-mannequins-'+(w==='b'?'end':'start')):null};
 C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';
  return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+((s.endDesc||'').trim()?' («'+s.endDesc.trim()+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
 let myPR=null;const _w=C.wrapPR;
 C.wrapPR=function(PR,getP){const a=PR.shotP,b=PR.imgP;
- if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP())+C.dollMot(getP(),i);
+ if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP())+C.dollMot(getP(),i)+C.mrefTxt(getP(),i);
  if(b)PR.imgP=i=>b(i)+'\n'+C.lockTxt(getP())+C.dollPose(getP(),i,'a');
  _w(PR,getP);myPR=PR};
 C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
  const ep=(s.endDesc||s.end||'').trim();
  const base=(myPR&&myPR.imgP?myPR.imgP(i):'').replace(C.dollPose(P,i,'a'),C.dollPose(P,i,'b')).replace(/the exact first frame/i,'the exact LAST frame').replace('(اللحظة الأولى)','(قبل آخر لحظة)').replace(/\nوضع البداية: [^\n]*/,ep?'\nوضع النهاية (اللحظة المطلوبة في الصورة دي): '+ep:'');
  return 'IMPORTANT: this is the LAST frame (end frame) of shot '+(i+1)+', not the first.\n'+((s.endDesc||'').trim()?'آخر لحظة في اللقطة: '+s.endDesc.trim():'آخر لحظة بعد ما الحركة تخلص: '+(s.move||s.desc||''))+'\n'+(st?'صورة البداية المرفقة هي أول كادر في نفس اللقطة: نفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو نتيجة الحركة.\n':'')+base};
+/* 🎥 فيديو الحركة من لوحة الإخراج: بيتبعت مع أمر الفيديو للمنصات اللي بتقبل فيديو مرجعي */
+const mvOf=s=>{const g=s&&s.bvid,x=k=>(s[k]||'')!==((g.at||{})[k]||'');if(g)return {v:g,stale:x('cam')||x('dmove'),bl:1};const d=s&&s.dolls;if(!d||!d.vid)return null;const o=dollOff(s);return {v:d.vid,stale:o.cam||o.move}};
+C.mrefOn=s=>{if(!s)return false;const m=mvOf(s);if(!m||m.stale)return false;const off=s.vidOff!==undefined?s.vidOff:s.dolls&&s.dolls.vidOff;return off===undefined?!['flow','grok'].includes(C.target().v):!off};
+/* لقطة صعبة = كاميرا بتلف أو بتتبع أو بتطير، أو خناقة ومطاردة، أو حد بيغيّر مكانه والكاميرا بتتحرك */
+C.hardShot=s=>{const cam=[s.cam,s.move].join(' '),t=[s.desc,s.act,s.move,s.start,s.end].join(' '),mv=s.dmove&&s.dmove!=='static',camMv=mv||/تتبع|تتبّع|بتلف|تلف حول|لفة|لفّة|دوران|كرين|رافعة|درون|درونز|بتقرب|تقرب|تقترب|بتبعد|تبتعد|دولي|تراك|orbit|track|crane|drone|dolly|arc/i.test(cam);
+ if(['orbit','track','crane','dzoom'].includes(s.dmove)||/بتلف|تلف حول|لفة حو|لفّة حو|دوران حو|تتبع|تتبّع|كرين|رافعة|درون|orbit|tracking|crane|drone|dolly zoom/i.test(cam))return 'الكاميرا بتلف أو بتتبع';
+ if(/خناق|معركة|مشاجر|مطارد|لكم|بيجري|بتجري|تجري(?!ب)|يركض|يطارد|يقاتل|fight|chase/i.test(t))return 'حركة سريعة أو خناقة';
+ if(camMv&&/يدخل|يخرج|يمشي|بيمشي|يقترب من|يتقدم|يتحرك نحو|يتجه|رايح|walks|enters/i.test(t))return 'حد بيغيّر مكانه والكاميرا بتتحرك';return ''};
+/* 🧊 أمر Blender لـ Claude: وصف اللقطة، ولو متظبطة بالدمى بيروح ترتيبها بالأرقام */
+const BLC=['yellow','teal','red','blue','green','purple'],BLP=['idle','walk','run','talk','sit','crouch','guard','punch','push','stagger','fallen','shocked','handsup','hug','point'],r2=v=>+(+v||0).toFixed(2);
+C.blCast=(P,s)=>{let n=[];try{const o=s.dolls&&s.dolls.state&&JSON.parse(s.dolls.state);if(o)n=(o.snapA&&o.snapA.actors||o.actors).map(a=>a.name)}catch(e){}if(!n.length)try{n=C.shotCast(P,s).chars.map(c=>c.name)}catch(e){}return n.slice(0,6)};
+C.blSpec=function(P,s){let o=null;try{o=JSON.parse(s.dolls.state)}catch(e){}if(!o)return null;const A=o.snapA?o.snapA.actors:o.actors,B=o.snapB?o.snapB.actors:A,D=Math.max(2,+s.dur||4),notes=[];
+ const pose=a=>{if(BLP.includes(a.pose)&&!(a.j&&Object.keys(a.j).length))return a.pose;notes.push(a.name+': '+(a.pose||'وضعية معدّلة'));return BLP.includes(a.pose)?a.pose:'idle'};
+ const key=(a,t)=>({t,x:r2(a.x),y:r2(-a.z),face:Math.round(a.rot||0),pose:pose(a)}),cm=(c,t)=>({t,pos:[r2(c.tx+Math.sin(c.az*Math.PI/180)*c.d),r2(-(c.tz+Math.cos(c.az*Math.PI/180)*c.d)),r2(c.h)],look:[r2(c.tx),r2(-c.tz),r2(c.ty)],lens:c.lens});
+ /* كادر في النص عشان اللفّة تفضل قوس مش خط مستقيم */const mid=(a,b)=>{const m={};['h','d','lens','tx','ty','tz'].forEach(k=>m[k]=r2((a[k]+b[k])/2));m.az=a.az+(((b.az-a.az+540)%360+360)%360-180)/2;return m};
+ const spec={dur:D,ratio:P.aspect||o.ratio||'9:16',place:['pharmacy','room','street'].includes(o.place)?o.place:'none',chars:A.slice(0,6).map((a,k)=>{const b=B.find(x=>x.id===a.id)||a,ks=[key(a,0)];if(b!==a&&o.snapB)ks.push(key(b,r2(D*.85)));return {name:a.name,color:BLC[k],height:r2(1.75*(a.h||1)),keys:ks}}),
+  props:(o.props||[]).map(p=>({type:p.type,pos_xy:[r2(p.x),r2(-p.z)],rot:p.rot||0})),camera:[cm(o.cam,0)].concat(o.move==='path'&&o.camB?[cm(mid(o.cam,o.camB),r2(D/2)),cm(o.camB,D)]:[])};
+ return {spec,move:o.move,notes:[...new Set(notes)]}};
+C.blCmd=function(P,i){const s=P.shots[i],lb=window.__slbl?window.__slbl(i):i+1,n=C.blCast(P,s),b=C.blSpec(P,s),mv=(C.DMOVES.find(x=>x[0]===s.dmove)||[])[1],L=[];
+ const ad=(k,v)=>{if(String(v||'').trim())L.push(k+' '+String(v).trim())};
+ ad('العمل:',P.wname||P.title||P.bName);ad('رقم اللقطة:',lb);ad('المدة:',Math.max(2,+s.dur||4)+' ثانية');ad('المقاس:',P.aspect||'9:16');ad('الوصف:',s.desc);ad('وضع البداية:',s.start);ad('الفعل:',s.act);ad('الحركة:',s.move);ad('وضع النهاية:',s.endDesc||s.end);ad('الكاميرا:',s.cam);ad('حركة الكاميرا:',s.dmove?mv:'');ad('الحوار:',s.lyric);
+ try{ad('المكان:',C.shotCast(P,s).places.map(x=>x.name+(x.desc?' ('+String(x.desc).slice(0,200)+')':'')).join('، ')||P.place)}catch(e){}
+ return `أمر Blender — مجسمات متحركة للقطة صعبة (مهارة blender-previz لو موجودة).
+ابنيلي اللقطة دي في Blender بمجسمات بسيطة وكاميرا متحركة، وسلّمني ملف MP4 (720p، 24 كادر، لقطة واحدة من غير قطع). الفيديو ده مرجع للكاميرا والأماكن والتوقيت في Seedance، فالشكل مش مهم والحركة هي المهمة. راجع كام كادر بنفسك قبل ما تسلّم.
+
+${L.join('\n')}
+الألوان (التزم بيها، البرومبت مبني عليها): ${n.length?n.map((x,k)=>x+' = '+BLC[k]).join('، '):'أول شخصية yellow، التانية teal، التالتة red'}
+${b?`
+SPEC (من ترتيب الدمى. الوحدات متر، x يمين، y لجوه، z لفوق، face: 0 ناحية المدخل ‎-y و90 يمين. الأماكن والكاميرا دي قراري، كمّل عليها الحركة من الوصف):
+${JSON.stringify(b.spec)}
+${b.move&&b.move!=='still'&&b.move!=='path'?'حركة الكاميرا على اللوحة: '+b.move+'\n':''}${b.notes.length?'وضعيات خاصة: '+b.notes.join('، ')+'\n':''}`:''}
+سلّم الفيديو باسم «لقطة ${lb} - مرجع حركة.mp4».`};
+const blTxt=(P,s)=>{const n=C.blCast(P,s);return 'MOTION REFERENCE: use the attached video "motion-ref" ONLY for camera movement, blocking, body movement and timing.'+(n.length?' In it: '+n.map((x,k)=>'the '+BLC[k]+' mannequin = '+x).join('; ')+'.':'')+' Never copy its look: no mannequins, no plain grey surfaces, no flat colors. Faces, outfits, location and art style come only from the attached images and the text. One continuous shot, no cuts.'};
+C.mrefRow=(s,i)=>{const m=mvOf(s),h=C.hardShot(s);if(!m&&!h)return '';
+ const bl='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b" data-blc="'+i+'" style="margin:0">🧊 أمر Blender لـ Claude</button><label class="b" style="margin:0;display:inline-block">📥 ارفع فيديو Blender<input type="file" accept="video/*" data-blup="'+i+'" hidden></label></div>';
+ if(!m)return '<div class="m" style="color:#fcd34d;margin-top:4px">🎥 لقطة صعبة ('+h+'). اعملها مرجع حركة بطريقة من الاتنين: '+(s.dolls?'افتح الدمى':'رتّبها بالدمى')+' وصدّر الفيديو من «📝 اللقطة»، أو خلّي Claude يعملها في Blender.</div>'+bl;
+ if(m.stale)return '<div class="m" style="color:#fca5a5;margin-top:4px">🎥 فيديو الحركة مش مطابق للكاميرا المكتوبة في اللقطة، فمش هيتبعت. اعمله تاني.</div>'+bl;
+ return '<label class="m" style="display:flex;align-items:center;gap:8px;color:#fcd34d;margin-top:6px"><input type="checkbox" data-mref="'+i+'"'+(C.mrefOn(s)?' checked':'')+' style="width:20px;height:20px;flex:none"><span>🎥 ابعت فيديو '+(m.bl?'Blender':'الدمى')+' ('+m.v.dur+' ث) مع أمر الفيديو: بيتحفظ في التنزيلات وترفعه مع الصور. لـ Seedance، وفي Flow سيبه مقفول.</span></label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b" data-mrs="'+i+'" style="margin:0">💾 احفظ الفيديو</button>'+(m.bl?'<button class="b r" data-blx="'+i+'" style="margin:0">✕ شيله</button>':'')+'</div>'+(!m.bl&&h?bl:'')};
+const vidDur=f=>new Promise(r=>{const v=document.createElement('video'),u=URL.createObjectURL(f),e=x=>{clearTimeout(t);URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>e(0),6000);v.preload='metadata';v.onloadedmetadata=()=>e(isFinite(v.duration)?v.duration:0);v.onerror=()=>e(-1);v.src=u});
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)return;const P=gP();if(!P||!P.shots)return;
+ if(t.dataset.mref!==undefined){const s=P.shots[+t.dataset.mref];if(s){s.vidOff=!t.checked;sv()}return}
+ if(t.dataset.blup!==undefined&&t.files&&t.files[0]){const f=t.files[0],s=P.shots[+t.dataset.blup];t.value='';if(!s)return;const d=await vidDur(f);if(d<0){C.toast('⚠️ الفيديو ده ما اتقراش');return}if(d>15.2){C.toast('⚠️ الفيديو '+Math.round(d)+' ثانية. أقصى طول مرجع في Seedance 15 ثانية',4500);return}
+  const id='m'+Date.now().toString(36),ok=await C.idb.set('mref:'+id,{blob:new Blob([await f.arrayBuffer()],{type:f.type||'video/mp4'}),type:f.type||'video/mp4',t:Date.now()});if(!ok){C.toast('⚠️ المساحة مش مكفية، الفيديو ما اتحفظش',4000);return}
+  s.bvid={id,dur:Math.round(d*10)/10||'؟',txt:blTxt(P,s),at:{cam:s.cam||'',dmove:s.dmove||''}};delete s.vidOff;sv();rr();C.toast('📥 اتحط فيديو Blender في اللقطة ✓'+(C.mrefOn(s)?'':' علّم على المربع لو شغال على Seedance'),4000)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-blc],[data-blx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
+ if(b.dataset.blx!==undefined){if(!confirm('تشيل فيديو Blender من اللقطة؟'))return;delete P.shots[+b.dataset.blx].bvid;sv();rr();return}
+ C.sendFiles(C.blCmd(P,+b.dataset.blc),[])});
+const _vf=C.videoFiles;C.videoFiles=async function(P,i){const v=await _vf.call(C,P,i),s=(P.shots||[])[i];if(!C.mrefOn(s))return v;const g=mvOf(s).v,r=await C.idb.get('mref:'+g.id);
+ if(!r||!r.blob){C.toast('⚠️ فيديو الحركة مش على الجهاز ده. ارفعه أو صدّره تاني',4500);return v}
+ if(!v.files.length)v.files.push(...C.refFiles(P,s));
+ v.files.push(new File([r.blob],'motion-ref.'+(/webm/.test(r.type)?'webm':'mp4'),{type:r.type}));return v};
+/* نص المرجع جوه أمر الفيديو نفسه، والملف بيتحفظ في التنزيلات مع النسخ عشان يترفع بإيده */
+C.mrefTxt=(P,i)=>{const s=(P&&P.shots||[])[i];return C.mrefOn(s)?'\n'+mvOf(s).v.txt+'\n':''};
+C.mrefSave=async function(i){const P=gP(),s=P&&(P.shots||[])[i],m=mvOf(s);if(!m)return false;const r=await C.idb.get('mref:'+m.v.id);if(!r||!r.blob){C.toast('⚠️ فيديو الحركة مش على الجهاز ده. ارفعه أو صدّره تاني',4500);return false}
+ const u=URL.createObjectURL(r.blob),a=document.createElement('a');a.href=u;a.download='لقطة '+(window.__slbl?window.__slbl(i):i+1)+' - motion-ref.'+(/webm/.test(r.type)?'webm':'mp4');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true};
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mrs],[data-fo],[data-nd^="go:"]');if(!b)return;const d=b.dataset;
+ if(d.mrs!==undefined){C.mrefSave(+d.mrs).then(ok=>ok&&C.toast('✓ فيديو الحركة اتحفظ في التنزيلات',3000));return}
+ const i=+(d.fo!==undefined?d.fo:d.nd.split(':')[1]),P=gP();if(P&&C.mrefOn((P.shots||[])[i]))C.mrefSave(i)},true);
 /* خانة الإطارات جوه كارت اللقطة */
 C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==='end',sug=!s.fm&&C.needEnd(s);
  return `<div style="background:#0b1220;border:1px dashed ${e?'#a78bfa':'#334155'};border-radius:10px;padding:8px;margin-top:8px">
@@ -1439,6 +1569,7 @@ C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==
  ${(()=>{const pv=P.shots[i-1];return pv&&pv.fm==='end'&&pv.endImg&&!s.img&&s.imgMode!=='new'?'<div class="m" style="color:#86efac;margin-top:4px">🔗 صورة نهاية اللقطة '+i+' هتتبعت تلقائي كصورة بداية للقطة دي.</div>':''})()}
  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="b" data-dolls="${i}" style="margin:0">🎬 ${s.dolls?'عدّل الوضعية بالدمى':'رتّب الوضعية بالدمى'}</button>${s.dolls?`<button class="b r" data-dollsx="${i}" style="margin:0">✕</button>${s.dolls.a?`<img src="${s.dolls.a}" alt="" style="height:54px;border-radius:6px">`:''}${s.dolls.b?`<img src="${s.dolls.b}" alt="" style="height:54px;border-radius:6px">`:''}`:''}</div>
  ${s.dolls?'<div class="m" style="color:#fcd34d;margin-top:4px">🎬 وضعية الدمى هتتبعت مع أمر الصورة'+(s.dolls.b?' وأمر صورة النهاية':'')+'.</div>':''}
+ <div class="mrRow">${C.mrefRow(s,i)}</div>
  ${sug?'<div class="m" style="color:#c4b5fd;margin-top:4px">💡 اللقطة فيها تحوّل أو نهاية محددة: الأضمن «بداية ونهاية».</div>':''}
  ${e?`<label class="l">آخر لحظة في اللقطة (هتخلص على إيه بالظبط)</label><textarea rows="2" data-si="${i}" data-sf="endDesc" placeholder="مثال: العبوة واقفة لوحدها في نص الرف والضوء عليها">${esc(s.endDesc||'')}</textarea>
  ${s.endImg?`<img src="${s.endImg}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px">`:''}
@@ -1457,14 +1588,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dolls],[da
  if(b.dataset.dollsx!==undefined){if(!confirm('تشيل وضعية الدمى من اللقطة دي؟'))return;delete P.shots[+b.dataset.dollsx].dolls;sv();rr();return}
  const i=+b.dataset.dolls,s=P.shots[i];if(!s)return;let ch=[];try{ch=C.shotCast(P,s).chars.map(c=>({id:c.id,name:c.name,look:c.look||''}))}catch(x){}
  if(!ch.length){const tx=[s.desc,s.start,s.end,s.act].join(' ');ch=((C.lib&&C.lib.chars)||[]).filter(c=>c&&c.name&&tx.includes(c.name.trim())).map(c=>({id:c.id,name:c.name,look:c.look||''}))}
- const h={back:(location.pathname.split('/').pop()||'index.html')+location.search,i,ttl:P.wname||P.title||P.bName||'',desc:s.desc||'',dur:+s.dur||4,aspect:P.aspect||'9:16',chars:ch,state:s.dolls&&s.dolls.state||null,t:Date.now()};
+ /* آخر لقطة قبلها اتعملت بالدمى في نفس المشهد: منها بنكمّل */
+ let prev=null;for(let j=i-1;j>=0;j--){const q=P.shots[j];if(s.sc&&q.sc&&s.sc!==q.sc)break;if(q.dolls&&q.dolls.state){try{const o=JSON.parse(q.dolls.state);prev={lbl:String(window.__slbl?window.__slbl(j):j+1),actors:o.snapB&&o.snapB.actors||o.actors,cam:o.cam,light:o.light,place:o.place,placeDesc:o.placeDesc,props:o.props,style:o.style}}catch(x){}break}}
+ let place='';try{place=C.shotCast(P,s).places.map(x=>x.name).join(' ')}catch(x){}place+=' '+(P.place||'');
+ const h={cam:s.cam||'',light:s.light||'',dmove:s.dmove||'',dlens:s.dlens||'',lyric:s.lyric||'',place,prev,back:(location.pathname.split('/').pop()||'index.html')+location.search,i,ttl:P.wname||P.title||P.bName||'',desc:s.desc||'',dur:+s.dur||4,aspect:P.aspect||'9:16',chars:ch,state:s.dolls&&s.dolls.state||null,t:Date.now()};
  try{sv();localStorage.setItem('hs_dir_handoff',JSON.stringify(h))}catch(x){C.toast('⚠️ المساحة مليانة، مش قادر أفتح اللوحة');return}location.href='director.html?shot=1'});
 /* لما ترجع من لوحة الإخراج: الوضعية بتتحط في اللقطة */
 (function(){let r=null;try{r=JSON.parse(localStorage.getItem('hs_dir_return')||'null')}catch(x){}if(!r)return;
  const here=location.pathname.split('/').pop()||'index.html';if(String(r.back||'').split('?')[0]!==here)return;
  let n=0;const tick=()=>{const P=gP();const s=P&&P.shots&&P.shots[r.i];if(!s){if(++n<40)setTimeout(tick,200);return}
-  s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',state:r.state||null,t:Date.now()};if(r.b&&!s.fm)s.fm='end';
-  try{localStorage.removeItem('hs_dir_return')}catch(x){}sv();rr();C.toast('🎬 اتحطت وضعية الدمى في لقطة '+(r.i+1)+' ✓',3500)};
+  s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',mvEn:r.mvEn||'',state:r.state||null,vid:r.vid||null,vidOff:s.dolls&&s.dolls.vidOff,t:Date.now()};if(r.b&&!s.fm)s.fm='end';
+  const df=Object.entries(r.diff||{}),end=()=>{const q=gP().shots[r.i];if(q&&q.dolls)q.dolls.at={cam:q.cam||'',dlens:q.dlens||'',light:q.light||'',dmove:q.dmove||''};try{localStorage.removeItem('hs_dir_return')}catch(x){}sv();rr()};
+  if(!df.length){end();C.toast('🎬 اتحطت وضعية الدمى في لقطة '+(r.i+1)+' ✓',3500);return}
+  sv();rr();dirAsk(s,r.i,df,end)};
+/* القديم والجديد جنب بعض: اللي ما يتعلّمش عليه بيفضل زي المكتوب، واللوحة تسكت عنه في الأمر */
+ function dirAsk(s,i,df,end){const N={cam:'🎥 الكاميرا',dmove:'🎛️ حركة الكاميرا',dlens:'🔭 العدسة',light:'💡 الإضاءة',dur:'⏱️ المدة'},sh=(k,v)=>k==='dmove'?(C.DMOVES.find(x=>x[0]===(v||''))||[])[1]||'':k==='dlens'?(C.DLENS.find(x=>x[0]===(v||''))||[])[1]||'':k==='dur'?v+' ث':v||'';
+  const o=document.createElement('div');o.id='dirAsk';o.dir='rtl';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
+  o.innerHTML='<div style="background:#0f172a;border:1px solid #f5b942;border-radius:16px 16px 0 0;width:100%;max-height:85vh;overflow:auto;padding:14px;color:#fff;box-sizing:border-box"><b>🎬 لوحة الإخراج غيّرت في لقطة '+(window.__slbl?window.__slbl(i):i+1)+'</b><div style="color:#94a3b8;font-size:13px;margin:4px 0">علّم على اللي يتحدّث في اللقطة. اللي تشيل علامته بيفضل زي المكتوب.</div>'
+   +df.map(([k,v])=>'<label style="display:flex;gap:10px;border-top:1px dashed #334155;padding:10px 0;font-size:14px;line-height:1.7"><input type="checkbox" data-dk="'+k+'" checked style="width:22px;height:22px;flex:none"><span><b>'+N[k]+'</b><br><s style="color:#fca5a5">'+(esc(sh(k,s[k]))||'(فاضي)')+'</s><br><span style="color:#86efac">'+esc(sh(k,v))+'</span></span></label>').join('')
+   +'<button type="button" data-dgo style="width:100%;padding:13px;border:0;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;font-family:inherit;font-size:15px">✓ اعتمد</button></div>';
+  document.body.appendChild(o);o.querySelector('[data-dgo]').onclick=()=>{const pg=C._page;try{pg&&pg.st.snap&&pg.st.snap('قبل تحديث اللقطة من اللوحة',true)}catch(x){}
+   const P=gP(),q=P.shots[i];if(!q){o.remove();end();return}const no=new Set();let n=0;df.forEach(([k,v])=>{if(o.querySelector('[data-dk="'+k+'"]').checked){q[k]=v;q.mine=Object.assign({},q.mine,{[k]:1});n++}else no.add(k)});
+   Object.assign(q.dolls,{noCam:no.has('cam')||no.has('dlens'),noLight:no.has('light'),noMove:no.has('dmove')});o.remove();end();C.toast(n?'✓ اتحدّثت '+n+' خانة من اللوحة':'✓ الوضعية اتحطت، والخانات زي ما هي',3500)}}
  setTimeout(tick,300)})();
 
 /* ✨ شريط إبداع تحت الستوري بورد */
@@ -1988,3 +2133,44 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-imp]
 /* ---------- أوامر مشتركة: صوتيات اللقطات وحزمة النشر ---------- */
 CORE.sfxPrompt=function(kind,body){return `أنت مصمم صوت ومهندس مكساج محترف لـ ${kind}. من اللقطات دي اكتب خطة الصوت لكل لقطة: (1) المؤثرات المحددة بالاسم مع توقيتها داخل اللقطة بالثواني. (2) صوت الأجواء (مكان وخلفية). (3) أين الصمت المقصود. (4) مكان دخول وخروج الموسيقى ونوعها وشدتها. (5) أولوية الصوت: الكلام فوق الموسيقى، والمؤثر ما يغطيش الجملة.\nالناتج جدول: لقطة | الثواني | مؤثر أو أجواء | كلمة البحث بالإنجليزي | أين تتحمّل (Pixabay أو Mixkit أو Freesound برخصة واضحة) | شدة الصوت.\nقواعد: لا تقترح مؤثرًا ما يخدمش الحدث على الشاشة. لا تكرر نفس المؤثر أكتر من 3 مرات إلا لو هو هوية متعمدة. اذكر الترخيص لكل مؤثر وتحقق منه قبل الاستخدام التجاري. اختم بقايمة بأهم 5 مؤثرات تتحمّل مرة واحدة وتخدم العمل كله.\n\nاللقطات:\n"""\n${body}\n"""`};
 CORE.pubPack=function(kind,body){return `أنت مسؤول نشر ومحتوى محترف. لـ ${kind} ده جهّز حزمة النشر: (1) 5 عناوين بديلة بأنماط مختلفة (سؤال، رقم، غموض، فائدة، قصة) بدون كذب أو مبالغة. (2) فكرة صورة مصغرة واحدة: العنصر الرئيسي، نص من 3 كلمات كحد أقصى، التباين، وكيف تتولد في ChatGPT ثم تكتمل في Canva. (3) وصف من 3 أسطر، أول سطر منها هو الهوك. (4) 8 هاشتاجات متنوعة. (5) أول تعليق مثبّت يفتح نقاشًا. (6) أنسب وقت نشر للمنصة وليه.\nقواعد: لا ادعاءات بدون مصدر، ولا وعود طبية أو مالية، والنص بالعامية المصرية الواضحة.\n\nالعمل:\n"""\n${body}\n"""`};
+
+/* 🧩 رد التقسيم لو التطبيق لزق البنود في سطر واحد: كل بند يرجع لسطره قبل القراءة */
+window.CORE.splitInline=t=>String(t||'').replace(/[ \t|]+(?=(?:\*\*)?(?:رقم المشهد|(?<!رقم )المشهد|الصوت|الكاميرا|الحركة|الإضاءة|الاضاءة|تغيير الشكل|تغيير اللبس|تغيير الملامح)(?:\*\*)?[ \t]*(?:\*\*)?[ \t]*[:：])/g,'\n');
+
+/* ✂️ أمر المونتاج لـ Claude: السكريبت واللقطات بتوقيتها وأماكن الصوت والموسيقى */
+(function(){
+const C=window.CORE;let cur=null;
+C.CONTACTS=['mphone','mland','mloc','mfb','mig','mtt'];
+C.followLines=P=>[['mfb','فيسبوك'],['mig','إنستجرام'],['mtt','تيك توك']].filter(x=>String(P[x[0]]||'').trim()).map(x=>'- '+x[1]+': '+String(P[x[0]]).trim()).join('\n');
+C.contactLines=P=>[['mphone','علامة موبايل'],['mland','علامة تليفون أرضي'],['mloc','علامة موقع (دبوس خريطة)']].filter(x=>String(P[x[0]]||'').trim()).map(x=>'- '+x[1]+' وجنبها: '+String(P[x[0]]).trim()).join('\n');
+C.montagePrompt=function(P){const sh=P.shots||[],pg=(location.pathname.split('/').pop()||'').replace('.html',''),song=pg==='song';
+ const two=n=>String(n).padStart(2,'0'),m=Object.assign({intro:5,outro:8,theme:''},P.music||{}),total=sh.reduce((a,s)=>a+(+s.dur||0),0);
+ const title=P.title||P.bOffer||P.bName||P.series||(P.topic||'').slice(0,80)||'بدون اسم';
+ const script=String((song?P.lyrics:P.script)||'').trim();
+ let at=0;const rows=sh.map((s,i)=>{const a=at;at+=+s.dur||0;const L=[`لقطة ${i+1} | من ${a} إلى ${at} ث | ملف الفيديو ${two(i+1)}.mp4`,`${song?'سطر الأغنية':'الكلام'}: ${s.lyric||'بدون'}`];
+  [['المشهد',s.desc],['الكاميرا',s.cam],['الحركة',s.move],['الإضاءة',s.light],['المؤثرات',s.sfx]].forEach(x=>{if(x[1])L.push(x[0]+': '+x[1])});return L.join('\n')}).join('\n\n');
+ const sound=song
+  ?'- الأغنية.mp3 هي الصوت الأساسي. اقطع على الإيقاع، وكل لقطة تبدأ مع سطرها. اقفل صوت الفيديوهات.'
+  :`- صوت الفيديوهات نفسها: لو فيه حوار متولّد جواها سيبه ومتقصوش في نص الكلمة.
+- التعليق.mp3 (لو مرفوع): هو المرجع في التوقيت. حدد بداية ونهاية كل جملة من السكتات، وحط كل جملة على لقطتها حسب «الكلام» المكتوب تحتها. متغيرش سرعة الصوت.
+- البداية.mp3 (لو مرفوع): أول ${m.intro} ثانية. النهاية.mp3: آخر ${m.outro} ثانية.
+- الموسيقى.mp3: خلفية للباقي${m.theme?' (اللحن المميز «'+m.theme+'»)':''}. تحت الكلام واطية (حوالي -20dB) وتعلى في السكتات، وfade في الأول والآخر.`;
+ return `انت المونتير بتاعي. ركّب الفيديو ده من الملفات اللي برفعها معاك، ونفّذ المونتاج بنفسك وسلّمني MP4.
+العمل: ${title} | المقاس: ${P.aspect||'9:16'} | المدة المخططة: ${total} ثانية | عدد اللقطات: ${sh.length}
+
+قبل ما تبدأ: اعرض الملفات اللي وصلتك ومدة كل واحد. لو فيه لقطة ناقصة أو مش عارف ملف هو أنهي، اسألني ومتخمنش. التوقيتات تحت تقديرية، والمعتمد هو المدة الحقيقية للملفات والتعليق.
+
+الصوت:
+${sound}
+- المؤثرات اللي ليها ملفات مرفوعة تتحط في لقطتها.
+
+الصورة: قطع نضيف على الإيقاع، ونفس درجة اللون في كل اللقطات. ${String(P.mtext||'').trim()||C.contactLines(P)||C.followLines(P)?'اكتب على الشاشة النصوص دي بالحرف ومتضيفش غيرها:\n'+String(P.mtext||'').trim()+(C.contactLines(P)?'\nبيانات التواصل في آخر لقطة، كل واحدة في سطر وجنبها أيقونتها المرسومة (مش إيموجي)، والأرقام من الشمال لليمين:\n'+C.contactLines(P):'')+(C.followLines(P)?'\nكارت «تابعونا» في آخر الفيديو، كل صفحة في سطر باسم المنصة واسم الصفحة (ولو رفعت لك أيقونات المنصات الرسمية استخدمها):\n'+C.followLines(P):'')+'\nالنص':'النص المكتوب على الشاشة مأخوذ من السكريبت بالحرف و'}بعيد عن الحواف، ومتضيفش سعر أو رقم أو ادعاء من عندك.
+
+التسليم: الفيديو، وجدول التوقيتات النهائي، وأي حاجة ما قدرتش تظبطها أو تتأكد منها.
+${script?'\nالسكريبت:\n"""\n'+script+'\n"""\n':''}
+اللقطات:
+${rows}`};
+const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?`<div class="c"><h3>✂️ المونتاج مع Claude</h3><div class="m">سمّي اللقطات 01.mp4 و02.mp4، والصوت: التعليق / الموسيقى / البداية / النهاية (أو الأغنية). ابعت الأمر في شات Claude وارفع الملفات معاه.</div><label class="l">📝 نصوص تظهر على الفيديو (سطر لكل نص، ومعاه رقم اللقطة)</label><textarea data-mtext="mtext" rows="4" placeholder="طول الفيديو: مشهد تمثيلي مولّد بالذكاء الاصطناعي&#10;لقطة 7: احجز على واتساب">${C.esc(P.mtext||'')}</textarea>${[['mphone','📱 موبايل','tel'],['mland','☎️ أرضي','tel'],['mloc','📍 العنوان أو الموقع','text'],['mfb','👍 صفحة فيسبوك','text'],['mig','📷 إنستجرام','text'],['mtt','🎵 تيك توك','text']].map(x=>`<label class="l">${x[1]} (اختياري)</label><input data-mtext="${x[0]}" inputmode="${x[2]}" value="${C.esc(P[x[0]]||'')}">`).join('')}<div class="pair"><button class="b g" data-mcmd="copy">📋 أمر المونتاج لـ Claude</button><button class="b" data-mcmd="send">📤</button></div></div>`:'';return card+_pc(P)};
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mtext;if(!k||!cur)return;cur[k]=e.target.value;const br=C.CONTACTS.includes(k)&&cur.brandSel!==''&&cur.brands&&cur.brands[+cur.brandSel];if(br)br[k]=e.target.value;C._page&&C._page.st.save()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mcmd]');if(!b||!cur)return;const t=C.montagePrompt(cur);if(b.dataset.mcmd==='send')C.send(t);else C.copy(t,'اتنسخ أمر المونتاج ✓ الصقه في Claude مع الملفات')});
+})();
