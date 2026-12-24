@@ -1083,20 +1083,20 @@ whiteboard(c,v,F,B,W,H){
       out.push(mk(T('inum'+i,/^قبل\s*:/.test(it)?'✕':/^بعد\s*:/.test(it)?'✓':String(i+1),rx,y+4,54,{font:F,weight:900,color:red,maxW:90,delay:t+.5,dur:.25,anim:'type'})));
       t+=.8;
       const d=td(it);
-      out.push(mk(T('item'+i,it,rx-84,y,fs(it,56),{font:B,weight:800,color:ink,align:'right',maxW:.66*W,delay:t,dur:d,anim:'type'})));
+      out.push(mk(T('item'+i,it,rx-84,y,fs(it,68),{font:B,weight:800,color:ink,align:'right',maxW:.66*W,delay:t,dur:d,anim:'type'})));
       t+=d+.3;
     });
   }
   if(c.sub){
-    const sd=td(c.sub),sM=measure({text:String(c.sub),size:fs(c.sub,54),font:B,weight:800,maxW:.84*W});
-    const sy=Math.min(n?(c.cta?.79:.87)*H:hasArt?.71*H:.56*H,Math.round((c.cta?.83:.93)*H-sM.h/2-fs(c.sub,54)*.12-10));
-    out.push(mk(T('sub',c.sub,.5*W,sy,fs(c.sub,54),{font:B,weight:800,color:blue,maxW:.84*W,delay:t,dur:sd,anim:'type'})));
+    const sd=td(c.sub),sM=measure({text:String(c.sub),size:fs(c.sub,66),font:B,weight:800,maxW:.84*W});
+    const sy=Math.min(n?(c.cta?.79:.87)*H:hasArt?.71*H:.56*H,Math.round((c.cta?.83:.93)*H-sM.h/2-fs(c.sub,66)*.12-10));
+    out.push(mk(T('sub',c.sub,.5*W,sy,fs(c.sub,66),{font:B,weight:800,color:blue,maxW:.84*W,delay:t,dur:sd,anim:'type'})));
     t+=sd+.2;
-    out.push(mk(S('rect',.5*W,sy+sM.h/2+fs(c.sub,54)*.12,Math.min(.8*W,sM.w+50),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
+    out.push(mk(S('rect',.5*W,sy+sM.h/2+fs(c.sub,66)*.12,Math.min(.8*W,sM.w+50),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
     t+=.55;
   }
   /* الدعوة: مستطيل بلون الإعلان وفوقه الكلام */
-  if(c.cta){const cs=fs(c.cta,56),cM=measure({text:String(c.cta),size:cs,font:B,weight:900,maxW:.74*W}),cy=(n||hasArt?.87:.72)*H;
+  if(c.cta){const cs=fs(c.cta,66),cM=measure({text:String(c.cta),size:cs,font:B,weight:900,maxW:.74*W}),cy=(n||hasArt?.87:.72)*H;
     out.push(mk(S('rect',.5*W,cy,Math.min(.86*W,cM.w+90),cM.h+44,blue,{r:26,anim:'wipe',delay:t,dur:.5*wb.sp})));t+=.5*wb.sp+.1;
     out.push(mk(T('cta',c.cta,.5*W,cy,cs,{font:B,weight:900,color:'#ffffff',maxW:.74*W,delay:t,dur:td(c.cta),anim:'type'})));
   }
