@@ -91,10 +91,15 @@ const _df=drawFrame;drawFrame=function(fr,o){const cw=cv.width,ch=cv.height,D=AL
   c.drawImage(bg,0,0);const lf=['billboard','bus'].includes(fr);if(lf&&f.dy)f.dy(c,cw,ch,u,R,t,s,o);img(c,s,R,f.rad?f.rad*u:0);if(!lf&&f.dy&&fr!=='cinema')f.dy(c,cw,ch,u,R,t,s,o);if(fg)c.drawImage(fg,0,0);if(fr==='cinema')f.dy(c,cw,ch,u,R,t,s,o)}
  finally{c.restore()}};
 
+/* 🔎 حجم الكلام جوه الشكل: نسبة عرض الإعلان من عرض الشاشة، وأصغر سطر بعد التصغير (على مقاس 1080) */
+const scaleOf=k=>{const D=ALL[k];if(!D||!D.r)return 1;const[W,H]=dims();return Math.min(1,D.r(W,H,W/H)[2]/W)};
+function readable(k){const s=scaleOf(k);if(s>=.999)return true;if(s<.75)return false;const m=Math.min(W1(),1080)/1080;let z=1e9;P.scenes.forEach(q=>(q.layers||[]).forEach(L=>{if(L.type==='text'&&!L.hidden&&String(L.text||'').trim().length>2&&L.size)z=Math.min(z,L.size)}));return z*s/m>=38||z===1e9}
+const W1=()=>Math.min(...dims());
+
 /* ===== الاختيار بصور ===== */
 function pick1(k){pushUndo();P.frame=k;if(ALL[k].r)P.frameFx=ALL[k].fx;save();syncShowUI();ui();window.ADM_FRAMES.onpick&&window.ADM_FRAMES.onpick();cur.mode='time';cur.t=0;cur.scene=0;markStrip();refresh();if(k!=='none'&&P.scenes.length){document.querySelector('.stage').scrollIntoView({block:'start',behavior:'smooth'});playFrom(0)}}
 function shot(c,k){const kf=P.frame,m=cur.mode,t=cur.t;try{P.frame=k;force=0;if(cv.width>420)sizeCanvas(640);renderTime(Math.min(total()-.1,Math.min(1.6,P.scenes[0].dur*.75)));c.getContext('2d').drawImage(cv,0,0,c.width,c.height)}catch(e){}finally{P.frame=kf;force=null;cur.mode=m;cur.t=t}}
-function grid(g,done){g.innerHTML='';const[W,H]=dims();const q=[];Object.entries(ALL).forEach(([k,d])=>{const b=document.createElement('button');b.className='galitem';b.dataset.fr=k;if(k===(P.frame||'none'))b.style.borderColor='var(--gold)';const c=document.createElement('canvas');c.width=170;c.height=Math.round(170*H/W);b.appendChild(c);b.insertAdjacentHTML('beforeend','<small style="white-space:normal;line-height:1.45"><b>'+d.n+'</b><br>'+d.s+'</small>');b.onclick=()=>{pick1(k);done&&done()};g.appendChild(b);q.push([c,k])});
+function grid(g,done){g.innerHTML='';const[W,H]=dims();const q=[];Object.entries(ALL).forEach(([k,d])=>{const b=document.createElement('button');b.className='galitem';b.dataset.fr=k;if(k===(P.frame||'none'))b.style.borderColor='var(--gold)';const c=document.createElement('canvas');c.width=170;c.height=Math.round(170*H/W);b.appendChild(c);b.insertAdjacentHTML('beforeend','<small style="white-space:normal;line-height:1.45"><b>'+d.n+'</b><br>'+(readable(k)?d.s:'<span style="color:var(--gold)">⚠️ الكلام بيصغر</span>')+'</small>');b.onclick=()=>{pick1(k);done&&done()};g.appendChild(b);q.push([c,k])});
  if(!P.scenes.length)return;const step=()=>{if(playing)return void setTimeout(step,600);for(let i=0;i<4&&q.length;i++){const[c,k]=q.shift();if(c.isConnected)shot(c,k)}sizeCanvas();refresh();if(q.length)setTimeout(step,30)};setTimeout(step,30)}
 let sig='';
 function ui(){const h=$('frameHost');if(!h||!$('tab-look').classList.contains('on'))return;const s=[P.frame,P.frameFx,P.ratio,P.scenes.length,JSON.stringify(P.pro||0),P.scenes[0]&&JSON.stringify(P.scenes[0].content),nm(),FV].join('|');if(s===sig&&h.firstChild)return;sig=s;h.innerHTML='<h3>الإعلان يظهر فين؟</h3><div class="galgrid" id="frGrid"></div>';if(P.frame&&P.frame!=='none'&&ALL[P.frame]&&ALL[P.frame].r){const l=document.createElement('label');l.innerHTML='الشكل يظهر إمتى<select id="frFx"><option value="zoom">افتتاح وختام: الكاميرا تقرّب لحد ما الإعلان يملى الشاشة</option><option value="beat">بين المشاهد: الكاميرا تبعد وتقرّب مع كل انتقال</option><option value="all">طول الإعلان</option></select>';h.appendChild(l);l.querySelector('select').value=P.frameFx||'all';l.querySelector('select').onchange=e=>{pushUndo();P.frameFx=e.target.value;save();playFrom(0)}}grid($('frGrid'))}
@@ -102,5 +107,5 @@ buildFrames=function(b){const n=document.createElement('div');n.className='note'
 const _s=showTab;showTab=function(n){_s(n);if(n==='look')ui()};
 const _r=rebuildAll;rebuildAll=function(){_r();ui()};
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const e=document.getElementById(b.dataset.jump)||$('proHost');e.scrollIntoView({block:'start',behavior:'smooth'})});
-window.ADM_FRAMES={ALL,zoomAt,pick:pick1,force:v=>{force=v}};
+window.ADM_FRAMES={ALL,scaleOf,readable,zoomAt,pick:pick1,force:v=>{force=v}};
 })();

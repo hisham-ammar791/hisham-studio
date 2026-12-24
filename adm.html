@@ -794,7 +794,7 @@ const LM={
  versus:{n:'قبل وبعد',f:['title','before','after'],need:'before'},
  cta:{n:'ختام ودعوة',f:['title','sub','cta','icon']},
  inkopen:{n:'افتتاح العلامة: خطوط ثم كتابة الاسم',f:['title','sub']},
- whiteboard:{n:'وايت بورد: كتابة ورسم بيد وقلم',f:['title','items','sub']},
+ whiteboard:{n:'وايت بورد: كتابة ورسم بيد وقلم',f:['title','items','sub','cta']},
  lockup:{n:'ختام العلامة: الشعار بجانب الاسم',f:['title','sub','cta','icon']},
  logoEnd:{n:'ختام بشعارك الكبير',f:['title','sub','cta']},
  product:{n:'منتج بصورة',f:['title','sub','cta','img'],img:true},
@@ -1060,36 +1060,45 @@ const LAYOUTS={
 
 whiteboard(c,v,F,B,W,H){
   /* وايت بورد: ورقة بيضاء، اليد والقلم يكتبون ويرسمون العناصر بالترتيب، واليد تتبع القلم */
-  const ink='#16171b',red='#d8352f',blue='#1f5fbf',mk=l=>{l.ink=true;return l};
+  const wb=wbCfg(),ink=wb.ink,red=wb.acc,blue=wb.sec,mk=l=>{l.ink=true;return l};
   const out=[S('paper',.5*W,.5*H,W,H,'#fbfaf6',{anim:'none'})];
+  const AP=window.ADM_PRO,AC=wb.lay==='art'&&AP&&window.ADM_ART?ADM_ART.cat():null,hasArt=!!AC&&!(c.items||[]).filter(Boolean).length;
   const items=(c.items||[]).filter(Boolean).slice(0,4),n=items.length;
-  const td=s=>Math.min(2.6,Math.max(.7,String(s||'').length*.06));
-  let t=.6;
+  const td=s=>Math.min(2.6,Math.max(.7,String(s||'').length*.06))*wb.sp;
+  let t=.6*wb.sp;
   const ts=fs(c.title,n?92:112),tM=measure({text:String(c.title||''),size:ts,font:F,weight:900,maxW:.86*W});
   /* مكان العنوان بعد حد الأمان العلوي (نفس قاعدة keepInFrame) علشان الخط يتحسب تحت الكلام الفعلي */
-  const ty=Math.max(n?.17*H:.36*H,Math.round(.115*H+tM.h/2)+2);
+  const ty=Math.max(n?.17*H:hasArt?.2*H:.36*H,Math.round(.115*H+tM.h/2)+2);
   out.push(mk(T('title',c.title,.5*W,ty,ts,{font:F,weight:900,color:ink,maxW:.86*W,delay:t,dur:td(c.title),anim:'type'})));
   t+=td(c.title)+.15;
   const uy=ty+tM.h/2+ts*.14;
   out.push(mk(S('rect',.5*W,uy,Math.min(.8*W,tM.w+60),9,red,{r:4,anim:'wipe',delay:t,dur:.5})));
   t+=.7;
+  if(hasArt){const s=Math.min(.5*W,.3*H),ay=Math.max(.46*H,uy+s*.62);
+    out.push(mk({id:uid(),role:'art',type:'art',art:AC.k,imgId:(AP.prods()||[])[0]||'',x:.5*W,y:ay,w:s,h:s,dk:'swiss',bare:1,pc:AP.custom('swiss',{bg:'#fbfaf6',acc:red,ink:''}),alpha:1,rot:0,anim:'sweep',delay:t,dur:1.3*wb.sp,idle:'',hidden:false}));t+=1.3*wb.sp+.2}
   if(n){
     const y0=Math.max(.35*H,uy+84),step=Math.min(.16*H,(.76*H-y0)/n);
     items.forEach((it,i)=>{const y=y0+i*step,rx=.88*W;
       out.push(mk(S('ring',rx,y,104,104,red,{stroke:7,anim:'draw',delay:t,dur:.5})));
-      out.push(mk(T('inum'+i,String(i+1),rx,y+4,54,{font:F,weight:900,color:red,maxW:90,delay:t+.5,dur:.25,anim:'type'})));
+      out.push(mk(T('inum'+i,/^قبل\s*:/.test(it)?'✕':/^بعد\s*:/.test(it)?'✓':String(i+1),rx,y+4,54,{font:F,weight:900,color:red,maxW:90,delay:t+.5,dur:.25,anim:'type'})));
       t+=.8;
       const d=td(it);
-      out.push(mk(T('item'+i,it,rx-84,y,fs(it,56),{font:B,weight:800,color:ink,align:'right',maxW:.66*W,delay:t,dur:d,anim:'type'})));
+      out.push(mk(T('item'+i,it,rx-84,y,fs(it,68),{font:B,weight:800,color:ink,align:'right',maxW:.66*W,delay:t,dur:d,anim:'type'})));
       t+=d+.3;
     });
   }
   if(c.sub){
-    const sd=td(c.sub),sM=measure({text:String(c.sub),size:fs(c.sub,54),font:B,weight:800,maxW:.84*W});
-    const sy=Math.min(n?.87*H:.56*H,Math.round(.93*H-sM.h/2-fs(c.sub,54)*.12-10));
-    out.push(mk(T('sub',c.sub,.5*W,sy,fs(c.sub,54),{font:B,weight:800,color:blue,maxW:.84*W,delay:t,dur:sd,anim:'type'})));
+    const sd=td(c.sub),sM=measure({text:String(c.sub),size:fs(c.sub,66),font:B,weight:800,maxW:.84*W});
+    const sy=Math.min(n?(c.cta?.79:.87)*H:hasArt?.71*H:.56*H,Math.round((c.cta?.83:.93)*H-sM.h/2-fs(c.sub,66)*.12-10));
+    out.push(mk(T('sub',c.sub,.5*W,sy,fs(c.sub,66),{font:B,weight:800,color:blue,maxW:.84*W,delay:t,dur:sd,anim:'type'})));
     t+=sd+.2;
-    out.push(mk(S('rect',.5*W,sy+sM.h/2+fs(c.sub,54)*.12,Math.min(.8*W,sM.w+50),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
+    out.push(mk(S('rect',.5*W,sy+sM.h/2+fs(c.sub,66)*.12,Math.min(.8*W,sM.w+50),7,blue,{r:3,anim:'wipe',delay:t,dur:.45})));
+    t+=.55;
+  }
+  /* الدعوة: مستطيل بلون الإعلان وفوقه الكلام */
+  if(c.cta){const cs=fs(c.cta,66),cM=measure({text:String(c.cta),size:cs,font:B,weight:900,maxW:.74*W}),cy=(n||hasArt?.87:.72)*H;
+    out.push(mk(S('rect',.5*W,cy,Math.min(.86*W,cM.w+90),cM.h+44,blue,{r:26,anim:'wipe',delay:t,dur:.5*wb.sp})));t+=.5*wb.sp+.1;
+    out.push(mk(T('cta',c.cta,.5*W,cy,cs,{font:B,weight:900,color:'#ffffff',maxW:.74*W,delay:t,dur:td(c.cta),anim:'type'})));
   }
   out.push({id:uid(),role:'hand',type:'hand',x:0,y:0,w:2,h:2,size:.34*W,alpha:1,rot:0,anim:'none',delay:0,dur:.3,idle:'',hidden:false,locked:true});
   return out},
@@ -1731,10 +1740,18 @@ function drawWords(ctx,L,m,t){
   });
 }
 /* ===== اليد والقلم (وايت بورد): القلم يتبع كل عنصر وهو بيتكتب أو بيترسم ===== */
+/* ألوان الوايت بورد وتنظيمه: من مخرج الإعلان أو بإيدك. الورقة فاتحة دايمًا عشان اليد والقلم */
+function wbCfg(){return Object.assign({ink:'#16171b',acc:'#d8352f',sec:'#1f5fbf',lay:'text',sp:1},P.wb||{})}
+/* الوايت بورد مالوش مشهد مقارنة ولا رقم: نحوّلهم لنقط وعنوان بدل ما يضيعوا */
+function wbFold(c){c=Object.assign({},c);const a=(c.items||[]).filter(Boolean);
+  if(!a.length&&(c.before||c.after))c.items=[c.before&&'قبل: '+c.before,c.after&&'بعد: '+c.after].filter(Boolean);
+  if(c.num&&!String(c.title||'').includes(c.num))c.title=(c.num+' '+(c.title||'')).trim();
+  c.num=c.before=c.after='';return c}
 let INK_P=0,CUR_LAYERS=[],HAND_IMG=null;
 (function(){const im=new Image();im.onload=()=>{HAND_IMG=im;try{refresh()}catch(e){}};im.src='hand-pen-v.png'})();
 const HAND_TIP={x:180,y:1}; /* مكان سن القلم في صورة hand-pen-v.png (460×862): القلم رأسي والسن فوق واليد تحته */
 function inkPos(L,p){
+  if(L.type==='art')return{x:L.x+Math.sin(p*26)*L.w*.4,y:L.y-L.h*.52+L.h*1.04*p};
   if(L.type==='text'){
     const m=measure(L);setFont(scratch,L);let left=Math.floor(m.chars*p),i=0;
     for(;i<m.lines.length-1;i++){const k=m.lines[i].length;if(left<=k)break;left-=k+1}
@@ -2338,7 +2355,7 @@ function localPlan(idea,biz,target){
       scs.push(makeScene({title:b[0],items,sub:i===0?(biz||''):''},'whiteboard',{dur:6,vi:0,pat:'none',trans:'fade',fx:'none'}));
     });
     const ph=(P.brand&&P.brand.phone)||'';
-    if(biz||ph)scs.push(makeScene({title:'تواصل معنا',items:[],sub:[biz,ph].filter(Boolean).join('  ·  ')},'whiteboard',{dur:4,vi:0,pat:'none',trans:'fade',fx:'none'}));
+    if(biz||ph)scs.push(makeScene({title:P.ctaText?(biz||'تواصل معنا'):'تواصل معنا',items:[],sub:(P.ctaText?[ph]:[biz,ph]).filter(Boolean).join('  ·  '),cta:P.ctaText||''},'whiteboard',{dur:4,vi:0,pat:'none',trans:'fade',fx:'none'}));
     return scs;
   }
   if(mode==='toon'){
@@ -2524,7 +2541,7 @@ $('aiApply').onclick=()=>{
     if(i<0||j<i)throw new Error('لا يوجد JSON في النص الملصوق');
     const res=parseAiJson(raw.slice(i,j+1));const scs=normScenes(res.scenes,P.target);
     if(scs.length<1)throw new Error('لا توجد مشاهد صالحة');
-    if(P.mode==='whiteboard')scs.forEach(sc=>{sc.layout='whiteboard';relayout(sc,true)});
+    if(P.mode==='whiteboard')scs.forEach(sc=>{sc.content=wbFold(sc.content);sc.layout='whiteboard';relayout(sc,true)});
     pushUndo();P.scenes=scs;cur.scene=0;cur.layer=null;cur.mode='edit';rebuildAll();
     $('aiBox').style.display='none';$('aiReply').value='';setStatus('تم بناء '+scs.length+' مشاهد من رد الذكاء الاصطناعي.','ok');
   }catch(err){setStatus('تعذّر قراءة الرد: '+(err&&err.message||'خطأ')+'. تأكد أنك لصقت الـJSON كاملًا، أو اضغط «ابنِ الإعلان».','err')}

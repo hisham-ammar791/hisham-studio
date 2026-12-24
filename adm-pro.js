@@ -285,7 +285,7 @@ fillSelect($('scTrans'),TRANS);fillSelect($('lAnim'),ANIMS);$('lFont').innerHTML
 
 /* ===== ربط المحرك ===== */
 const _an=animState;animState=function(L,t){const s=_an(L,t);if(s.alpha===0)return s;if(L.anim==='pbig'){const e=back((t-(L.delay||0))/(L.dur||.7));s.s=.55+.45*e;s.alpha=cl(s.p*3);s.dy=(1-eo(s.p))*60}else if(L.anim==='prow'){const e=eo(s.p);s.dx=(1-e)*160;s.alpha=e}return s};
-const _dl=drawLayer;drawLayer=function(x,L,t){if(L.type!=='art')return _dl(x,L,t);if(L.hidden)return;const a=animState(L,t);if(a.alpha<=.002)return;x.save();x.globalAlpha=cl((L.alpha??1)*a.alpha);x.translate(L.x+a.dx,L.y+a.dy);if(L.rot)x.rotate(L.rot*Math.PI/180);x.scale(a.s,a.s);
+const _dl=drawLayer;drawLayer=function(x,L,t){if(L.type!=='art')return _dl(x,L,t);if(L.hidden)return;const a=animState(L,t);if(a.alpha<=.002)return;x.save();x.globalAlpha=cl((L.alpha??1)*a.alpha);x.translate(L.x+a.dx,L.y+a.dy);if(L.rot)x.rotate(L.rot*Math.PI/180);x.scale(a.s,a.s);if(L.ink){x.beginPath();x.rect(-L.w*.75,-L.h*.6,L.w*1.5,L.h*1.2*a.p);x.clip()}
  try{if(L.art==='__row')row(x,L,t);else if(L.art==='__vs')vsCard(x,L);else if(L.art==='__bub')bub(x,L);else if(L.art==='__q')qm(x,L);else if(L.art==='__logo')logo(x,L,t);else drawArt(x,L,t)}finally{x.restore()}};
 let CP=null,CD='studio';
 const swP=c=>c.acc===c.d?c.bg2:c.d;
