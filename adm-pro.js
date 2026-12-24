@@ -46,7 +46,7 @@ const dirK=()=>DIR[(P.pro||{}).d]?P.pro.d:'studio';
 /* ===== 🎨 ألوانك: خلفية ولون بارز (ولون كلام اختياري)، والباقي بيتحسب بحيث الكلام يفضل مقروء ===== */
 const LU=h=>{const v=rgb(h).map(a=>{a/=255;return a<=.03928?a/12.92:Math.pow((a+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]},CR=(a,b)=>{const x=LU(a),y=LU(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 const best=(bg,a,b)=>CR(bg,a)>=CR(bg,b)?a:b,push=(c,bg,min)=>{const to=best(bg,'#ffffff','#000000');for(let i=0;i<=20;i++){const q=mix(c,to,i/20);if(CR(q,bg)>=min)return q}return to};
-const _cp0={};function custom(d,u){const key=d+u.bg+u.acc+(u.ink||'')+(u.f||'');if(_cp0[key])return _cp0[key];const f=u.f,dkA=LU(u.acc)<LU(u.bg),deep=dkA?u.acc:u.bg,lite=dkA?u.bg:u.acc,sw=f&&(d==='noir'||d==='glass');
+const _cp0={};function custom(d,u){const key=d+u.bg+u.acc+(u.ink||'')+(u.f||'')+(u.x?'x':'');if(_cp0[key])return _cp0[key];const f=u.f,dkA=LU(u.acc)<LU(u.bg),deep=dkA?u.acc:u.bg,lite=dkA?u.bg:u.acc,sw=f&&(d==='noir'||d==='glass');
  /* العائلات: الأساليب الغامقة بتاخد اللون الغامق أرضية والفاتح بارز، بدل ما لون غامق يضيع على غامق */
  const b=sw?deep:u.bg,a=sw?lite:u.acc,L9=lt(b,.93),D0=f?dk(deep,.62):dk(b,.82),d9=f?dk(deep,.5):dk(mix(a,b,.4),.72),dn=(c,m)=>{let i=0;while(LU(c)>m&&i++<20)c=dk(c,.12);return c};let q;
  /* لون بارز مش باين على الخلفية: خد لون الخلفية الأصلي لو باين، بدل ما نغمّق الأصفر لحد ما يبقى بني */
@@ -59,6 +59,8 @@ const _cp0={};function custom(d,u){const key=d+u.bg+u.acc+(u.ink||'')+(u.f||'');
  else if(d==='glass')q=f?mk(dn(b,.03),{bg2:b,b:[dn(b,.13),dn(lt(b,.12),.16),dn(mix(b,a,.3),.14),dn(b,.03)]}):mk(dk(b,.5),{bg2:b,b:[b,lt(b,.22),a,dk(b,.65)]});
  else if(d==='girih')q=mk(b,{bg2:f?low:dk(b,.3)});
  else{q=mk(b,{bg2:f?low:dk(b,.16)});if(LU(b)<.3)q.mut=mix(q.ink,b,.08);const w=CR(b,'#ffffff')>1.25?'#ffffff':q.e;q.acc=w;q.k=CR(a,'#ffffff')>=3.2?a:push(b,'#ffffff',4.5);q.on=w==='#ffffff'?push(q.k,'#ffffff',4.5):best(w,'#ffffff','#111111')}
+ /* x = لون طلبه هشام بالاسم: يتنفّذ زي ما هو في كل الأساليب، من غير تفتيح أو تغميق */
+ if(u.x){const L0=LU(b)>.35,ex=mk(b,{bg2:L0?dk(b,.12):dk(b,.32)}),e=pop(b,3);q=Object.assign({},q,ex,{l:'#ffffff',acc:CR(a,b)>=1.5?a:e,e,m:CR(a,b)>=1.6?a:pop(b,1.6)});q.on=CR('#ffffff',q.acc)>=3.2?'#ffffff':best(q.acc,'#ffffff',D0);if(d==='swiss'){let b2=L0?dk(b,.82):lt(b,.9);if(u.ink&&CR(u.ink,b2)<4)b2=L0?dk(b,.13):lt(b,.12);const al=mk(b2),ab=CR(a,b2)>=1.5?a:al.acc;q.bg2=b2;q.alt={ink:al.ink,mut:al.ink,acc:ab,e:CR(ab,b2)>=3?ab:al.e,on:CR('#ffffff',ab)>=3.2?'#ffffff':best(ab,'#ffffff','#111111'),m:ab,s:b,d:al.d}}if(d==='glass'){q.b=[b,lt(b,.2),mix(b,a,.25),dk(b,L0?.12:.35)];q.light=L0?1:0}if(d==='studio')q.k=push(a,'#ffffff',3)}
  return _cp0[key]=q}
 /* 🎨 عائلات ألوان متناسقة: لونين بس لكل عائلة، وcustom() بيطلع منهم درجات كل أسلوب. فاللون يفضل ثابت لما الأسلوب يتغيّر */
 const FAM={mint:['نعناعي','#8fd3c4','#0b6b60'],teal:['زمردي','#0b635c','#ffc46b'],sky:['سماوي','#a9d3f2','#1b4fb8'],navy:['كحلي','#1b3a6e','#ffb84d'],plum:['بنفسجي','#4f2f84','#ffc857'],rose:['وردي','#f6c3cf','#a5265b'],wine:['نبيتي','#74203a','#f8bda4'],coral:['مرجاني','#f4a58c','#9c2618'],sand:['رملي','#e3cba4','#8c3f1a']};
@@ -139,6 +141,9 @@ const EDGE=new Set('glasses watch scissors steth suitcase brief camera laptop sh
 function artPal(k,c){if(!EDGE.has(k)||!/^#/.test(c.bg)||lumi(c.bg)>.18)return c;const key=[k,c.bg,c.d,c.m,c.s].join();if(APC[key])return APC[key];const to=k==='glasses'||k==='steth'?c.s:c.m;let d=c.d,i=0;while(ctr(d,c.bg)<(k==='glasses'?6:2.6)&&i++<18)d=mix(d,to,.14);return APC[key]=Object.assign({},c,{d})}
 /* البوستر: الرسمة قاعدة على شكل لونه bg2، فأي جزء بنفس اللون بيختفي. بنبدّله بلون باين */
 const SWP={},near=(a,b)=>{const p=rgb(a),q=rgb(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<64};function swArt(c){const key=[c.bg,c.bg2,c.m,c.s,c.d].join();if(SWP[key])return SWP[key];const f=c.bg2,q=Object.assign({},c),pk=(L,no)=>L.find(a=>!near(a,f)&&!no.some(n=>near(a,n)));if(near(q.d,f))q.d=pk([c.bg,'#ffffff','#111111'],[])||best(f,'#ffffff','#111111');if(near(q.m,f))q.m=pk(['#ffffff',c.bg,c.d],[])||q.d;if(near(q.s,f)||near(q.s,q.m))q.s=pk([c.bg,c.acc,c.s,c.d,'#ffffff'],[q.m])||q.s;return SWP[key]=q}
+/* لون طلبه هشام لرسمة بعينها (P.pro.ac): نعرف الجزء الأساسي في الرسمة بالتجربة، ونغيّر لونه هو بس */
+const MK={};function artMain(k){if(MK[k]!==undefined)return MK[k];MK[k]='';if(!ART[k])return'';const go=o=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d',{willReadFrequently:true});x.translate(32,32);x.scale(.15,.15);try{ART[k].f(x,Object.assign({bg:'#808080',bg2:'#808080',ink:'#000000',acc:'#808080',on:'#ffffff',m:'#d02020',s:'#20c020',l:'#e0e0f0',d:'#202040'},o),kit(x,'flat'),1.7)}catch(e){}return x.getImageData(0,0,64,64).data};
+ const b=go({});let all=0,bn=0;for(let i=3;i<b.length;i+=4)if(b[i]>60)all++;['m','l','s','d'].forEach(q=>{const r=go({[q]:'#ff00ff'});let n=0;for(let i=0;i<b.length;i+=4)if(Math.abs(r[i]-b[i])+Math.abs(r[i+1]-b[i+1])+Math.abs(r[i+2]-b[i+2])>90)n++;if(n>bn&&n>all*.22){bn=n;MK[k]=q}});return MK[k]}
 function drawArt(x,L,t){
  const d=L.dk||dirK(),X=DIR[d],c=L.pc||pal(d),T0=t-(L.delay||0),im=L.imgId&&IMGS[L.imgId];
  const yy=Math.sin(t*1.7+1)*(X.fin==='flat'?0:5);
@@ -147,7 +152,7 @@ function drawArt(x,L,t){
   if(cu){x.shadowColor=ra(c.d,.35);x.shadowBlur=30*KS;x.shadowOffsetY=16*KS;x.drawImage(im,-w/2,(L.ground?by-h:-h/2)+yy*.4,w,h);x.restore();if(X.fin==='soft')shine(x,im,-w/2,(L.ground?by-h:-h/2)+yy*.4,w,h,T0)}
   else{const r=X.fin==='flat'?0:Math.min(w,h)*.07,y=(L.ground?by-h:-h/2);if(X.fin!=='flat'){x.shadowColor=ra(c.d,.4);x.shadowBlur=44*KS;x.shadowOffsetY=20*KS}x.rotate(X.fin==='paper'?-.035:0);const pd=X.fin==='paper'?w*.035:0;x.fillStyle=X.fin==='paper'?'#fffdf8':c.d;x.fill(R(-w/2-pd,y-pd,w+pd*2,h+pd*2,X.fin==='paper'?8:r));x.shadowColor='transparent';x.clip(R(-w/2,y,w,h,X.fin==='paper'?3:r));const z=1.03+Math.min(t,8)*.008;x.drawImage(im,-w*z/2,y-(h*z-h)/2,w*z,h*z);x.restore()}
   return}
- const a=ART[L.art]||ART.orbit,s=L.w/400,ac=d==='swiss'&&!L.bare?swArt(c):artPal(L.art,c);x.save();
+ const a=ART[L.art]||ART.orbit,s=L.w/400,ac0=d==='swiss'&&!L.bare?swArt(c):artPal(L.art,c),oc=((P.pro||{}).ac||{})[L.art],ac=oc&&artMain(L.art)?Object.assign({},ac0,{[artMain(L.art)]:oc}):ac0;x.save();
  if(L.ground){x.save();x.translate(0,L.h*.45);x.scale(1,.14);const g=x.createRadialGradient(0,0,0,0,0,L.w*.5);g.addColorStop(0,ra(c.d,.45));g.addColorStop(1,ra(c.d,0));x.fillStyle=g;x.fillRect(-L.w,-L.w,L.w*2,L.w*2);x.restore()}
  x.translate(0,L.ground?0:yy);x.scale(s,s);const ks=KS;KS=ks*s;a.f(x,ac,kit(x,X.fin),Math.max(0,T0));KS=ks;x.restore()}
 const _sh=document.createElement('canvas');
@@ -251,8 +256,8 @@ const inFr=(z,a,W)=>{if(!WIDE.has(a))return z;const m=W*.06,w=Math.min(z[2],W-m*
 const artL=(z,o)=>({id:uid(),role:'pic',type:'art',art:o.art||'orbit',imgId:o.img||'',x:z[0],y:z[1],w:z[2],h:z[2],color:'#ffffff',alpha:1,rot:0,anim:o.anim||'pbig',delay:o.d||.12,dur:.75,idle:'',dir:1,ground:o.g?1:0,hidden:false,locked:false,pro:1});
 let CSC=null,CDX=null;
 function lay(kd){return function(c,v,F,Bf,W,H){
- const sc=CSC,d=CDX||dirK(),X=DIR[d],i=sc?Math.max(0,P.scenes.indexOf(sc)<0?(sc.pi||0):P.scenes.indexOf(sc)):0;if(sc)sc._alt=altOf(sc);
- const q=pal(d,sc),z=zones(d,kd,W,H,i+(sc&&sc.flip?1:0),c),u=z.u,out=[],img=c.img&&IMGS[c.img]?c.img:'';
+ const sc=CSC,d=CDX||dirK(),fo=(P.pro||{}).fnt,X=fo?Object.assign({},DIR[d],{font:fo,body:fo}):DIR[d],ts=(P.pro||{}).ts||1,i=sc?Math.max(0,P.scenes.indexOf(sc)<0?(sc.pi||0):P.scenes.indexOf(sc)):0;if(sc)sc._alt=altOf(sc);
+ const q=pal(d,sc),z=zones(d,kd,W,H,i+(sc&&sc.flip?1:0),c),u=z.u,out=[],img=c.img&&IMGS[c.img]?c.img:'';if(ts!==1&&z.title){z.title=z.title.slice();z.title[5]*=ts;if(ts>1)z.title[3]*=1.12}{const k=(P.pro||{}).as||1;if(k!==1&&z.art)z.art=[z.art[0],z.art[1],z.art[2]*k]}
  const base={font:X.font,w:X.w,c:q.ink},ttl=Object.assign({},base,{em:1,emS:X.em,emC:q.e||q.acc,emO:q.on,one:!!LISTY[kd],d:kd==='pro_hook'?.04:.18,lh:d==='swiss'?1.2:1.28});
  const on=(d==='studio'||d==='girih')?q.on:q.on;
  if(kd==='pro_end'){
@@ -500,5 +505,5 @@ window.buildPro=function(body){const n=document.createElement('div');n.className
  DK.forEach(k=>{const b=document.createElement('button');b.className=k===d?'on':'';b.textContent=DIR[k].n;b.onclick=()=>{d=k;[...chips.children].forEach(x=>x.classList.toggle('on',x===b));fill()};chips.appendChild(b)});fill()};
 function add(d,o,k){pushUndo();const had=P.scenes.some(isPro);if(!had&&P.scenes.length&&!confirm('ده هيبدأ إعلان احترافي جديد مكان المشاهد الحالية (وتقدر تتراجع). تكمّل؟'))return;if(!UNI[P.mode])P.mode='pro';if(!had)P.scenes=[];P.scenes.forEach(s=>{if(isPro(s))s.content=extract(s)});P.pro=Object.assign({},P.pro,{d},o.fam?famPro(o.fam):o.own?{}:{p:o.p,fam:''},{rc:0});const c=JSON.parse(JSON.stringify(SMP[k]));if(c.num)c.num='[%]';const at=had?cur.scene+1:0;P.scenes.splice(at,0,makeScene(c,k,{dur:3,trans:DIR[d].tr,pat:'none'}));if(c.items&&k==='pro_menu')c.items=c.items.map(s=>s.replace('00 ج','[السعر]'));relayAll(true);cur.scene=at;cur.layer=null;cur.mode='edit';syncTopControls();rebuildAll();panel();$('modalBg').classList.remove('open');toast('اتضاف. غيّر الكلام من «③ المشاهد»')}
 const _ri=restoreImages;restoreImages=async function(){await _ri();panel()};
-window.ADM_PRO={drawArt,UIT,uiHas,curPal:()=>pal(dirK()),UNI,convertAll,relayAll,panel,cutout,logoIm,prods,wc,LISTY,DIR,ART,KINDS,setDir,setCu,setFam,FAM,PN,famPro,thumb,logoPairs,logoOk,applyPro,artFor,LU,setLogo,fromLogo,custom,CR,isPro};
+window.ADM_PRO={artMain,LG,isCu,drawArt,UIT,uiHas,curPal:()=>pal(dirK()),UNI,convertAll,relayAll,panel,cutout,logoIm,prods,wc,LISTY,DIR,ART,KINDS,setDir,setCu,setFam,FAM,PN,famPro,thumb,logoPairs,logoOk,applyPro,artFor,LU,setLogo,fromLogo,custom,CR,isPro};
 })();
