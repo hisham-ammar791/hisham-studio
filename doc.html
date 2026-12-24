@@ -46,7 +46,7 @@ textarea{resize:vertical}
 <nav id="nav"></nav>
 <main id="app"></main>
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="fieldtools.js"></script>
+<script src="fieldtools.js"></script><script src="review.js"></script>
 <script>
 const {esc,toast}=CORE;
 const DEF={step:0,form:'doc',topic:'',research:'',els:['narr','archive','text'],host:'',genre:'mystery',lang:'simple',satire:'light',voice:'detective',customVoice:'',
@@ -153,7 +153,7 @@ function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);return `<div class="c"><h
  <div class="row"><div><label class="l">اللغة</label>${sel('lang',CORE.LANGS,P.lang)}</div><div><label class="l">السخرية</label>${sel('satire',CORE.SATIRE,P.satire)}</div></div>
  ${CORE.adv('<label class="l">البصمة الكتابية</label>'+sel('voice',CORE.VOICES,P.voice)+(P.voice==='custom'?'<label class="l">عينة نص بتحبه</label><textarea data-f="customVoice" rows="3">'+esc(P.customVoice)+'</textarea>':''),P.voice!==DEF.voice)}
  ${pair('write','أمر كتابة النص')}</div>
- `+CORE.castCard(P)+`<div class="c"><h3>📝 النص</h3><textarea data-f="script" rows="9">${esc(P.script)}</textarea>
+ `+CORE.castCard(P)+`<div class="c"><h3>📝 النص</h3>${CORE.docBtn('script')}<textarea data-f="script" rows="9">${esc(P.script)}</textarea>
  ${pair('team','راجع بالفريق + الدقة')}${CORE.teamBox(P)}${pair('human','اكشف الأثر الآلي وأعد الصياغة')}${pair('voiceDir','تجهيز التعليق الصوتي')}${pair('gfx','أمر الجرافيك والتطبيق المناسب')}${pair('slides','هيكل شرائح')}</div>
  <div class="c"><h3>✂️ تقسيم للقطات</h3><label class="l">عدد الأجزاء</label>${sel('parts',[['auto','تلقائي ('+n+')'],['1','بدون تقسيم'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['8','8']],String(P.parts))}
  ${Array.from({length:n},(_,k)=>{const [a,b]=CORE.partRange(P.sec,n,k);return pair('shots:'+k,n>1?`الجزء ${k+1}/${n} (${a}–${b} ث)`:'أمر التقسيم لقطات')}).join('')}<div class="m">انقل الردود لخطوة ③.</div></div>`+CORE.musicCard(P)}

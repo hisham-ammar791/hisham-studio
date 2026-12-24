@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro150';
+const CORE=window.CORE={};CORE.VER='html-pro151';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1854,8 +1854,9 @@ const bar=function(P){const sh=P.shots||[];if(!sh.length)return '';const S=SB(P)
  ${(()=>{const F=anFrames(P),tot=F.reduce((a,f)=>a+f.d,0),wi=F.filter(f=>f.a).length,tg=+P.sec||0;return `<b style="display:block;margin-top:10px">③ عرض تجريبي قبل التوليد</b>
  <div class="m">بيعرض صور اللقطات ورا بعض بمدة كل لقطة وحركة كاميرا بسيطة، عشان تحس بالإيقاع قبل ما تصرف رصيد الفيديو. اللقطة اللي من غير صورة بيظهر وصفها مكتوب.<br>مجموع اللقطات <b>${tot} ث</b>${tg&&Math.abs(tot-tg)>=2?` <span style="color:#f59e0b">⚠️ والمدة المطلوبة ${tg} ث</span>`:''} • فيه صور لـ ${wi} من ${F.length} لقطة.</div>
  <div class="row"><button class="b g" data-sb="anim">▶ شغّل العرض</button><label class="b" style="cursor:pointer;text-align:center">🎵 ${anMusic?'✓ الموسيقى جاهزة':'موسيقى (اختياري)'}<input type="file" accept="audio/*" data-sbup="music" style="display:none"></label></div>`})()}
+ ${C.reviewUI?C.reviewUI(P):''}
  </details>`};
-C.sbBar=bar;
+C.sbBar=bar;C.sbFrames=anFrames;
 C.sbStep=function(P){const sh=P.shots||[];if(!sh.length)return `<div class="c" style="border-color:#38bdf8"><h3>🖼️ الستوري بورد</h3><div class="m">لسه مفيش لقطات. الستوري بورد بيتعمل من اللقطات: اعمل التقسيم في الخطوة اللي قبل، والصق الرد في «③ اللقطات»، وارجع هنا.</div><button class="b g" data-a="go" data-i="2" style="width:100%">→ روح لـ③ اللقطات</button></div>`;
  return bar(P).replace('<details id="sbBar"','<details id="sbBar" open')+`<button class="b g" data-a="go" data-i="2" style="width:100%;margin-top:6px">▶ ارجع للقطات وابدأ التوليد (الصور اتحطت فيها)</button>`};
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='sbBar')open=e.target.open},true);
