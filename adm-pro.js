@@ -46,6 +46,8 @@ const dirK=()=>DIR[(P.pro||{}).d]?P.pro.d:'studio';
 /* ===== 🎨 ألوانك: خلفية ولون بارز (ولون كلام اختياري)، والباقي بيتحسب بحيث الكلام يفضل مقروء ===== */
 const LU=h=>{const v=rgb(h).map(a=>{a/=255;return a<=.03928?a/12.92:Math.pow((a+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]},CR=(a,b)=>{const x=LU(a),y=LU(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 const best=(bg,a,b)=>CR(bg,a)>=CR(bg,b)?a:b,push=(c,bg,min)=>{const to=best(bg,'#ffffff','#000000');for(let i=0;i<=20;i++){const q=mix(c,to,i/20);if(CR(q,bg)>=min)return q}return to};
+/* شعار دافي (برتقاني، دهبي) على أسود: كحلي بدل البني المحروق */
+const NAVY='#0e3054';
 const _cp0={};function custom(d,u){const key=d+u.bg+u.acc+(u.ink||'')+(u.f||'')+(u.x?'x':'');if(_cp0[key])return _cp0[key];const f=u.f,dkA=LU(u.acc)<LU(u.bg),deep=dkA?u.acc:u.bg,lite=dkA?u.bg:u.acc,sw=f&&(d==='noir'||d==='glass');
  /* العائلات: الأساليب الغامقة بتاخد اللون الغامق أرضية والفاتح بارز، بدل ما لون غامق يضيع على غامق */
  const b=sw?deep:u.bg,a=sw?lite:u.acc,L9=lt(b,.93),D0=f?dk(deep,.62):dk(b,.82),d9=f?dk(deep,.5):dk(mix(a,b,.4),.72),dn=(c,m)=>{let i=0;while(LU(c)>m&&i++<20)c=dk(c,.12);return c};let q;
@@ -56,7 +58,7 @@ const _cp0={};function custom(d,u){const key=d+u.bg+u.acc+(u.ink||'')+(u.f||'')+
  if(d==='swiss'){const b2=LU(b)>.7?dk(b,.86):L9,al=mk(b2),bx=push(b,b2,2.2);q=mk(b,{bg2:b2});q.s=b2;q.alt={ink:al.ink,mut:al.ink,acc:f?al.acc:bx,e:f?al.e:bx,on:f?al.on:best(bx,'#ffffff','#111111'),m:a,s:b,d:al.d};q.mut=q.ink}
  else if(d==='noir')q=f?mk(dn(b,.004),{bg2:dn(b,.045)}):mk(dk(b,.88),{bg2:dk(b,.45)});
  else if(d==='paper')q=mk(lt(b,.8),{bg2:lt(b,.35),l:'#fffaf3',s:CR(a,lt(b,.8))>=3?lt(mix('#ffd166',b,.12),.1):lt(a,.08),h:dkA?[lt(b,.12),mix(b,a,.22),mix(b,a,.55),a]:[lt(b,.42),lt(b,.2),b,dk(b,.35)]});
- else if(d==='glass')q=f?mk(dn(b,.03),{bg2:b,b:[dn(b,.13),dn(lt(b,.12),.16),dn(mix(b,a,.3),.14),dn(b,.03)]}):mk(dk(b,.5),{bg2:b,b:[b,lt(b,.22),a,dk(b,.65)]});
+ else if(d==='glass')q=f?mk(dn(b,.03),{bg2:b,b:[dn(b,.13),dn(lt(b,.12),.16),u.bg===NAVY?'#12708c':dn(mix(b,a,.3),.14),dn(b,.03)]}):mk(dk(b,.5),{bg2:b,b:[b,lt(b,.22),a,dk(b,.65)]});
  else if(d==='girih')q=mk(b,{bg2:f?low:dk(b,.3)});
  else{q=mk(b,{bg2:f?low:dk(b,.16)});if(LU(b)<.3)q.mut=mix(q.ink,b,.08);const w=CR(b,'#ffffff')>1.25?'#ffffff':q.e;q.acc=w;q.k=CR(a,'#ffffff')>=3.2?a:push(b,'#ffffff',4.5);q.on=w==='#ffffff'?push(q.k,'#ffffff',4.5):best(w,'#ffffff','#111111')}
  /* x = لون طلبه هشام بالاسم: يتنفّذ زي ما هو في كل الأساليب، من غير تفتيح أو تغميق */
@@ -528,8 +530,8 @@ const push2=c=>{let i=0;while(CR(c,'#ffffff')<4.6&&i++<20)c=dk(c,.05);return c};
 /* ألوان الشعار: اللون الأساسي (الأكتر والأشبع) والتاني البعيد عنه. الأبيض والرمادي ما بيتحسبوش. شعار أبيض وأسود بس = مفيش اقتراح */
 function logoPairs(){const im=IMGS[P.brand.logoId];if(!im)return[];if(im._prs)return im._prs;const q=logoIm(im,false),c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(q,0,0,64,64);const d=x.getImageData(0,0,64,64).data,m={};let all=0,blk=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<180)continue;all++;const mx=Math.max(d[i],d[i+1],d[i+2]),sat=mx-Math.min(d[i],d[i+1],d[i+2]);if(sat<42){if(mx<70)blk++;continue}const k=[d[i]>>5,d[i+1]>>5,d[i+2]>>5].join(),e=m[k]||(m[k]=[0,0,0,0]);e[0]+=d[i];e[1]+=d[i+1];e[2]+=d[i+2];e[3]++}
  const L=Object.values(m).map(e=>{const v=[0,1,2].map(i=>e[i]/e[3]),sat=Math.max(...v)-Math.min(...v);return{h:'#'+v.map(a=>Math.round(a).toString(16).padStart(2,'0')).join(''),n:e[3],w:e[3]*(.35+sat/150),v}}).sort((a,b)=>b.w-a.w);if(!L.length||L.reduce((a,e)=>a+e.n,0)<all*.03)return im._prs=[];
- const A=L[0],far=e=>Math.hypot(...e.v.map((a,i)=>a-A.v[i])),B=L.slice(1).find(e=>far(e)>90&&e.n>A.n*.08&&CR(e.h,A.h)>=2.2),mid=LU(A.h)>.18&&LU(A.h)<.4&&!B,main=mid?push2(A.h):A.h,dark=LU(main)<.35,o=[];
- if(!B&&blk>all*.25&&CR(A.h,'#14110f')>=3)o.push({k:'logo',n:'ألوان الشعار',cu:{bg:'#1b1714',acc:A.h,ink:''}});
+ const A=L[0],far=e=>Math.hypot(...e.v.map((a,i)=>a-A.v[i])),blkL=blk>all*.25,B=L.slice(1).find(e=>/* توهّج غامق على خلفية سودا مش لون هوية */!(blkL&&Math.max(...e.v)<150)&&!(blkL&&Math.max(...A.v)-Math.max(...e.v)>60)&&far(e)>90&&e.n>A.n*.08&&CR(e.h,A.h)>=2.2),mid=LU(A.h)>.18&&LU(A.h)<.4&&!B,main=mid?push2(A.h):A.h,dark=LU(main)<.35,o=[];
+ /* دافي على أسود، والدهبي والبرتقاني عيلة واحدة */const warm=e=>e.v[0]>e.v[2]+40&&e.v[0]>=e.v[1];if((!B||warm(A)&&warm(B))&&blkL&&CR(A.h,'#14110f')>=3)o.push({k:'logo',n:'ألوان الشعار',cu:{bg:warm(A)?NAVY:'#1b1714',acc:A.h,ink:''}});
  else o.push({k:'logo',n:'ألوان الشعار',cu:{bg:main,acc:B?B.h:dark?lt(A.h,.8):dk(A.h,.68),ink:''}});
  o.push({k:'soft',n:'لون الشعار على فاتح',cu:{bg:lt(A.h,.8),acc:push(A.h,lt(A.h,.8),4.5),ink:''}});return im._prs=o}
 /* الشعار نفسه باين على خلفية الأسلوب ده بالألوان دي؟ */
@@ -566,5 +568,5 @@ window.buildPro=function(body){const n=document.createElement('div');n.className
  DK.forEach(k=>{const b=document.createElement('button');b.className=k===d?'on':'';b.textContent=DIR[k].n;b.onclick=()=>{d=k;[...chips.children].forEach(x=>x.classList.toggle('on',x===b));fill()};chips.appendChild(b)});fill()};
 function add(d,o,k){pushUndo();const had=P.scenes.some(isPro);if(!had&&P.scenes.length&&!confirm('ده هيبدأ إعلان احترافي جديد مكان المشاهد الحالية (وتقدر تتراجع). تكمّل؟'))return;if(!UNI[P.mode])P.mode='pro';if(!had)P.scenes=[];P.scenes.forEach(s=>{if(isPro(s))s.content=extract(s)});P.pro=Object.assign({},P.pro,{d},o.fam?famPro(o.fam):o.own?{}:{p:o.p,fam:''},{rc:0});const c=JSON.parse(JSON.stringify(SMP[k]));if(c.num)c.num='[%]';const at=had?cur.scene+1:0;P.scenes.splice(at,0,makeScene(c,k,{dur:3,trans:DIR[d].tr,pat:'none'}));if(c.items&&k==='pro_menu')c.items=c.items.map(s=>s.replace('00 ج','[السعر]'));relayAll(true);cur.scene=at;cur.layer=null;cur.mode='edit';syncTopControls();rebuildAll();panel();$('modalBg').classList.remove('open');toast('اتضاف. غيّر الكلام من «③ المشاهد»')}
 const _ri=restoreImages;restoreImages=async function(){await _ri();panel()};
-window.ADM_PRO={artMain,LG,LMV,logoGo,isCu,drawArt,UIT,uiHas,curPal:()=>pal(dirK()),UNI,convertAll,relayAll,panel,cutout,logoIm,prods,wc,LISTY,DIR,ART,KINDS,setDir,setCu,setFam,FAM,PN,famPro,thumb,logoPairs,logoOk,applyPro,artFor,LU,setLogo,fromLogo,custom,CR,isPro};
+window.ADM_PRO={/* إعلان محفوظ ألوانه اتاخدت تلقائي من توهّج الشعار البني: خد الألوان الصح */fixGlow(){const p=P.pro;if(!p||!p.cu||!p.cu.f||p.fam||P.glowOk)return false;const im=IMGS[P.brand.logoId];if(!im)return false;P.glowOk=1;const n=logoPairs()[0];if(!n||n.cu.bg!==NAVY)return false;const w=h=>rgb(h)[0]>rgb(h)[2]+6,dn=LU(p.cu.bg)<LU(p.cu.acc)?p.cu.bg:p.cu.acc;if(!w(p.cu.bg)&&p.cu.bg!=='#1b1714'||!w(p.cu.acc)||LU(dn)>.06)return false;P.pro=Object.assign({},p,{cu:Object.assign({f:1},n.cu)});return true},artMain,LG,LMV,logoGo,isCu,drawArt,UIT,uiHas,curPal:()=>pal(dirK()),UNI,convertAll,relayAll,panel,cutout,logoIm,prods,wc,LISTY,DIR,ART,KINDS,setDir,setCu,setFam,FAM,PN,famPro,thumb,logoPairs,logoOk,applyPro,artFor,LU,setLogo,fromLogo,custom,CR,isPro};
 })();

@@ -2955,19 +2955,19 @@ function scheduleSfx(c,o,l,from,to,at){
   });
 }
 function hasAudio(){return !!(P.audio.sfx||(P.audio.music&&P.audio.music!=='none')||AU.music||AU.voice)}
-function audioStart(from,to,recDest){
-  audioStop();if(!hasAudio())return;const c=audioCtx();if(!c)return;
+/* octx: حساب الصوت كامل للتصدير من غير تشغيل */
+function audioStart(from,to,recDest,octx){
+  audioStop();if(!hasAudio())return;const c=octx||audioCtx();if(!c)return;
   try{
     const live=[];const comp=c.createDynamicsCompressor();const master=c.createGain();master.gain.value=.9;
-    analyserNode=c.createAnalyser();analyserNode.fftSize=128;analyserData=new Uint8Array(analyserNode.frequencyBinCount);
-    master.connect(comp);comp.connect(analyserNode);analyserNode.connect(c.destination);if(recDest)comp.connect(recDest);
-    const mus=c.createGain(),when0=c.currentTime+.05,at=t=>when0+(t-from);mus.gain.value=P.audio.mv*(AU.music?ADM_MIX.music(AU.music):1);mus.connect(ADM_MIX.bus(c,master,from,to,at));
+    master.connect(comp);if(octx)comp.connect(c.destination);else{analyserNode=c.createAnalyser();analyserNode.fftSize=128;analyserData=new Uint8Array(analyserNode.frequencyBinCount);comp.connect(analyserNode);analyserNode.connect(c.destination)}if(recDest)comp.connect(recDest);
+    const mus=c.createGain(),when0=octx?0:c.currentTime+.05,at=t=>when0+(t-from);mus.gain.value=P.audio.mv*(AU.music?ADM_MIX.music(AU.music):1);mus.connect(ADM_MIX.bus(c,master,from,to,at));
     const sfx=c.createGain();sfx.gain.value=P.audio.sv;sfx.connect(master);
     if(AU.music){const sr=c.createBufferSource();sr.buffer=AU.music;sr.loop=true;sr.connect(mus);sr.start(when0,(from+(+P.audio.musicOff||0))%AU.music.duration);sr.stop(when0+(to-from)+.1);live.push(sr)}
     else if(P.audio.music&&P.audio.music!=='none')scheduleMusic(c,mus,live,P.audio.music,from,to,at);
     if(P.audio.sfx)scheduleSfx(c,sfx,live,from,to,at);
     if(AU.voice){const off=+P.audio.voiceOff||0;if(from+off<AU.voice.duration){const vs=c.createBufferSource();vs.buffer=AU.voice;const vg=c.createGain();vg.gain.value=ADM_MIX.voice(AU.voice);vs.connect(vg);vg.connect(master);vs.start(when0,from+off);live.push(vs)}}
-    curAudio={live,master};
+    if(!octx)curAudio={live,master};
   }catch(e){curAudio=null}
 }
 function audioStop(){if(!curAudio)return;const a=curAudio;curAudio=null;try{a.master.disconnect()}catch(e){}a.live.forEach(n=>{try{n.stop()}catch(e){}})}
@@ -3113,9 +3113,12 @@ let lastBlob=null;
 $('exFrame').onchange=e=>{P.frame=e.target.value;save();if(cur.mode==='edit'){cur.mode='time';cur.t=startOf(cur.scene)+Math.min(1.2,(curScene()||{dur:2}).dur*.5)}refresh();toast(P.frame==='none'?'رجع العرض عادي':'اضغط ▶ تشغيل عشان تشوف الإطار بالحركة')};
 $('exEndLogo').onchange=e=>{P.endLogo=e.target.checked;rebuildAll();toast(P.endLogo?'اتضاف مشهد الشعار في الآخر':'اتشال مشهد الشعار')};
 $('rec').onclick=()=>doRec();
+/* اتأكد إن زرار الإيقاف شغال أثناء التصدير */
+$('rec').addEventListener('click',e=>{if(window.ADM_X&&ADM_X.busy()){e.stopImmediatePropagation();ADM_X.go({})}},true);
 function doRec(o={}){
   if(!P.scenes.length)return;
   fixNames();if(!o.quiet&&P.brand.logoId&&!confirm('الإعلان هيطلع بشعار الهوية الحالية'+(P.brand.name?' («'+P.brand.name+'»)':'')+'. ده شعار الإعلان ده؟\nلو لأ اضغط إلغاء وغيّره من «② الشكل».'))return;{const ph=placeholders();if(!o.quiet&&ph.length&&!confirm('في الإعلان كلام لسه ما اتملاش:\n'+ph.join('\n')+'\n\nلو صدّرت دلوقتي هيظهر كده في الفيديو. اضغط «إلغاء» وعدّلها من خانة النص. تصدّر برضه؟'))return}
+  if(window.ADM_X&&!o.live){ADM_X.go(o,()=>doRec(Object.assign({},o,{quiet:true,live:true})));return}
   const st=$('recStatus'),prog=$('recProg'),bar=prog.firstElementChild;
   const targetMax=+$('exRes').value===720?1280:1920,fps=+$('exFps').value||30;
   sizeCanvas(targetMax);
@@ -3434,6 +3437,8 @@ async function loadFonts(){
 <script src="adm-smart.js"></script>
 <script src="adm-voice.js"></script>
 <script src="adm-ask.js"></script>
+<script src="vendor/mp4-muxer/mp4-muxer.js"></script>
+<script src="adm-export.js"></script>
 <script>
 (function init(){
   let restored=false;
