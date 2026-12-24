@@ -211,7 +211,7 @@ function zones(d,kd0,W,H,i,c){const kd=LISTY[kd0]?'pro_list':kd0;
   z.sub=kd==='pro_num'?B(TX,.76,.46,.16,al,58):B(TX,.76,.46,.16,al,50);z.num=B(TX,.5,.46,.36,al,330);z.items=[TX*W,.42*H,.44*W,.48*H];if(d==='glass')z.card=[TX*W,.51*H,.51*W,.8*H];return z}
  if(kd==='pro_end'){z.logo=[.5*W,.315*H,S*.44];z.title=B(.5,.535,.84,.15,'center',138);z.sub=B(.5,.635,.8,.05,'center',60);z.cta=[.5*W,.725*H,.8*W];
   if(d==='swiss'){z.logo=[.74*W,.24*H,S*.36];z.title=B(.93,.47,.86,.24,'right',190);z.sub=B(.93,.635,.86,.06,'right',62);z.cta=[.5*W,.755*H,.86*W]}
-  if(d==='glass'){z.card=[.5*W,.6*H,.88*W,.42*H];z.logo=[.5*W,.235*H,S*.38];z.title=B(.5,.51,.76,.15,'center',124);z.sub=B(.5,.61,.76,.05,'center',58);z.cta=[.5*W,.715*H,.74*W]}
+  if(d==='glass'){z.card=[.5*W,.6*H,.88*W,.42*H];z.logo=[.5*W,.235*H,S*.38];if(LG().blend&&!sq&&P.brand.logoId&&IMGS[P.brand.logoId]){const tp=Math.max(.025*H,z.logo[1]-S*.19-.045*H);z.card=[.5*W,(tp+.81*H)/2,.88*W,.81*H-tp]}z.title=B(.5,.51,.76,.15,'center',124);z.sub=B(.5,.61,.76,.05,'center',58);z.cta=[.5*W,.715*H,.74*W]}
   if(d==='paper'){z.logo=[.5*W,.275*H,S*.4];z.title=B(.5,.52,.86,.14,'center',140);z.sub=B(.5,.61,.8,.05,'center',62);z.cta=[.5*W,.7*H,.78*W]}
   if(d==='girih'){z.logo=[.5*W,.29*H,S*.36];z.title=B(.5,.525,.84,.13,'center',134)}
   if(d==='swiss'){z.logo=[.76*W,.225*H,S*.3];z.title=B(.93,.45,.86,.22,'right',180);z.sub=B(.93,.605,.86,.06,'right',64);z.cta=[.5*W,.72*H,.86*W]}
@@ -329,7 +329,7 @@ function row(x,L,t){const c=CP||pal(dirK()),w=L.w,h=L.h,d=CD,r=d==='swiss'?0:Mat
  if(L.mk===''){x.restore();return}
  const X=w/2-h*.5,q=h*.29,m=d==='swiss'?(L.k%2?'#ffffff':onC(c.bg2)):d==='paper'?c.acc:d==='studio'?c.k||c.m:c.acc,k=d==='swiss'?(L.k%2?c.d:c.bg2):d==='paper'||d==='studio'?'#ffffff':c.on;x.fillStyle=m;if(d==='swiss')x.fillRect(X-q,-q,q*2,q*2);else if(d==='girih'){x.save();x.translate(X,0);x.fillRect(-q*.78,-q*.78,q*1.56,q*1.56);x.rotate(Math.PI/4);x.fillRect(-q*.78,-q*.78,q*1.56,q*1.56);x.restore()}else x.fill(El(X,0,q));if(L.mk==='n'){x.fillStyle=k;x.font=`800 ${q*1.15}px "Alexandria","Cairo",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.direction='ltr';x.fillText(String(L.k+1),X,q*.06)}else tick(x,X,0,q*.8,k,q*.26);x.restore()}
 /* ===== 🏷️ الشعار: مكان وحجم، وشيل الخلفية السادة، ولوحة وراه لو مش هيبان ===== */
-const LG=()=>Object.assign({pos:'tr',size:1,plate:'auto',cut:true},(P.pro||{}).logo);
+const LG=()=>Object.assign({pos:'tr',size:1,plate:'auto',cut:true,blend:1},(P.pro||{}).logo);
 const LPOS={tr:'فوق يمين',tc:'فوق وسط',tl:'فوق شمال',br:'تحت يمين',bc:'تحت وسط',bl:'تحت شمال',end:'في الختام بس'};
 /* شعار على خلفية سودا فيها توهّج: الشيل بالدرجة لوحدها بيسيب بقع محروقة. هنا بنمشي ورا التدرّج الناعم لحد حد الشعار نفسه،
    ونحوّل التوهّج القريب لنور شفاف (glow)، ونشيل البعيد، ونفضّي جوه الحروف، وننضّف الحافة السودا */
@@ -360,13 +360,26 @@ function logoIm(im,cut,mx){const k=(cut?cut==='x'?'_lgx':'_lgc':'_lgn')+(mx||'')
 /* يرسم الشعار في مستطيل متوسطه (X,Y) وأقصى مقاسه (mw,mh) */
 /* نسبة الشعار اللي بتضيع على خلفية معينة */
 const lost=(q,bg)=>{const k='_l'+bg;if(q[k]===undefined)q[k]=q.px.length?q.px.filter(h=>CR(h,bg)<1.75).length/q.px.length:0;return q[k]};
-function putLogo(x,X,Y,mw,mh,c,big,rx){const im=IMGS[P.brand.logoId];if(!im)return null;const o=LG(),q=logoIm(im,o.cut),need=o.plate==='white'||o.plate==='auto'&&!q.solid&&lost(q,c.bg)>.3,pd=need?.13:0,k=Math.min(mw/(q.width*(1+pd)+q.height*pd),mh/(q.height*(1+pd*2))),w=q.width*k,h=q.height*k,p=h*pd+(need?w*pd*.35:0);if(rx!==undefined)X=rx-w/2-p;const r=CD==='swiss'?0:Math.min(w,h)*.16;x.save();x.imageSmoothingQuality='high';
- if(need){x.save();x.shadowColor='rgba(0,0,0,.22)';x.shadowBlur=(big?34:14)*KS;x.shadowOffsetY=(big?12:4)*KS;x.fillStyle=o.plate==='white'||lost(q,'#ffffff')<=lost(q,'#101010')?'#ffffff':'#101010';x.fill(R(X-w/2-p,Y-h/2-h*pd,w+p*2,h*(1+pd*2),r));x.restore()}
- if(q.solid)x.clip(R(X-w/2,Y-h/2,w,h,r));x.drawImage(q,X-w/2,Y-h/2,w,h);x.restore();return[w+p*2,h*(1+pd*2)]}
+/* ===== دمج الشعار في المشهد: ظل بلون الخلفية، ونور من ألوان الشعار نفسه على اللي وراه، ولمعة بتعدّي عليه. ألوان الشعار نفسها ما بتتغيّرش ===== */
+/* نسخة منعّمة من الشعار (col = ظل بلون واحد). بتتحسب مرة وتتحفظ */
+function halo(q,col,sz){const key='_h'+(col||'')+sz;if(q[key])return q[key];const P0=.4,w=Math.max(8,Math.round(sz)),h=Math.max(8,Math.round(sz*q.height/q.width)),pw=Math.ceil(w*P0),W=w+pw*2,H=h+pw*2,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};let a=mk(),g=a.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(q,pw,pw,w,h);if(col){g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,W,H)}
+ for(let r=1;r<=3;r++){const b=mk(),y=b.getContext('2d');let n=0;for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){n++;y.globalAlpha=1/n;y.globalCompositeOperation='source-over';if(n===1)y.drawImage(a,k*r,j*r);else{y.globalCompositeOperation='destination-out';y.fillStyle='#000';y.fillRect(0,0,W,H);y.globalCompositeOperation='lighter';y.drawImage(a,k*r,j*r)}}a=b}
+ a.kx=W/w;a.ky=H/h;return q[key]=a}
+const SHN=document.createElement('canvas');
+function shine(x,q,X,Y,w,h,t){const p=((t-.95)%4.2)/.95;if(!(p>0&&p<1))return;const m=x.getTransform(),sc=Math.min(2,Math.hypot(m.a,m.b)||1),W=Math.max(1,Math.round(w*sc)),H=Math.max(1,Math.round(h*sc));SHN.width=W;SHN.height=H;const y=SHN.getContext('2d'),b=W*.16,cx=-b*2+(W+b*4+H*.4)*(p*p*(3-2*p));const g=y.createLinearGradient(cx-b,0,cx+b,b*.7);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.62)');g.addColorStop(1,'rgba(255,255,255,0)');y.fillStyle=g;y.fillRect(0,0,W,H);y.globalCompositeOperation='destination-in';y.drawImage(q,0,0,W,H);x.drawImage(SHN,X-w/2,Y-h/2,w,h)}
+function under(x,q,X,Y,w,h,c,big,k){const dark=LU(c.bg)<.3,dr=(b,s,a,dy)=>{x.save();x.globalAlpha*=a;x.drawImage(b,X-w*b.kx*s/2,Y-h*b.ky*s/2+dy,w*b.kx*s,h*b.ky*s);x.restore()};
+ if(dark){x.save();x.globalCompositeOperation='screen';dr(halo(q,'',26),1.12,(big?.5:.3)*k,0);x.restore()}
+ dr(halo(q,mix(c.d||'#101010','#000000',.35),64),1,(dark?.5:.26)*(big?1:.8),h*(big?.045:.05))}
+function putLogo(x,X,Y,mw,mh,c,big,rx,t){const im=IMGS[P.brand.logoId];if(!im)return null;const o=LG(),q=logoIm(im,o.cut),need=o.plate==='white'||o.plate==='auto'&&!q.solid&&lost(q,c.bg)>.3,pd=need?.13:0,k=Math.min(mw/(q.width*(1+pd)+q.height*pd),mh/(q.height*(1+pd*2))),w=q.width*k,h=q.height*k,p=h*pd+(need?w*pd*.35:0);if(rx!==undefined)X=rx-w/2-p;const r=CD==='swiss'?0:Math.min(w,h)*.16;x.save();x.imageSmoothingQuality='high';
+ if(need){x.save();x.shadowColor='rgba(0,0,0,.22)';x.shadowBlur=(big?34:14)*KS;x.shadowOffsetY=(big?12:4)*KS;x.fillStyle=o.plate==='white'||lost(q,'#ffffff')<=lost(q,'#101010')?'#ffffff':[c.d&&mix(c.d,'#000000',.12),c.d&&mix(c.d,'#000000',.45)].find(v=>o.blend&&v&&LU(v)<.12&&lost(q,v)<=.12)||'#101010';x.fill(R(X-w/2-p,Y-h/2-h*pd,w+p*2,h*(1+pd*2),r));x.restore()}
+ const bl=CD==='swiss'?0:+o.blend||0;
+ if(q.solid){if(bl){x.save();x.shadowColor=ra(c.d||'#101010',.45);x.shadowBlur=(big?46:16)*KS;x.shadowOffsetY=(big?18:5)*KS;x.fillStyle=q.avg;x.fill(R(X-w/2,Y-h/2,w,h,r));x.restore()}x.save();x.clip(R(X-w/2,Y-h/2,w,h,r));x.drawImage(q,X-w/2,Y-h/2,w,h);x.restore();if(bl&&CD==='glass'){x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=big?2.5:1.2;x.stroke(R(X-w/2,Y-h/2,w,h,r))}}
+ else{if(bl&&!need)under(x,q,X,Y,w,h,c,big,bl);x.drawImage(q,X-w/2,Y-h/2,w,h);if(bl&&big&&t!==undefined)shine(x,q,X,Y,w,h,t)}
+ x.restore();return[w+p*2,h*(1+pd*2)]}
 function brandMark(x,W,H,c,z){const o=LG(),u=z.u,im=P.brand.logoId&&IMGS[P.brand.logoId],nm=(P.brand.name||P.biz||'').trim(),e=o.pos;if(e==='end'||P.frame==='story'&&e[0]==='t')return;const top=e[0]==='t',sd=e[1],Y=top?H*(z.wide?.058:.072):H*(z.wide?.93:.905);
  if(im){const mw=Math.min(370*u*o.size,W*.5),mh=Math.min(128*u*o.size,H*(z.wide?.1:CD==='swiss'?.075:.092)),q=logoIm(im,o.cut),k=Math.min(mw/q.width,mh/q.height),w=q.width*k;putLogo(x,sd==='c'?W/2:sd==='r'?W*.93-w/2:W*.07+w/2,Y,mw,mh,top?c:Object.assign({},c,{bg:CD==='paper'?c.h[2]:CD==='studio'||CD==='girih'?c.bg2:c.bg}))}
  else if(nm){x.font=`700 ${46*u*Math.min(1.5,o.size)}px "${DIR[CD].body}","Cairo",sans-serif`;x.direction='rtl';x.textAlign=sd==='c'?'center':sd==='r'?'right':'left';x.textBaseline='middle';x.fillStyle=c.ink;x.fillText(nm,sd==='c'?W/2:sd==='r'?W*.93:W*.07,Y)}}
-function logo(x,L,t){const c=CP||pal(dirK()),s=L.w;const[W]=dims();if(putLogo(x,0,0,s*1.7,s,c,1,CD==='swiss'&&L.x>W*.6&&W<=dims()[1]*1.2?W*.93-L.x:undefined))return;
+function logo(x,L,t){const c=CP||pal(dirK()),s=L.w;const[W]=dims();if(putLogo(x,0,0,s*1.7,s,c,1,CD==='swiss'&&L.x>W*.6&&W<=dims()[1]*1.2?W*.93-L.x:undefined,t))return;
  /* من غير شعار: رسمة مجال النشاط */const a=artFor(P.biz||'',P.idea||'');drawArt(x,{art:a,imgId:prods()[0]||'',w:s*1.05,h:s*1.05,dk:CD,pc:c,delay:L.delay,bare:1},t)}
 
 const _dt=drawText;drawText=function(x,L,a,t){if(!L.pro)return _dt(x,L,a,t);const m=measure(L);setFont(x,L);x.textBaseline='middle';const isN=/^[\d٠-٩.,:%٪+\-–\s]+$/.test(L.text);
