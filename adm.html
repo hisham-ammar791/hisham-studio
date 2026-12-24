@@ -1060,7 +1060,7 @@ const LAYOUTS={
 
 whiteboard(c,v,F,B,W,H){
   /* وايت بورد: ورقة بيضاء، اليد والقلم يكتبون ويرسمون العناصر بالترتيب، واليد تتبع القلم */
-  const wb=wbCfg(),ink=wb.ink,red=wb.acc,blue=wb.sec,mk=l=>{l.ink=true;return l};
+  const wb=wbCfg();if(wb.font)F=B=wb.font;const ink=wb.ink,red=wb.acc,blue=wb.sec,mk=l=>{l.ink=true;return l};
   const out=[S('paper',.5*W,.5*H,W,H,'#fbfaf6',{anim:'none'})];
   const AP=window.ADM_PRO,AC=wb.lay==='art'&&AP&&window.ADM_ART?ADM_ART.cat():null,hasArt=!!AC&&!(c.items||[]).filter(Boolean).length;
   const items=(c.items||[]).filter(Boolean).slice(0,4),n=items.length;
