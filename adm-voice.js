@@ -13,7 +13,7 @@ function speak(s){return String(s||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨
 /* جملة لكل مشهد */
 function lineOf(s){const c=extract(s),k=s.layout,it=(c.items||[]).filter(Boolean),j=(...a)=>a.filter(Boolean).join(' ');let t;
  if(k==='pro_num')t=j(c.title,c.num,c.sub);else if(k==='pro_vs')t=(c.title?c.title+'. ':'')+'بدل '+c.before+'، بقى '+c.after;
- else if(k==='pro_menu')t=(c.title?c.title+': ':'')+it.map(x=>x.replace(/\s*[:：=]\s*/,' بـ ')).join('، ');else if(k==='pro_steps')t=(c.title?c.title+': ':'')+it.map((x,i)=>['أول حاجة','وبعدها','وبعدين'][Math.min(i,2)]+' '+x).join('، ');
+ else if(k==='pro_menu')t=(c.title?c.title+': ':'')+it.map(x=>x.replace(/\s*[:：=]\s*/,' بـ ')).join('، ');else if(k==='pro_ui')t=c.title;else if(k==='pro_steps')t=(c.title?c.title+': ':'')+it.map((x,i)=>['أول حاجة','وبعدها','وبعدين'][Math.min(i,2)]+' '+x).join('، ');
  else if(it.length)t=(c.title?c.title+': ':'')+it.join('، ');else if(k==='pro_end')t=[c.title,c.cta].filter(Boolean).join('. ');else t=[c.title,c.sub,c.cta].filter(Boolean).join('، ');return speak(t)}
 const auto=()=>P.scenes.map(lineOf).filter(Boolean).join('\n');
 const text=()=>vo().edit&&vo().base===auto()?vo().edit:auto();
