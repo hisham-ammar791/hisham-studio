@@ -52,6 +52,7 @@ button:hover:not(:disabled):not(.on){border-color:var(--mut);background:var(--pa
 button:active:not(:disabled){transform:translateY(1px)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 button.pri{background:var(--gold);color:var(--gold-d);border-color:var(--gold);font-weight:800}
+#newAd2,#newAd3{background:#2fd3a4;color:#06251c;border-color:#2fd3a4;font-weight:800}#newAd2:hover:not(:disabled),#newAd3:hover:not(:disabled){background:#2fd3a4;filter:brightness(1.06)}#newAd3{min-height:50px;font-size:16px;margin-bottom:6px}
 button.pri:hover:not(:disabled){filter:brightness(1.06);background:var(--gold)}
 button.teal{background:rgba(52,209,191,.14);color:var(--teal);border-color:rgba(52,209,191,.45)}
 button.danger{color:var(--red)}
@@ -3432,6 +3433,7 @@ async function loadFonts(){
 <script src="adm-frames.js"></script>
 <script src="adm-smart.js"></script>
 <script src="adm-voice.js"></script>
+<script src="adm-ask.js"></script>
 <script>
 (function init(){
   let restored=false;

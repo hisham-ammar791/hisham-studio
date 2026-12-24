@@ -260,5 +260,5 @@ window.addEventListener('load',()=>setTimeout(()=>{let d;try{d=JSON.parse(localS
 const _ri=restoreImages;restoreImages=async function(){await _ri();recUI()};
 $('tone').addEventListener('change',()=>{P.tone=$('tone').value;if(P.scenes.length&&!isStale()&&P.autoRec!==false){pushUndo();autoDir();rebuildAll();A.panel();save()}else recUI()});
 {const o=$('scDur').onchange;$('scDur').onchange=function(e){const s=curScene();if(s)s.durU=1;return o&&o.call(this,e)}}
-window.ADM_SMART={autoDir,ktDir,KT,fillAsk,wbRec,wbSet,isStale,staleStop,NEW,recommend,fields,missing,ready,direct,setMotion,pcam,MO,TS};
+window.ADM_SMART={artPick,fixArts,autoDir,ktDir,KT,fillAsk,wbRec,wbSet,isStale,staleStop,NEW,recommend,fields,missing,ready,direct,setMotion,pcam,MO,TS};
 })();
