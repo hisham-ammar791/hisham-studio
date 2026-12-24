@@ -2241,7 +2241,7 @@ function directAd(){
   const typeStruct={chat:'محادثة سريعة تكشف الاعتراض والحل ثم تقييم ثم CTA',offer:'عرض واضح ثم قيمة ومميزات ثم استعجال مهذب ثم CTA',menu:'تقديم المكان ثم الأصناف والأسعار ثم طلب مباشر',chart:'سؤال أو رقم صادم ثم مقارنة بيانات ثم خلاصة وCTA',carousel:'غلاف جذاب ثم شرائح قيمة مركزة ثم شريحة دعوة للتفاعل',video:'Hook بصري سريع ثم شرح الفائدة ثم CTA واضح'};
   if(typeStruct[P.mode])P.struct=typeStruct[P.mode];
   else P.struct=pick(rng,STRUCTS);
-  if(P.audio.auto){P.audio.music=pick(rng,tm.mu);P.audio.seed=(Math.random()*0xffffff)|0}
+  if(P.audio.auto){P.audio.music=window.ADM_MUS?ADM_MUS.best():pick(rng,tm.mu);P.audio.seed=(Math.random()*0xffffff)|0}
 }
 
 /* ===== الخطة المحلية الذكية لكل الأنواع ===== */
@@ -2961,9 +2961,10 @@ function audioStart(from,to,recDest,octx){
   try{
     const live=[];const comp=c.createDynamicsCompressor();const master=c.createGain();master.gain.value=.9;
     master.connect(comp);if(octx)comp.connect(c.destination);else{analyserNode=c.createAnalyser();analyserNode.fftSize=128;analyserData=new Uint8Array(analyserNode.frequencyBinCount);comp.connect(analyserNode);analyserNode.connect(c.destination)}if(recDest)comp.connect(recDest);
-    const mus=c.createGain(),when0=octx?0:c.currentTime+.05,at=t=>when0+(t-from);mus.gain.value=P.audio.mv*(AU.music?ADM_MIX.music(AU.music):1);mus.connect(ADM_MIX.bus(c,master,from,to,at));
+    const mus=c.createGain(),when0=octx?0:c.currentTime+.05,at=t=>when0+(t-from);const MB=!AU.music&&window.ADM_MUS?ADM_MUS.buf():null;mus.gain.value=P.audio.mv*(AU.music||MB?ADM_MIX.music(AU.music||MB):1)*(MB&&!AU.voice?1.55:1);mus.connect(ADM_MIX.bus(c,master,from,to,at));
     const sfx=c.createGain();sfx.gain.value=P.audio.sv;sfx.connect(master);
     if(AU.music){const sr=c.createBufferSource();sr.buffer=AU.music;sr.loop=true;sr.connect(mus);sr.start(when0,(from+(+P.audio.musicOff||0))%AU.music.duration);sr.stop(when0+(to-from)+.1);live.push(sr)}
+    else if(MB){const sr=c.createBufferSource();sr.buffer=MB;sr.connect(mus);sr.start(when0,Math.min(from,MB.duration));sr.stop(when0+(to-from)+.1);live.push(sr)}
     else if(P.audio.music&&P.audio.music!=='none')scheduleMusic(c,mus,live,P.audio.music,from,to,at);
     if(P.audio.sfx)scheduleSfx(c,sfx,live,from,to,at);
     if(AU.voice){const off=+P.audio.voiceOff||0;if(from+off<AU.voice.duration){const vs=c.createBufferSource();vs.buffer=AU.voice;const vg=c.createGain();vg.gain.value=ADM_MIX.voice(AU.voice);vs.connect(vg);vg.connect(master);vs.start(when0,from+off);live.push(vs)}}
@@ -2975,7 +2976,7 @@ function bindAudioUI(){
   const A=P.audio;$('aSfx').checked=!!A.sfx;$('aDuck').checked=A.duck!==false;$('aMusic').value=A.auto?'auto':A.music;
   $('aMv').value=Math.round(A.mv*100);$('aSv').value=Math.round(A.sv*100);$('aMusicOff').value=A.musicOff||0;$('aVoiceOff').value=A.voiceOff||0;
   $('aSfx').onchange=e=>{A.sfx=e.target.checked;save()};$('aDuck').onchange=e=>{A.duck=e.target.checked;save()};
-  $('aMusic').onchange=e=>{if(e.target.value==='auto'){A.auto=true;A.music='energetic'}else{A.auto=false;A.music=e.target.value}save()};
+  $('aMusic').onchange=e=>{if(e.target.value==='auto'){A.auto=true;A.music=window.ADM_MUS?ADM_MUS.best():'energetic'}else{A.auto=false;A.music=e.target.value}save()};
   $('aMv').oninput=e=>{A.mv=e.target.value/100;save()};$('aSv').oninput=e=>{A.sv=e.target.value/100;save()};
   $('aMusicOff').oninput=e=>{A.musicOff=Math.max(0,+e.target.value||0);save()};$('aVoiceOff').oninput=e=>{A.voiceOff=Math.max(0,+e.target.value||0);save()};
   const st=$('aStatus');
@@ -3437,6 +3438,7 @@ async function loadFonts(){
 <script src="adm-smart.js"></script>
 <script src="adm-voice.js"></script>
 <script src="adm-ask.js"></script>
+<script src="adm-music.js"></script>
 <script src="vendor/mp4-muxer/mp4-muxer.js"></script>
 <script src="adm-export.js"></script>
 <script>
