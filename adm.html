@@ -48,7 +48,7 @@ button{
   border-radius:9px;padding:7px 11px;cursor:pointer;transition:border-color .15s,background .15s,transform .08s;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
 }
-button:hover:not(:disabled){border-color:var(--mut);background:var(--panel3)}
+button:hover:not(:disabled):not(.on){border-color:var(--mut);background:var(--panel3)}
 button:active:not(:disabled){transform:translateY(1px)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 button.pri{background:var(--gold);color:var(--gold-d);border-color:var(--gold);font-weight:800}
@@ -56,7 +56,7 @@ button.pri:hover:not(:disabled){filter:brightness(1.06);background:var(--gold)}
 button.teal{background:rgba(52,209,191,.14);color:var(--teal);border-color:rgba(52,209,191,.45)}
 button.danger{color:var(--red)}
 button.sm{padding:5px 8px;font-size:12px;border-radius:8px}
-button.on{border-color:var(--teal);background:rgba(52,209,191,.14);color:var(--teal)}
+button.on{border-color:var(--gold);background:rgba(234,181,79,.14);color:var(--gold)}
 button:disabled{opacity:.5;cursor:not-allowed}
 
 .strip-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
@@ -66,7 +66,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   flex:0 0 auto;border:2px solid var(--line);border-radius:10px;background:var(--bg);
   padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;
 }
-.th.on{border-color:var(--teal);box-shadow:0 0 0 2px rgba(52,209,191,.18)}
+.th.on{border-color:var(--gold)}
 .th canvas{display:block;border-radius:5px}
 .th small{color:var(--mut);font-size:11px;white-space:nowrap}
 
@@ -151,11 +151,20 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
   cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:right;
 }
 .tpl-card:hover{border-color:var(--gold);background:rgba(234,181,79,.06)}
-.galtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.galtabs button{flex:1 1 40%;min-width:0;white-space:normal;line-height:1.3}.galtabs .on{outline:2px solid var(--gold)}
-.galchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.galchips button{white-space:nowrap;flex:0 0 auto}.galchips .on{outline:2px solid var(--gold)}
+.galtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.galtabs button{min-height:44px;white-space:normal;line-height:1.3;font-size:13px}
+.galchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:10px 0 8px}.galchips button{white-space:nowrap;flex:0 0 auto;min-height:40px;font-size:13px}
 .galgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.galitem{min-width:0}
 .galitem{background:transparent;border:1px solid var(--line,#333);border-radius:10px;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
-.galitem canvas{width:100%;height:auto;border-radius:6px;background:#111}.galitem small{font-size:10px;line-height:1.2;text-align:center}
+.galitem{justify-content:flex-start;padding:5px;gap:6px}.galitem.on{border-color:var(--gold);background:rgba(234,181,79,.1);color:var(--text)}
+.galitem canvas{width:100%;height:auto;border-radius:6px;background:#111}.galitem small{font-size:11px;line-height:1.45;text-align:center;white-space:normal;color:var(--mut)}.galitem small b{color:var(--text);font-size:12px}
+.palgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.pal{flex-direction:column;gap:5px;padding:4px 4px 6px;background:transparent;min-width:0}.pal small{font-size:11.5px;color:var(--mut);line-height:1.2}.pal.on small{color:var(--gold);font-weight:700}
+.pal .ps{display:flex;align-items:center;justify-content:space-between;width:100%;height:46px;border-radius:6px;padding:0 9px}.pal i{font:800 17px/1 'Alexandria',var(--fd)}.pal u{width:16px;height:16px;border-radius:50%}
+.actgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.actgrid>button,.btnl{min-height:44px;font-size:13px;white-space:normal}
+.btnl{flex-direction:row;align-items:center;justify-content:center;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer;text-align:center}
+.tagon{font-size:11px;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:1px 8px}
+#tab-look h3{font-size:15px;margin:14px 0 6px;scroll-margin-top:60px}#proBox>h3:first-child{margin-top:4px}
+.jump{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.jump button{min-height:42px;padding:6px 2px;font-size:12.5px}
 .tpl-card strong{font-size:13px;color:var(--text)}
 .tpl-card span{font-size:11.5px;color:var(--mut);line-height:1.4}
 
@@ -187,7 +196,7 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
   <div class="topbar-actions">
     <button class="sm" id="btnUndo" title="تراجع (Ctrl+Z)" aria-label="تراجع" disabled>↶</button>
     <button class="sm" id="btnRedo" title="إعادة (Ctrl+Y)" aria-label="إعادة" disabled>↷</button>
-    <button class="sm teal" id="btnTemplates">📚 القوالب</button>
+    <button class="sm" id="btnTemplates">📚 القوالب</button>
     <details class="more"><summary class="sm">☰</summary><div>
       <button id="newAd2">➕ إعلان جديد</button>
       <button id="btnSaveProj">💾 حفظ مشروع</button>
@@ -331,7 +340,7 @@ img#gifPrev{max-width:100%;max-height:42vh;border-radius:10px;background:#000;di
 
   <!-- ② الشكل -->
   <div class="tab" id="tab-look">
-    <div class="btns"><button class="sm" data-jump="proHost">🎬 الأسلوب</button><button class="sm" data-jump="proX">🎨 الألوان والشعار</button><button class="sm" data-jump="frameHost">📺 الإعلان يظهر فين</button></div>
+    <div class="jump"><button class="sm" data-jump="proHost">الأسلوب</button><button class="sm" data-jump="proCol">الألوان</button><button class="sm" data-jump="proLogo">الشعار</button><button class="sm" data-jump="frameHost">العرض</button></div>
     <div id="convBox" class="note" style="display:none">المشاهد دي من الأنواع القديمة. <button id="convPro" class="pri" style="width:100%;margin-top:8px">🎬 حوّلها لإخراج احترافي بنفس الكلام</button></div>
     <div id="proHost"></div>
     <button id="reroll">🎲 جرّب شكل تاني</button>
@@ -3315,15 +3324,13 @@ function adApply(e,inf){
 
 $('btnTemplates').onclick=()=>openModal('📚 مكتبة القوالب',body=>{
   const tabs=document.createElement('div');tabs.className='galtabs';
-  const b1=document.createElement('button');b1.className='sm on';b1.textContent='🗃️ القوالب القديمة ('+GAL_LAYS.length*GAL_LOOKS.length+')';
-  const b2=document.createElement('button');b2.className='sm';b2.textContent='💡 أفكار جاهزة ('+TEMPLATES.length+')';
-  const b3=document.createElement('button');b3.className='sm';b3.textContent='🗂️ الكتالوج الشامل ('+AD_CAT.length+')';
-  const b4=document.createElement('button');b4.className='sm';b4.textContent='📺 الإعلان يظهر فين (13)';
-  const b0=document.createElement('button');b0.className='sm';b0.textContent='🎬 قوالب احترافية (198)';b0.onclick=()=>show(0);tabs.appendChild(b0);
-  tabs.appendChild(b4);tabs.appendChild(b2);tabs.appendChild(b3);tabs.appendChild(b1);body.appendChild(tabs);
+  const mk=(t,n)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(n);return b};
+  const b0=mk('مشاهد احترافية',0),b4=mk('الإعلان يظهر فين',4),b2=mk('أفكار جاهزة ('+TEMPLATES.length+')',2),b3=mk('الكتالوج الشامل ('+AD_CAT.length+')',3);
+  const b1=mk('القوالب القديمة ('+GAL_LAYS.length*GAL_LOOKS.length+')',1);b1.className='sm';b1.style.cssText='width:100%;margin-top:16px;color:var(--mut)';
+  tabs.append(b0,b4,b2,b3);body.appendChild(tabs);
   const pane=document.createElement('div');body.appendChild(pane);
   const show=n=>{b0.classList.toggle('on',n===0);b1.classList.toggle('on',n===1);b2.classList.toggle('on',n===2);b3.classList.toggle('on',n===3);b4.classList.toggle('on',n===4);pane.innerHTML='';n===0?buildPro(pane):n===1?buildGallery(pane):n===2?buildIdeas(pane):n===3?buildCatalog(pane):buildFrames(pane)};
-  b1.onclick=()=>show(1);b2.onclick=()=>show(2);b3.onclick=()=>show(3);b4.onclick=()=>show(4);show(0)
+  body.appendChild(b1);show(0)
 });
 function buildFrames(body){
   const FR=[['none','عادي','بدون إطار'],['phone','📱 موبايل بيتصفح','تمرير بين المشاهد'],['book','📖 كتاب','بيقلب صفحاته'],['story','⭕ ستوري','شرائط تقدم'],['film','🎞️ شريط فيلم','سينما قديمة']];

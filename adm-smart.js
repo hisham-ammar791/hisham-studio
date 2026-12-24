@@ -40,7 +40,7 @@ $('scTrans').onchange=(o=>e=>{o(e);const s=curScene();if(s&&isPro(s)){s.mt=e.tar
 $('scCam').onchange=(o=>e=>{o(e);const s=curScene();if(s&&isPro(s)){s.mc=1;save();const a=startOf(cur.scene);playFrom(a,{endT:a+s.dur})}})($('scCam').onchange);
 $('scCam').closest('label').classList.remove('olds');$('scCam').closest('label').style.display='';
 function setMotion(m,quiet){if(!quiet)pushUndo();P.motion=m;P.scenes.forEach(s=>{delete s.mk;delete s.mc;delete s.mt});direct();save();if(!quiet){buildSceneUI();moUI();playFrom(0)}}
-function moUI(){const h=$('moHost');if(!h)return;h.innerHTML='<h3>🎥 الحركة والانتقالات</h3><div class="btns">'+Object.entries(MO).map(([k,v])=>`<button data-mo="${k}" class="${(P.motion||'calm')===k?'on pri':''}" style="flex:1">${v[0]}</button>`).join('')+`</div><div class="m">${MO[P.motion||'calm'][1]}. ولكل مشهد لوحده تقدر تغيّر الانتقال وحركة الكاميرا من «③ المشاهد».</div>`;h.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>setMotion(b.dataset.mo))}
+function moUI(){const h=$('moHost');if(!h)return;h.innerHTML='<h3>الحركة والانتقالات</h3><div class="btns">'+Object.entries(MO).map(([k,v])=>`<button data-mo="${k}" class="${(P.motion||'calm')===k?'on pri':''}" style="flex:1">${v[0]}</button>`).join('')+`</div><div class="m">${MO[P.motion||'calm'][1]}. ولكل مشهد لوحده تقدر تغيّر الانتقال وحركة الكاميرا من «③ المشاهد».</div>`;h.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>setMotion(b.dataset.mo))}
 
 /* ===== ⭐ الترشيح ===== */
 const AR='\\u0621-\\u064A',word=l=>new RegExp('(?<!['+AR+'])(?:و?(?:ال|بال|لل|فال|[بلف])?)('+l+')(?:ة|ه|ات|ين|ك|نا|ها|ي|كم)?(?!['+AR+'])');
@@ -139,7 +139,7 @@ $('newAd2').addEventListener('click',()=>{if(!P.scenes.length){aiHide();$('statu
 
 /* ===== الربط بالواجهة ===== */
 const ri=document.createElement('div');ri.id='recIdea';ri.style.marginTop='10px';$('dataHost').before(ri);const rh=document.createElement('div');rh.id='recHost';$('proHost').before(rh);const mh=document.createElement('div');mh.id='moHost';mh.style.scrollMarginTop='56px';$('frameHost').before(mh);
-{const j=document.querySelector('[data-jump=frameHost]'),b=j.cloneNode(false);b.dataset.jump='moHost';b.textContent='🎥 الحركة';b.onclick=()=>mh.scrollIntoView({block:'start',behavior:'smooth'});j.before(b)}
+{const j=document.querySelector('[data-jump=frameHost]'),b=j.cloneNode(false);b.dataset.jump='moHost';b.textContent='الحركة';b.onclick=()=>mh.scrollIntoView({block:'start',behavior:'smooth'});j.before(b)}
 function sync(){$('adPhone').value=P.brand.phone||'';$('adCta').value=P.ctaText||''}
 const _sy=syncTopControls;syncTopControls=function(){_sy();sync();dataUI()};
 const _rb=rebuildAll;rebuildAll=function(){if(lastS&&lastS!==P.scenes){P.typed=0;P.madeFor=P.biz||''}lastS=P.scenes;direct();_rb();if(document.activeElement!==$('adPhone'))sync();dataUI();recUI();staleUI();if($('tab-look').classList.contains('on'))moUI()};
