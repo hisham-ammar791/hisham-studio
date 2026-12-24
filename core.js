@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro152';
+const CORE=window.CORE={};CORE.VER='html-pro153';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1044,7 +1044,7 @@ C.pubParse=function(t){const out={plan:'',thumb:'',items:[]};const parts=t.split
    LABELS.forEach(k=>{if(it[k])it[k]=it[k].trim();if(/^(بدون|لا يوجد|-)$/.test(it[k]||''))it[k]=''});out.items.push(it)}}
  return out};
 C.pubCard=function(P){const u=pub(P);
- return `<div class="c" style="border-color:#f59e0b"><h3>📢 جاهز للنشر</h3><div class="m">خطة النشر والكابشن والهاشتاجات لكل منصة، بتتحفظ مع العمل.</div>
+ return `<div class="c" style="border-color:#f59e0b"><h3>📢 جاهز للنشر</h3><div class="m" style="color:#fcd34d">🏷️ لو المشاهد أو الصوت شكلهم واقعي، فعّل علامة الذكاء الاصطناعي قبل النشر: تيك توك من «More options»، ويوتيوب من «AI use» في تفاصيل الفيديو، وفيسبوك وإنستجرام من إعدادات المنشور. الكارتون الواضح غالبًا مش محتاجها.</div><div class="m">خطة النشر والكابشن والهاشتاجات لكل منصة، بتتحفظ مع العمل.</div>
  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${PLATS.map(([k,n])=>`<button class="b${u.plats.includes(k)?' g':''}" data-pp="${k}" style="margin:0">${n}</button>`).join('')}</div>
  <div class="shot"><b>🔥 1) اعرف الترند الأول</b><div class="m">الأمر ده لتطبيق بيدوّر على النت دلوقتي: <b>Grok</b> (الأقوى في ترندات X)، أو <b>Gemini</b>، أو <b>Perplexity</b>، أو ChatGPT بالبحث. بيرجع لك الترندات والهاشتاجات المنتشرة الأسبوع ده، والمناسبة لشغلك بس.</div>
   <div class="row"><div><label class="l">بلد النشر (منه يتحدد توقيت الاختبار)</label><input data-pu-country value="${esc(u.country||'مصر')}"></div></div>
@@ -1122,7 +1122,11 @@ C.durPrompt=ctx=>`أنت مخرج ومونتير محترف. اقرا العمل
 /* ================= 🎯 قوالب حسب التطبيق + فحص الستوري بورد + السيناريو كامل + كرّر العمل ================= */
 (function(){
 const C=window.CORE,esc=C.esc,TK='hs_target';
-C.VTARGETS=[['flow','Google Flow (Veo)',8],['kling','Kling',10],['higgs','Higgsfield',10],['grok','Grok Imagine',15],['any','تطبيق تاني',15]];
+/* مواصفات Flow وSeedance: اتراجعت 25 ديسمبر 2026 (Flow من صفحة مساعدة جوجل، وSeedance من أدلة منشورة). عدّلها هنا لو اتغيرت */
+const flowSub=()=>{try{return localStorage.getItem('hs_flow_sub')==='1'}catch(e){return false}};
+const sdNotes=(v,s)=>'\nSEEDANCE '+v+': one continuous shot, one camera move only.'+(v==='2.5'?' Timeline: [0-'+Math.max(4,Math.min(30,Math.round(+(s&&s.dur)||5)))+'s], real-time speed.':'')+' If there is spoken dialogue, it is Egyptian Arabic, spoken exactly as written, with matching lip movement. No subtitles, no captions, no on-screen text, no watermark, no duplicated people.'+(v==='2.5'&&s&&s.vrecOn&&s.vrec?' SPEECH: @Audio1 is the exact recorded line. The visible speaker lip-syncs to it, mouth opens and closes with its timing, lips closed when it is silent. Use it as the only speech, do not add or change words.':'');
+const SD=(id,name,max,refs,audio,v)=>[id,name,max,{id,name,max,min:4,lang:'en',start:true,end:true,refs,audio,neg:'line',sd:v,notes:'',nf:s=>sdNotes(v,s),get url(){const t=C.myPlats().find(u=>/toolshus/i.test(u.name||''));return t&&t.url||''}}];
+C.VTARGETS=[['flow','Google Flow (Veo 3.1 Lite)',8],['flowo','Google Flow (Omni Flash 1.2)',10],SD('sd25','Seedance 2.5',30,30,true,'2.5'),SD('sd20','Seedance 2.0',15,9,false,'2.0'),['kling','Kling',10],['higgs','Higgsfield',10],['grok','Grok Imagine',15],['any','تطبيق تاني',15]];
 C.ITARGETS=[['any','أي مولّد صور'],['gemini','Nano Banana (Gemini)'],['mj','Midjourney'],['grok','Grok Imagine (صور)'],['higgs','Higgsfield (Soul)']];
 C.target=()=>{try{return Object.assign({v:'flow',i:'any'},JSON.parse(localStorage.getItem(TK)||'{}'))}catch(e){return {v:'flow',i:'any'}}};
 C.setTarget=(k,v)=>{const t=C.target();t[k]=v;try{localStorage.setItem(TK,JSON.stringify(t))}catch(e){}};
@@ -1135,7 +1139,13 @@ C.myPlats=()=>{try{return JSON.parse(localStorage.getItem(UK)||'[]')}catch(e){re
 try{if(!localStorage.getItem('hs_seed_toolshus')){const L=JSON.parse(localStorage.getItem(UK)||'[]');if(!L.some(u=>/toolshus/i.test(u.name||'')))L.push({id:'toolshus',name:'Toolshus',url:'',max:10,lang:'en',start:true,end:false,refs:3,audio:false,neg:'line',notes:'Write one clear, complete prompt in English. Describe camera movement in the first sentence. Keep every character identical to the attached references.'});localStorage.setItem(UK,JSON.stringify(L));localStorage.setItem('hs_seed_toolshus','1')}}catch(e){}
 const savePlats=l=>{try{localStorage.setItem(UK,JSON.stringify(l))}catch(e){}};
 C.allV=()=>C.VTARGETS.slice(0,-1).concat(C.myPlats().map(u=>[u.id,'⭐ '+u.name,+u.max||10,u]),[C.VTARGETS[C.VTARGETS.length-1]]);
-C.vt=()=>C.allV().find(x=>x[0]===C.target().v)||C.VTARGETS[0];
+C.vt=()=>{const t=C.allV().find(x=>x[0]===C.target().v)||C.VTARGETS[0];return t[0]==='flowo'&&flowSub()?[t[0],t[1],15]:t};
+/* المدد المسموحة: قايمة أرقام، أو من/إلى */
+C.durRule=()=>{const v=C.target().v,t=C.vt();return v==='flow'?{list:[4,6,8]}:v==='flowo'?{min:3,max:t[2]}:t[3]&&t[3].sd?{min:4,max:t[2]}:null};
+C.durSnap=d=>{const r=C.durRule();if(!r)return d;if(r.list)return r.list.find(x=>d<=x)||d;return Math.max(r.min,Math.round(d))};
+C.durText=()=>{const r=C.durRule();return !r?'':r.list?r.list.join(' أو ')+' ثواني بس':'من '+r.min+' لـ'+r.max+' ثانية بأرقام صحيحة'};
+/* تقدير نقط Flow (ديسمبر 2026): Lite بـ10 للقطة، Omni بـ3 للثانية على 720p و1 على 360p، والثواني بعد العاشرة بالضعف */
+C.flowCost=(d,low)=>{const v=C.target().v;if(v==='flow')return 10;if(v!=='flowo')return 0;const s=Math.min(d,15);return (Math.min(s,10)+2*Math.max(0,s-10))*(low?1:3)};
 C.vPlat=()=>C.vt()[3]||null;
 C.vArabic=()=>{const u=C.vPlat();return !!(u&&u.lang==='ar')};
 C.platBox=function(editId){let o=document.getElementById('platBox');if(o)o.remove();o=document.createElement('div');o.id='platBox';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
@@ -1164,6 +1174,14 @@ C.platBox=function(editId){let o=document.getElementById('platBox');if(o)o.remov
 /* ملفات حزمة الفيديو حسب المنصة: صورة البداية، والنهاية، والمراجع، وعينات الصوت */
 C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[],notes=[],pv=sh[i-1],pe=!!(s&&!s.img&&s.imgMode!=='new'&&pv&&pv.fm==='end'&&pv.endImg);const im=s&&(s.img||(pe?pv.endImg:'')||C.frameImg(s.frame));if(pe)notes.push('CONTINUITY: the start frame is the approved end frame of the previous shot; continue from it exactly.');
  const own=s&&s.fm==='end'&&s.endImg;
+ if(u&&u.sd){/* Seedance: صورة بداية ونهاية بس، أو وضع المراجع بوسوم @Image/@Audio. الاتنين مع بعض مش مدعومين */
+  if(own&&im){out.push(C.dataFile(im,'image1-start'),C.dataFile(s.endImg,'image2-end'));notes.push('FIRST FRAME = @Image1, LAST FRAME = @Image2. Start exactly on @Image1 and land exactly on @Image2.');return {files:out,notes}}
+  const rc=C.shotCast(P,s),L=[];if(im)L.push([im,'the exact opening frame: start the shot from it, same framing, light and colors']);
+  if(own)L.push([s.endImg,'the target look of the last moment']);
+  rc.chars.filter(c=>c.img).forEach(c=>L.push([c.img,'the identity of '+c.name+' only: same face, hair and clothes. Ignore its background']));rc.places.filter(x=>x.img).forEach(x=>L.push([x.img,'the location '+x.name+' only: same layout, light and colors. Ignore any people in it']));
+  L.slice(0,+u.refs||9).forEach((r,k)=>{out.push(C.dataFile(r[0],'image'+(k+1)));notes.push('@Image'+(k+1)+' is '+r[1]+'.')});
+  if(u.audio){let n=0;for(const c of rc.chars){const v=await C.idb.get('voice:'+c.id);if(v&&v.blob&&n<10&&!(s&&s.vrecOn)){n++;out.push(new File([v.blob],'audio'+n+'.'+((v.name||'').split('.').pop()||'mp3'),{type:v.type||'audio/mpeg'}));notes.push('@Audio'+n+' is the voice of '+c.name+': use its timbre for this character only.')}}}
+  if(notes.length>1)notes.push('Upload the files in this exact order so the @ numbers match.');return {files:out,notes}}
  if(!u){if(im)out.push(C.dataFile(im,'start-shot'+(i+1)));if(own){out.push(C.dataFile(s.endImg,'end-shot'+(i+1)));notes.push('END FRAME: the attached image named end-shot'+(i+1)+' is the exact LAST frame; the shot must land on it exactly.')}return {files:out,notes}}
  if(u.start!==false&&im){out.push(C.dataFile(im,'start-shot'+(i+1)));notes.push('START FRAME: the first attached image is the exact first frame.')}
  if(own){out.push(C.dataFile(s.endImg,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it and land on it exactly.')}
@@ -1177,13 +1195,13 @@ const NEG=/^ممنوع:\s*/m;
 function splitNeg(t){const m=t.match(/^ممنوع:[^\n]*$/m);if(!m)return [t,''];return [t.replace(m[0]+'\n','').replace(m[0],''),m[0].replace(NEG,'')]}
 /* أمر الفيديو */
 C.fitVideo=function(t,s){const v=C.target().v,u=C.vPlat();
- if(u){let a=t,n='';if(u.neg==='field'){[a,n]=splitNeg(t)}const mx=+u.max||10;return a+(s&&+s.dur>mx?'\nالمدة القصوى في المنصة دي '+mx+' ثانية: اختصر الحركة لتناسبها.':'')+((u.notes||'').trim()?'\n'+u.notes.trim():'')+(n?'\n\nNegative prompt: '+n:'')}
+ if(u){let a=t,n='';if(u.neg==='field'){[a,n]=splitNeg(t)}const mx=+u.max||10;return a+(s&&+s.dur>mx?'\nالمدة القصوى في المنصة دي '+mx+' ثانية: اختصر الحركة لتناسبها.':'')+(u.nf?u.nf(s):(u.notes||'').trim()?'\n'+u.notes.trim():'')+(n?'\n\nNegative prompt: '+n:'')}
  if(v==='kling'){const [a,n]=splitNeg(t);return a+(n?'\n\nNegative prompt: '+n:'')}
  if(v==='higgs')return t+'\nالكاميرا بتتحرك بالحركة المكتوبة فوق، والأمر بيوصف اللي بيحصل أثناءها.';
  if(v==='grok')return t+'\nحركة واحدة واضحة. اوصف الصوت والمؤثرات والجو مع الحركة. حافظ تمامًا على شكل الشخصيات ولبسهم والمكان زي صورة البداية.';
  return t};
 /* نصيحة للمستخدم (بتظهر على الشاشة، مش جوه الأمر) */
-C.targetHint=function(){const v=C.target().v,i=C.target().i;const V={flow:'Flow: كل لقطة لحد 8 ثواني، والحوار والصوت جوه نفس اللقطة.',kling:'Kling: صورة البداية في خانة الإطار الأول، والمدة 5 أو 10 ث. السطر الأخير «Negative prompt» انقله للخانة بتاعته.',higgs:'Higgsfield: اختار من قايمة حركة الكاميرا أقرب حركة للمكتوبة في الأمر.',grok:'Grok Imagine: لقطة لحد 15 ث بصوت متزامن. ارفع صورة البداية والصق الأمر.',any:''}[v]||'';
+C.targetHint=function(){const v=C.target().v,i=C.target().i;const V={flow:'Veo 3.1 Lite: لقطة 4 أو 6 أو 8 ث على 720p، بـ10 نقط أيًا كانت مدتها. المراجع محتاجة 8 ث، ومفيش تمديد ولا تعديل على الفيديو.',flowo:'Omni Flash 1.2: البداية من صورة شغالة من موقع Flow بس، مش التطبيق. جرّب على 360p الأول (تلت التكلفة) وبعدها 720p.',sd25:'Seedance 2.5: لحد 30 ث، بس اللقطة القصيرة أسهل في الإعادة. صورة النهاية ما بتشتغلش مع صور المراجع في نفس الأمر.',sd20:'Seedance 2.0: لحد 15 ث، ومن غير توقيت بالثواني جوه الأمر. ما تخلطش 2.0 و2.5 في نفس المشهد.',kling:'Kling: صورة البداية في خانة الإطار الأول، والمدة 5 أو 10 ث. السطر الأخير «Negative prompt» انقله للخانة بتاعته.',higgs:'Higgsfield: اختار من قايمة حركة الكاميرا أقرب حركة للمكتوبة في الأمر.',grok:'Grok Imagine: لقطة لحد 15 ث بصوت متزامن. ارفع صورة البداية والصق الأمر.',any:''}[v]||'';
  const I={mj:'Midjourney: الأمر جاهز بالمقاس وممنوعاته في الآخر.',gemini:'Nano Banana: ارفع صور الشخصيات والمكان مع الأمر عشان الشكل يثبت.',grok:'',higgs:'Higgsfield Soul: اختار Soul ID للشخصية لو عندك.',any:''}[i]||'';return [V,I].filter(Boolean).join(' • ')};
 C.fitImage=function(t,aspect){const v=C.target().i;
  if(v==='mj'){const [a]=splitNeg(t);return a.replace(/^Generate ONE still image:[^\n]*\n/,'').trim()+'\n--ar '+(aspect||'9:16')+' --style raw --no text, watermark, letters, deformed hands'}
@@ -1220,12 +1238,12 @@ C.refNote=function(P,s){const r=C.shotCast(P,s),n=[...r.chars.filter(c=>c.img).m
 C.refFiles=function(P,s){const r=C.shotCast(P,s);return [...r.chars.filter(c=>c.img).map(c=>C.dataFile(c.img,'ref-'+c.name)),...r.places.filter(x=>x.img).map(x=>C.dataFile(x.img,'place-'+x.name)),...r.chars.map(c=>C.shotAngles(c,s).map(a=>c.refs[a[0]]&&C.dataFile(c.refs[a[0]],'angle-'+c.name+'-'+a[0]))).flat()].filter(Boolean)};
 C.sendPkg=async function(txt,files,video){if(video&&C.vArabic())return C.sendFiles(txt,files);C.toast('⏳ بترجم وبجهّز الحزمة…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش',3000);return C.sendFiles(r.text,files)};
 /* 🎬 انسخ وافتح التطبيق + انسخ كل اللقطات */
-C.VURL={flow:'https://flow.google.com/',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
+C.VURL={flow:'https://flow.google.com/',flowo:'https://flow.google.com/',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
 let _PR=null,_getP=null;const _wrap=C.wrapPR;C.wrapPR=function(PR,getP){_wrap(PR,getP);_PR=PR;_getP=getP};
 C.FLOWAPP='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.apps.labs.whisk;S.browser_fallback_url='+encodeURIComponent('https://flow.google.com/')+';end';
 C.openTarget=function(){const u0=C.vPlat();if(u0){if(u0.url)try{window.open(u0.url,'_blank')}catch(e){}return}const v=C.VURL[C.target().v]?C.target().v:'flow',u=C.VURL[v];const app=v==='flow'&&/Android/i.test(navigator.userAgent);let w=null;
  if(!app){try{w=window.open(u,'_blank')}catch(e){}if(w)return}let o=document.getElementById('goTgt');if(o)o.remove();o=document.createElement('div');o.id='goTgt';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000a;display:flex;align-items:flex-end';
- o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff;text-align:center"><b>الأمر اتنسخ ✓</b>${app?`<a href="${C.FLOWAPP}" style="display:block;margin:12px 0 6px;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">📱 افتح تطبيق Flow</a><a href="${u}" target="_blank" rel="noopener" style="display:block;margin:0 0 12px;padding:10px;border-radius:12px;border:1px solid #334155;color:#fff;text-decoration:none">🌐 أو افتح موقع Flow</a>`:`<a href="${u}" target="_blank" rel="noopener" style="display:block;margin:12px 0;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">🎬 افتح ${v==='flow'?'Flow':esc(C.targetName())}</a>`}<button class="b" style="width:100%">إغلاق</button></div>`;
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff;text-align:center"><b>الأمر اتنسخ ✓</b>${app?`<a href="${C.FLOWAPP}" style="display:block;margin:12px 0 6px;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">📱 افتح تطبيق Flow</a><a href="${u}" target="_blank" rel="noopener" style="display:block;margin:0 0 12px;padding:10px;border-radius:12px;border:1px solid #334155;color:#fff;text-decoration:none">🌐 أو افتح موقع Flow</a>`:`<a href="${u}" target="_blank" rel="noopener" style="display:block;margin:12px 0;padding:14px;border-radius:12px;background:#10b981;color:#04130d;font-weight:700;text-decoration:none">🎬 افتح ${v==='flow'?'Flow':v==='flowo'?'موقع Flow':esc(C.targetName())}</a>`}<button class="b" style="width:100%">إغلاق</button></div>`;
  o.addEventListener('click',e=>{if(e.target===o||e.target.tagName==='BUTTON'||e.target.tagName==='A')setTimeout(()=>o.remove(),50)});document.body.appendChild(o)};
 C.flowShotBtn=function(i,wide){const n=(C.VURL[C.target().v]||C.vPlat())?C.targetName():'Flow';return `<button class="b g" data-fo="${i}" style="width:100%;margin-top:6px">🎬 انسخ وافتح ${esc(n)}</button>`};
 C.flowAllBtn=function(){return `<button class="b" data-fa="1">📋 انسخ كل اللقطات مرقّمة</button>`};
@@ -1523,7 +1541,7 @@ C.endImgP=function(i){const P=gP(),s=P.shots[i],st=s.img||C.frameImg(s.frame);
  return 'IMPORTANT: this is the LAST frame (end frame) of shot '+(i+1)+', not the first.\n'+((s.endDesc||'').trim()?'آخر لحظة في اللقطة: '+s.endDesc.trim():'آخر لحظة بعد ما الحركة تخلص: '+(s.move||s.desc||''))+'\n'+(st?'صورة البداية المرفقة هي أول كادر في نفس اللقطة: نفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو نتيجة الحركة.\n':'')+base};
 /* 🎥 فيديو الحركة من لوحة الإخراج: بيتبعت مع أمر الفيديو للمنصات اللي بتقبل فيديو مرجعي */
 const mvOf=s=>{const g=s&&s.bvid,x=k=>(s[k]||'')!==((g.at||{})[k]||'');if(g)return {v:g,stale:x('cam')||x('dmove'),bl:1};const d=s&&s.dolls;if(!d||!d.vid)return null;const o=dollOff(s);return {v:d.vid,stale:o.cam||o.move}};
-C.mrefOn=s=>{if(!s)return false;const m=mvOf(s);if(!m||m.stale)return false;const off=s.vidOff!==undefined?s.vidOff:s.dolls&&s.dolls.vidOff;return off===undefined?!['flow','grok'].includes(C.target().v):!off};
+C.mrefOn=s=>{if(!s)return false;const m=mvOf(s);if(!m||m.stale)return false;const off=s.vidOff!==undefined?s.vidOff:s.dolls&&s.dolls.vidOff;return off===undefined?!['flow','flowo','grok'].includes(C.target().v):!off};
 /* لقطة صعبة = كاميرا بتلف أو بتتبع أو بتطير، أو خناقة ومطاردة، أو حد بيغيّر مكانه والكاميرا بتتحرك */
 C.hardShot=s=>{const cam=[s.cam,s.move].join(' '),t=[s.desc,s.act,s.move,s.start,s.end].join(' '),mv=s.dmove&&s.dmove!=='static',camMv=mv||/تتبع|تتبّع|بتلف|تلف حول|لفة|لفّة|دوران|كرين|رافعة|درون|درونز|بتقرب|تقرب|تقترب|بتبعد|تبتعد|دولي|تراك|orbit|track|crane|drone|dolly|arc/i.test(cam);
  if(['orbit','track','crane','dzoom'].includes(s.dmove)||/بتلف|تلف حول|لفة حو|لفّة حو|دوران حو|تتبع|تتبّع|كرين|رافعة|درون|orbit|tracking|crane|drone|dolly zoom/i.test(cam))return 'الكاميرا بتلف أو بتتبع';
@@ -1562,7 +1580,7 @@ C.mrefRow=(s,i)=>{const m=mvOf(s),h=C.hardShot(s);if(!m&&!h)return '';
 const vidDur=f=>new Promise(r=>{const v=document.createElement('video'),u=URL.createObjectURL(f),e=x=>{clearTimeout(t);URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>e(0),6000);v.preload='metadata';v.onloadedmetadata=()=>e(isFinite(v.duration)?v.duration:0);v.onerror=()=>e(-1);v.src=u});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)return;const P=gP();if(!P||!P.shots)return;
  if(t.dataset.mref!==undefined){const s=P.shots[+t.dataset.mref];if(s){s.vidOff=!t.checked;sv()}return}
- if(t.dataset.blup!==undefined&&t.files&&t.files[0]){const f=t.files[0],s=P.shots[+t.dataset.blup];t.value='';if(!s)return;const d=await vidDur(f);if(d<0){C.toast('⚠️ الفيديو ده ما اتقراش');return}if(d>15.2){C.toast('⚠️ الفيديو '+Math.round(d)+' ثانية. أقصى طول مرجع في Seedance 15 ثانية',4500);return}
+ if(t.dataset.blup!==undefined&&t.files&&t.files[0]){const f=t.files[0],s=P.shots[+t.dataset.blup];t.value='';if(!s)return;const d=await vidDur(f);if(d<0){C.toast('⚠️ الفيديو ده ما اتقراش');return}const mxr=C.target().v==='sd25'?30:15;if(d>mxr+.2){C.toast('⚠️ الفيديو '+Math.round(d)+' ثانية. أقصى طول مرجع هنا '+mxr+' ثانية',4500);return}
   const id='m'+Date.now().toString(36),ok=await C.idb.set('mref:'+id,{blob:new Blob([await f.arrayBuffer()],{type:f.type||'video/mp4'}),type:f.type||'video/mp4',t:Date.now()});if(!ok){C.toast('⚠️ المساحة مش مكفية، الفيديو ما اتحفظش',4000);return}
   s.bvid={id,dur:Math.round(d*10)/10||'؟',txt:blTxt(P,s),at:{cam:s.cam||'',dmove:s.dmove||''}};delete s.vidOff;sv();rr();C.toast('📥 اتحط فيديو Blender في اللقطة ✓'+(C.mrefOn(s)?'':' علّم على المربع لو شغال على Seedance'),4000)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-blc],[data-blx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
@@ -1919,14 +1937,18 @@ C.dirTxt=function(P,s,mode){if(!s)return '';const o=[],m=en(C.DMOVES,s.dmove),l=
  return o.length?'\n'+o.join('\n'):''};
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||t.dataset.de==null)return;const pg=C._page;if(!pg)return;const P=pg.st.get(),[i,n]=t.dataset.de.split('|'),s=P.shots&&P.shots[+i];if(!s)return;s.emo=Object.assign({},s.emo||{});if(t.value)s.emo[n]=t.value;else delete s.emo[n];pg.st.save()});
 
-/* ⏱️ مدد اللقطات حسب Flow (Veo 3.1): 4 أو 6 أو 8 ثواني بس */
-const OK=[4,6,8],snap=d=>d<=4?4:d<=6?6:8;
-C.durFix=function(P){if(C.target().v!=='flow')return '';const sh=P.shots||[],bad=sh.map((s,i)=>({i,d:+s.dur||0})).filter(x=>!OK.includes(x.d));if(!bad.length)return '';
- const fix=bad.filter(x=>x.d<=8),big=bad.filter(x=>x.d>8),nt=sh.reduce((a,s)=>{const d=+s.dur||0;return a+(d<=8&&!OK.includes(d)?snap(d):d)},0);
- return `<div class="c" style="border-color:#f59e0b"><b>⏱️ Google Flow (Veo 3.1) بيعمل لقطات 4 أو 6 أو 8 ثواني بس</b>
- <div class="m">${fix.length?'مدتها مش مظبوطة: '+fix.map(x=>'لقطة '+(x.i+1)+' ('+x.d+'ث → '+snap(x.d)+'ث)').join('، ')+'.':''}${big.length?'<br>⚠️ أطول من 8 ث: '+big.map(x=>'لقطة '+(x.i+1)+' ('+x.d+'ث)').join('، ')+'. قسّم كل واحدة لقطتين، أو كمّلها بـ «Extend» في Flow.':''}<br>اللقطة اللي هتستخدم فيها المراجع (Ingredients) لازم تبقى 8 ث.${fix.length?'<br>المجموع بعد التظبيط: '+nt+' ث'+(P.sec?' (المطلوب '+P.sec+')':''):''}</div>
- ${fix.length?`<button class="b g" data-durfix="1" style="width:100%">⏱️ ظبّط المدد على Flow</button>`:''}</div>`};
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-durfix]');if(!b)return;const pg=C._page;if(!pg)return;const P=pg.st.get();pg.st.snap&&pg.st.snap('قبل تظبيط المدد على Flow',true);let n=0;(P.shots||[]).forEach(s=>{const d=+s.dur||0;if(d<=8&&!OK.includes(d)){s.dur=snap(d);n++}});pg.st.save();pg.render();C.toast('⏱️ اتظبطت '+n+' لقطة ✓ (والقديم في سجل النسخ 🕘)',3500)});
+/* ⏱️ مدد اللقطات حسب التطبيق المختار (C.durRule) */
+C.durFix=function(P){const r=C.durRule();if(!r)return '';const sh=P.shots||[],mx=C.vt()[2],ok=d=>r.list?r.list.includes(d):d>=r.min&&d<=mx&&Number.isInteger(d),nm=C.vt()[1],v=C.target().v;
+ const bad=sh.map((s,i)=>({i,d:+s.dur||0})).filter(x=>!ok(x.d)),fix=bad.filter(x=>x.d<=mx),big=bad.filter(x=>x.d>mx),nt=sh.reduce((a,s)=>{const d=+s.dur||0;return a+(d<=mx?C.durSnap(d):d)},0);
+ const sub=v==='flowo'?`<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" data-flowsub ${flowSubOn()?'checked':''} style="width:22px;height:22px">عندي اشتراك Google AI (اللقطة لحد 15 ث بدل 10)</label>`:'';
+ const cost=sh.length&&C.flowCost(1)?`<div class="m">💰 تقدير نقط Flow لو كل لقطة نجحت من أول مرة: <b>${sh.reduce((a,s)=>a+C.flowCost(+s.dur||0),0)}</b>${v==='flowo'?' على 720p، أو <b>'+sh.reduce((a,s)=>a+C.flowCost(+s.dur||0,1),0)+'</b> على 360p':''}. السعر ممكن يتغير، راجعه في Flow.</div>`:'';
+ if(!bad.length)return sub||cost?`<div class="c">${cost}${sub}</div>`:'';
+ return `<div class="c" style="border-color:#f59e0b"><b>⏱️ ${C.esc(nm)}: اللقطة ${C.durText()}</b>
+ <div class="m">${fix.length?'مدتها مش مظبوطة: '+fix.map(x=>'لقطة '+(x.i+1)+' ('+x.d+'ث → '+C.durSnap(x.d)+'ث)').join('، ')+'.':''}${big.length?'<br>⚠️ أطول من '+mx+' ث: '+big.map(x=>'لقطة '+(x.i+1)+' ('+x.d+'ث)').join('، ')+'. قسّم كل واحدة لقطتين'+(v==='flow'?'، أو اختار Omni Flash 1.2':'')+'.':''}${v==='flow'?'<br>اللقطة اللي هتستخدم فيها المراجع (Ingredients) لازم تبقى 8 ث.':''}${fix.length?'<br>المجموع بعد التظبيط: '+nt+' ث'+(P.sec?' (المطلوب '+P.sec+')':''):''}</div>${cost}${sub}
+ ${fix.length?`<button class="b g" data-durfix="1" style="width:100%">⏱️ ظبّط المدد على ${C.esc(C.targetName())}</button>`:''}</div>`};
+const flowSubOn=()=>{try{return localStorage.getItem('hs_flow_sub')==='1'}catch(e){return false}};
+document.addEventListener('change',e=>{if(!e.target.hasAttribute||!e.target.hasAttribute('data-flowsub'))return;try{localStorage.setItem('hs_flow_sub',e.target.checked?'1':'0')}catch(x){}C._rerender&&C._rerender()});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-durfix]');if(!b)return;const pg=C._page;if(!pg)return;const P=pg.st.get(),mx=C.vt()[2];pg.st.snap&&pg.st.snap('قبل تظبيط المدد',true);let n=0;(P.shots||[]).forEach(s=>{const d=+s.dur||0,k=C.durSnap(d);if(d<=mx&&k!==d){s.dur=k;n++}});pg.st.save();pg.render();C.toast('⏱️ اتظبطت '+n+' لقطة ✓ (والقديم في سجل النسخ 🕘)',3500)});
 if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>C.durFix(P)+_bb(P)}
 })();
 
@@ -1936,7 +1958,7 @@ if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>C.durFix(P)+_bb(P)}
 /* 🔗 خطوة واحدة: رد التقسيم فيه اللقطات + ملفات الشخصيات والأماكن الناقصة */
 (function(){const C=window.CORE;
 C.splitExtra=function(P){const o=[];
- if(C.target&&C.target().v==='flow')o.push('⏱️ مدة كل لقطة لازم تكون 4 أو 6 أو 8 ثواني بالظبط (حدود Google Flow)، وده يغلب أي مدة تانية مكتوبة فوق.');
+ if(C.durRule&&C.durRule())o.push('⏱️ مدة كل لقطة لازم تكون '+C.durText()+' (حدود '+C.vt()[1]+')، وده يغلب أي مدة تانية مكتوبة فوق.'+(C.vt()[2]>10?' والأفضل إن اللقطة ما تزيدش عن 8 ثواني إلا لو الحركة محتاجة.':''));
  const have=[...(C.castChars?C.castChars(P):[]),...(C.castPlaces?C.castPlaces(P):[])].filter(x=>x&&x.name).map(x=>x.name);
  if(C.castXFmt)o.push(`👥 بعد آخر لقطة في ردك، اكتب ملف ثابت لكل شخصية بتظهر على الشاشة ولكل مكان تصوير${have.length?' مش موجودين في القايمة دي: '+have.join('، '):''}. ملامح محددة قابلة للرسم، وعلامة مميزة ثابتة لكل شخصية، ومن غير الكومبارس. لو مفيش جديد متكتبش الجزء ده. الشكل:\n`+C.castXFmt());
  return o.length?'\n\n'+o.join('\n\n'):''};
