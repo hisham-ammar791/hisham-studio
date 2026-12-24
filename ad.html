@@ -46,7 +46,7 @@ textarea{resize:vertical}
 <nav id="nav"></nav>
 <main id="app"></main>
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="fieldtools.js"></script>
+<script src="fieldtools.js"></script><script src="review.js"></script>
 <script>
 const {esc,toast}=CORE;
 const DEF={step:0,inspo:'',useInspo:true,kind:'video',bName:'',bCat:'',bAudience:'',bOffer:'',bIdentity:'',brands:[],brandSel:'',health:false,
@@ -171,7 +171,7 @@ function s0(){const P=p();return `<div class="c"><h3>📣 نوع الإعلان<
  ${CORE.adv('<label class="l">البصمة الكتابية</label>'+sel('voice',CORE.VOICES,P.voice)+(P.voice==='custom'?'<label class="l">عينة نص بتحبه</label><textarea data-f="customVoice" rows="3">'+esc(P.customVoice)+'</textarea>':''),P.voice!==DEF.voice)}
  ${P.kind==='video'?`<label class="l">الشكل البصري</label>${sel('visual',VISL,P.visual)}${CORE.adv('<label class="l">شكل بصري مخصص</label><input data-f="customVisual" value="'+esc(P.customVisual)+'">',(P.customVisual||'').trim())}`:''}
  ${pair('write','أمر كتابة الإعلان')}${pair('ab','3 نسخ للاختبار A/B')}</div>
- <div class="c"><h3>📝 الإعلان الجاهز</h3><div class="m">الصق النسخة اللي اخترتها (أو اكتبها بنفسك).</div><textarea data-f="script" rows="8">${esc(P.script)}</textarea>
+ <div class="c"><h3>📝 الإعلان الجاهز</h3><div class="m">الصق النسخة اللي اخترتها (أو اكتبها بنفسك).</div>${CORE.docBtn('script')}<textarea data-f="script" rows="8">${esc(P.script)}</textarea>
  ${pair('team','راجع بالفريق'+(P.health?' + فحص القواعد الصحية':''))}${CORE.teamBox(P)}${pair('plats','نسخ لكل منصة')}</div>`}
 function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);
  if(P.kind==='video'){const sg=`<select data-f="singerId"><option value="">— اكتب بنفسك —</option>${OLD.chars.map(c=>`<option value="${esc(c.id)}"${c.id===P.singerId?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`;

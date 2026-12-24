@@ -46,7 +46,7 @@ textarea{resize:vertical}
 <nav id="nav"></nav>
 <main id="app"></main>
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="fieldtools.js"></script>
+<script src="fieldtools.js"></script><script src="review.js"></script>
 <script>
 const {esc,toast}=CORE;
 const DEF={step:0,form:'short',series:'',bible:'',eps:[],epSum:'',idea:'',genre:'comedy',lang:'eg',satire:'light',voice:'thriller',customVoice:'',
@@ -268,7 +268,7 @@ function s0(){const P=p(),ep=P.form==='episode';return `<div class="c"><h3>🎬 
  <div class="row"><div><label class="l">اللغة</label>${sel('lang',CORE.LANGS,P.lang)}</div><div><label class="l">السخرية</label>${sel('satire',CORE.SATIRE,P.satire)}</div></div>
  ${CORE.adv('<label class="l">البصمة الكتابية</label>'+sel('voice',CORE.VOICES,P.voice)+(P.voice==='custom'?'<label class="l">عينة نص بتحبه</label><textarea data-f="customVoice" rows="3">'+esc(P.customVoice)+'</textarea>':''),P.voice!==DEF.voice)}
  ${pair('ideas','اقترح 5 أفكار')}${pair('write','أمر كتابة السيناريو')}</div>
- <div class="c"><h3>📝 السيناريو</h3><div class="m">الصق رد الذكاء أو سيناريو جاهز من عندك.</div><textarea data-f="script" rows="9">${esc(P.script)}</textarea>
+ <div class="c"><h3>📝 السيناريو</h3><div class="m">الصق رد الذكاء أو سيناريو جاهز من عندك.</div>${CORE.docBtn('script')}<textarea data-f="script" rows="9">${esc(P.script)}</textarea>
  ${pair('team','راجع بالفريق')}${pair('aud','جمهور تجريبي يقيّم السيناريو')}${pair('lang','تدقيق لغوي وحوار')}${pair('roles','تحليل الشخصيات والأدوار')}<div class="m">الصق رد أي أمر من الثلاثة هنا للاحتفاظ به (مش بيغيّر السيناريو):</div><textarea data-f="extraR" rows="3">${esc(P.extraR||'')}</textarea>
  ${CORE.teamBox(P)}${ep?pair('epSum','أمر ملخص الحلقة للذاكرة')+`<textarea data-f="epSum" rows="2" placeholder="الصق الملخص هنا">${esc(P.epSum)}</textarea><button class="b" data-a="addEp">💾 احفظ الحلقة في ذاكرة المسلسل</button>`:''}</div>`}
 function s1(){const P=p(),n=CORE.partsN(P.sec,P.parts);return `<div class="c"><h3>✂️ تقسيم السيناريو للقطات</h3>
