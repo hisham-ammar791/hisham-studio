@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro151';
+const CORE=window.CORE={};CORE.VER='html-pro152';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -12,15 +12,33 @@ CORE.errs=[];CORE.log=function(ctx,e){try{const m=String(e&&e.message||e||'');CO
 CORE.idb=(function(){let dbp=null;const db=()=>dbp||(dbp=new Promise((r,j)=>{try{const q=indexedDB.open('hs_db',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}}));
  const tx=(m,f)=>db().then(d=>new Promise((r,j)=>{const t=d.transaction('kv',m),s=t.objectStore('kv'),q=f(s);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>j(t.error)}));
  return {get:k=>tx('readonly',s=>s.get(k)).catch(e=>{CORE.log('idb.get '+k,e);return undefined}),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).then(()=>true,e=>{CORE.log('idb.set '+k,e);return false}),del:k=>tx('readwrite',s=>s.delete(k)).catch(e=>{CORE.log('idb.del '+k,e)}),keys:()=>tx('readonly',s=>s.getAllKeys()).catch(e=>{CORE.log('idb.keys',e);return []})}})();
+/* وانت بتكتب: الحفظ بيستنى وقفة صغيرة بدل ما يعيد كتابة العمل كله بصوره مع كل حرف. أي ضغطة أو خروج بيحفظ فورًا */
+CORE.typed=(function(){const Q=new Map(),run=k=>{const q=Q.get(k);if(!q)return;Q.delete(k);clearTimeout(q.t);q.f()},all=()=>{for(const k of [...Q.keys()])run(k)};
+ window.addEventListener('click',all,true);const bye=()=>{all();CORE.journal()};window.addEventListener('pagehide',bye);window.addEventListener('beforeunload',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye()});
+ const f=(k,fn)=>{const ev=window.event,o=Q.get(k);if(!ev||ev.type!=='input'){if(o){clearTimeout(o.t);Q.delete(k)}fn();return}
+  if(o)clearTimeout(o.t);const s=o?o.s:Date.now();Q.set(k,{f:fn,s,t:setTimeout(run,Math.max(0,Math.min(600,s+3000-Date.now())),k)})};
+ f.flush=all;f.wait=()=>Q.size;return f})();
+/* هل العمل لسه زي الفاضي؟ بيقف عند أول فرق بدل ما ينسخ الصور كلها */
+CORE.sameAs=(a,b)=>{for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if(k==='step')continue;const x=a[k],y=b[k];if(x===y)continue;if(x==null||y==null||typeof x!=='object'||typeof y!=='object')return false;if(Array.isArray(x)&&Array.isArray(y)&&x.length!==y.length)return false;if(JSON.stringify(x)!==JSON.stringify(y))return false}return true};
 CORE.lsTs=k=>+(localStorage.getItem('hs_ts~'+k)||0);
+/* الخروج ممكن يقطع كتابة العمل الكبير قبل ما تكمل: نسيب نسخة صغيرة من الكلام (الصور برمز) تتقري في الفتحة الجاية */
+CORE.jrDone=(k,ts)=>{try{const n='hs_jr~'+k,j=JSON.parse(localStorage.getItem(n)||'null');if(j&&j.ts<=ts)localStorage.removeItem(n)}catch(e){}};
+CORE.fly=new Map();CORE.journal=()=>{for(const [k,y] of CORE.fly)try{localStorage.setItem('hs_jr~'+k,JSON.stringify({ts:y.ts,t:CORE.histPack.pack(y.raw,{})}))}catch(e){CORE.log('journal '+k,e)}};
 /* بيكتب في localStorage، ونسخة دايمًا في المخزن الكبير؛ لو localStorage اتملا بيكمل على الكبير بس */
 CORE.persist=function(k,raw,onFull){const ts=Date.now();const w=CORE.idb.set(k,{ts,raw});
- try{localStorage.setItem(k,raw);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}
- if(onFull){try{onFull();localStorage.setItem(k,raw);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}}
+ const fit=raw.length<5300000;/* أكبر من كده مستحيل يدخل المخزن الصغير، فمفيش داعي نجرّب */
+ if(fit)try{localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}
+ if(fit&&onFull){try{onFull();localStorage.setItem(k,raw);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}}
  try{localStorage.removeItem(k);localStorage.setItem('hs_ts~'+k,ts)}catch(e){CORE.log('persist ts '+k,e)}
- w.then(ok=>{if(!ok){CORE.toast('⚠️ الحفظ فشل: المساحة ممتلئة والمخزن الكبير مش شغال. خد نسخة احتياطية دلوقتي',9000)}else if(!CORE._bigNote){CORE._bigNote=1;CORE.toast('📦 الشغل كبير: اتحفظ في المخزن الكبير على الموبايل ✓',4000)}});return 'idb'};
+ CORE.fly.set(k,{ts,raw});
+ w.then(ok=>{const y=CORE.fly.get(k);if(y&&y.ts===ts&&ok)CORE.fly.delete(k);if(ok)CORE.jrDone(k,ts);if(!ok){CORE.toast('⚠️ الحفظ فشل: المساحة ممتلئة والمخزن الكبير مش شغال. خد نسخة احتياطية دلوقتي',9000)}else if(!CORE._bigNote){CORE._bigNote=1;CORE.toast('📦 الشغل كبير: اتحفظ في المخزن الكبير على الموبايل ✓',4000)}});return 'idb'};
 /* لو النسخة في المخزن الكبير أحدث من localStorage بيرجعها */
-CORE.restoreBig=async function(k){const r=await CORE.idb.get(k);if(!r||!r.raw)return null;const has=localStorage.getItem(k)!=null;if(has&&r.ts<=CORE.lsTs(k))return null;return r.raw};
+CORE.restoreBig=async function(k){let j=null;try{j=JSON.parse(localStorage.getItem('hs_jr~'+k)||'null')}catch(e){}/* قبل قراءة المخزن الكبير، عشان الاتنين ما يعدوش بعض */
+ const r=await CORE.idb.get(k);if(!r||!r.raw)return null;
+ /* النسخة الصغيرة بتتمسح بس بعد ما المخزن الكبير يبقى زيها أو أحدث */
+ if(j&&!(j.ts>r.ts))CORE.jrDone(k,r.ts);
+ if(j&&j.t&&j.ts>r.ts&&localStorage.getItem(k)==null){const im={};CORE.histPack.pack(r.raw,im);if([...j.t.matchAll(/"~img:([a-z0-9]+)"/g)].every(m=>im[m[1]])){const raw=CORE.histPack.open(j.t,im);CORE.idb.set(k,{ts:j.ts,raw}).then(ok=>ok&&CORE.jrDone(k,j.ts));return raw}}
+ const has=localStorage.getItem(k)!=null;if(has&&r.ts<=CORE.lsTs(k))return null;return r.raw};
 
 /* ---------- نسخ ومشاركة ---------- */
 CORE.copy=async function(txt,msg){let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
@@ -73,7 +91,7 @@ CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
 
 CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.assign({},def,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){P=Object.assign({},def)}
  const HS=CORE.histStore(H);let last='';const api={get:()=>P,
-  save(){const raw=JSON.stringify(P);CORE.persist(K,raw)},
+  save(){CORE.typed(K,()=>CORE.persist(K,JSON.stringify(P)))},
   snap(why,force){try{const raw=JSON.stringify(P);if(!force&&raw===last)return;last=raw;HS.push(why||'',raw)}catch(e){CORE.log('snap '+ns,e)}},
   hist(){return HS.list()},histReady:HS.ready,
   set(o){P=Object.assign({},def,o||{});api.save()},
@@ -173,7 +191,7 @@ C.DIALECTS=DIALECTS;C.ANGLES=ANGLES;
 function load(){try{return Object.assign({chars:[],places:[],props:[],frames:[]},JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){return {chars:[],places:[],props:[],frames:[]}}}
 C.lib=load();
 const ready=C.restoreBig(LK).then(raw=>{if(!raw)return;try{C.lib=Object.assign({chars:[],places:[],props:[],frames:[]},JSON.parse(raw));C._castR&&C._castR()}catch(e){}});
-C.libSave=function(){C.persist(LK,JSON.stringify(C.lib));try{localStorage.setItem('hs_lib_dirty','1');localStorage.setItem('hs_lib_mod',String(Date.now()))}catch(e){}return true};
+C.libSave=function(){C.typed(LK,()=>C.persist(LK,JSON.stringify(C.lib)));try{localStorage.setItem('hs_lib_dirty','1');localStorage.setItem('hs_lib_mod',String(Date.now()))}catch(e){}return true};
 C.libReady=()=>ready;
 C.libImport=async function(force){const o=await C.oldStudio();let n=0;
  (o.chars||[]).forEach(c=>{if(c.vo||!c.name)return;if(C.lib.chars.some(x=>x.oid===c.id||x.name===c.name))return;C.lib.chars.push({id:'c'+Date.now()+n,oid:c.id,name:c.name,look:c.ar||'',voice:c.voiceAr||'',dialect:'',tone:c.toneAr||'',img:c.img||''});n++});
@@ -802,7 +820,7 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
   <button class="b" data-w="save" style="margin:0">☁️ حفظ</button><button class="b" data-w="open" style="margin:0">📂 فتح</button><button class="b" data-w="new" style="margin:0">🆕 جديد</button><button class="b bl" data-w="check" style="margin:0">🔎 فحص</button><input data-lss="1" readonly placeholder="🔎 دوّر في المكتبة: شخصية، مكان، شيء، صورة…" style="flex:1 1 100%;order:-1;padding:6px 8px;font-size:14px;border-color:#38bdf8;cursor:pointer"><button class="b" data-w="tools" style="margin:0">🧰 أدوات</button></div><div id="wbDirty">${dirty()?DB:''}</div>`};
  const DB='<div style="background:#422006;color:#fcd34d;font-size:12px;padding:3px 12px">● فيه تعديلات ما اتحفظتش على Drive</div>';
  C._wbar=bar;
- const DK='hs_dirty_'+ns,dirty=()=>!!localStorage.getItem(DK)&&JSON.stringify(Object.assign({},P(),{step:0}))!==JSON.stringify(Object.assign({},o.def,{step:0}));
+ const DK='hs_dirty_'+ns,dirty=()=>!!localStorage.getItem(DK)&&!C.sameAs(P(),o.def);
  const sv0=st.save;st.save=function(){sv0.apply(st,arguments);if(!localStorage.getItem(DK)){try{localStorage.setItem(DK,'1')}catch(e){}}const w=document.getElementById('wbDirty');if(w){const h=dirty()?DB:'';if(w.innerHTML!==h)w.innerHTML=h}else bar()};
  const clean=()=>{try{localStorage.removeItem(DK)}catch(e){}bar()};
  C.workDirty=dirty;
