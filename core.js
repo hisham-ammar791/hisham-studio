@@ -53,8 +53,11 @@ CORE.send=async function(txt){const ok=await CORE.copy(txt,'اتنسخ الأم�
 /* 🎨 ألوان الهوية للديكور واليافطات بس، مش للبس الناس */
 CORE.IDRULE='قاعدة ألوان الهوية (صارمة): ألوان البراند للديكور واليافطات وعناصر التصميم فقط. ممنوع تدخل في لبس أي شخص (ملابس، طرحة، بالطو، سكراب، إكسسوار). اللبس طبيعي بألوانه في المرجع أو الوصف. Brand colors apply ONLY to decor, signage and graphic elements, NEVER to anyone\'s clothing.';
 /* 📐 المقاس ثابت: الأداة ما تاخدش شكل الصور المرفقة */
-CORE.FRAME=a=>{a=String(a||'9:16').match(/\d+:\d+/);a=a?a[0]:'9:16';const M={'9:16':'VERTICAL portrait, 1080x1920, much taller than wide','16:9':'HORIZONTAL landscape, 1920x1080, much wider than tall','1:1':'SQUARE, 1080x1080','4:5':'VERTICAL portrait, 1080x1350, taller than wide'};
- return 'FRAME FORMAT (strict): aspect ratio '+a+(M[a]?', '+M[a]:'')+'. Every image and video must use exactly this shape, never another one, even if the attached reference images have a different shape: extend the scene to fill the frame, do not stretch, rotate or add borders. المقاس '+a+' ثابت ولا يتغير.'};
+/* 🧑 الكاركتر شيت (وش كبير + جسم من قدام وضهر) هو المرجع: شخص واحد يترسم مرة واحدة */
+CORE.SHEETNOTE='CHARACTER SHEET RULE (strict): an attached character reference may be a sheet that shows ONE person three times (one very large face, plus the full body from the front and from the back). It is a single person: draw them only ONCE. Take the facial features from the large face, and the clothes and body from the full-body views (use the back view when the character is seen from behind). Never copy the sheet layout, its grey background or the repeated figures.';
+CORE.hasSheet=()=>{try{return((CORE.lib&&CORE.lib.chars)||[]).some(x=>x.sheet&&x.img)}catch(e){return false}};
+CORE.FRAME=(a,bare)=>{a=String(a||'9:16').match(/\d+:\d+/);a=a?a[0]:'9:16';const M={'9:16':'VERTICAL portrait, 1080x1920, much taller than wide','16:9':'HORIZONTAL landscape, 1920x1080, much wider than tall','1:1':'SQUARE, 1080x1080','4:5':'VERTICAL portrait, 1080x1350, taller than wide'};
+ return 'FRAME FORMAT (strict): aspect ratio '+a+(M[a]?', '+M[a]:'')+'. Every image and video must use exactly this shape, never another one, even if the attached reference images have a different shape: extend the scene to fill the frame, do not stretch, rotate or add borders. المقاس '+a+' ثابت ولا يتغير.'+(!bare&&CORE.hasSheet()?'\n'+CORE.SHEETNOTE:'')};
 /* 📐 مقاس صور المكتبة على حسب اختيار هشام (فاضي = تلقائي حسب النوع) */
 CORE.libAR=def=>{let v='';try{v=localStorage.getItem('hs_libAspect')||''}catch(e){}return v||def};
 CORE.libARsel=()=>'<label class="l">📐 مقاس صور المكتبة</label><select data-libar>'+[['','تلقائي حسب النوع'],['9:16','9:16 طولي'],['16:9','16:9 عرضي'],['1:1','1:1 مربع'],['4:5','4:5 بوست']].map(a=>'<option value="'+a[0]+'"'+(a[0]===CORE.libAR('')?' selected':'')+'>'+a[1]+'</option>').join('')+'</select>';
@@ -233,7 +236,7 @@ C.castTxt=function(P){const s=C.selOf(P),ch=s.chars.map(id=>get('chars',id)),pl=
  if(fr.length)t+='مراجع الكادر (صور مرفقة، التزم بأماكن الشخصيات فيها):\n'+fr.map(f=>'- '+f.name+': '+(f.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join(' و')+((get('places',f.place)||{}).name?' في '+get('places',f.place).name:'')+(f.angle?'، زاوية '+C.pick(ANGLES,f.angle)[1]:'')+(f.note?'، '+f.note:'')).join('\n')+'\n';
  return t};
 C.castVoices=function(P){const s=C.selOf(P);return s.chars.map(id=>get('chars',id)).filter(c=>c.voice||c.voiceEn||c.dialect||c.tone).map(c=>'- '+c.name+': '+[c.voice,c.voiceEn&&'Voice (EN): '+c.voiceEn,c.dialect&&'لهجة '+dn(c.dialect),c.tone].filter(Boolean).join('، ')).join('\n')};
-C.castChars=P=>C.selOf(P).chars.map(id=>{const c=get('chars',id),v=C.verOf(c,(P.cast.ver||{})[id]);return v&&v.img?Object.assign({},c,{img:v.img,_ver:v}):c});C.castPlaces=P=>C.selOf(P).places.map(id=>get('places',id));
+C.castChars=P=>C.selOf(P).chars.map(id=>{const c=get('chars',id),v=C.verOf(c,(P.cast.ver||{})[id]);return v&&v.img?Object.assign({},c,{img:v.img,_ver:v,sheet:0}):c});C.castPlaces=P=>C.selOf(P).places.map(id=>get('places',id));
 C.castFrames=P=>C.selOf(P).frames.map(id=>get('frames',id));
 C.frameImg=id=>(get('frames',id)||{}).img||'';
 /* الكارت */
@@ -252,7 +255,7 @@ C.castCard=function(P){const s=C.selOf(P);
 /* ملف الهوية (Character Bible) وملف المكان (Location Bible) */
 const CB=[['name','الاسم'],['role','الوظيفة الدرامية'],['age','العمر الظاهري'],['face','شكل الوجه'],['features','الملامح'],['skin','لون البشرة'],['hair','الشعر أو غطاء الرأس'],['body','الجسم والنسب'],['costume','الملابس الأساسية'],['acc','الإكسسوارات'],['move','طريقة الحركة'],['exprs','تعبيرات الوجه'],['lock','الثوابت'],['flex','المرن'],['vary','المتغير حسب اللقطة'],['look','الشكل المختصر'],['style','الأسلوب البصري'],['voice','الصوت'],['voiceEn','VOICE_EN'],['tone','الأداء']];
 const LB=[['name','الاسم'],['desc','الوصف العام'],['layout','التصميم والأثاث'],['doors','الأبواب والنوافذ'],['light','مصادر الإضاءة'],['fixed','العناصر الثابتة'],['flex','المرن'],['vary','المتغير حسب اللقطة'],['pos','أماكن الشخصيات'],['exits','اتجاهات الدخول والخروج'],['style','الأسلوب البصري']];
-const CREF=[['img','⭐ الرئيسية Master (أمامي، الجسم كامل)','MASTER REFERENCE: front view, full body, neutral standing pose, neutral expression'],['side','جانبي','strict side profile view, full body, neutral pose'],['q34','ثلاثة أرباع','three-quarter view, full body, neutral pose'],['full','الجسم كامل بحركة طبيعية','full body in a relaxed natural pose that shows how the character stands and moves'],['face','الوجه قريب','facial close-up, head and shoulders, neutral expression, sharp detail of eyes, nose, mouth and skin'],['expr','شيت التعبيرات','expression sheet: a clean grid of 6 head shots of the same face (neutral, happy, angry, surprised, sad, the signature expression of this character)'],['costume','شيت الملابس','costume sheet: the outfit from front and back, plus close-ups of every accessory'],['pose','شيت الأوضاع','pose sheet: a clean grid of 6 full-body poses typical of how this character moves'],['sheet','🧬 شيت الهوية (كل الزوايا في صورة)','IDENTITY SHEET: one single wide image of the same character in several views (full body front, three-quarter, side, back, and head close-ups)']];
+const CREF=[['img','⭐ المرجع الرئيسي','MASTER REFERENCE: front view, full body, neutral standing pose, neutral expression'],['side','جانبي','strict side profile view, full body, neutral pose'],['q34','ثلاثة أرباع','three-quarter view, full body, neutral pose'],['full','الجسم كامل بحركة طبيعية','full body in a relaxed natural pose that shows how the character stands and moves'],['face','الوجه قريب','facial close-up, head and shoulders, neutral expression, sharp detail of eyes, nose, mouth and skin'],['expr','شيت التعبيرات','expression sheet: a clean grid of 6 head shots of the same face (neutral, happy, angry, surprised, sad, the signature expression of this character)'],['costume','شيت الملابس','costume sheet: the outfit from front and back, plus close-ups of every accessory'],['pose','🎞️ شيت الموشن (12 وضع)','MOTION POSE SHEET on a pure plain white background: a clean grid of 4 columns x 3 rows, the exact same character in 12 full-body poses, all the same scale and on the same ground line, wide spacing with no overlap, no floor shadows, in this order: 1 standing front, mouth closed; 2 identical to 1 but mouth open; 3 identical to 1 but eyes closed; 4 three-quarter view; 5 side profile; 6 back view; 7 pointing with one hand; 8 angry and shouting; 9 shocked; 10 laughing; 11 thinking; 12 walking, seen from the side'],['sheet','🧬 شيت الهوية (كل الزوايا في صورة)','IDENTITY SHEET: one single wide image of the same character in several views (full body front, three-quarter, side, back, and head close-ups)'],['prev','🖼️ الصورة الأصلية (قبل الكاركتر شيت)','front view, full body, neutral standing pose']];
 const PREF=[['img','⭐ الرئيسية Master (لقطة عامة)','MASTER LOCATION REFERENCE: wide establishing view of the whole space, no people, clear layout'],['a2','زاوية تانية','reverse angle of the same space, no people'],['a3','زاوية تالتة','another angle showing the entrances and the main light sources, no people']];
 const bibleTxt=(x,L)=>L.filter(([k])=>!['name','voiceEn'].includes(k)&&(x[k]||'').trim()).map(([k,l])=>l+': '+x[k].trim()).join('\n');
 C.charLook=c=>(c.look||'').trim()||[c.age,c.face,c.features,c.skin,c.hair,c.body,c.costume,c.acc].filter(v=>(v||'').trim()).join('، ');
@@ -275,18 +278,30 @@ ${x&&x.name?'الاسم: '+x.name+'\n':''}حدد أماكن الأشياء با�
 اكتب الناتج بالشكل ده بالظبط، كل بند في سطر، ومن غير أي كلام قبله أو بعده:
 ${bibleFmt(LB)}`;
 C.imgDescPrompt=(t,x)=>{const ks=t==='chars'?['role','age','face','features','skin','hair','body','costume','acc','move','exprs','lock','flex','vary','look','style']:['desc','layout','doors','light','fixed','flex','vary','pos','exits','style'],L=(t==='chars'?CB:LB).filter(([k])=>ks.includes(k));
- return C.libRole(t==='chars'?'char':'place')+`الصورة المرفقة هي المرجع الرئيسي (Master) ${t==='chars'?'للشخصية':'للمكان'}${x&&x.name?' «'+x.name+'»':''}. اوصف اللي ظاهر فيها بالظبط، ومتخترعش ولا تضيف أي تفصيلة مش موجودة في الصورة. أي بند مش ظاهر اكتب له: غير ظاهر.
+ return C.libRole(t==='chars'?'char':'place')+(t==='chars'&&x&&x.sheet?'الصورة كاركتر شيت لشخص واحد متكرر 3 مرات (وش كبير، وجسم من قدام ومن ضهره). اوصفه كشخص واحد: الملامح من الوش الكبير، واللبس من الجسم.\n':'')+`الصورة المرفقة هي المرجع الرئيسي (Master) ${t==='chars'?'للشخصية':'للمكان'}${x&&x.name?' «'+x.name+'»':''}. اوصف اللي ظاهر فيها بالظبط، ومتخترعش ولا تضيف أي تفصيلة مش موجودة في الصورة. أي بند مش ظاهر اكتب له: غير ظاهر.
 قواعد: وصف قابل للرسم بأرقام وألوان محددة (العمر التقريبي بالرقم، لون كل قطعة، موضع كل عنصر يمين/شمال بالنسبة للكاميرا). ${t==='chars'?'«الثوابت» هي العناصر المقفولة (LOCKED) اللي ممنوع تتغير في أي لقطة إلا بقرار إخراجي: الوجه والعمر والملابس المميزة والعلامة المميزة. «الشكل المختصر» سطر واحد يتحط في كل أوامر الفيديو. «المرن» ما يتغير إلا بقرار المخرج، و«المتغير حسب اللقطة» طبيعي يختلف من لقطة للتانية (تعبير، حركة، زاوية).':'«العناصر الثابتة» هي المقفولة (LOCKED): توزيع الأثاث والكاونتر والأرفف والإضاءة العامة، ممنوع تتغير في أي لقطة إلا بقرار إخراجي. «المرن» ما يتغير إلا بقرار المخرج، و«المتغير حسب اللقطة» طبيعي يختلف من لقطة للتانية (زاوية، تعبير، حركة).'}
 اكتب الناتج بالشكل ده بالظبط، كل بند في سطر، ومن غير أي كلام قبله أو بعده:
 ${(C._asked=L.map(a=>a[0]),L.map(([,l])=>l+': ...').join('\n'))}
 التزم بأسماء البنود حرفيًا بالظبط وبنفس الترتيب، وما تغيّرش أي اسم، وكل بند في سطر واحد، بدون جداول ولا فقرات ولا مقدمة ولا ترقيم. ولازم كل البنود الـ${L.length} تكون موجودة. ${BLK}`};
 C.refPrompt=(t,x,k)=>{const L=t==='chars'?CREF:PREF,r=L.find(z=>z[0]===k)||L[0],master=k==='img';
- return C.libQual(C.libRole(t==='chars'?'char':'place')+`Create ONE image. ${r[2]}. ${t==='chars'?'Plain light grey studio background, even soft lighting, the character centered and fully visible.':'Even, natural lighting that matches the light sources described.'}
+ return C.libQual(C.libRole(t==='chars'?'char':'place')+`Create ONE image. ${r[2]}. ${t==='chars'?(k==='pose'?'Even soft lighting.':'Plain light grey studio background, even soft lighting, the character centered and fully visible.'):'Even, natural lighting that matches the light sources described.'}
 ${master?'':(t==='chars'?'The attached image is the approved MASTER reference: this is the exact same character. Preserve face identity, facial proportions, eye shape, nose structure, skin tone, hair style, body proportions, costume and signature accessories exactly. Do not redesign anything. If the written description below conflicts with the attached master image (clothing, accessories, hair), the attached image wins and the conflicting text is ignored.':'The attached image is the approved MASTER location reference: keep the same architecture, furniture layout, colors, materials, doors, windows and light sources exactly.')+'\n'}${t==='chars'?'Character':'Location'}: ${x.name||''}
 ${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
 ${bibleTxt(x,t==='chars'?CB:LB)}
 No text, no labels, no captions, no watermark.
-${C.FRAME(C.libAR('9:16'))}`)};
+${!master&&t==='chars'&&x.sheet?'The attached master is a sheet of ONE person (large face, full body front, full body back). Use it only as the identity source: face from the large face, clothes and body from the full-body views. Do not copy its layout or background; follow the layout requested above.\n':''}${C.FRAME(C.libAR(k==='pose'||k==='sheet'||k==='expr'?'16:9':'9:16'),1)}`)};
+/* أمر الكاركتر شيت: وش كبير على الشمال، والجسم من قدام وضهر على اليمين */
+C.sheetPrompt=x=>C.libQual(C.libRole('char')+`Create ONE image: a CHARACTER REFERENCE SHEET for AI video, HORIZONTAL landscape 16:9, on a plain solid mid-grey background.
+LAYOUT: LEFT side (about 45% of the width): ONE very large face, from the shoulders up, straight front view, neutral expression, mouth closed, eyes looking at the camera, every facial feature sharp and detailed. RIGHT side: the full body from head to feet, twice, side by side: exact front view, then exact back view, neutral standing pose, same scale, same ground line. Exactly these three figures and nothing else. Wide empty space between them, no overlap, nothing cropped.
+SAME PERSON: the large face and the face on the front full body must be identical (same age, face shape, eyes, nose, mouth, skin tone, hair, facial hair, glasses). Same clothes, colors and proportions in both body views. The large face is the main identity reference.
+${x.img?'The attached image is the approved look of this character'+(x.sheet?' (it is already a sheet of ONE person: large face plus full body front and back; keep the same layout)':'')+'. Keep the exact same identity, clothes, colors, accessories and art style. Do not redesign anything. If the text below conflicts with the attached image, the image wins. Only the parts that are not visible in it (for example the back) may be completed logically.\n':''}Character: ${x.name||''}
+${(x.op||'').trim()?'OWNER OVERRIDE (highest priority): '+x.op.trim()+'\n':''}${(x.style||'').trim()?'Visual style: '+x.style.trim()+'\n':''}Description (Arabic, translate faithfully, do not add or change features):
+${x.img?idTxt(x):bibleTxt(x,CB)}
+Soft even lighting, no shadows on the ground, highest detail. No text, no numbers, no arrows, no labels, no watermark. One single image only.
+${C.FRAME('16:9',1)}`);
+/* اعتماد الشيت: بيبقى المرجع الرئيسي، والصورة القديمة بتتنقل للمراجع الإضافية */
+C.setSheet=(x,v)=>{x.refs=x.refs||{};if(x.img&&!x.sheet)x.refs.prev=x.img;x.img=v;x.sheet=1};
+C.sheetCheck='قارن الوش الكبير بوش الجسم: لو مختلفين اطلبه تاني.';
 /* مشاركة أمر مع صور (المرجع المعتمد) */
 C.dataFile=(d,n)=>{try{const [h,b]=d.split(','),m=(h.match(/:(.*?);/)||[])[1]||'image/jpeg',u=atob(b),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);return new File([a],n+'.'+(m.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:m})}catch(e){return null}};
 /* 📦 الباكدج: لو فيه صور بيسأل «ابعت لتطبيق» ولا «جهّز لموقع» (زي toolshus) */
@@ -326,7 +341,12 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  const opts=(l,v)=>l.map(a=>`<option value="${a[0]}"${a[0]===(v||'')?' selected':''}>${esc(a[1])}</option>`).join('');
  let body=f('name','الاسم');
  const L=t==='chars'?CB:t==='places'?LB:null;x.refs=x.refs||{};
- if(L)body+=`<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><img data-rimg="img" alt="" ${x.img?`src="${x.img}"`:''} width="84" height="84" style="object-fit:cover;border-radius:12px;flex:none;${x.img?'':'display:none'}"><label class="b g" style="flex:1;margin:0;padding:13px;text-align:center;cursor:pointer"><span data-rlbl>📷 ${x.img?'غيّر':'ارفع'} صورة ${t==='chars'?'الشخصية':'المكان'}</span><input type="file" accept="image/*" data-rup="img" hidden></label></div>`;
+ if(L&&t!=='chars')body+=`<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><img data-rimg="img" alt="" ${x.img?`src="${x.img}"`:''} width="84" height="84" style="object-fit:cover;border-radius:12px;flex:none;${x.img?'':'display:none'}"><label class="b g" style="flex:1;margin:0;padding:13px;text-align:center;cursor:pointer"><span data-rlbl>📷 ${x.img?'غيّر':'ارفع'} صورة ${t==='chars'?'الشخصية':'المكان'}</span><input type="file" accept="image/*" data-rup="img" hidden></label></div>`;
+ if(t==='chars')body+=`<div style="border:1px solid #22c55e;border-radius:12px;padding:10px;margin-top:10px"><b>🧑 المرجع الرئيسي</b><div class="m" data-shm style="font-size:12.5px">${x.sheet?'✅ كاركتر شيت معتمد. بيتبعت مع كل لقطة.':'صورة واحدة فيها وش كبير + الجسم من قدام وضهر. بتتبعت مع كل لقطة.'}</div>
+  <img data-rimg="img" alt="" ${x.img?`src="${x.img}"`:''} style="width:100%;max-height:230px;object-fit:contain;background:#0b1220;border-radius:10px;margin:6px 0;${x.img?'':'display:none'}">
+  <label class="b" style="display:block;margin:6px 0;padding:12px;text-align:center;cursor:pointer">📷 ① ${x.img?'غيّر':'ارفع'} صورة الشخصية (أي صورة عندك)<input type="file" accept="image/*" data-rup="img" hidden></label>
+  <button class="b bl" data-ex="fbsend" style="width:100%;margin:6px 0;padding:12px">📤 ② اطلب الكاركتر شيت من ChatGPT</button>
+  <label class="b g" style="display:block;margin:6px 0;padding:12px;text-align:center;cursor:pointer">✅ ③ ارفع الشيت واعتمده مرجع<input type="file" accept="image/*" data-rup="sheetmain" hidden></label><div class="m" style="font-size:12px">${C.sheetCheck}</div></div>`;
  if(id&&L)body+=`<details style="margin-top:8px;border:1px solid #f59e0b;border-radius:10px;padding:8px"><summary style="font-weight:700">🗣️ رأيي: عدّل ${t==='chars'?'الشخصية':'المكان'} كله بكلامي</summary><div class="m">اكتب اللي عايز يتغير بكلامك العادي (مثال: بدون صديري والجلابية بيج سادة). التطبيق يرجّع الملف كله معدّل في كل الخانات اللي ليها علاقة، ويشيل أي ذكر قديم بيتعارض.</div>
   <textarea data-op rows="3" placeholder="رأيي…">${esc(x.op||'')}</textarea><button class="b g" data-ex="opdo" style="width:100%">✅ نفّذ رأيي (يتطبق على كل الأوامر فورًا)</button><div style="display:flex;gap:6px"><button class="b bl" data-ex="opcopy" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="opsend">📤 ابعته</button></div>
   <textarea data-bp2 rows="3" placeholder="الصق رد التطبيق هنا"></textarea><button class="b g" data-ex="opapply" style="width:100%">✓ نفّذ رأيي على كل الخانات</button></details>`;
@@ -358,6 +378,9 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  document.body.appendChild(o);
  const audBox=()=>{const b=o.querySelector('[data-aud]');if(!b)return;C.idb.get('voice:'+x.id).then(v=>{if(v&&v.blob){b.innerHTML=`<audio controls src="${URL.createObjectURL(v.blob)}" style="width:100%"></audio><div class="m">${esc(v.name||'')}</div><button class="b" data-ex="aexp" style="margin:0">📤 تصدير العينة</button> <button class="b r" data-ex="adel" style="margin:0">✕ امسح العينة</button>`}else b.innerHTML='<div class="m">مفيش عينة.</div>'})};audBox();
  o.addEventListener('change',async e=>{const d=e.target.dataset;if(d.eimg!==undefined&&e.target.files[0]){x.img=await C.shrinkImg(e.target.files[0],t==='frames'?900:560);C.toast('اتحطت الصورة ✓ اضغط حفظ')}
+  if(d.rup==='sheetmain'&&e.target.files[0]){const v=await C.shrinkImg(e.target.files[0],1600);if(!v){C.toast('الصورة ما اتقرتش');return}C.setSheet(x,v);o.querySelectorAll('[data-rimg="img"]').forEach(im=>{im.src=v;im.style.display=''});const m=o.querySelector('[data-shm]');if(m)m.textContent='✅ كاركتر شيت معتمد. اضغط حفظ.';C.toast('✅ بقى المرجع الرئيسي. '+C.sheetCheck+' اضغط حفظ',5000);e.target.value='';return}
+  if(d.rup==='img'&&x.sheet&&e.target.files[0]&&!confirm('الشخصية ليها كاركتر شيت معتمد. تستبدله بالصورة دي؟')){e.target.value='';return}
+  if(d.rup==='img'&&e.target.files[0]&&x.sheet){x.refs.prev=x.img;x.sheet=0;const m=o.querySelector('[data-shm]');if(m)m.textContent='صورة عادية. الأحسن تعمل لها كاركتر شيت من ②.'}
   if(d.rup&&e.target.files[0]){const v=await C.shrinkImg(e.target.files[0],d.rup==='img'?720:640);if(!v){C.toast('الصورة ما اتقرتش');return}if(d.rup==='img')x.img=v;else x.refs[d.rup]=v;o.querySelectorAll('[data-rimg="'+d.rup+'"]').forEach(im=>{im.src=v;im.style.display=''});C.toast('اتحطت ✓ اضغط حفظ')}
   if(d.aup!==undefined&&e.target.files[0]){const f=e.target.files[0];if(f.size>15e6){C.toast('الملف كبير (أكتر من 15 ميجا)');return}await C.idb.set('voice:'+x.id,{blob:f,name:f.name,type:f.type});x.hasAudio=true;audBox();C.toast('اتحفظت العينة ✓ اضغط حفظ')}});
  o.onclick=e=>{const b=e.target.closest('[data-ex]');if(e.target===o){o.remove();return}if(!b)return;const a=b.dataset.ex;
@@ -374,6 +397,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
    const weak='الرد مش مكتوب بالبنود المطلوبة، ففهمت منه '+n+' بس. دوس «📋 انسخ الأمر» من جديد، وابعته في محادثة جديدة، والصق الرد كله.';
    if(!C.gemKey()){if(n>2)fill(got);else alert(weak);return}
    b.disabled=true;const tx=b.textContent;b.textContent='🤖 جيميناي بيرتّب الرد…';C.fieldAI(t,x,v).then(g2=>{const g=Object.assign(g2,got);if(n<=2)for(const k in got)if(got[k].length>400&&g2[k])g[k]=g2[k];fill(n<=2?Object.assign({},got,g2):g)}).catch(()=>{if(n>2)fill(got);else alert(weak)}).finally(()=>{b.disabled=false;b.textContent=tx});return}
+  if(a==='fbsend'){if(!x.img&&!(x.look||x.seed||x.face||'').trim()){alert('ارفع صورة للشخصية من ①، أو اكتب وصفها الأول');return}C.sendFiles(C.sheetPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'ref'))]:[]);return}
   if(a==='imgai'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}if(!C.gemKey()){C.agentKeyBox();return}b.disabled=true;const tx=b.textContent;b.textContent='🤖 بيوصف الصورة…';C.imgDescPrompt(t,x);C.fieldAI(t,x).then(g=>{let n=0;for(const k in g){x[k]=g[k];n++;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=g[k]}C.toast(n?'اتملت '+n+' خانة ✓ راجعها واضغط حفظ':'جيميناي ما ردّش بوصف. جرّب تاني',4500)}).catch(e=>{C.log&&C.log('imgai',e);C.toast('⚠️ '+(e instanceof SyntaxError?'الرد جه ناقص. دوس تاني':e.message||'حصل خطأ'),5000)}).finally(()=>{b.disabled=false;b.textContent=tx});return}
   if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.sendFiles(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
   if(a.startsWith('rdel:')){const k=a.split(':')[1];delete x.refs[k];const im=o.querySelector('[data-rimg="'+k+'"]');if(im)im.style.display='none';b.remove();return}
@@ -419,12 +443,12 @@ C.itemDesc=function(t,x,ver){const L=[];
 /* الأوامر */
 C.usePrompt=(t,x,ver,want)=>C.libQual(C.libRole('pkg')+`Use the attached reference images as the exact identity and design reference for «${x.name}»${ver?' (version «'+ver.name+'»)':''}. Do not redesign anything.
 ${(want||'').trim()?'WHAT TO MAKE (Arabic, translate faithfully):\n'+want.trim()+'\n\n':''}LIBRARY REFERENCE (Arabic descriptions, translate faithfully):
-${C.itemDesc(t,x,ver)}`);
+${C.itemDesc(t,x,ver)}${t==='chars'&&x.sheet&&!(ver&&ver.img)?'\n'+C.SHEETNOTE:''}`);
 C.verPrompt=(t,x,v)=>C.libQual(C.libRole(t==='chars'?'ver':t==='places'?'place':'prop')+`Create ONE image. The attached image is the approved MASTER reference of «${x.name}». Keep ${t==='chars'?'the exact same face, identity, facial proportions, body proportions, skin tone and hair':t==='places'?'the exact same architecture, furniture layout, doors and windows':'the exact same shape, proportions and materials'}; change ONLY what the version describes.
 ${t==='chars'?'Full body, front view, neutral pose, plain light grey studio background, even soft lighting.':'Same framing and angle as the master reference.'}
 Version «${v.name||''}» (Arabic, translate faithfully): ${v.desc||''}
 No text, no labels, no watermark.
-${C.FRAME(C.libAR(t==='chars'||t==='places'?'9:16':'1:1'))}`);
+${t==='chars'&&x.sheet?C.SHEETNOTE+'\n':''}${C.FRAME(C.libAR(t==='chars'||t==='places'?'9:16':'1:1'),1)}`);
 C.propRefPrompt=x=>C.libQual(C.libRole('prop')+`Create ONE prop reference image: front view and three-quarter view side by side on a plain light grey background, true colors, true scale, sharp material detail, even soft studio lighting.
 Prop: ${x.name}
 Description (Arabic, translate faithfully, do not add or change anything): ${x.desc||''}
@@ -648,7 +672,7 @@ function castXParse(v,P,q){v=String(v||'').replace(/\r/g,'');v=v.replace(/^([ \t
  C.libSave();if(!q){const ta=document.querySelector('[data-xr]');if(ta)ta.value=''}return {neu,old,noimg,linked,renamed}}
 C.castXParse=castXParse;
 /* 🧬 هوية الشخصية: الصورة الرئيسية + شيت واحد فيه كل الزوايا + بصمة ثابتة */
-const kitFiles=x=>[x.img&&C.dataFile(x.img,'1-master-'+(x.name||'char')),(x.refs||{}).sheet&&C.dataFile(x.refs.sheet,'2-sheet-'+(x.name||'char'))].filter(Boolean);
+const kitFiles=x=>x.sheet&&x.img?[C.dataFile(x.img,'character-sheet-'+(x.name||'char'))].filter(Boolean):[x.img&&C.dataFile(x.img,'1-master-'+(x.name||'char')),(x.refs||{}).sheet&&C.dataFile(x.refs.sheet,'2-sheet-'+(x.name||'char'))].filter(Boolean);
 const idTxt=x=>{const keep=x.img?['age','face','features','skin','hair','body']:['age','face','features','skin','hair','body','costume','acc','lock'];return CB.filter(([k])=>keep.includes(k)&&(x[k]||'').trim()).map(([k,l])=>l+': '+x[k].trim()).join('\n')+(x.img?'\nCLOTHING AND ACCESSORIES: copy exactly what the attached master image shows, nothing else. Do NOT add any garment or accessory that is not visible in the master image (no vest, waistcoat, jacket, scarf, hat or jewelry unless the master shows it).':'')};
 C.kitPrompt=function(x){return C.libQual(C.libRole('char')+`Create ONE image: a CHARACTER IDENTITY SHEET (turnaround model sheet), aspect ratio ${C.libAR('16:9')}, on a plain light grey studio background with even soft lighting, so an AI video tool can learn this identity.
 Top row, full body, the same neutral standing pose in four views: front, three-quarter, side, back, all at the same scale and standing on the same ground line.
@@ -661,7 +685,7 @@ After the image, write ONE text line that starts with "IDENTITY TOKEN:" — at m
 ${C.FRAME(C.libAR('16:9'))}`)};
 C.dnaPrompt=x=>`Look at the attached reference images of the character «${x.name||''}». Write ONE line that starts with "IDENTITY TOKEN:" — at most 35 English words listing only the permanent visual identity traits (age, face shape, eyes, nose, skin tone, hair, signature mark, signature accessory, main costume), in a fixed order, no emotions, no actions. Reply with that line only.
 Description for help (Arabic, face and body only; clothing comes from the images): ${x.img?[x.age,x.face,x.features,x.skin,x.hair,x.body].filter(v=>(v||'').trim()).join('، '):C.charLook(x)+((x.lock||'').trim()?' | ثوابت: '+x.lock.trim():'')}`;
-C.platPack=x=>`🧬 هوية الشخصية «${x.name||''}» — ${kitFiles(x).length} صور مرفقة (الرئيسية + الشيت).
+C.platPack=x=>`🧬 هوية الشخصية «${x.name||''}» — ${kitFiles(x).length} صور مرفقة${x.sheet?' (كاركتر شيت: وش كبير + جسم من قدام وضهر)':' (الرئيسية + الشيت)'}.
 ${(x.dna||'').trim()?'IDENTITY TOKEN: '+x.dna.trim()+'\n':''}
 ارفع الصور دي في أداة الشخصيات في المنصة، وسمّي الشخصية «${(x.handle||'').trim()||x.name||''}»:
 • Google Flow: «Characters» ← شخصية جديدة ← ارفع الصور.
@@ -674,25 +698,25 @@ C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};l
  const draw=()=>{const sh=x.refs.sheet;
   o.innerHTML=`<div style="background:#0f172a;border:1px solid #a78bfa;border-radius:16px 16px 0 0;width:100%;max-height:92vh;overflow:auto;padding:12px;color:#fff">
   <div style="display:flex;justify-content:space-between;align-items:center"><b>🧬 هوية «${esc(x.name||'')}»</b><button class="b" data-kt="x" style="margin:0">✕</button></div>
-  <div class="m">صورتين بس: الرئيسية، وشيت واحد فيه كل الزوايا. بيتحفظوا في المكتبة، وبيترفقوا لوحدهم مع اللقطات اللي محتاجة الزاوية دي.</div>
-  <div style="display:flex;gap:8px;margin:8px 0">${sq(x.img,'1) الرئيسية','data-kmaster')}${sq(sh,'2) شيت الهوية','data-ksheet')}</div>
-  <button class="b bl" data-kt="send" style="width:100%">📤 ① ابعت أمر الشيت${x.img?' (مع الصورة الرئيسية)':''}</button>
-  <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع صورة الشيت${sh?' (✓ موجودة)':''}<input type="file" accept="image/*" data-ksheet hidden></label>
+  <div class="m">${x.sheet?'✅ الكاركتر شيت هو المرجع الرئيسي، وبيتبعت مع كل لقطة.':'المرجع صورة واحدة: وش كبير + الجسم من قدام وضهر.'} ${C.sheetCheck}</div>
+  <div style="display:flex;gap:8px;margin:8px 0">${sq(x.img,x.sheet?'🧑 الكاركتر شيت':'الصورة الحالية','data-kmaster')}${!x.sheet&&sh?sq(sh,'شيت الهوية القديم','data-kold disabled'):''}</div>
+  <button class="b bl" data-kt="send" style="width:100%">📤 ① اطلب الكاركتر شيت${x.img?' (مع الصورة الحالية)':''}</button>
+  <label class="b g" style="display:block;text-align:center;cursor:pointer">📥 ② ارفع الشيت واعتمده مرجع<input type="file" accept="image/*" data-ksheet hidden></label>
   <label class="l">🧬 ③ البصمة (السطر اللي بيبدأ بـ IDENTITY TOKEN)</label><textarea data-kdna rows="2" placeholder="الصق السطر هنا" style="direction:ltr;text-align:left">${esc(x.dna||'')}</textarea>
   ${!x.dna&&(x.img||sh)?'<details><summary style="cursor:pointer;display:inline-block;border:1.5px solid #f59e0b;color:#f59e0b;border-radius:10px;padding:4px 10px;font-size:12px;margin:4px 0">🔸 فيه زر مخفي: خيارات تانية</summary><div class="m">لو البصمة ناقصة أو اتمسحت: بيبعت الصورتين ويطلب السطر وحده.</div><button class="b" data-kt="dna" style="width:100%">📤 اطلب البصمة لوحدها (من الصور)</button></details>':''}
   <label class="l">🏷️ اسمها المحفوظ في المنصة (اختياري)</label><input data-khandle value="${esc(x.handle||'')}" placeholder="مثال: @Father">
-  <button class="b g" data-kt="plat" style="width:100%;margin-top:8px"${x.img||sh?'':' disabled'}>📦 ④ جهّز للمنصة (الصورتين + البصمة + الخطوات)</button>
+  <button class="b g" data-kt="plat" style="width:100%;margin-top:8px"${x.img||sh?'':' disabled'}>📦 ④ جهّز للمنصة (الصور + البصمة + الخطوات)</button>
   <div class="m" style="font-size:12px">البصمة والاسم بيدخلوا لوحدهم في كل أوامر اللقطات اللي فيها الشخصية دي. لو غيّرت رأيك في اللبس أو الشكل: ✏️ ← «🗣️ رأيي».</div></div>`};
  draw();
  o.addEventListener('click',e=>{if(e.target===o){o.remove();return}const b=e.target.closest('[data-kt]');if(!b)return;const a=b.dataset.kt;
   if(a==='x'){o.remove();C._castR&&C._castR();return}
-  if(a==='send'){C.sendPkg(C.kitPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'char'))].filter(Boolean):[]);return}
+  if(a==='send'){C.sendPkg(C.sheetPrompt(x)+'\nAfter the image, write ONE text line that starts with "IDENTITY TOKEN:" (at most 35 English words, only the permanent visual identity traits, no emotions, no actions).',x.img?[C.dataFile(x.img,'master-'+(x.name||'char'))].filter(Boolean):[]);return}
   if(a==='dna'){C.sendPkg(C.dnaPrompt(x),kitFiles(x));return}
   if(a==='plat'){const fs=kitFiles(x);if(!fs.length){C.toast('ارفع الصور الأول');return}C.sendFiles?C.sendFiles(C.platPack(x),fs):C.sendPkg(C.platPack(x),fs)}});
  o.addEventListener('input',e=>{const t=e.target;if(t.dataset.kdna!=null){x.dna=t.value.replace(/^\s*\**\s*IDENTITY TOKEN\s*:\s*/i,'').replace(/\*\*/g,'').trim();C.libSave()}if(t.dataset.khandle!=null){x.handle=t.value.trim();C.libSave()}});
  o.addEventListener('change',async e=>{const t=e.target;if(!t.files||!t.files.length)return;
-  if(t.dataset.ksheet!=null){const v=await C.shrinkImg(t.files[0],1400);if(!v){C.toast('الصورة ما اتقرتش');return}x.refs.sheet=v;x._ts=Date.now();C.libSave();draw();C.toast('🧬 اتحفظ الشيت ✓');return}
-  if(t.dataset.kmaster!=null){if(x.img&&!confirm('تبدّل الصورة الرئيسية الحالية؟'))return;const v=await C.shrinkImg(t.files[0],720);if(!v){C.toast('الصورة ما اتقرتش');return}x.img=v;x._ts=Date.now();C.libSave();draw();C.toast('اتحفظت الرئيسية ✓')}});
+  if(t.dataset.ksheet!=null){const v=await C.shrinkImg(t.files[0],1600);if(!v){C.toast('الصورة ما اتقرتش');return}C.setSheet(x,v);x._ts=Date.now();C.libSave();draw();C.toast('🧬 اتحفظ الشيت ✓');return}
+  if(t.dataset.kmaster!=null){if(x.img&&!confirm('تبدّل المرجع الحالي بصورة عادية؟'))return;if(x.sheet){x.refs.prev=x.img;x.sheet=0}const v=await C.shrinkImg(t.files[0],720);if(!v){C.toast('الصورة ما اتقرتش');return}x.img=v;x._ts=Date.now();C.libSave();draw();C.toast('اتحفظت الرئيسية ✓')}});
 };
 C.opinionPrompt=(t,x,op)=>{const L=t==='chars'?CB:LB;return C.libRole(t==='chars'?'char':'place')+`دي بيانات ${t==='chars'?'الشخصية':'المكان'} الحالية في ملف الإنتاج:
 ${L.map(([k,l])=>l+': '+((x[k]||'').toString().trim()||'...')).join('\n')}
@@ -1203,7 +1227,7 @@ C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[]
   if(own&&im){out.push(C.dataFile(im,'image1-start'),C.dataFile(s.endImg,'image2-end'));notes.push('FIRST FRAME = @Image1, LAST FRAME = @Image2. Start exactly on @Image1 and land exactly on @Image2.');return {files:out,notes}}
   const rc=C.shotCast(P,s),L=[];if(im)L.push([im,'the exact opening frame: start the shot from it, same framing, light and colors']);
   if(own)L.push([s.endImg,'the target look of the last moment']);
-  rc.chars.filter(c=>c.img).forEach(c=>L.push([c.img,'the identity of '+c.name+' only: same face, hair and clothes. Ignore its background']));rc.places.filter(x=>x.img).forEach(x=>L.push([x.img,'the location '+x.name+' only: same layout, light and colors. Ignore any people in it']));
+  rc.chars.filter(c=>c.img).forEach(c=>L.push([c.img,'the identity of '+c.name+' only: same face, hair and clothes. Ignore its background'+(c.sheet&&!c._ver?'. It is a sheet of ONE person shown three times (large face, front, back): draw them once':'')]));rc.places.filter(x=>x.img).forEach(x=>L.push([x.img,'the location '+x.name+' only: same layout, light and colors. Ignore any people in it']));
   L.slice(0,+u.refs||9).forEach((r,k)=>{out.push(C.dataFile(r[0],'image'+(k+1)));notes.push('@Image'+(k+1)+' is '+r[1]+'.')});
   if(u.audio){let n=0;for(const c of rc.chars){const v=await C.idb.get('voice:'+c.id);if(v&&v.blob&&n<10&&!(s&&s.vrecOn)){n++;out.push(new File([v.blob],'audio'+n+'.'+((v.name||'').split('.').pop()||'mp3'),{type:v.type||'audio/mpeg'}));notes.push('@Audio'+n+' is the voice of '+c.name+': use its timbre for this character only.')}}}
   if(notes.length>1)notes.push('Upload the files in this exact order so the @ numbers match.');return {files:out,notes}}
@@ -1240,7 +1264,7 @@ C.wrapPR=function(PR,getP){const sv=PR.shotP,si=PR.imgP,se=PR.shotEn;
 /* اختيار مراجع اللقطة: اختيارك بإيدك (s.refC / s.refP) أولًا، وإلا اختيار ذكي بالاسم الكامل وبحاضر/فلاش باك */
 const PASTX=/فلاش\s*باك|الماضي|ماضي|من\s*\d+\s*سنة|الجد\s*الشاب|الجد\s*\(الشاب|الطفل\s*(في\s*الماضي|ابن)|سبع\s*سنين|فلاش/i,PASTN=/شاب|الماضي|ماضي|صغير|الطفل/;
 const ARB='\\u0600-\\u06FF',wordRx=w=>new RegExp('(^|[^'+ARB+'])[وبلكفس]{0,2}'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\u0600-\u06FF])');
-C.verChar=(P,c)=>{const v=C.verOf(c,(P.cast&&P.cast.ver||{})[c.id]);return v&&v.img?Object.assign({},c,{img:v.img,_ver:v}):c};
+C.verChar=(P,c)=>{const v=C.verOf(c,(P.cast&&P.cast.ver||{})[c.id]);return v&&v.img?Object.assign({},c,{img:v.img,_ver:v,sheet:0}):c};
 C.shotCast=function(P,s){const txt=[s.desc,s.lyric,s.start,s.act,s.sec2,s.end,s.look].join(' '),all=(C.lib&&C.lib.chars||[]).filter(c=>c&&c.name),allP=(C.lib&&C.lib.places||[]).filter(x=>x&&x.name);
  if(Array.isArray(s.refC)||Array.isArray(s.refP)){return {chars:(s.refC||[]).map(id=>all.find(c=>c.id===id)).filter(Boolean).map(c=>C.verChar(P,c)),places:(s.refP||[]).map(id=>allP.find(x=>x.id===id)).filter(Boolean)}}
  const ch=C.castChars(P).filter(Boolean),pl=C.castPlaces(P).filter(Boolean),past=PASTX.test(txt),base=n=>n.replace(/\s*\(.*?\)\s*/g,' ').trim();
