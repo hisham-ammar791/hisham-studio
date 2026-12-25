@@ -723,7 +723,7 @@ const clampN2=(v,a,b)=>Math.min(b,Math.max(a,v));
 function moveSel(o,right,away){const r=camRight(),t=toCam();if(o.type)delete o.on;o.x=+clampN2(o.x+r[0]*right-t[0]*away,-7,7).toFixed(2);o.z=+clampN2(o.z+r[1]*right-t[1]*away,-7,7).toFixed(2)}
 function carryOn(P,x0,z0){let n=0;for(const A of S.actors)if(A.onId===P.id){A.x=+(A.x+P.x-x0).toFixed(2);A.z=+(A.z+P.z-z0).toFixed(2);n++}if(n)syncActors()}
 function tmDraw(){const w=selObj();cv.style.touchAction=wrap.style.touchAction=tm==='lock'?'pan-y':'none';document.querySelectorAll('#tmBar button').forEach(b=>b.classList.toggle('on',b.dataset.tm===tm));
- $('tmHint').textContent=tm==='lock'?'اللمس بيختار بس، ومفيش حاجة بتتحرك.'+(w?' المختار: '+w.n:''):tm==='actor'?(w?'بتحرّك «'+w.n+'» بس. المس دمية تانية عشان تختارها.':'المس دمية الأول'):'السحب يمين/شمال يلف، وفوق/تحت يغيّر الارتفاع. الدمى ثابتة.';
+ $('tmHint').textContent=tm==='lock'?'القفل للمس بصوابعك بس. أوامر جيميناي والأفعال بتتنفّذ وهو مقفول.'+(w?' المختار: '+w.n:''):tm==='actor'?(w?'بتحرّك «'+w.n+'» بس. المس دمية تانية عشان تختارها.':'المس دمية الأول'):'السحب يمين/شمال يلف، وفوق/تحت يغيّر الارتفاع. الدمى ثابتة.';
  const P=tm==='actor'?[['mr','➡️ يمين'],['ml','⬅️ شمال'],['mu','⬆️ لورا'],['md','⬇️ لقدّام'],['rl','⟲ لف'],['rr','⟳ لف']]:tm==='cam'?[['cr','➡️ لف'],['cl','⬅️ لف'],['cu','⬆️ ارفع'],['cd','⬇️ نزّل'],['ci','➕ قرّب'],['co','➖ بعّد']]:[];
  $('qRow').style.display=tm==='actor'&&main()&&!(w&&w.p)?'flex':'none';if(main())$('qIn').placeholder='اكتب لـ'+main().name+': ينام على السرير';$('tmPad').style.display=P.length?'flex':'none';$('tmPad').innerHTML=P.map(([k,t])=>`<button data-tp="${k}">${t}</button>`).join('')}
 $('tmBar').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;tm=b.dataset.tm;drag=null;touches.clear();tmDraw()};
@@ -1061,7 +1061,7 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
     if(b==='chase'){const f=FW(ang(A,T));T.on='';setP(T,'run');T.rot=ang(A,T);goTo(A,T,1.4);A.rot=T.rot}
     if(b==='kid'){A.on='';setP(A,'carry');const q=at(A,.25);T.on='';T.x=q.x;T.z=q.z;T.rot=wrapA(A.rot+180);setP(T,'carried');if((T.h||1)>.8)ctx.rep.push('   💡 صغّر طول '+T.name+' من تبويب الدمى عشان تبان طفلة')}
     if(b!=='kid')setP(A,o.p);
-    if(o.r&&!ctx.fixed.has(T.id)){if(lying(T)&&o.r!=='dead'){}else if(o.r==='dead'&&T.on&&lying(T))setP(T,'dead',{up:(T.j||{}).up});else{if(T.on&&['dead','stagger','guard','hug','handsup','hurt'].includes(o.r))leave(T),b==='near'&&(goTo(A,T,o.d),A.rot=ang(A,T));T.rot=ang(T,A);setP(T,o.r)}}}else setP(A,o.p)}
+    if(o.r&&(!ctx.fixed.has(T.id)||['hug','shake'].includes(o.r))){/* الحضن والسلام من الطرفين */if(lying(T)&&o.r!=='dead'){}else if(o.r==='dead'&&T.on&&lying(T))setP(T,'dead',{up:(T.j||{}).up});else{if(T.on&&['dead','stagger','guard','hug','handsup','hurt'].includes(o.r))leave(T),b==='near'&&(goTo(A,T,o.d),A.rot=ang(A,T));T.rot=ang(T,A);setP(T,o.r)}}}else setP(A,o.p)}
  else if(b==='counter'){if(T){const F=ens('counter',A,ctx),h=PROPS.counter.d/2+.42,q=at(F,h),k=at(F,-h);A.x=k.x;A.z=k.z;T.x=q.x;T.z=q.z;A.rot=ang(A,T);T.rot=ang(T,A);setP(T,'give')}setP(A,o.p)}
  else if(b==='at'){const id=main?main.id:o.def||'desk';if(id==='laptop'||id==='desk'||id==='table'){const LP=id==='laptop'?onSurf('laptop',main&&main.on||'desk',A,ctx).on:'',F=LP?S.props.find(p=>p.id===LP):ens(id,A,ctx);if(A.pose!=='sit'||Math.hypot(A.x-F.x,A.z-F.z)>1.1){if(A.on)leave(A);sitAt(A,F,ctx)}upper(A,o.p);oen='the '+PROPS[F.type].en}
   else{const P=ens(id,A,ctx);toProp(A,P,.4);setP(A,o.p);oen='the '+PROPS[id].en}}
@@ -1236,47 +1236,97 @@ const GEM_SYS=`You are the scene-blocking engine of a 3D mannequin director boar
 
 WORLD: meters, floor y=0. Camera orbits a target point (tx,ty,tz): camera position = (tx+sin(az)*d, h, tz+cos(az)*d), it looks at the target. With az=0 the camera stands on +z looking toward -z: frame-right = +x, frame-left = -x, nearer to camera = larger z.
 MANNEQUIN: about 1.8 m tall. rot (degrees) = direction it faces: rot 0 faces +z (toward the az=0 camera), 90 faces +x, 180 faces -z, -90 faces -x. Its own left side is +x when rot=0. Prefer "face" over rot: "face":"camera" or "face":"<other name>" or "face":"<prop type>" and the app computes rot.
-POSES (base pose, then joints override): ${Object.keys(POSES).join(', ')}.
+POSES (base pose, then joints override; use ONLY these keys): ${Object.entries(POSES).map(([k,p])=>k+(p.ar?'='+p.ar:'')).join(', ')}.
+EXACT ACTIONS (the app computes the joints, the contact with the chair/door/person and the distance by itself, far more precisely than you can): ${window.DOLL.VERBS.map(v=>v[2].split('|')[0]+(v[4].t===2?' (needs another person)':'')).join('، ')}.
+Write each one as an Arabic line: "<exact actor name> <action> <object or other actor name>", for example "أحمد يقعد على الكرسي", "منى تحضن كريم", "أحمد يمسك كوباية". One action per line, never pronouns.
+ "setup" = lines already true in the FIRST frame (someone is sitting, sleeping, hugging, holding something).
+ "acts" = lines that HAPPEN during the shot, in order (walks to the door, stands up, slaps). The app plays them after the first frame and makes the last frame from them.
+ ALWAYS prefer setup/acts over pose/j for anything on this list. Use pose/j only for body positions that no listed action covers.
 JOINTS in degrees (all optional, 0 = neutral standing): ${JOINTS.map(([k,t,a,b])=>k+' ['+a+'..'+b+']').join(', ')}.
  lean = torso bend forward(+)/back(-); tw = torso twist (+ toward its own left); roll = torso side tilt (+ toward its own right); hP = head down(+)/up(-); head (separate field) = head turn (+ toward its own left); hRl = head side tilt.
  aXF = arm raised forward (90 = pointing straight ahead, 180 = straight up, negative = back); aXS = arm raised sideways away from the body; eX = elbow bend; aXT = forearm twist (0 bends forward).
  hX = thigh raised forward (90 = thigh horizontal, as when sitting); sX = leg opened sideways; kX = knee bend (90 when sitting on a chair); kXT = shin twist. X = L or R = the mannequin's own left/right.
 The app puts every mannequin on the floor automatically (feet or knees or body touch the ground), so never set drop. Sitting on a chair: put the chair under the pelvis (same x,z, chair back behind the person) and use pose "sit". Lying: pose "fallen".
 PROPS (type: width x height x depth m, origin at floor center, rot like mannequins, the front faces rot): ${Object.entries(PROPS).map(([k,p])=>k+' '+p.w+'x'+p.h+'x'+p.d+' ('+p.ar+')').join(', ')}. Hands on a table top mean wrists at its height and edge. Keep people at least 0.45 m from each other's body center, never inside props.
-ROOM LIMITS: place room/pharmacy has walls at x=-4, x=+4 and a back wall at z=-3.2, open toward +z: keep every person, prop AND the camera position inside x -3.6..3.6, z -2.85..4.5 (with az near 0 the camera sits on the +z side). place street has buildings at z<-5.5. place custom: the state lists "rooms" (center x,z, width w along x, depth d along z, door/window openings): keep every person and prop inside a room, and the camera may stand anywhere (walls between it and the room are hidden automatically); never change place or rooms unless the director asks. Always make sure every person is fully inside the frame.
+ROOM LIMITS: place room/pharmacy has walls at x=-4, x=+4 and a back wall at z=-3.2, open toward +z: keep every person, prop AND the camera position inside x -3.6..3.6, z -2.85..4.5 (with az near 0 the camera sits on the +z side). place street has buildings at z<-5.5. place custom: the state lists "rooms" (center x,z, width w along x, depth d along z, door/window openings): keep every person and prop inside a room, and the camera may stand anywhere (walls between it and the room are hidden automatically); never change place or rooms unless the director asks. 
 LIGHTS: ${Object.entries(LIGHTS).map(([k,l])=>k+' ('+l.ar+')').join(', ')}. PLACES: ${Object.keys(PLACES).join(', ')}. RATIOS: ${Object.keys(RATIOS).join(', ')}. LENS mm: 18-135.
 
 OUTPUT SCHEMA:
 {"say":"one or two short Egyptian-Arabic sentences telling the director what you set and anything you could not do",
  "actors":[{"name":"Arabic name","desc":"optional look description","h":1,"x":0,"z":0,"rot":0,"face":"optional","pose":"idle","j":{},"head":0,"hold":"optional: ${Object.keys(HOLD).join('|')}"}],
  "props":[{"type":"table","x":0,"z":0,"rot":0}],
- "cam":{"az":0,"h":1.55,"d":4.2,"lens":35,"tx":0,"ty":1.25,"tz":0},
- "light":"day","place":"room","placeDesc":"English one-line setting","ratio":"9:16","extra":"optional short Arabic director notes for things the mannequins cannot show (expressions, eyes, hands detail)"}
+ "cam":{"frame":"close|mcu|medium|full|wide","on":["names the camera is on"],"az":0,"h":1.55,"lens":35},
+ "light":"day","place":"room","placeDesc":"English one-line setting","ratio":"9:16","extra":"optional short Arabic director notes for things the mannequins cannot show (expressions, eyes, hands detail)",
+ "setup":["Arabic line"],"acts":["Arabic line"],"remove":["name of a person to remove"],"removeProps":["prop type to remove"],
+ "check":[{"req":"one requirement of the director, in short Egyptian Arabic","ok":true}]}
+CAMERA: always send "frame" and "on" when you build or when the director mentions the camera or shot size: close = face, mcu = chest up, medium = waist up, full = whole body, wide = whole body with much space. "az" is the side the camera stands on (0 = front of the room, 90 = from +x) and "h" its height (low angle 0.5, eye level 1.5, high angle 2.6). The app computes the distance and the aim exactly, so do not send d/tx/ty/tz unless no frame fits. People not in "on" may be cut or outside the frame.
+CHECK: list EVERY separate requirement in the director's words (each person, position, facing, pose, object, movement, camera size/angle) as its own item. In a review, ok must be true only if the measured facts or the image prove it.
 POSE LOCK: a mannequin with "poseLocked":true has some joints measured precisely from the photo, listed in "lockedJoints". The app KEEPS those joints whatever you send, unless you put "keepPose":false on it (do that only when the director asks to change that person's movement or the review shows it is clearly wrong). Everything NOT in lockedJoints is yours to set from the photo: e.g. legs hidden behind a table or sofa are not measured, so decide from the photo if the person is sitting (pose "sit" plus a chair or sofa under them) or standing. You may still move, turn or rename it.
-RULES: "actors" is the FULL final cast (max 6) in any order; keep the same names for the same people; people not listed are removed. "props" is the FULL final prop list (omit the key to keep props unchanged). Omit cam/light/place/ratio to keep them. h is body height scale (child about 0.7). Frame everyone inside the camera view unless told otherwise. When an image of the current render is attached for review, compare it with the request (and with the reference photo if one is attached) and return corrected full JSON; if it already matches well, return {"ok":true,"say":"..."}.`;
+RULES: max 6 actors; keep the exact same names for the same people. In a first build "actors" is the full cast. In a CHANGE or a REVIEW send only the people and fields that change: anything you omit (a person, a prop, pose, j, x, z, camera field, setup, acts) stays exactly as it is; to delete use "remove"/"removeProps"; send "setup":[] or "acts":[] only to clear them. Never change something the director did not ask for. "onProp" in the state means that person is sitting or lying on that prop: do not send x/z/pose for them unless they must leave it. A small prop may carry "on":"table" to stand on that surface. h is body height scale (child about 0.7). If the director gives no shot size, use frame full on everyone. When an image of the current render is attached for review, compare it with the request (and with the reference photo if one is attached) and return corrected full JSON; if it already matches well, return {"ok":true,"say":"..."}.`;
 function gemState(){return JSON.stringify({ratio:S.ratio,cam:S.cam,light:S.light.id,place:S.place,placeDesc:S.placeDesc,extra:S.extra||'',rooms:S.place==='custom'?S.rooms:undefined,
- actors:S.actors.map(A=>({name:A.name,band:bandName(A.color)[1],poseLocked:mimLock.has(A.id),lockedJoints:mimLock.has(A.id)?[...mimLock.get(A.id)]:[],desc:A.desc||'',h:A.h||1,x:A.x,z:A.z,rot:A.rot,pose:A.pose,j:A.j||{},head:A.head||0})),
- props:(S.props||[]).map(P=>({type:P.type,x:P.x,z:P.z,rot:P.rot||0}))})}
+ actors:S.actors.map(A=>({name:A.name,band:bandName(A.color)[1],poseLocked:mimLock.has(A.id),lockedJoints:mimLock.has(A.id)?[...mimLock.get(A.id)]:[],desc:A.desc||'',h:A.h||1,x:A.x,z:A.z,rot:A.rot,pose:A.pose,j:A.j||{},head:A.head||0,hold:A.hold||undefined,onProp:A.on||undefined})),setup:gemLines.setup,acts:gemLines.acts,framing:gemLines.frame&&gemLines.sig===camKey()?{frame:gemLines.frame.f,on:gemLines.frame.on}:undefined,
+ props:(S.props||[]).map(P=>({type:P.type,x:P.x,z:P.z,rot:P.rot||0,on:P.on?(S.props.find(q=>q.id===P.on)||{}).type:undefined}))})}
+let gemLines={setup:[],acts:[],frame:null},gemNewF=0;
 function gemParse(t){t=String(t||'').replace(/```(?:json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('جيميناي ما ردّش بأوامر مفهومة. جرّب تاني.');return JSON.parse(t.slice(a,b+1))}
-function gemApply(o,keepSk){const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];snapHist();
- if(Array.isArray(o.actors)){const pool=S.actors.slice(),out=[],JK=new Set(JOINTS.map(x=>x[0]));
+/* وضع مش في القايمة: أقرب اسم أو معنى، بدل ما الدمية تقف عادي من غير ما تقول */
+function gemPose(v){v=String(v||'').trim();if(!v)return'';if(POSES[v])return v;const l=v.toLowerCase().replace(/[^a-z\u0600-\u06ff]/g,''),al={sitting:'sit',seated:'sit',standing:'idle',stand:'idle',walking:'walk',running:'run',lying:'fallen',sleeping:'sleep',kneeling:'kneel',crouching:'crouch',hugging:'hug',pointing:'point',talking:'talk',crying:'cry',laughing:'laugh'};if(al[l])return al[l];
+ const n=norm(v);return Object.keys(POSES).find(k=>l.length>3&&k.toLowerCase()===l)||Object.keys(POSES).find(k=>POSES[k].ar&&norm(POSES[k].ar)===n)||''}
+/* follow: تعديل على مشهد موجود. أي حاجة ما اتبعتتش بتفضل زي ما هي */
+function gemApply(o,keepSk,follow,pins){const num=(v,d,a,b)=>{v=+v;return v!==''&&v!=null&&isFinite(v)?clampN(v,a,b):d},nz=(v,d,a,b)=>v==null?d:num(v,d,a,b),rep=[];snapHist();const prev0=new Map((S.props||[]).map(P=>[P.id,{x:P.x,z:P.z}]));
+ if(Array.isArray(o.actors)){const pool=S.actors.slice(),out=[],JK=new Set(JOINTS.map(x=>x[0])),rm=(Array.isArray(o.remove)?o.remove:[]).map(norm);
   for(const it of o.actors.slice(0,6)){if(!it||typeof it!=='object')continue;const name=String(it.name||'').trim()||('شخص '+(out.length+1));
-   let A=pool.find(a=>a.name===name);if(!A)A=pool.find(a=>!o.actors.some(x=>x&&String(x.name||'').trim()===a.name));
-   if(A)pool.splice(pool.indexOf(A),1);else{const used=new Set(out.map(a=>a.color).concat(pool.map(a=>a.color)));A={id:'a'+Date.now()+out.length,color:COLORS.find(c=>!used.has(c))||COLORS[out.length%COLORS.length],x:0,z:0,rot:0,pose:'idle',h:1,head:0,desc:''}}
-   A.name=name;if(it.desc!=null)A.desc=String(it.desc);A.h=num(it.h,A.h||1,.5,1.3);A.x=+num(it.x,A.x,-12,12).toFixed(2);A.z=+num(it.z,A.z,-12,12).toFixed(2);A.rot=Math.round(num(it.rot,A.rot||0,-360,360));
-   {const lk=it.keepPose!==false&&mimLock.get(A.id);if(!lk)mimLock.delete(A.id);const old=A.j||{},oh=A.head||0;A.pose=POSES[it.pose]?it.pose:'idle';const j={};if(it.j&&typeof it.j==='object')for(const k in it.j)if(JK.has(k)&&isFinite(+it.j[k]))j[k]=Math.round(+it.j[k]);
-    A.head=Math.round(num(it.head,0,-90,90));if(lk){for(const k of lk){if(k==='head')A.head=oh;else if(old[k]!=null)j[k]=old[k]}}A.j=j}A._face=it.face;if(it.hold!==undefined)A.hold=HOLD[it.hold]?it.hold:'';A.on='';A.onId='';out.push(A)}
-  const gone=pool.map(a=>a.name);S.actors=out;if(gone.length)rep.push('🗑️ شلت: '+gone.join('، '));if(!S.actors.find(a=>a.id===S.sel))S.sel=S.actors[0]&&S.actors[0].id}
- if(Array.isArray(o.props)){S.props=o.props.filter(p=>p&&PROPS[p.type]).slice(0,12).map((p,i)=>({id:'p'+Date.now()+i,type:p.type,x:+num(p.x,0,-12,12).toFixed(2),z:+num(p.z,0,-12,12).toFixed(2),rot:Math.round(num(p.rot,0,-360,360))}));syncProps()}
+   let A=pool.find(a=>norm(a.name)===norm(name)),nw=0;if(!A&&!follow)A=pool.find(a=>!o.actors.some(x=>x&&norm(x.name)===norm(a.name)));
+   if(A){pool.splice(pool.indexOf(A),1);if(norm(A.name)!==norm(name)){nw=1;A.on='';A.onId='';A.hold='';A.j={};A.pose='idle'}}else{nw=1;const used=new Set(out.map(a=>a.color).concat(pool.map(a=>a.color)));A={id:'a'+Date.now()+out.length,color:COLORS.find(c=>!used.has(c))||COLORS[out.length%COLORS.length],x:0,z:0,rot:0,pose:'idle',j:{},h:1,head:0,desc:'',hold:'',on:'',onId:''}}
+   A.name=name;if(it.desc!=null)A.desc=String(it.desc);A.h=nz(it.h,A.h||1,.5,1.3);const x0=A.x,z0=A.z;
+   const ps=it.pose==null||it.pose===''?'':gemPose(it.pose);if(it.pose&&!ps)rep.push('⚠️ '+name+': وضع «'+it.pose+'» مش موجود عندي، فسيبت وضعه');
+   const j={};let jn=0;if(it.j&&typeof it.j==='object')for(const k in it.j)if(JK.has(k)&&isFinite(+it.j[k])){j[k]=Math.round(+it.j[k]);jn++}
+   const nx=+nz(it.x,A.x,-12,12).toFixed(2),nz2=+nz(it.z,A.z,-12,12).toFixed(2),mvd=Math.hypot(nx-x0,nz2-z0)>.12,np=!!ps&&ps!==A.pose;
+   /* اللي قاعد أو نايم على حاجة بيفضل عليها، إلا لو اتنقل أو وضعه اتغيّر */
+   const stay=!nw&&A.on&&!mvd&&!np;
+   if(!stay){A.x=nx;A.z=nz2;A.rot=Math.round(nz(it.rot,A.rot||0,-360,360));A.on='';A.onId=''}
+   {const lk=it.keepPose!==false&&mimLock.get(A.id);if(!lk&&it.keepPose===false)mimLock.delete(A.id);const old=A.j||{},oh=A.head||0;
+    if(!stay&&old.up){delete old.up}if(np){A.pose=ps;A.j=j}else A.j=Object.assign({},old,j);A.head=Math.round(nz(it.head,np?0:oh,-90,90));
+    if(lk){for(const k of lk){if(k==='head')A.head=oh;else if(old[k]!=null)A.j[k]=old[k]}}}
+   A._ground=!stay&&(nw||np||jn>0||mvd);A._face=stay?'':it.face;if(it.hold!==undefined&&it.hold!==null)A.hold=HOLD[it.hold]?it.hold:'';out.push(A)}
+  if(follow){for(const a of pool.slice())if(!rm.includes(norm(a.name))){pool.splice(pool.indexOf(a),1);out.push(a)}S.actors=S.actors.filter(a=>out.includes(a)).concat(out.filter(a=>!S.actors.includes(a))).slice(0,6)}else S.actors=out;
+  const gone=pool.map(a=>a.name);if(gone.length)rep.push('🗑️ شلت: '+gone.join('، '))}
+ else if(Array.isArray(o.remove)&&o.remove.length){const rm=o.remove.map(norm),g=S.actors.filter(a=>rm.includes(norm(a.name)));if(g.length&&g.length<S.actors.length){S.actors=S.actors.filter(a=>!g.includes(a));rep.push('🗑️ شلت: '+g.map(a=>a.name).join('، '))}}
+ if(!S.actors.find(a=>a.id===S.sel))S.sel=S.actors[0]&&S.actors[0].id;
+ /* الأشياء: نفس القطعة بتفضل بنفس رقمها، فاللي قاعد عليها واللي محطوط فوقها ما يقعش */
+ if(Array.isArray(o.props)||Array.isArray(o.removeProps)){const old=(S.props||[]).slice(),L=(Array.isArray(o.props)?o.props:[]).filter(p=>p&&PROPS[p.type]),bad=[...new Set((Array.isArray(o.props)?o.props:[]).filter(p=>p&&!PROPS[p.type]).map(p=>p.type))],out=[],want=[];if(bad.length)rep.push('⚠️ مش موجودين في الدليل: '+bad.join('، '));
+  L.slice(0,follow?20:12).forEach((p,i)=>{const c=old.filter(q=>q.type===p.type).sort((a,b)=>p.x==null?0:Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0],P=c||{id:'p'+Date.now()+i,type:p.type,x:0,z:0,rot:0};if(c)old.splice(old.indexOf(c),1);
+   const x=+nz(p.x,P.x,-12,12).toFixed(2),z=+nz(p.z,P.z,-12,12).toFixed(2);if(P.on&&!p.on&&Math.hypot(x-P.x,z-P.z)>.1)P.on='';if(!P.on){P.x=x;P.z=z}P.rot=Math.round(nz(p.rot,P.rot||0,-360,360));out.push(P);if(p.on)want.push([P,p.on])});
+  const rp=Array.isArray(o.removeProps)?o.removeProps.slice():[];if(follow)for(const q of old){const k=rp.indexOf(q.type);if(k>=0)rp.splice(k,1);else out.push(q)}
+  S.props=out;for(const[P,t]of want){const F=S.props.filter(q=>q!==P&&q.type===t&&isSurf(t)).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];if(F&&PROPS[P.type].t){P.on=F.id;P.x=F.x;P.z=F.z}}
+  const ids=new Set(S.props.map(p=>p.id));for(const P of S.props)if(P.on&&!ids.has(P.on))P.on='';for(const A of S.actors)if(A.on&&!ids.has(A.onId)){A.on='';A.onId='';if(A.j)delete A.j.up;A._ground=1}}
+ /* الكروكي: مكان كل اسم على الرسمة هو مكانه بالظبط، مش تقدير جيميناي */
+ if(pins)for(const q of pins){const T=q.type?(S.props||[]).filter(p=>p.type===q.type&&!pins.some(z=>z._u===p.id)).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0]:S.actors.find(a=>norm(a.name)===norm(q.t));if(!T)continue;q._u=T.id;if(q.type||!T.on){T.x=q.x;T.z=q.z;if(q.type)T.on=''}if(q.to&&!q.type){T.rot=Math.round(Math.atan2(q.to[0]-q.x,q.to[1]-q.z)*R2D);T._face=''}}
+ if(pins)pins.forEach(q=>delete q._u);
+ /* القطعة اتحركت؟ اللي قاعد عليها يتحرك معاها */
+ for(const P of S.props||[]){const w=prev0.get(P.id);if(w&&(w.x!==P.x||w.z!==P.z))for(const A of S.actors)if(A.on&&A.onId===P.id){A.x=+(A.x+P.x-w.x).toFixed(2);A.z=+(A.z+P.z-w.z).toFixed(2)}}
+ syncProps();
  for(const A of S.actors){const f=A._face;delete A._face;if(!f)continue;let tx,tz;
-  if(f==='camera'){tx=cam.position.x;tz=cam.position.z}else{const B=S.actors.find(a=>a.name===f&&a!==A);const P=!B&&(S.props||[]).find(p=>p.type===f);const T=B||P;if(!T)continue;tx=T.x;tz=T.z}
+  if(f==='camera'){tx=cam.position.x;tz=cam.position.z}else{const B=S.actors.find(a=>a.name===f&&a!==A);const P=!B&&(S.props||[]).find(p=>p.type===f);const N=!B&&!P&&S.actors.find(a=>a!==A&&norm(a.name)===norm(f));const T=B||P||N;if(!T)continue;tx=T.x;tz=T.z}
   if(Math.hypot(tx-A.x,tz-A.z)>.05)A.rot=Math.round(Math.atan2(tx-A.x,tz-A.z)*R2D)}
- if(o.cam&&typeof o.cam==='object'){const c=S.cam,k=o.cam;c.az=Math.round(num(k.az,c.az,-360,360));c.h=+num(k.h,c.h,.1,10).toFixed(2);c.d=+num(k.d,c.d,.6,30).toFixed(2);c.lens=Math.round(num(k.lens,c.lens,14,135));c.tx=+num(k.tx,c.tx,-12,12).toFixed(2);c.ty=+num(k.ty,c.ty,0,4).toFixed(2);c.tz=+num(k.tz,c.tz,-12,12).toFixed(2)}
+ if(gemLines.frame&&gemLines.sig!==camKey())gemLines.frame=null;/* حرّكت الكاميرا بإيدك: كادرك إنت يفضل */
+ if(o.cam&&typeof o.cam==='object'&&(FRM[o.cam.frame]||gemLines.frame&&Array.isArray(o.cam.on)))gemLines.frame={f:FRM[o.cam.frame]?o.cam.frame:gemLines.frame.f,on:Array.isArray(o.cam.on)?o.cam.on:[].concat(o.cam.on||[]),h:o.cam.h!=null?clampN(+o.cam.h||1.5,.1,10):0,keep:o.cam.lens!=null?1:0};
+ else if(o.cam&&typeof o.cam==='object'&&gemLines.frame){if(['d','tx','ty','tz'].some(k=>o.cam[k]!=null))gemLines.frame=null;else if(o.cam.h!=null)gemLines.frame.h=clampN(+o.cam.h||1.5,.1,10)}
+ if(o.cam&&typeof o.cam==='object'){const c=S.cam,k=o.cam;c.az=Math.round(nz(k.az,c.az,-360,360));c.h=+nz(k.h,c.h,.1,10).toFixed(2);c.d=+nz(k.d,c.d,.6,30).toFixed(2);c.lens=Math.round(nz(k.lens,c.lens,14,135));c.tx=+nz(k.tx,c.tx,-12,12).toFixed(2);c.ty=+nz(k.ty,c.ty,0,4).toFixed(2);c.tz=+nz(k.tz,c.tz,-12,12).toFixed(2)}
  if(o.light&&LIGHTS[o.light])S.light=Object.assign({id:o.light},LIGHTS[o.light]);
  if(o.place&&PLACES[o.place]){S.place=o.place;buildPlace()}if(typeof o.placeDesc==='string')S.placeDesc=o.placeDesc.slice(0,300);
- if(o.ratio&&RATIOS[o.ratio]&&!HO){S.ratio=o.ratio;size()}if(typeof o.extra==='string')S.extra=o.extra.slice(0,800);
- syncActors();applyCam();for(const A of S.actors){const ob=actorObjs[A.id];if(ob&&!(POSES[A.pose]||{}).lay)mimGround(ob,A)}
+ if(o.ratio&&RATIOS[o.ratio]&&!HO){S.ratio=o.ratio;size()}syncActors();applyCam();for(const A of S.actors){const g=A._ground;delete A._ground;const ob=actorObjs[A.id];if(g&&ob&&!(A.j||{}).up&&!(POSES[A.pose]||{}).lay)mimGround(ob,A)}
  rep.push(...gemSafe());if(keepSk&&S.sketch.strokes.concat(S.sketch.labels).some(x=>!x.ref)){S.sketch.strokes=S.sketch.strokes.filter(x=>x.ref);S.sketch.labels=S.sketch.labels.filter(x=>x.ref);rep.push('🗺️ رسمك اتحوّل لكروكي مربوط بالمشهد (لو عايز رسمك الأصلي دوس ↶)')}gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}return rep}
+/* حجم اللقطة بالظبط: المسافة ونقطة النظر بتتحسب من راس الشخص نفسه، واقف أو قاعد أو نايم */
+const FRM={close:[.24,.36,50],mcu:[.26,.62,50],medium:[.3,1,40],full:[.3,9,35],wide:[.9,9,28]};
+const camKey=()=>JSON.stringify([S.cam.az,S.cam.h,S.cam.d,S.cam.lens,S.cam.tx,S.cam.ty,S.cam.tz]);
+function gemFrame(sent){const F=gemLines.frame;if(!F||!FRM[F.f])return'';const T=S.actors.filter(a=>!F.on.length||F.on.some(n=>norm(n)===norm(a.name)));if(!T.length)return'';
+ syncActors();scene.updateMatrixWorld();const[up,dn,ln]=FRM[F.f],P=[],c=S.cam;for(const A of T){const m=mimPts(actorObjs[A.id]),h=A.h||1,hd=m[7].clone().add(m[8]).multiplyScalar(.5),nose=m[0],body=dn>2?[15,16,23,24,25,26,27,28]:dn>=1?[11,12,13,14]:dn>.5?[11,12]:[];P.push([hd.x,hd.y+up*h,hd.z],[hd.x,dn>2?Math.max(0,Math.min(...[27,28].map(k=>m[k].y))-.12):hd.y-dn*h,hd.z]);const r=camRight();const add=(q,w)=>{const y=dn>2?q.y:Math.max(q.y,hd.y-dn*h);for(const k of[-w,w])P.push([q.x+r[0]*k*h,y,q.z+r[1]*k*h])};add(hd,.2);add(nose,.05);for(const k of body)add(m[k],.12)}
+ if(sent.lens==null&&!F.keep)c.lens=ln;const mid=k=>(Math.min(...P.map(p=>p[k]))+Math.max(...P.map(p=>p[k])))/2;c.tx=r2(mid(0));c.ty=r2(Math.max(.1,mid(1)));c.tz=r2(mid(2));if(sent.h==null&&!F.h)c.h=r2(Math.max(.4,c.ty+.08));else if(F.h)c.h=F.h;
+ const fits=()=>{applyCam();cam.updateMatrixWorld();return P.every(p=>{const v=new THREE.Vector3(...p).project(cam);return v.z<1&&Math.abs(v.x)<.94&&Math.abs(v.y)<.97})},b=roomBox(),inR=()=>{const q=cam.position;return!b||b.custom||q.x>b.x0+.12&&q.x<b.x1-.12&&q.z>b.z0+.12};
+ let out='';for(let k=0;k<14;k++){let d=.6;for(;d<16;d+=.05){c.d=r2(d);if(fits())break}if(inR()||c.lens<=18)break;c.lens=Math.max(18,Math.round(c.lens*.88))}
+ if(!inR()){for(let d=c.d;d>.6;d-=.1){c.d=r2(d);applyCam();if(inR())break}out='⚠️ المكان ضيق على حجم اللقطة ده من الناحية دي، فقرّبت الكاميرا للحيطة'}
+ if(F.f==='wide'&&inR()){const d0=c.d;for(let d=d0*1.4;d>d0;d-=.1){c.d=r2(d);applyCam();if(inR())break}if(!inR())c.d=d0}
+ F.h=c.h;F.keep=1;gemLines.sig=camKey();applyCam();return out}
 /* قاعد ومافيش تحته حاجة؟ يتحط كرسي */
 function seatFix(rep){let add=0;for(const A of S.actors){const p=poseOf(A);if(p.ns||A.on)continue;if(p.lay||Math.abs(p.px||0)>50||Math.abs(p.pz||0)>50)continue;if(!((p.hL||0)>=55&&(p.hR||0)>=55))continue;
   const under=(S.props||[]).some(P=>{if(P.type!=='chair'&&P.type!=='sofa'&&P.type!=='box'&&P.type!=='bed'&&P.type!=='bench'&&P.type!=='armchair')return false;const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=A.x-P.x,dz=A.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);return Math.abs(lx)<d.w/2+.2&&Math.abs(lz)<d.d/2+.25});
@@ -1298,6 +1348,7 @@ function gemSafe(force){const rep=[],c=S.cam,PB=placeBounds(),room=!!PB.room;
  if(!camOk()){let ok=false;for(let d=c.d;d>=.8;d-=.2){c.d=+d.toFixed(2);if(camOk()){ok=true;break}}
   if(!ok){c.az=0;c.d=3;camOk()}rep.push('🎥 الكاميرا كانت ورا الحيطة، رجّعتها جوه')}
  if(!S.actors.length){applyCam();return rep}
+ if(!force&&gemLines.frame){applyCam();return rep}
  const inF=()=>{applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld();const a=c.az*DEG,rx=Math.cos(a)*.3,rz=-Math.sin(a)*.3;const cp=cam.position;return S.actors.every(A=>{const h=A.h||1;if(Math.hypot(A.x-cp.x,A.z-cp.z)<.9)return false;return[[0,.05],[0,1.9*h],[1,1.3*h],[-1,1.3*h]].every(([k,y])=>{const v=new THREE.Vector3(A.x+k*rx,y,A.z+k*rz).project(cam);return v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<.97})})};
  if(force||!inF()){if(force){c.d=2.5;c.lens=Math.max(c.lens,28)}const cx=S.actors.reduce((s,A)=>s+A.x,0)/S.actors.length,cz=S.actors.reduce((s,A)=>s+A.z,0)/S.actors.length;
   c.tx=+cx.toFixed(2);c.tz=+cz.toFixed(2);c.ty=1;if(!camOk()){c.az=0;camOk()}let ok=inF();
@@ -1332,38 +1383,77 @@ function skDragTo(h,x,y){const o=skObj(h.ref);if(!o)return;
  else{const w=skToWorld(x,y);if(!w)return;o.rot=Math.round(Math.atan2(w[0]-o.x,w[1]-o.z)*R2D)}
  syncActors();syncProps();const keep=S.sketch.map;gemSketch();S.sketch.map=keep;skDraw();req()}
 
+/* أسماء الكروكي بأماكنها الحقيقية في المشهد، واتجاه كل سهم مرسوم من شخص */
+function gemPins(){const k=S.sketch,L=k.labels.filter(l=>!l.ref),H=k.strokes.filter(x=>!x.ref&&x.p&&x.p.length>1);if(!k.map)k.map={cx:0,cz:0,az:S.cam.az};
+ return L.map(l=>{const w=skToWorld(l.x,l.y),n=norm(l.t),ty=Object.keys(PROPS).find(t=>norm(PROPS[t].ar)===n)||'',q={t:l.t,type:ty,x:+w[0].toFixed(2),z:+w[1].toFixed(2)};
+  if(!ty){let b=null;for(const st of H){let a=st.p[0],e=st.p[st.p.length-1],D=p=>Math.hypot(p[0]-l.x,(p[1]-l.y)*.75);if(D(e)<D(a)){const t=a;a=e;e=t}let len=0;for(let i=1;i<st.p.length;i++)len+=Math.hypot(st.p[i][0]-st.p[i-1][0],st.p[i][1]-st.p[i-1][1]);const d=Math.hypot(e[0]-a[0],e[1]-a[1]);if(d<.06||d/len<.8||D(a)>.09||D(e)-D(a)<.04)continue;if(!b||d>b.d)b={d,e}}if(b){const g=skToWorld(b.e[0],b.e[1]);q.to=[+g[0].toFixed(2),+g[1].toFixed(2)]}}return q})}
+/* أرقام مقيسة من المشهد نفسه: المراجعة بتحكم عليها، مش على الصورة بس */
+function gemFacts(){applyCam();cam.updateMatrixWorld();syncActors();scene.updateMatrixWorld();const f2=v=>+v.toFixed(2),pj=(x,y,z)=>new THREE.Vector3(x,y,z).project(cam),L=S.actors.map(A=>({A,p:pj(A.x,(A.j&&A.j.up||0)+1.1*(A.h||1),A.z)})).sort((a,b)=>a.p.x-b.p.x),o=['Left to right in the frame: '+L.map(q=>q.A.name).join(', ')+'.','Camera: '+(gemLines.frame?'shot size '+gemLines.frame.f+' on '+(gemLines.frame.on.join(', ')||'everyone')+' (computed exactly), ':'')+'side az='+S.cam.az+', height '+S.cam.h+' m, distance '+S.cam.d+' m, lens '+S.cam.lens+' mm.'];
+ for(const{A,p}of L){const ob=actorObjs[A.id],m=ob&&mimPts(ob),tg=[{n:'the camera',x:cam.position.x,z:cam.position.z}].concat(S.actors.filter(a=>a!==A).map(a=>({n:a.name,x:a.x,z:a.z})),(S.props||[]).map(q=>({n:q.type,x:q.x,z:q.z}))).map(t=>{let d=Math.atan2(t.x-A.x,t.z-A.z)/DEG-(A.rot||0);d=((d+540)%360)-180;return[Math.abs(d),t.n,Math.hypot(t.x-A.x,t.z-A.z)]}).filter(t=>t[2]>.15).sort((a,b)=>a[0]-b[0]);
+  const np=(S.props||[]).map(q=>{const e=ext(q,A.x,A.z);return[Math.hypot(Math.max(0,e[0]),Math.max(0,e[1])),q.type]}).sort((a,b)=>a[0]-b[0])[0];
+  o.push('- '+A.name+': x='+f2(A.x)+' z='+f2(A.z)+', pose '+A.pose+(A.on?', sitting/lying on the '+A.on:'')+(A.hold?', holding '+A.hold:'')+', facing '+(tg[0]&&tg[0][0]<25?tg[0][1]:'nothing in particular (nearest: '+(tg[0]?tg[0][1]+' '+Math.round(tg[0][0])+' deg off':'-')+')')+', '+(Math.abs(p.x)<.97&&Math.abs(p.y)<.97&&p.z<1?'inside the frame':'OUTSIDE THE FRAME')+(m?', left wrist at '+[m[15].x,m[15].y,m[15].z].map(f2)+', right wrist at '+[m[16].x,m[16].y,m[16].z].map(f2)+' (x, height, z)':'')+(np?', '+f2(np[0])+' m from the '+np[1]:'')+S.actors.filter(a=>a!==A).map(a=>', '+f2(Math.hypot(a.x-A.x,a.z-A.z))+' m from '+a.name).join('')+'.')}
+ return o.join('\n')}
+/* الأفعال المعروفة بينفّذها محرك الدمى نفسه، بالتلامس والمسافات المظبوطة */
+function gemLinesOk(L){const good=[],bad=[];for(const l of(L||[]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,10)){let ok=false;try{const p=parseLine(l);ok=!!(p.cl.length&&p.cl[0].subs.length)}catch(e){}(ok?good:bad).push(l)}return{good,bad}}
+function gemSetup(L,note){if(!L.length)return[];const keep=S.extra;S.extra=L.join('\n');let R;try{R=execAll(true)}finally{S.extra=keep}S.actors.forEach(x=>{if(!x.on)pushOut(x)});syncActors();syncProps();S.xmode='state';return R.rep}
+/* مشهد البداية الجاهز (أحمد وكريم) مش شغل المستخدم */
+function gemFresh(){const f=fresh();return S.actors.length===f.actors.length&&!(S.props||[]).length&&S.actors.every((a,i)=>a.name===f.actors[i].name&&a.x===f.actors[i].x&&a.z===f.actors[i].z&&a.pose===f.actors[i].pose)}
+const gemAsk=async(parts,step,hist)=>{const run=x=>CORE.gemRun(x,step,{sys:false,sysExtra:GEM_SYS,history:hist||[],temp:.1,preview:false,speed:'deep',json:true,maxOut:32768});try{return gemParse(await run(parts))}catch(e){if(!(e instanceof SyntaxError)&&!/مفهومة/.test(e.message))throw e;step('🔁 الرد جه ناقص، بطلبه تاني…');return gemParse(await run(parts.concat('Your last reply was not valid JSON. Send ONE complete valid JSON object only.')))}};
 async function gemGo(fromSk,auto){fromSk=fromSk===true;const tb=$(fromSk?'skGemTxt':'gemTxt'),t=auto||tb.value.trim(),n=fromSk||auto?'':$('gemN').value;
  if(fromSk&&!S.sketch.strokes.concat(S.sketch.labels).some(x=>!x.ref)&&!t){toast('ارسم أو حط اسم جديد على الكروكي الأول. ولو عايز تحرّك حد بس، اسحب اسمه بالقلم.',4000);return}if(!fromSk&&!t&&!n){toast('اكتب وصف المشهد الأول');return}
  if(!CORE.gemKey()){CORE.agentKeyBox();return}
  const b=$(fromSk?'skGem':'gemGo'),rp=$(fromSk?'skGemRep':'gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
- const log=[];try{
-  const skL0=S.sketch.labels.filter(l=>!l.ref),skLab=fromSk?(skL0.length?skL0:S.sketch.labels).map(l=>'"'+l.t+'" at x='+((l.x-.5)*7).toFixed(1)+', z='+((l.y-.55)*5.5).toFixed(1)).join('; '):'';
-  const req_=fromSk?'Build the scene from the attached hand-drawn top-down sketch (كروكي). Top of the sketch = far wall, bottom = camera side, left/right exactly as the camera sees. Use the camera with az=0 on the bottom side unless the director says otherwise. Thin rings, rectangles and arrows that match the current scene state are the scene as it is now; the director\'s new hand-drawn marks and the labels listed here are the wanted changes. Each label marks a person (a name) or an object (a prop name in Arabic); its center in room coordinates: '+skLab+'. Drawn rectangles are furniture (table/desk/sofa/counter/door), small circles are people; an arrow or line from a person shows where they face. Every person-name label becomes a mannequin with that name; every object becomes the matching prop type. Do not add people who are not on the sketch.'+(t?'\nDirector notes: '+t:''):(n?'عدد الأشخاص: '+n+'\n':'')+(t||'');
+ const log=[];let best=null,last=null;try{
+  /* تعديل: نرجع لأول كادر، لأن الحركات بتتنفّذ منه تاني */
+  if(S.snapA&&S.snapA.run&&S.snapB&&same(S.actors,S.snapB.actors)){S.actors=JSON.parse(JSON.stringify(S.snapA.actors));syncActors()}
+  if(S.snapA&&S.snapA.run){S.snapA=S.snapB=null;window._fullA=window._fullB=null}
+  const names=S.actors.filter(a=>norm(t).includes(norm(a.name))),follow=gemHist.length>0||!auto&&!fromSk&&!gemFresh()&&!gemNewF;gemNewF=0;
+  if(follow&&!gemHist.length&&S.xmode==='move'&&!gemLines.acts.length)gemLines.acts=gemLinesOk(linesNow()).good;
+  if(!follow){gemLines={setup:[],acts:[],frame:null};S.xmode='';S.extra=''}
+  /* وضعية مقروءة من صورة: لما تطلب بالكلام تغيير حركة حد، كلامك يكسب */
+  if(!auto&&gemHist.length)for(const a of(names.length?names:S.actors))mimLock.delete(a.id);
+  const pins=fromSk?gemPins():null,hand=pins&&pins.length,skLab=pins?(hand?pins.map(q=>'"'+q.t+'" at x='+q.x+', z='+q.z+(q.to?' facing toward x='+q.to[0]+', z='+q.to[1]:'')).join('; '):S.sketch.labels.map(l=>{const o=skObj(l.ref);return o?'"'+l.t+'" at x='+o.x+', z='+o.z:''}).filter(Boolean).join('; ')):'';
+  const req_=fromSk?'Apply the attached hand-drawn top-down sketch (كروكي). Bottom of the sketch = the camera side, top = far side, left/right exactly as the camera sees; the camera is now at az='+S.cam.az+', keep that az. Thin rings, rectangles and arrows that match the current scene state are the scene as it is now; the director\'s new hand-drawn marks and the labels listed here are the wanted changes. Each label marks a person (a name) or an object (a prop name in Arabic). Exact room coordinates, already measured by the app, use them as they are: '+skLab+'. Drawn rectangles are furniture (table/desk/sofa/counter/door), small circles are people; an arrow or line from a person shows where they face. Every person-name label becomes a mannequin with that name; every object becomes the matching prop type. Do not add people who are not on the sketch.'+(t?'\nDirector notes: '+t:''):(n?'عدد الأشخاص: '+n+'\n':'')+(t||'');
   const skBlob=fromSk?await new Promise(r=>skc.toBlob(r,'image/jpeg',.85)):null;
   const ph=gemPhoto||mimRef,refBlob=ph?await fetch(ph).then(r=>r.blob()).catch(()=>null):null;if(refBlob&&ph)mimRef=ph;
-  const parts=['CURRENT SCENE STATE:\n'+gemState(),(gemHist.length?'DIRECTOR CHANGE REQUEST (modify the current scene, keep everything else):\n':'DIRECTOR REQUEST (build the scene):\n')+req_];
-  if(skBlob)parts.push('Hand-drawn sketch:',{blob:skBlob});
-  const follow=gemHist.length>0;if(refBlob)parts.push(follow?'Original reference photo, for context only. The director is now changing the scene on purpose: the change request above wins over this photo wherever they differ.':'Attached reference photo of the wanted shot: copy who stands where, body poses, facing and props from it (not faces or clothes).',{blob:refBlob});
-  const poseSig=()=>JSON.stringify(S.actors.map(A=>[A.id,A.pose,A.j,A.head])),sig0=poseSig();
-  let txt=await CORE.gemRun(parts,step,{sys:false,sysExtra:GEM_SYS,history:gemHist.slice(-6),temp:.3,preview:false});
-  let o=gemParse(txt);log.push(...gemApply(o,fromSk));if(o.say)log.push('🤖 '+o.say);
+  const parts=['CURRENT SCENE STATE:\n'+gemState(),(follow?'DIRECTOR CHANGE REQUEST (modify the current scene, send only what changes, everything you omit stays; if the words clearly describe a whole new scene with other people, send all its people and put the old ones in "remove"):\n':'DIRECTOR REQUEST (build the scene):\n')+req_];
+  if(skBlob)parts.push('Hand-drawn sketch:',{blob:skBlob});const again=gemHist.length>0;
+  if(refBlob)parts.push(again?'Original reference photo, for context only. The director is now changing the scene on purpose: the change request above wins over this photo wherever they differ.':'Attached reference photo of the wanted shot: copy who stands where, body poses, facing and props from it (not faces or clothes).',{blob:refBlob});
+  const poseSig=()=>JSON.stringify(S.actors.map(A=>[A.id,A.pose,A.j,A.head])),sig0=poseSig();let bad=[],notes='';
+  const put=(o,fl)=>{const R=gemApply(o,fromSk,fl,hand?pins:null);let touched=false;
+   if(Array.isArray(o.setup)){const q=gemLinesOk(o.setup);gemLines.setup=q.good;bad=q.bad;touched=true}else bad=[];
+   if(Array.isArray(o.acts)){const q=gemLinesOk(o.acts);gemLines.acts=q.good;bad=bad.concat(q.bad)}
+   if(typeof o.extra==='string')notes=o.extra.slice(0,800);
+   if(gemLines.setup.length&&(touched||!fl))R.push(...gemSetup(gemLines.setup));if(gemLines.frame){const w=gemFrame(o.cam||{});if(w)R.push(w)}else if(!R.some(x=>/وسّعت|رجّعتها/.test(x)))fitAll();gemSketch();save();req();renderAll();return R};
+  let o=await gemAsk(parts,step,gemHist.slice(-6));log.push(...put(o,follow));if(o.say)log.push('🤖 '+o.say);last=o.check;
   gemHist.push({role:'user',text:req_},{role:'model',text:JSON.stringify(o)});
-  if(refBlob&&!follow)mimPoseOK=true;
-  if($('gemRev').checked){for(let r=1;r<=2;r++){step('🔁 جيميناي بيراجع الصورة (مراجعة '+r+')…');render();
+  if(refBlob&&!again)mimPoseOK=true;
+  if($('gemRev').checked){for(let r=1;r<=3;r++){step('🔁 جيميناي بيراجع المشهد بالأرقام والصورة (مراجعة '+r+')…');render();
     const img=await (await fetch(capture())).blob(),map=S.actors.map(A=>A.name+' = mannequin with the '+bandName(A.color)[1]+' chest band').join('; ');
-    const rv=['CURRENT SCENE STATE:\n'+gemState(),'REVIEW: the attached image is the current render through the camera ('+map+'). The request was:\n'+req_+(follow?'\nThe director changed the scene on purpose: judge the render against this request, not against the original photo.':'')+'\nIf it matches well return {"ok":true,"say":"..."}; otherwise return the corrected full JSON.',{blob:img}];
+    const rv=['CURRENT SCENE STATE:\n'+gemState(),'MEASURED FACTS (computed by the app from the 3D scene, trust them over the image):\n'+gemFacts(),'REVIEW: the attached image is the current render of the FIRST frame through the camera ('+map+'). The request was:\n'+req_+(again?'\nThe director changed the scene on purpose: judge the render against this request, not against the original photo.':'')+(gemLines.acts.length?'\nThese movements run AFTER this frame, so do not fail them because the image does not show them; only check that the lines say what the director asked, in the right order: '+gemLines.acts.join(' / '):'')+(bad.length?'\nThe app could NOT understand these lines, rewrite them with the listed actions or use pose/j: '+bad.join(' / '):'')+'\nReturn "check" for every requirement.'+(r<3?' If all are ok return {"ok":true,"say":"...","check":[...]}; otherwise return the check AND only the fields that fix the failed ones.':' This is the last check: return only {"ok":true or false,"say":"...","check":[...]}.'),{blob:img}];
     if(skBlob)rv.push('The director sketch:',{blob:skBlob});
     if(refBlob)rv.push('Reference photo:',{blob:refBlob});
-    const o2=gemParse(await CORE.gemRun(rv,step,{sys:false,sysExtra:GEM_SYS,temp:.2,preview:false}));
-    if(o2.ok){log.push('✅ المراجعة '+r+': '+(o2.say||'المشهد مطابق'));break}
-    log.push(...gemApply(o2,fromSk));log.push('🔧 المراجعة '+r+': '+(o2.say||'عدّلت'));gemHist[gemHist.length-1].text=JSON.stringify(o2)}}
-  if(follow&&mimRef&&mimPoseOK&&poseSig()!==sig0){mimPoseOK=false;log.push('📎 غيّرت الحركات عن الصورة الأصلية، فالصورة مش هتتبعت لـ ChatGPT كمرجع للوضعيات. الدمى هي اللي هتتبعت.')}
-  log.push('ℹ️ راجع المشهد، ولو عايز تعديل اكتبه في نفس الخانة ودوس نفّذ. «🆕 من الأول» يبدأ مشهد جديد.');
-  rp.textContent=log.join('\n');if(!auto)tb.value='';toast('جيميناي ظبط المشهد ✓',2500)}
+    const o2=await gemAsk(rv,step),ck=Array.isArray(o2.check)?o2.check.filter(c=>c&&c.req):[],no=ck.filter(c=>!c.ok).length,sc=ck.length?(ck.length-no)/ck.length:o2.ok?1:0;if(ck.length)last=ck;
+    if(!best||sc>=best.sc)best={sc,ck,s:JSON.stringify(S),g:JSON.stringify(gemLines),bad:bad.slice()};
+    if(o2.ok&&!no&&!bad.length||r===3){log.push((o2.ok&&!no?'✅':'⚠️')+' المراجعة '+r+': '+(o2.say||(no?'لسه فيه حاجة ناقصة':'المشهد مطابق')));break}
+    if(!['actors','props','cam','setup','acts','remove','removeProps','light','place','ratio'].some(k=>o2[k]!=null)){log.push('⚠️ المراجعة '+r+': '+(o2.say||'لقى نقص وما بعتش حل'));break}
+    log.push(...put(o2,true));log.push('🔧 المراجعة '+r+': '+(o2.say||'عدّلت'));gemHist[gemHist.length-1].text=JSON.stringify(Object.assign({},o,o2))}
+   /* آخر تعديل طلع أسوأ من اللي قبله؟ نرجع للأحسن */
+   const now=last?last.filter(c=>c.ok).length/last.length:1;if(best&&best.sc>now+.01){S=JSON.parse(best.s);gemLines=JSON.parse(best.g);last=best.ck;bad=best.bad;buildPlace();syncActors();syncProps();size();gemSketch();save();req();log.push('↩️ رجعت لأحسن نسخة طلعت في المراجعة')}}
+  if(again&&mimRef&&mimPoseOK&&poseSig()!==sig0){mimPoseOK=false;log.push('📎 غيّرت الحركات عن الصورة الأصلية، فالصورة مش هتتبعت لـ ChatGPT كمرجع للوضعيات. الدمى هي اللي هتتبعت.')}
+  /* الحركة: أول كادر، وبعدها تنفيذ الأفعال، وآخر كادر */
+  let actBad='';if(gemLines.acts.length){step('🎬 بنفّذ الحركة على الدمى…');const fx=$('fitX').checked;if(gemLines.frame&&['close','mcu','medium'].includes(gemLines.frame.f))$('fitX').checked=false;let okA;try{okA=await runDolls(false,gemLines.acts.join('\n'))}finally{$('fitX').checked=fx}gemLines.sig=camKey();actBad=$('actRep').textContent.split('\n').filter(x=>x[0]==='❌').join('\n');log.push(okA?'🎬 الحركة: '+gemLines.acts.join(' ← ')+'\n📸 اتصوّرت البداية والنهاية.':'❌ الحركة ما اتنفّذتش:\n'+(actBad||gemLines.acts.join('\n')))}
+  else{S.extra=gemLines.setup.concat(notes?notes.split('\n'):[]).join('\n');if(gemLines.setup.length)S.xmode='state';$('extraAct').value=S.extra}
+  if(gemLines.acts.length&&notes)log.push('📝 ملاحظات للصورة: '+notes);save();try{buildPrompts()}catch(e){}
+  const ck=(last||[]).filter(c=>c&&c.req),ok=ck.filter(c=>c.ok).length,miss=ck.filter(c=>!c.ok),head=[];
+  if($('gemRev').checked&&ck.length)head.push('📋 طلبك: اتنفّذ '+ok+' من '+ck.length,...ck.map(c=>(c.ok?'✅ ':'❌ ')+c.req),'');if(bad.length)head.push('❌ ما اتفهمش: '+bad.join('، '),'');
+  if(miss.length||bad.length)log.push('💡 اللي عليه ❌ اطلبه لوحده في سطر، أو اعمله من تبويب 🎭 الأفعال.');
+  log.push('ℹ️ أي تعديل اكتبه في نفس الخانة ودوس نفّذ، واللي ما ذكرتوش هيفضل مكانه. مش محتاج تفتح القفل. «🆕 من الأول» يبدأ مشهد جديد.');
+  rp.textContent=head.concat(log).join('\n');if(!auto&&!miss.length)tb.value='';const all=!miss.length&&!bad.length&&!actBad;toast(all?'جيميناي ظبط المشهد ✓':'اتنفّذ جزء من طلبك. اللي ناقص مكتوب في التقرير',all?2500:4000)}
  catch(err){rp.textContent=(log.length?log.join('\n')+'\n':'')+'❌ '+(err&&err.message||err)}
  b.disabled=false;b.textContent=old}
 $('gemGo').onclick=()=>gemGo(false);$('skGem').onclick=()=>gemGo(true);
-$('gemNew').onclick=()=>{gemHist=[];$('gemRep').style.display='none';toast('جيميناي هيبدأ مشهد جديد من وصفك الجاي')};
+$('gemNew').onclick=()=>{gemNewF=1;gemHist=[];gemLines={setup:[],acts:[],frame:null};$('gemRep').style.display='none';toast('جيميناي هيبدأ مشهد جديد من وصفك الجاي')};
 /* ===== تقليد وضعيات صورة بالدمى ===== */
 const MIM_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
  MIM_OLD='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -1768,7 +1858,7 @@ $('doneBtn').onclick=async()=>{const auto=await autoSnaps();buildPrompts();docum
  if(auto)toast('اتصوّرت صورة '+auto+' ✓',2000);
  sendSheet(w==='A'?'✅ جاهز: تحويل البداية لـ ChatGPT':'✅ جاهز: تحويل النهاية لـ ChatGPT',t,()=>snapFiles(w,true))};
 
-$('newShot').onclick=async()=>{mimRef='';gemPhoto='';mimLock.clear();const has=S.snapA||S.snapB||(S.extra||'').trim()||hasSketch();
+$('newShot').onclick=async()=>{mimRef='';gemPhoto='';gemHist=[];gemLines={setup:[],acts:[],frame:null};mimLock.clear();const has=S.snapA||S.snapB||(S.extra||'').trim()||hasSketch();
  if(has){$('shotName').value='قبل لقطة جديدة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});await $('saveShot').onclick()}
  else if(!confirm('تبدأ لقطة جديدة؟')){return}
  snapHist();const f=fresh();if(!HO){S.actors=JSON.parse(JSON.stringify(f.actors));S.sel=S.actors[0]&&S.actors[0].id;S.ratio=f.ratio;S.light=f.light;S.place=f.place;S.placeDesc=f.placeDesc;S.cam=Object.assign({},f.cam);buildPlace();size()}const n=S.actors.length;applyCam();
@@ -1787,7 +1877,7 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 window.addEventListener('resize',()=>{size();req()});
 $('fitX').checked=!HO;syncActors();syncProps();buildPlace();size();renderAll();tmDraw();loop();
 mrUi();
-window.DIR={parse:s=>parseLine(s).cl.map(c=>c.v[0]),plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
+window.DIR={parse:s=>parseLine(s).cl.map(c=>c.v[0]),plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS,go:gemGo,facts:gemFacts,pins:gemPins,lines:()=>gemLines},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
 </body>
