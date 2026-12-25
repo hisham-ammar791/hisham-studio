@@ -90,6 +90,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 <div id="tmBar"><button data-tm="lock" class="on">🔒 مقفول</button><button data-tm="actor">🧍 حرّك الدمية</button><button data-tm="cam">🎥 حرّك الكاميرا</button></div>
 <div id="tmHint" class="m"></div><div id="tmPad"></div>
 <div id="qRow" style="display:none;gap:6px;max-width:520px;margin:6px auto"><input type="text" id="qIn" enterkeyhint="go" style="flex:1;min-width:0"><button class="p" type="button" id="qGo" style="flex:none">▶️ نفّذ</button></div>
+<button id="joinX" type="button" class="sm" style="display:none;margin:6px auto">🔗 ضم الحركة دي للي قبلها في لقطة واحدة</button>
 <div id="qRep" class="m" style="display:none;text-align:center;white-space:pre-wrap;margin:4px auto;max-width:520px"></div>
 <div class="row" style="justify-content:center">
  <button class="sm" id="bThirds">▦ الأثلاث</button><button class="sm" id="bSafe">▭ مكان الترجمة</button><button class="sm" id="bNames">🏷️ الأسماء</button><button class="sm" id="bFocus">🎯 توسيط</button><button class="sm" id="bUndo">↶ تراجع</button><button class="sm" id="bRedo">↷ إعادة</button>
@@ -1186,9 +1187,12 @@ $('mrSend').onclick=async()=>{const t=refTxt()+'\n\n'+$('pMot').value,files=[mrF
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 let runBusy=0;const showStage=()=>{const r=wrap.getBoundingClientRect(),h=document.querySelector('header'),t=(h?h.getBoundingClientRect().height:60)+8;if(r.top<t-4||r.bottom>innerHeight)scrollBy(0,r.top-t)};
 const failMsg=R=>R.rep.filter(x=>x[0]==='❌').join('\n');
-async function runDolls(state,ex){if(runBusy)return false;if(ex==null&&!(S.extra||'').trim()){showStage();toast('الخانة فاضية (الكلام الباهت مثال بس). اكتب سطر، أو دوس على فعل من الدليل',3500);return false}runBusy=1;try{return await runDolls0(state,ex)}finally{runBusy=0}}
-async function runDolls0(state,ex){const pre=JSON.stringify(S);
- playing++;snapHist();if(ex!=null)S.extra=ex;/* المثال الجاهز (لكمة أحمد لكريم) ما يدخلش مع كلامه */{const f=fresh();if(JSON.stringify(S.steps)===JSON.stringify(f.steps)){S.steps={start:{a:'',v:'',t:'',x:''},contact:{cut:true},react:{a:'',v:'',t:'',x:''},doer:{a:'',v:'',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}};if(!S.snapA&&S.actors.length===2&&S.actors.every((x,i)=>x.pose==='guard'&&x.x===f.actors[i].x&&x.z===f.actors[i].z))S.actors.forEach(x=>{x.pose='idle';x.j={};x.rot=0});renderSteps()}}if(S.snapB&&S.snapB.run&&S.snapA&&same(S.actors,S.snapB.actors))S.actors=JSON.parse(JSON.stringify(S.snapA.actors));
+/* آخر حركة اتنفّذت: الطلب الجديد بيبدأ من بعدها على طول، ولو عايزهم في لقطة واحدة فيه زرار ضم */
+let prevRun=null;const ranNow=()=>!!(S.snapA&&S.snapA.run&&S.snapB&&S.snapB.run&&same(S.actors,S.snapB.actors)),keepRun=()=>ranNow()?{A:S.snapA,extra:S.extra0||S.extra||'',xen:Object.assign({},S.xen),kill:S.xkill,full:window._fullA,fr:lastFr}:null;
+function joinRun(){const q=prevRun;if(!q||!S.snapA)return;S.snapA=q.A;window._fullA=q.full;S.extra=[q.extra,S.extra].filter(x=>(x||'').trim()).join('\n');S.extra0=S.extra;S.xen=Object.assign({},q.xen,S.xen);S.xkill=q.kill||S.xkill;if(q.fr&&lastFr)lastFr=q.fr.concat(lastFr.slice(1));prevRun=null;save();$('extraAct').value=S.extra;$('joinX').style.display='none';renderAll();buildPrompts()}
+async function runDolls(state,ex,only){if(runBusy)return false;if(ex==null&&!(S.extra||'').trim()){showStage();toast('الخانة فاضية (الكلام الباهت مثال بس). اكتب سطر، أو دوس على فعل من الدليل',3500);return false}runBusy=1;const q=only?keepRun():null;try{const ok=await runDolls0(state,ex,only);prevRun=ok&&!state?q:null;if(ok)S.extra0=S.extra;$('joinX').style.display=prevRun?'':'none';return ok}finally{runBusy=0}}
+async function runDolls0(state,ex,only){const pre=JSON.stringify(S);
+ playing++;snapHist();if(ex!=null)S.extra=ex;/* المثال الجاهز (لكمة أحمد لكريم) ما يدخلش مع كلامه */{const f=fresh();if(JSON.stringify(S.steps)===JSON.stringify(f.steps)){S.steps={start:{a:'',v:'',t:'',x:''},contact:{cut:true},react:{a:'',v:'',t:'',x:''},doer:{a:'',v:'',t:'',x:''},witness:{a:'',v:'',t:'',x:''},end:{auto:true,x:''}};if(!S.snapA&&S.actors.length===2&&S.actors.every((x,i)=>x.pose==='guard'&&x.x===f.actors[i].x&&x.z===f.actors[i].z))S.actors.forEach(x=>{x.pose='idle';x.j={};x.rot=0});renderSteps()}}if(!only&&S.snapB&&S.snapB.run&&S.snapA&&same(S.actors,S.snapB.actors))S.actors=JSON.parse(JSON.stringify(S.snapA.actors));
  const start=JSON.stringify(S.actors);let R=execAll(state),fit='';
  if(!state&&R.ok){/* القطع اتحطت: نرجع الناس لمكانهم، نصوّر البداية، وننفّذ */
   const added=R.rep;S.actors=JSON.parse(start);S.actors.forEach(x=>{if(!x.on)pushOut(x)});syncActors();const st0=JSON.stringify(S.actors);R=execAll(false);R.rep=added;
@@ -1197,17 +1201,18 @@ async function runDolls0(state,ex){const pre=JSON.stringify(S);
  const failed=failMsg(R);if(!R.ok){const x=S.extra;S=JSON.parse(pre);if(ex==null)S.extra=x}else S.xmode=state?'state':'move';syncActors();syncProps();save();req();
  $('actRep').style.display='block';$('actRep').textContent=R.rep.concat(fit?[fit]:[]).join('\n')+(R.ok?state?'\n\n📌 الدمى بقت في الوضع ده من أول اللقطة.':'\n\n📸 اتصوّرت البداية والنهاية.':'\n\nما اتنفذش حاجة.');
  renderAll();tmDraw();buildPrompts();$('playX').style.display=R.ok?'':'none';if(R.ok)playFr(lastFr);$('extraAct').value=S.extra||'';$('qRep').style.display=failed?'block':'none';$('qRep').textContent=failed;showStage();toast(R.ok?failed?'اتنفّذ جزء، وفيه سطر ما اتفهمش':'اتنفّذ على الدمى ✓':'ما اتنفّذش. السبب تحت المسرح',3000);return!!R.ok}
-$('runAct').onclick=()=>runDolls(false);$('runState').onclick=()=>runDolls(true);$('playX').onclick=()=>playFr(lastFr);
+$('joinX').onclick=()=>{joinRun();toast('🔗 الحركتين بقوا في لقطة واحدة: البداية من قبل الأولى والنهاية بعد التانية',3500)};
+/* زوّدت سطر تحت سطور اتنفّذت؟ السطر الجديد بس هو اللي يتنفّذ */
+$('runAct').onclick=async()=>{const L=linesNow(),D=(S.extra0||'').split('\n').map(x=>x.trim()).filter(Boolean);if(ranNow()&&D.length&&L.length>D.length&&D.every((x,i)=>x===L[i])){if(await runDolls(false,L.slice(D.length).join('\n'),true))joinRun();else{S.extra=L.join('\n');$('extraAct').value=S.extra;save()}return}runDolls(false)};$('runState').onclick=()=>runDolls(true);$('playX').onclick=()=>playFr(lastFr);
 const linesNow=()=>(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
 $('qGo').onclick=async()=>{let t=$('qIn').value.trim();const A=main();if(!t){toast('اكتب الفعل الأول، مثلًا: يجلس على الكرسي');return}if(!A)return;if(!parseLine(t).lead)t=A.name+' '+t;$('qIn').blur();{defSub=S.actors.indexOf(A);const q=parseLine(t),w=!q.cl.length?'ما لقيتش فعل أعرفه في «'+t+'»'+(q.bad.map(near1).find(Boolean)?'. قصدك «'+q.bad.map(near1).find(Boolean)+'»؟':'. شوف الأفعال في تبويب 🎭'):!q.cl[0].subs.length?'«'+(q.bad[0]||'')+'» مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '):'';if(w){$('qRep').style.display='block';$('qRep').textContent='❌ '+w;return}}
- if(await runDolls(false,linesNow().concat(t).join('\n')))$('qIn').value=''};
+ if(await runDolls(false,t,true))$('qIn').value=''};
 $('qIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('qGo').click()}};
 /* اختيار من الدليل = تنفيذ على طول. تغيير «مع مين / على إيه» بيرجع للي قبله وينفّذ من جديد */
 let pick0=null;const sig=()=>JSON.stringify([S.actors,S.props,S.cam,S.extra]);
 async function pickRun(first){const s=sent(),A=main();if(!s||runBusy)return;if(dV[4].t===2&&!dT){toast('«'+vAr(dV)+'» محتاج دمية تانية. ضيفها من تبويب 🧍 الدمى',3000);return}
- let base;if(!first&&pick0&&pick0.after===sig()){S=JSON.parse(pick0.before);syncActors();syncProps();base=pick0.before}else{base=JSON.stringify(S);if(!first&&pick0&&linesNow().pop()===pick0.line)S.extra=linesNow().slice(0,-1).join('\n')}
- const L=linesNow(),l=L[L.length-1]||'';if(dV[4].up&&l.indexOf(A.name+' ')===0&&s.indexOf(A.name+' ')===0)L[L.length-1]=l+' و'+s.slice(A.name.length+1);else L.push(s);
- if(await runDolls(false,L.join('\n')))pick0={before:base,after:sig(),line:L[L.length-1]};else pick0=null;dDraw()}
+ let base;if(!first&&pick0&&pick0.after===sig()){S=JSON.parse(pick0.before);syncActors();syncProps();base=pick0.before}else{base=JSON.stringify(S);}
+ if(await runDolls(false,s,true))pick0={before:base,after:sig(),line:s};else pick0=null;dDraw()}
 /* بناء الجملة بالاختيار */
 let dCat='all',dV=null,dT='',dO='',dF='';const vAr=v=>v[2].split('|')[0],oAr=id=>(PROPS[id]||HOLD[id]).ar;
 function sent(){const A=main();if(!A||!dV)return'';const o=dV[4],T=S.actors.find(a=>a.id===dT);let s=A.name+' '+vAr(dV);if(T)s+=o.tp==='لـ'?' لـ'+T.name:o.tp?' '+o.tp+' '+T.name:' '+T.name;if(dO)s+=(o.op?' '+o.op:'')+' '+oAr(dO);if(dF&&dO)s+=' على '+oAr(dF);return s.replace('لـ ','ل').replace('لـ','ل')}
@@ -1219,7 +1224,7 @@ function dDraw(){const A=main(),btn=(k,v,t,on)=>`<button type="button" data-${k}
  let h='';if(dV){const o=dV[4],ot=S.actors.filter(a=>A&&a.id!==A.id);if(o.t)h+='<label class="m">'+(o.t===2?'مع مين؟':'مع مين؟ (اختياري)')+'</label><div class="chips">'+(ot.map(a=>btn('dt',a.id,CORE.esc(a.name),dT===a.id)).join('')||'<span class="m">ضيف دمية تانية من تبويب 🧍 الدمى</span>')+'</div>';
   if(o.o)h+='<label class="m">على إيه؟ (اختياري)</label><div class="chips">'+o.o.map(x=>btn('do',x,oAr(x),dO===x)).join('')+'</div>';
   if(dO&&PROPS[dO]&&PROPS[dO].t&&['watch','put'].includes(dV[0]))h+='<label class="m">والـ'+oAr(dO)+' محطوط على؟ (اختياري)</label><div class="chips">'+['table','desk','nightstand','counter'].map(x=>btn('df',x,oAr(x),dF===x)).join('')+'</div>';
-  h+='<div style="border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:700">'+CORE.esc(sent())+'</div><div class="m">اتنفّذت على الدمية واتكتبت فوق. ↶ بيرجّعها.</div>'}
+  h+='<div style="border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:700">'+CORE.esc(sent())+'</div><div class="m">اتنفّذت على الدمية من وضعها الحالي. ↶ بيرجّعها.</div>'}
  $('dMore').innerHTML=h;
  $('dObjs').innerHTML=Object.keys(PROPS).map(k=>btn('dp',k,'➕ '+PROPS[k].ar)).join('');$('dHold').innerHTML=btn('dh','','✋ فاضية',A&&!A.hold)+Object.keys(HOLD).map(k=>btn('dh',k,HOLD[k].ar,A&&A.hold===k)).join('')}
 $('dQ').oninput=dDraw;
@@ -1240,7 +1245,7 @@ POSES (base pose, then joints override; use ONLY these keys): ${Object.entries(P
 EXACT ACTIONS (the app computes the joints, the contact with the chair/door/person and the distance by itself, far more precisely than you can): ${window.DOLL.VERBS.map(v=>v[2].split('|')[0]+(v[4].t===2?' (needs another person)':'')).join('، ')}.
 Write each one as an Arabic line: "<exact actor name> <action> <object or other actor name>", for example "أحمد يقعد على الكرسي", "منى تحضن كريم", "أحمد يمسك كوباية". One action per line, never pronouns.
  "setup" = lines already true in the FIRST frame (someone is sitting, sleeping, hugging, holding something).
- "acts" = lines that HAPPEN during the shot, in order (walks to the door, stands up, slaps). The app plays them after the first frame and makes the last frame from them.
+ "acts" = lines that HAPPEN during the shot, in order (walks to the door, stands up, slaps). The app plays them ONCE, right away, starting from the current positions. Lines in "doneActs" already happened: the state shows the result AFTER them. Never repeat them; send only the NEW movement of this request.
  ALWAYS prefer setup/acts over pose/j for anything on this list. Use pose/j only for body positions that no listed action covers.
 JOINTS in degrees (all optional, 0 = neutral standing): ${JOINTS.map(([k,t,a,b])=>k+' ['+a+'..'+b+']').join(', ')}.
  lean = torso bend forward(+)/back(-); tw = torso twist (+ toward its own left); roll = torso side tilt (+ toward its own right); hP = head down(+)/up(-); head (separate field) = head turn (+ toward its own left); hRl = head side tilt.
@@ -1264,7 +1269,7 @@ CHECK: list EVERY separate requirement in the director's words (each person, pos
 POSE LOCK: a mannequin with "poseLocked":true has some joints measured precisely from the photo, listed in "lockedJoints". The app KEEPS those joints whatever you send, unless you put "keepPose":false on it (do that only when the director asks to change that person's movement or the review shows it is clearly wrong). Everything NOT in lockedJoints is yours to set from the photo: e.g. legs hidden behind a table or sofa are not measured, so decide from the photo if the person is sitting (pose "sit" plus a chair or sofa under them) or standing. You may still move, turn or rename it.
 RULES: max 6 actors; keep the exact same names for the same people. In a first build "actors" is the full cast. In a CHANGE or a REVIEW send only the people and fields that change: anything you omit (a person, a prop, pose, j, x, z, camera field, setup, acts) stays exactly as it is; to delete use "remove"/"removeProps"; send "setup":[] or "acts":[] only to clear them. Never change something the director did not ask for. "onProp" in the state means that person is sitting or lying on that prop: do not send x/z/pose for them unless they must leave it. A small prop may carry "on":"table" to stand on that surface. h is body height scale (child about 0.7). If the director gives no shot size, use frame full on everyone. When an image of the current render is attached for review, compare it with the request (and with the reference photo if one is attached) and return corrected full JSON; if it already matches well, return {"ok":true,"say":"..."}.`;
 function gemState(){return JSON.stringify({ratio:S.ratio,cam:S.cam,light:S.light.id,place:S.place,placeDesc:S.placeDesc,extra:S.extra||'',rooms:S.place==='custom'?S.rooms:undefined,
- actors:S.actors.map(A=>({name:A.name,band:bandName(A.color)[1],poseLocked:mimLock.has(A.id),lockedJoints:mimLock.has(A.id)?[...mimLock.get(A.id)]:[],desc:A.desc||'',h:A.h||1,x:A.x,z:A.z,rot:A.rot,pose:A.pose,j:A.j||{},head:A.head||0,hold:A.hold||undefined,onProp:A.on||undefined})),setup:gemLines.setup,acts:gemLines.acts,framing:gemLines.frame&&gemLines.sig===camKey()?{frame:gemLines.frame.f,on:gemLines.frame.on}:undefined,
+ actors:S.actors.map(A=>({name:A.name,band:bandName(A.color)[1],poseLocked:mimLock.has(A.id),lockedJoints:mimLock.has(A.id)?[...mimLock.get(A.id)]:[],desc:A.desc||'',h:A.h||1,x:A.x,z:A.z,rot:A.rot,pose:A.pose,j:A.j||{},head:A.head||0,hold:A.hold||undefined,onProp:A.on||undefined})),setup:gemLines.setup,acts:gemLines.acts,doneActs:gemLines.done&&gemLines.done.length?gemLines.done:undefined,framing:gemLines.frame&&gemLines.sig===camKey()?{frame:gemLines.frame.f,on:gemLines.frame.on}:undefined,
  props:(S.props||[]).map(P=>({type:P.type,x:P.x,z:P.z,rot:P.rot||0,on:P.on?(S.props.find(q=>q.id===P.on)||{}).type:undefined}))})}
 let gemLines={setup:[],acts:[],frame:null},gemNewF=0;
 function gemParse(t){t=String(t||'').replace(/```(?:json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('جيميناي ما ردّش بأوامر مفهومة. جرّب تاني.');return JSON.parse(t.slice(a,b+1))}
@@ -1404,11 +1409,10 @@ async function gemGo(fromSk,auto){fromSk=fromSk===true;const tb=$(fromSk?'skGemT
  if(!CORE.gemKey()){CORE.agentKeyBox();return}
  const b=$(fromSk?'skGem':'gemGo'),rp=$(fromSk?'skGemRep':'gemRep');b.disabled=true;const old=b.textContent;b.textContent='⏳ جيميناي بيشتغل…';rp.style.display='block';rp.textContent='';const step=s=>{rp.textContent=s};
  const log=[];let best=null,last=null;try{
-  /* تعديل: نرجع لأول كادر، لأن الحركات بتتنفّذ منه تاني */
-  if(S.snapA&&S.snapA.run&&S.snapB&&same(S.actors,S.snapB.actors)){S.actors=JSON.parse(JSON.stringify(S.snapA.actors));syncActors()}
-  if(S.snapA&&S.snapA.run){S.snapA=S.snapB=null;window._fullA=window._fullB=null}
+  /* الحركة اللي فاتت خلصت: الطلب الجديد يبدأ من بعدها، من غير ما تتعاد */
+  const prior=keepRun(),xm0=S.xmode;gemLines.acts=[];
   const names=S.actors.filter(a=>norm(t).includes(norm(a.name))),follow=gemHist.length>0||!auto&&!fromSk&&!gemFresh()&&!gemNewF;gemNewF=0;
-  if(follow&&!gemHist.length&&S.xmode==='move'&&!gemLines.acts.length)gemLines.acts=gemLinesOk(linesNow()).good;
+  if(prior)gemLines.done=prior.extra.split('\n').map(x=>x.trim()).filter(Boolean).slice(-6);
   if(!follow){gemLines={setup:[],acts:[],frame:null};S.xmode='';S.extra=''}
   /* وضعية مقروءة من صورة: لما تطلب بالكلام تغيير حركة حد، كلامك يكسب */
   if(!auto&&gemHist.length)for(const a of(names.length?names:S.actors))mimLock.delete(a.id);
@@ -1442,8 +1446,11 @@ async function gemGo(fromSk,auto){fromSk=fromSk===true;const tb=$(fromSk?'skGemT
    const now=last?last.filter(c=>c.ok).length/last.length:1;if(best&&best.sc>now+.01){S=JSON.parse(best.s);gemLines=JSON.parse(best.g);last=best.ck;bad=best.bad;buildPlace();syncActors();syncProps();size();gemSketch();save();req();log.push('↩️ رجعت لأحسن نسخة طلعت في المراجعة')}}
   if(again&&mimRef&&mimPoseOK&&poseSig()!==sig0){mimPoseOK=false;log.push('📎 غيّرت الحركات عن الصورة الأصلية، فالصورة مش هتتبعت لـ ChatGPT كمرجع للوضعيات. الدمى هي اللي هتتبعت.')}
   /* الحركة: أول كادر، وبعدها تنفيذ الأفعال، وآخر كادر */
-  let actBad='';if(gemLines.acts.length){step('🎬 بنفّذ الحركة على الدمى…');const fx=$('fitX').checked;if(gemLines.frame&&['close','mcu','medium'].includes(gemLines.frame.f))$('fitX').checked=false;let okA;try{okA=await runDolls(false,gemLines.acts.join('\n'))}finally{$('fitX').checked=fx}gemLines.sig=camKey();actBad=$('actRep').textContent.split('\n').filter(x=>x[0]==='❌').join('\n');log.push(okA?'🎬 الحركة: '+gemLines.acts.join(' ← ')+'\n📸 اتصوّرت البداية والنهاية.':'❌ الحركة ما اتنفّذتش:\n'+(actBad||gemLines.acts.join('\n')))}
+  let actBad='';if(gemLines.acts.length){step('🎬 بنفّذ الحركة على الدمى…');const fx=$('fitX').checked;if(gemLines.frame&&['close','mcu','medium'].includes(gemLines.frame.f))$('fitX').checked=false;let okA;try{S.extra0=prior?prior.extra:'';if(prior){S.snapA=prior.A;S.snapB={run:1,actors:JSON.parse(JSON.stringify(S.actors))};S.extra=prior.extra;S.xen=prior.xen;window._fullA=prior.full;lastFr=prior.fr}okA=await runDolls(false,gemLines.acts.join('\n'),true)}finally{$('fitX').checked=fx}gemLines.sig=camKey();actBad=$('actRep').textContent.split('\n').filter(x=>x[0]==='❌').join('\n');log.push(okA?'🎬 الحركة: '+gemLines.acts.join(' ← ')+'\n📸 اتصوّرت البداية والنهاية.':'❌ الحركة ما اتنفّذتش:\n'+(actBad||gemLines.acts.join('\n')))}
+  else if(prior&&follow){/* تعديل من غير حركة جديدة: نفس اللقطة، والصورتين بيتاخدوا تاني في هدوء */
+   const cur=S.actors,has=new Set(cur.map(a=>a.id));S.actors=JSON.parse(JSON.stringify(prior.A.actors)).filter(a=>has.has(a.id));for(const a of cur)if(!S.actors.some(b=>b.id===a.id))S.actors.push(JSON.parse(JSON.stringify(a)));syncActors();S.snapA=null;await snap('A');S.snapA.run=1;S.actors=cur;syncActors();await snap('B');S.snapB.run=1;S.extra=S.extra0=prior.extra;S.xen=prior.xen;S.xkill=prior.kill;S.xmode=xm0;$('extraAct').value=S.extra}
   else{S.extra=gemLines.setup.concat(notes?notes.split('\n'):[]).join('\n');if(gemLines.setup.length)S.xmode='state';$('extraAct').value=S.extra}
+  if(gemLines.acts.length){gemLines.done=gemLines.acts;gemLines.setup=[]}
   if(gemLines.acts.length&&notes)log.push('📝 ملاحظات للصورة: '+notes);save();try{buildPrompts()}catch(e){}
   const ck=(last||[]).filter(c=>c&&c.req),ok=ck.filter(c=>c.ok).length,miss=ck.filter(c=>!c.ok),head=[];
   if($('gemRev').checked&&ck.length)head.push('📋 طلبك: اتنفّذ '+ok+' من '+ck.length,...ck.map(c=>(c.ok?'✅ ':'❌ ')+c.req),'');if(bad.length)head.push('❌ ما اتفهمش: '+bad.join('، '),'');
