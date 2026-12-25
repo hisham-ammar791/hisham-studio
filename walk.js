@@ -3,9 +3,11 @@
 (async function(){
 const C=CORE,T=THREE,$=id=>document.getElementById(id),DEG=Math.PI/180,_cm=(()=>{const m=THREE.ColorManagement;if(m){if('enabled' in m)m.enabled=true;if('legacyMode' in m)m.legacyMode=false}})(),msg=t=>{$('msg').innerHTML=t;$('msg').style.display=t?'':'none'};
 let H=null;try{H=JSON.parse(localStorage.getItem('hs_walk')||'null')}catch(e){}const back=()=>{C._leaving=true;location.href=(H&&H.back)||'library.html?tab=places'};$('back').onclick=back;
-await C.libReady();const X=H&&((C.lib.places||[]).find(p=>H.id&&p.id===H.id)||(H.maket&&!H.id?{id:'',name:H.name||'المكان',refs:{}}:null)),M=X&&(H.maket||X.maket),V=k=>(X.refs||{})['v_'+k],real=!!X&&['n','e','s','w'].every(V);
+await C.libReady();const X=H&&((C.lib.places||[]).find(p=>H.id&&p.id===H.id)||(H.maket?{id:'',name:H.name||'المكان',refs:{}}:null)),M=X&&(H.maket||X.maket),V=k=>(X.refs||{})['v_'+k],real=!!X&&['n','e','s','w'].every(V);
 if(!X||!M&&!real){msg('المكان ده لسه مالوش مجسم.<br>ابنيه الأول من المكتبة ← الأماكن ← 🧭 جهات المكان.<br><br><button onclick="history.back()">رجوع</button>');return}
 $('ttl').textContent=X.name;
+/* مكان اتبنى من لوحة الإخراج من غير حفظ: صورته هي اللي اتبنى منها */
+if(!X.id&&!X.img){try{for(const k of['bp_files','bp_rfiles']){const a=await C.idb.get(k);if(a&&a[0]&&a[0].b){X.img=await C.shrinkImg(a[0].b,1200)||'';break}}}catch(e){}}
 const cv=$('v');let R;try{R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){msg('⚠️ الموبايل ده مش قادر يشغّل العرض المجسم.<br><br><button onclick="history.back()">رجوع</button>');return}
 R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;let PX=Math.min(devicePixelRatio||1,2);R.setPixelRatio(PX);
 const cam=new T.PerspectiveCamera(62,1,.05,220),scene=new T.Scene();cam.rotation.order='YXZ';

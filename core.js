@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro178';
+const CORE=window.CORE={};CORE.VER='html-pro179';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -2223,7 +2223,7 @@ async function prune(root,files){const man=await C.idb.get('workman');if(!man||m
 /* 🔄 التحديث التلقائي */
 let chain=Promise.resolve(),timer=null;
 const dirty=v=>{try{if(v===undefined)return !!localStorage.getItem('hs_folder_dirty');v?localStorage.setItem('hs_folder_dirty','1'):localStorage.removeItem('hs_folder_dirty')}catch(e){return false}};
-function syncBtn(show){let b=document.getElementById('wsync');if(!show){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='wsync';b.textContent='🔄 حدّث فولدر الاستوديو';
+function syncBtn(show){if(/walk\.html/.test(location.pathname))show=false;let b=document.getElementById('wsync');if(!show){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='wsync';b.textContent='🔄 حدّث فولدر الاستوديو';
  b.style.cssText='position:fixed;left:12px;bottom:84px;z-index:60;background:#10b981;color:#04130d;border:0;border-radius:24px;padding:10px 14px;font-family:inherit;font-weight:700;font-size:14px;box-shadow:0 4px 14px #0008';
  b.onclick=async()=>{if(!dirH||!await allowed(dirH)){C.toast('لازم تدوس «سماح» عشان الفولدر يتحدث',5000);return}if(await C.syncFolder())C.toast('✓ فولدر الاستوديو اتحدث',4000)};document.body.appendChild(b)}
 C.syncFolder=function(){return queue(async()=>{if(!C.canFolder())return false;dirH=dirH||await C.idb.get('workdir');if(!dirH)return false;

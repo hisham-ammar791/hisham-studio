@@ -205,6 +205,7 @@ body.big #jy.on{display:block}
   <textarea id="bpTxt" rows="4" placeholder="مثال: صيدلية 4.5×6. ورايا باب الشارع. قدامي في الآخر مكتب الصيدلي ووراه رفوف أدوية. يميني رفوف وفي آخرها باب المعمل. شمالي رفوف إكسسوار."></textarea>
   <input type="file" id="bpFile" accept="image/*" multiple hidden><div class="row"><button id="bpUp" style="flex:1">📷 صور المكان</button><button id="bpClr" style="display:none;flex:none" aria-label="امسح الصور">🗑️</button></div><div id="bpTh" class="row"></div>
   <button id="bpGo" class="p" style="width:100%;margin-top:8px;padding:13px">🤖 ابنيه هنا بجيميناي على طول</button>
+  <button id="bpShop" style="width:100%;margin-top:8px;padding:13px">🏪 أو ابني صيدلية Dr/H الجاهزة (من صورك)</button>
   <div class="m" id="bpHint" role="status" style="margin-top:8px">أو اطلبه من ChatGPT:</div><div class="row"><button id="bpBoth" class="p" style="flex:1 1 100%;padding:13px">🎨📐 صور كل الزوايا ومن فوق + الوصف JSON</button><button id="bpImg" style="flex:1">🎨 صور بس</button><button id="bpSend" style="flex:1">📐 JSON بس</button></div>
   <div id="bpAgain" style="display:none;border:1px solid #f59e0b;border-radius:10px;padding:8px;margin-top:8px"><div class="m">الأمر وصل من غير الصور؟ ابعت الصور لوحدها، ولما ChatGPT يفتح الصق الأمر جنبها (بيتنسخ لوحده) وابعت.</div><div class="row"><button id="bpOnly" style="flex:1">🖼️ ابعت الصور لوحدها</button><button id="bpCopy" style="flex:1">📋 انسخ الأمر تاني</button></div></div>
   <div class="m">6 لقطات في صورة واحدة: قدام، يمين، ورا، شمال، من فوق، وزاوية عالية. والـ JSON هو اللي الاستوديو بيبني منه بالمقاسات.</div>
@@ -568,7 +569,7 @@ const g=new THREE.Group();const m=mat(d.col);
  g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;o.userData.prop=P.id});scene.add(g);return g}
 /* القطعة الصغيرة بتقعد على السطح اللي تحتها، وبتتحرك معاه */
 function propY(P){const d=PROPS[P.type];if(!d||!d.t)return 0;let F=P.on&&S.props.find(p=>p.id===P.on);if(F){P.x=F.x+(P.ox||0);P.z=F.z+(P.oz||0)}else F=S.props.find(p=>{const q=PROPS[p.type];if(p===P||!(q.s||['table','desk','counter'].includes(p.type)))return false;const r=(p.rot||0)*DEG,dx=P.x-p.x,dz=P.z-p.z;return Math.abs(dx*Math.cos(r)-dz*Math.sin(r))<q.w/2&&Math.abs(dx*Math.sin(r)+dz*Math.cos(r))<q.d/2});return F?PROPS[F.type].h+.03:P.type==='tv'?.5:0}
-function syncProps(){for(const k in S.customs||{})if(!PROPS[k])PROPS[k]=S.customs[k];S.props=S.props.filter(p=>PROPS[p.type]);for(const id in propObjs){if(!S.props.find(p=>p.id===id)){scene.remove(propObjs[id]);delete propObjs[id]}}
+function syncProps(){for(const k in S.customs||{})if(!PROPS[k])PROPS[k]=S.customs[k];S.props=S.props.filter(p=>PROPS[p.type]);/* المعلق في السقف عمره ما يقعد على الأرض */for(const p of S.props){const d=PROPS[p.type];if((d.ce||(PROPS[d.base]||{}).ce)&&!p.y&&!p.on){const r=(S.rooms||[]).find(q=>Math.abs(p.x-q.x)<=q.w/2&&Math.abs(p.z-q.z)<=q.d/2)||(S.rooms||[])[0];p.y=+(((S.place==='custom'&&r&&r.h)||2.8)-d.h).toFixed(2)}}for(const id in propObjs){if(!S.props.find(p=>p.id===id)){scene.remove(propObjs[id]);delete propObjs[id]}}
  for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);{const y=P.y!=null&&!P.on?P.y:propY(P);g.position.set(P.x,y,P.z);g.traverse(o=>{if(o.userData.stand)o.visible=y===.5})}g.rotation.y=(P.rot||0)*DEG;g.scale.setScalar(P.k||1)}}
 function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scene.add(placeGroup);wallObjs=[];detSync();const pl=PLACES[S.place]||PLACES.none;if(S.place==='custom')DET?detRooms(placeGroup):buildRooms(placeGroup);{const b=$('detBtn');if(b){b.style.display=S.place==='custom'&&!MH?'':'none';b.textContent=DET?'🪶 شكل خفيف':'🧱 شكل مفصّل'}}
  lin(floor.material.color,DET?'#55575a':pl.floor);
@@ -1575,7 +1576,7 @@ function seatFix(rep){let add=0;for(const A of S.actors){const p=poseOf(A);if(p.
   if(under)continue;const r=A.rot*DEG;S.props=S.props||[];S.props.push({id:'p'+Date.now()+(add++),type:'chair',x:+(A.x-Math.sin(r)*.08).toFixed(2),z:+(A.z-Math.cos(r)*.08).toFixed(2),rot:A.rot});rep&&rep.push('🪑 حطيت كرسي تحت '+A.name+' عشان قاعد')}
  if(add)syncProps();return add}
 function gemPush(rep){
- for(const A of S.actors)for(const P of S.props||[]){if(['chair','sofa','bed','bench','bike','armchair','plant','lamp'].includes(P.type)||P.on||PROPS[P.type].t||A.onId===P.id)continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
+ for(const A of S.actors)for(const P of S.props||[]){if(['chair','sofa','bed','bench','bike','armchair','plant','lamp'].includes(P.type)||P.on||P.y>1.9||PROPS[P.type].h<=.03||PROPS[P.type].t||A.onId===P.id)continue;const d=PROPS[P.type],r=(P.rot||0)*DEG,co=Math.cos(r),si=Math.sin(r),dx=A.x-P.x,dz=A.z-P.z;
   let lx=dx*co-dz*si,lz=dx*si+dz*co;const hx=d.w/2+.28,hz=d.d/2+.28;if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)continue;
   if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=(lx<0?-1:1)*hx;else lz=(lz<0?-1:1)*hz;A.x=+(P.x+lx*co+lz*si).toFixed(2);A.z=+(P.z-lx*si+lz*co).toFixed(2);if(!rep.includes('↔️ زقّيت '+A.name+' بره ال'+d.ar))rep.push('↔️ زقّيت '+A.name+' بره ال'+d.ar)}
 }
@@ -1586,7 +1587,7 @@ function gemSafe(force){const rep=[],c=S.cam,PB=placeBounds(),room=!!PB.room;
  for(const o of S.actors.concat(S.props||[])){const pp=OB&&o.type&&PROPS[o.type],m=pp?Math.min(PROPS[o.type].w,PROPS[o.type].d)/2:0,x=pp?clampN(o.x,OB.x0+m,OB.x1-m):clampN(o.x,X0,X1),z=pp?clampN(o.z,OB.z0+m,OB.z1-m):clampN(o.z,Z0,Z1);if(x!==o.x||z!==o.z){o.x=+x.toFixed(2);o.z=+z.toFixed(2);moved++}}
  if(moved)rep.push('🧱 رجّعت '+moved+' حاجة جوه المكان (كانت ورا الحيطة)');seatFix(rep);gemPush(rep);for(const A of S.actors){A.x=+clampN(A.x,X0,X1).toFixed(2);A.z=+clampN(A.z,Z0,Z1).toFixed(2)}syncActors();syncProps();
  const camOk=()=>{applyCam();const p=cam.position;if(room&&!(Math.abs(p.x)<3.85&&p.z>-3.05))return false;
-  for(const P of S.props||[]){const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=p.x-P.x,dz=p.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);if(p.y<d.h+.1&&Math.abs(lx)<d.w/2+.1&&Math.abs(lz)<d.d/2+.1)return false}return true};
+  for(const P of S.props||[]){const d=PROPS[P.type],r=(P.rot||0)*DEG,dx=p.x-P.x,dz=p.z-P.z,lx=dx*Math.cos(r)-dz*Math.sin(r),lz=dx*Math.sin(r)+dz*Math.cos(r);const y0=P.on?0:P.y||0;if(p.y>y0-.1&&p.y<y0+d.h+.1&&Math.abs(lx)<d.w/2+.1&&Math.abs(lz)<d.d/2+.1)return false}return true};
  if(!camOk()){let ok=false;for(let d=c.d;d>=.8;d-=.2){c.d=+d.toFixed(2);if(camOk()){ok=true;break}}
   if(!ok){c.az=0;c.d=3;camOk()}rep.push('🎥 الكاميرا كانت ورا الحيطة، رجّعتها جوه')}
  if(!S.actors.length){applyCam();return rep}
@@ -1934,22 +1935,21 @@ function buildRooms(g){wallObjs=[];ceilObjs=[];const T=.1;
 function cutaway(pp){if(!wallObjs.length)return;const p=pp||cam.position;for(const o of ceilObjs)o.visible=p.y<o.userData.ceil-.05;for(const g of wallObjs){const w=g.userData.wall;
  g.visible=!(w.side==='back'?p.z<w.pos-.05:w.side==='front'?p.z>w.pos+.05:w.side==='left'?p.x<w.pos-.05:p.x>w.pos+.05)}}
 function roomsTxt(){return(S.rooms||[]).map(r=>`${r.name||'room'}: ${r.w} x ${r.d} m, ${r.h||2.8} m high, center x=${r.x}, z=${r.z}`+((r.open||[]).length?'; openings: '+r.open.map(o=>`${o.type} on ${o.wall} wall at ${o.at} m`).join(', '):'')).join('; ')}
-const GEM_PLACE=`You turn photos and/or a description of a real place into a simple 3D blockout for a mannequin director board. Reply with ONE JSON object only.
-WORLD: meters, floor y=0, +x = right, -z = away from the viewer. Estimate real sizes from standard objects (doors 2.1 m high and 0.9 m wide, counters 1.05 m high, ceilings 2.7 to 3 m, tables 0.75 m).
-ROOMS: the first room is the room in the first photo, centered at x=0, z=0, with its BACK wall being the wall the photo camera faces. For an apartment or several rooms, place each room beside the others so that shared walls touch exactly, and put a door opening on BOTH sides of each shared wall at the same spot.
-Opening "at" = meters from the wall's center: along +x for back/front walls, along +z for left/right walls. Types: door, window (with sill height), gap (open archway).
-PROPS (only these types; width x height x depth m; rot 0 = its front faces +z, 180 faces -z, 90 faces +x): ${Object.entries(PROPS).map(([k,p])=>k+' '+p.w+'x'+p.h+'x'+p.d+' ('+p.ar+')').join(', ')}. Put furniture against the walls where the photo shows it (e.g. shelves on the back wall have z = back wall + depth/2), never overlapping. Doors and windows go in the room's "open" list, never in props.
-DIRECTIONS in Arabic notes: قدامي / في الآخر = the "back" wall (-z); ورايا / باب الشارع when entering = the "front" wall (+z); يميني / يمين = the "right" wall (+x); شمالي / شمال = the "left" wall (-x). A person described at a desk at the far end faces the entrance (rot 0) with the desk between them and the entrance. Mention every item the notes ask for; never drop one.
-If a photo is a grid of 6 panels (3 columns x 2 rows) of one place: row 1 looks at the "back" wall, the "right" wall, the "front" wall; row 2 is the "left" wall, a straight top-down view (back wall at the top, right wall on the right), and a high corner view. Take positions and proportions from the top-down panel, and heights and items from the others.
-If a photo is a 2x2 grid of one place: top-left looks at the "back" wall, top-right at the "right" wall, bottom-left at the "front" wall, bottom-right at the "left" wall.
-SCHEMA: {"say":"one short Egyptian-Arabic sentence","placeDesc":"one English line describing the look: style, materials, colors, lighting","rooms":[{"name":"Arabic name","x":0,"z":0,"w":5,"d":4,"h":2.8,"wall":"#d8d2c6","floor":"#c2b49c","open":[{"wall":"left","type":"door","at":0.5,"w":0.9,"h":2.1}]}],"props":[{"type":"shelf","x":0,"z":-1.8,"rot":0}]}`;
-function bpApply(o){snapHist();const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];
+/* نفس مصمم المكتبة بالظبط: محرك بناء واحد في الاستوديو كله */
+const mkA={T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.esc,$,ho:MH||{id:'',name:'المكان',text:'',shots:[]},R,scene,cv,actors:()=>actorObjs,light:applyLight,cut:cutaway,det:()=>DET,size,render,sync:()=>{syncActors()},apply:()=>{applyCam();save();req();tmDraw()}};let MKE=null;const mkE=()=>MKE||(MKE=MAKET(mkA));
+const bpSys=()=>mkE().SYS()+`
+SIX-PANEL GRID (3 columns x 2 rows) of one place: row 1 = front wall, right wall, back wall (entrance). Row 2 = left wall, straight top view (front wall at the top, right wall on the right), high corner view. The top view decides where everything stands and how many there are.
+Director notes: قدامي / في الآخر = front, ورايا / باب الشارع = back, يميني = right, شمالي = left.`;
+function bpNew(o){const e=mkE().apply(o),bad=e.filter(x=>x[0]==='bad');S.libPlace='';S.roomDesc=S.placeDesc;return {bad,rep:e.filter(x=>x[0]!=='ok').slice(0,8).map(x=>({fix:'🔧 ',mid:'⚠️ ',bad:'❌ '}[x[0]]||'')+x[1])}}
+function bpApply(o){snapHist();if(Array.isArray(o.items)||(o.rooms||[]).some(r=>r&&r.openings)){const k=JSON.stringify(S);let n;try{n=bpNew(o)}catch(x){S=JSON.parse(k);throw x}return bpAfter(o,n.rep.concat((Array.isArray(o.assumed)?o.assumed:[]).slice(0,5).map(x=>'🤔 افترضت: '+x)))}
+ const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];
  const rooms=(Array.isArray(o.rooms)?o.rooms:[]).slice(0,8).map((r,i)=>({name:String(r.name||('أوضة '+(i+1))).slice(0,30),x:+num(r.x,0,-30,30).toFixed(2),z:+num(r.z,0,-30,30).toFixed(2),w:+num(r.w,4,1.5,20).toFixed(2),d:+num(r.d,4,1.5,20).toFixed(2),h:+num(r.h,2.8,2.2,6).toFixed(2),
   wall:/^#[0-9a-f]{6}$/i.test(r.wall)?r.wall:'#d6d0c4',floor:/^#[0-9a-f]{6}$/i.test(r.floor)?r.floor:'#bfae95',open:(Array.isArray(r.open)?r.open:[]).filter(q=>q&&['back','front','left','right'].includes(q.wall)).slice(0,10).map(q=>({wall:q.wall,type:['door','window','gap'].includes(q.type)?q.type:'door',at:+num(q.at,0,-10,10).toFixed(2),w:+num(q.w,.9,.4,6).toFixed(2),h:+num(q.h,2.1,.5,4).toFixed(2),sill:+num(q.sill,.9,0,2).toFixed(2)}))}));
  if(!rooms.length)throw new Error('الرد مفيهوش أوض. جرّب صورة أوضح أو اكتب وصف أدق.');
  S.rooms=rooms;S.place='custom';if(typeof o.placeDesc==='string')S.placeDesc=o.placeDesc.slice(0,300);S.roomDesc=typeof o.placeDesc==='string'?S.placeDesc:'';
  if(Array.isArray(o.props))S.props=o.props.filter(p=>p&&PROPS[p.type]).slice(0,40).map((p,i)=>({id:'p'+Date.now()+i,type:p.type,x:+num(p.x,0,-30,30).toFixed(2),z:+num(p.z,0,-30,30).toFixed(2),rot:Math.round(num(p.rot,0,-360,360))}));
- const r0=rooms[0];S.actors.forEach((A,i)=>{if(!rooms.some(r=>Math.abs(A.x-r.x)<r.w/2-.3&&Math.abs(A.z-r.z)<r.d/2-.3)){A.x=+(r0.x+(i-(S.actors.length-1)/2)*.9).toFixed(2);A.z=+(r0.z+r0.d*.1).toFixed(2)}});
+ return bpAfter(o,rep)}
+function bpAfter(o,rep){const rooms=S.rooms,r0=rooms[0];S.actors.forEach((A,i)=>{if(!rooms.some(r=>Math.abs(A.x-r.x)<r.w/2-.3&&Math.abs(A.z-r.z)<r.d/2-.3)){A.x=+(r0.x+(i-(S.actors.length-1)/2)*.9).toFixed(2);A.z=+(r0.z+r0.d*.1).toFixed(2)}});
  const c=S.cam,tz=r0.z-r0.d*.15;Object.assign(c,{az:0,h:1.6,ty:1.2,lens:24,tx:r0.x,tz:+tz.toFixed(2),d:+Math.max(1.2,r0.z+r0.d/2-.35-tz).toFixed(2)});
  buildPlace();syncProps();syncActors();rep.push(...gemSafe());gemSketch();save();req();renderAll();try{buildPrompts()}catch(e){}
  rep.unshift('🏗️ اتبنى: '+rooms.map(r=>r.name+' '+r.w+'×'+r.d+' م').join('، ')+' • '+(S.props||[]).length+' قطعة');if(o.say)rep.push('🤖 '+o.say);return rep}
@@ -1957,7 +1957,7 @@ function bpApply(o){snapHist();const num=(v,d,a,b)=>{v=+v;return isFinite(v)?cla
 function walkEye(){const r=S.rooms[0],B=(S.props||[]).filter(p=>!p.on&&!(p.y>1.9)&&PROPS[p.type]).map(p=>{const d=PROPS[p.type],t=(p.rot||0)*DEG,w=(p.w||d.w),q=(p.d||d.d),c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t)),hx=(w*c+q*s)/2,hz=(w*s+q*c)/2;return[p.x-hx,p.x+hx,p.z-hz,p.z+hz]});let b=null;
  for(let x=r.x-r.w/2+.5;x<=r.x+r.w/2-.5+1e-6;x+=.2)for(let z=r.z-r.d/2+.5;z<=r.z+r.d/2-.5+1e-6;z+=.2){let c=9;for(const q of B)c=Math.min(c,Math.hypot(Math.max(q[0]-x,0,x-q[1]),Math.max(q[2]-z,0,z-q[3])));if(c<.3)continue;const k=Math.min(c,1.1)-Math.hypot(x-r.x,z-r.z)*.45;if(!b||k>b[2])b=[+x.toFixed(2),+z.toFixed(2),k]}return b?b.slice(0,2):[r.x,r.z]}
 function boardWalk(){save();const cu={};for(const p of S.props||[])if(PROPS[p.type]&&!cu[p.type])cu[p.type]=S.customs&&S.customs[p.type]||(({w,h,d,col,ar})=>({w,h,d,col,ar}))(PROPS[p.type]);
- try{localStorage.setItem('hs_walk',JSON.stringify({id:MH?MH.id:'',name:S.rooms[0].name||'المكان',shots:[],maket:{rooms:S.rooms,props:S.props||[],customs:cu,look:S.placeDesc||'',light:S.light&&S.light.id,eye:walkEye()},back:'director.html'+location.search}))}catch(e){toast('⚠️ مساحة المتصفح مليانة');return}setTimeout(()=>location.href='walk.html',350)}
+ try{localStorage.setItem('hs_walk',JSON.stringify({id:MH?MH.id:(S.libPlace||''),name:S.rooms[0].name||'المكان',shots:[],maket:{rooms:S.rooms,props:S.props||[],customs:cu,look:S.placeDesc||'',light:S.light&&S.light.id,eye:walkEye()},back:'director.html'+location.search}))}catch(e){toast('⚠️ مساحة المتصفح مليانة');return}setTimeout(()=>location.href='walk.html',350)}
 function roomUI(){const el=$('roomList');if(!el)return;if(S.place!=='custom'||!(S.rooms||[]).length){el.innerHTML='';return}
  setTimeout(()=>{const w=$('bdWalk');if(w)w.onclick=boardWalk;const g=$('bdBig');if(g)g.onclick=()=>{scrollTo(0,0);bigSet(true)}});
  el.innerHTML='<button class="p" id="bdBig" style="width:100%;margin-top:8px;padding:14px;font-size:17px">⛶ اللوحة الكبيرة: المكان والدمى</button><button id="bdWalk" style="width:100%;margin-top:8px;padding:14px;font-size:17px">🚶 ادخل المكان وعيش جوه</button>'+'<label class="m" style="display:block;margin-top:6px">📏 مقاسات الأوض (متر) — عدّل وهيتبني على طول</label>'+S.rooms.map((r,i)=>`<div class="row" style="align-items:center"><b style="min-width:70px">${CORE.esc(r.name)}</b>${['w','d','h'].map(k=>`<label class="m">${k==='w'?'العرض':k==='d'?'العمق':'الارتفاع'}<input type="number" step="0.1" min="1" max="20" data-ri="${i}" data-rk="${k}" value="${r[k]}" style="width:64px"></label>`).join('')}</div>`).join('');
@@ -1973,6 +1973,7 @@ let bpLast='',bpLastF=[];
 const bpPhotos=()=>{if(bpFilesArr.length)return bpFilesArr.slice();if(bpRArr.length)toast('هبعت الصور اللي في كارت الرد');return bpRArr.slice()};
 const bpShare=async(t,f)=>{bpLast=t;bpLastF=f;$('bpAgain').style.display=f.length?'':'none';await CORE.sendFiles(t,f)};
 $('bpOnly').onclick=async()=>{await CORE.copy(bpLast,'اتنسخ الأمر ✓ الصقه مع الصور');try{if(navigator.canShare&&navigator.canShare({files:bpLastF})){await CORE.rawShare({files:bpLastF});return}}catch(e){if(e&&e.name==='AbortError')return}CORE.pkgWeb(bpLast,bpLastF)};
+$('bpShop').onclick=()=>{if((S.rooms||[]).length&&S.place==='custom'&&!confirm('المكان اللي على اللوحة هيتبدل بصيدلية Dr/H الجاهزة. نكمّل؟'))return;try{bpDone(JSON.parse(JSON.stringify(mkE().SHOP)))}catch(e){toast('⚠️ '+e.message)}};
 $('bpCopy').onclick=()=>CORE.copy(bpLast,'اتنسخ الأمر ✓ الصقه في المحادثة');
 const bpCount=()=>{bpThumbs('bpTh',bpFilesArr);const n=bpFilesArr.length;$('bpUp').textContent=n?'📷 '+(n===1?'صورة':n===2?'صورتين':n+' صور')+' ✓':'📷 صور المكان';$('bpClr').style.display=n?'':'none';$('bpHint').textContent=n?'✅ الصورة وصلت. دوس «🤖 ابنيه هنا» وهيبني اللي فيها، أو اطلب الخطة من ChatGPT:':'أو اطلبه من ChatGPT:'};
 $('bpFile').onchange=async e=>{const a=[...(e.target.files||[])];e.target.value='';if(!a.length)return;if(a.length>4)toast('اتاخد أول 4 صور بس');bpFilesArr=a.slice(0,4);$('bpUp').textContent='⏳ بجهّز الصور…';bpFilesArr=await CORE.jpgFiles(bpFilesArr);bpStore('bp_files',bpFilesArr);bpCount()};
@@ -1984,7 +1985,7 @@ bpLoad('bp_files').then(a=>{if(a.length&&!bpFilesArr.length){bpFilesArr=a;bpCoun
 const bpAsk=(n,t)=>(n?n+' photo(s) of the place are attached, the first one is the main room. ':'')+(t?'Director notes: '+t:'Build the place in the photos.');
 const bpDone=o=>{const rp=$('bpRep');rp.style.display='block';if(!(S.extra||'').trim()&&S.actors.every(a=>a.pose==='guard'&&!Object.keys(a.j||{}).length))S.actors.forEach(a=>a.pose='idle');rp.textContent=bpApply(o).join('\n')+'\n⛶ دوس «اللوحة الكبيرة» تشوف المكان والدمى جواه وتحرّكهم.\n\n🚶 دوس «ادخل المكان وعيش جوه» تحت وامشي فيه.\nℹ️ حاجة في جهة غلط؟ عدّل الوصف وابني تاني، أو اسحب القطعة بإيدك.';toast('اتبنى المكان ✓',2500)};
 $('bpSend').onclick=async()=>{const t=$('bpTxt').value.trim(),f=bpPhotos();if(!f.length&&!t){toast('اكتب وصف المكان أو ارفع صورته الأول');return}
- bpKeep();await bpShare(GEM_PLACE+'\n\n'+bpAsk(f.length,t)+'\n\nThis is a text task: do NOT generate, draw or edit any image. Reply with the JSON object only, inside one code block.',f)};
+ bpKeep();await bpShare(bpSys()+'\n\n'+bpAsk(f.length,t)+'\n\nThis is a text task: do NOT generate, draw or edit any image. Reply with the JSON object only, inside one code block.',f)};
 /* الرد: خطة جاهزة = بناء فوري من غير نت. صورة أو وصف = جيميناي يقراهم ويبني */
 const bpRDraw=()=>{const n=bpRArr.length;$('bpRUp').textContent=n?'🖼️ '+(n===1?'الصورة وصلت':n===2?'صورتين':n+' صور')+' ✓':'🖼️ ارفع صورة الرد';$('bpRClr').style.display=n?'':'none';bpThumbs('bpRTh',bpRArr)};
 $('bpRUp').onclick=()=>$('bpRFile').click();$('bpRClr').onclick=()=>{bpRArr=[];bpStore('bp_rfiles',[]);bpRDraw()};
@@ -2008,15 +2009,16 @@ The four eye-level panels use a 24mm lens and a level horizon. Every item keeps 
 const bpNeed=()=>{const t=$('bpTxt').value.trim(),f=bpPhotos();if(!t&&!f.length){toast('اكتب وصف المكان أو ارفع صورته الأول');$('bpTxt').focus();return null}bpKeep();return{t,f}};
 $('bpImg').onclick=async()=>{const n=bpNeed();if(n)await bpShare((CORE.libRole?CORE.libRole('place'):'')+bpGrid(n.t),n.f)};
 /* الاتنين في رسالة واحدة: الخطة الأول لأن توليد الصورة بيقفل الرد */
-$('bpBoth').onclick=async()=>{const n=bpNeed();if(!n)return;const{t,f}=n;await bpShare('You have TWO deliverables in this one reply, in this order. Do both, do not ask questions.\n\n=== PART 1: THE PLAN (text) ===\n'+GEM_PLACE.replace('Reply with ONE JSON object only.','Write ONE JSON object inside one code block.')+'\n\n'+bpAsk(f.length,t)+'\n\n=== PART 2: THE IMAGE ===\nRight after the code block, generate the image with your image tool (do not just describe it, do not write a prompt for it). It must match the plan of part 1: same openings, same furniture, same sides.\n'+bpGrid(t),f)};
+$('bpBoth').onclick=async()=>{const n=bpNeed();if(!n)return;const{t,f}=n;await bpShare('You have TWO deliverables in this one reply, in this order. Do both, do not ask questions.\n\n=== PART 1: THE PLAN (text) ===\n'+bpSys().replace('Reply with ONE JSON object only, no markdown.','Write ONE JSON object inside one code block.')+'\n\n'+bpAsk(f.length,t)+'\n\n=== PART 2: THE IMAGE ===\nRight after the code block, generate the image with your image tool (do not just describe it, do not write a prompt for it). It must match the plan of part 1: same openings, same furniture, same sides.\n'+bpGrid(t),f)};
 $('bpGo').onclick=async()=>{const t=$('bpTxt').value.trim();let files=bpFilesArr.slice();
  if(!files.length&&(gemPhoto||mimURL)){const b=await fetch(gemPhoto||mimURL).then(r=>r.blob()).catch(()=>null);if(b)files=[b]}
  if(!files.length&&!t){toast('ارفع صورة للمكان أو اكتب وصفه');return}if(!CORE.gemKey()){CORE.agentKeyBox();return}
  await bpBuild(files,t,$('bpGo'))};
 async function bpBuild(files,t,b){const rp=$('bpRep'),old=b.textContent;b.disabled=true;b.textContent='⏳ جيميناي بيبني المكان…';rp.style.display='block';rp.textContent='';
  try{const parts=[bpAsk(files.length,t)];files.forEach((f,i)=>parts.push('Photo '+(i+1)+':',{blob:f}));
-  const o=gemParse(await CORE.gemRun(parts,s=>{rp.textContent=s},{sys:false,sysExtra:GEM_PLACE,temp:.2,preview:false}));
-  bpDone(o)}
+  const o=gemParse(await CORE.gemRun(parts,s=>{rp.textContent=s},{sys:false,sysExtra:bpSys(),temp:.2,preview:false,json:true,maxOut:32768}));
+  bpDone(o);/* لسه فيه حاجة مش راكبة؟ نرجّعها له مرة واحدة بالمشكلة نفسها */
+  const bad=mkE().check().filter(x=>x[0]==='bad');if(bad.length&&o.items){const k=JSON.stringify(S),t0=rp.textContent;rp.textContent='📐 فيه حاجات مش راكبة، بصلّحها…';try{const o2=gemParse(await CORE.gemRun(['Current plan:\n'+JSON.stringify(mkE().spec())+'\n\nThe geometry check found these problems. Fix only them and return the full plan:\n'+bad.map(x=>'- '+x[1]).join('\n')].concat(parts),x=>{},{sys:false,sysExtra:bpSys(),temp:.2,preview:false,json:true,maxOut:32768}));bpDone(o2);if(mkE().check().filter(x=>x[0]==='bad').length>=bad.length)throw 0}catch(x){S=JSON.parse(k);buildPlace();syncProps();syncActors();save();req();renderAll();rp.textContent=t0}}}
  catch(err){rp.textContent='❌ '+(err&&err.message||err)}b.disabled=false;b.textContent=old};
 /* ===== من فوق بالأبعاد + مرجع المكان A/B + نقل الكادر ===== */
 function roomBox(first){if(S.place==='custom'&&(S.rooms||[]).length){if(first){const r=S.rooms[0];return{x0:r.x-r.w/2,x1:r.x+r.w/2,z0:r.z-r.d/2,z1:r.z+r.d/2,custom:1}}return Object.assign(roomsBBox(),{custom:1})}return(S.place==='room'||S.place==='pharmacy')?{x0:-4,x1:4,z0:-3.2,z1:4.8}:null}
@@ -2183,7 +2185,8 @@ window.addEventListener('resize',()=>{size();req()});
 $('fitX').checked=!HO;syncActors();syncProps();buildPlace();size();renderAll();tmDraw();loop();
 mrUi();
 /* ================= 🏗️ مصمم المكان: من وصف لمجسم ================= */
-if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.esc,$,ho:MH,R,scene,cv,actors:()=>actorObjs,light:applyLight,cut:cutaway,det:()=>DET,size,render,sync:()=>{syncActors()},apply:()=>{applyCam();save();req();tmDraw()}});window.MK=M;
+if(!MH&&window.MAKET)window.MK=mkE();
+if(MH&&window.MAKET){const M=mkE();window.MK=M;
  ['doneBar','gemBar','mimBar'].forEach(k=>$(k).style.display='none');let last=[],asm=[],busyM=0,undoM=null,phs=[];const ed=()=>(S.rooms||[]).length&&S.place==='custom';
  const redraw=()=>{buildPlace();syncProps();syncActors();save();req();renderAll();tmDraw()};
  const box=document.createElement('div');box.className='c';box.id='mkBar';box.style.borderColor='#10b981';$('doneBar').parentNode.insertBefore(box,$('doneBar'));const foot=document.createElement('div');foot.className='c';foot.id='mkFoot';$('tmPad').after(foot);
@@ -2194,7 +2197,7 @@ if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.e
   box.innerHTML=`<b>🏗️ مصمم المكان: «${CORE.esc(MH.name)}»</b><div class="m">${has?'عدّل بالكلام، أو اسحب أي قطعة بإيدك من «🧍 حرّك الدمية». ':'اكتب وصف المكان زي ما هو في دماغك: شكله ومقاسه لو عارفه، وإيه قدامك ويمينك وشمالك ووراك وإنت واقف في نصه. اللي ما تذكرهوش هيتفترض ويتكتبلك.'}</div>
   <textarea id="mkTxt" rows="${has?2:6}" placeholder="${has?'مثال: كبّر الصالة متر، وانقل الكنبة على حيطة الشمال، وضيف ساعة فوق الباب':'مثال: صيدلية شعبية 5×4. قدامي رفوف دوا بعرض الحيطة وقدامها كاونتر خشب. ورايا واجهة إزاز وباب الشارع. يميني باب المخزن وتلاجة أدوية. شمالي كرسيين انتظار وساعة حيطة.'}">${has?'':CORE.esc(MH.text||'')}</textarea>
   <div id="mkPh" style="margin:6px 0"></div>
-  ${/صيدلي/.test(MH.name+' '+(MH.text||''))?`<button id="mkShop" ${has?'':'class="p"'} style="width:100%;margin-bottom:6px;padding:12px">🏪 ${has?'رجّع':'ابني'} صيدلية Dr/H الجاهزة (من صورك)</button>`:''}
+  ${1?`<button id="mkShop" ${has?'':'class="p"'} style="width:100%;margin-bottom:6px;padding:12px">🏪 ${has?'رجّع':'ابني'} صيدلية Dr/H الجاهزة (من صورك)</button>`:''}
   ${MH.shots&&MH.shots.length&&!has?`<label class="m" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkSh" checked style="width:20px;height:20px"> راعي ${MH.shots.length} لقطة هتتصور في المكان ده</label>`:''}
   <div class="row">${CORE.gemKey()?`<button class="p" id="mkAi" style="flex:2">🤖 ${has?'عدّل':'ابني'} المجسم</button>`:''}<button ${CORE.gemKey()?'':'class="p"'} id="mkSend" style="flex:2">📤 ابعت لـ ChatGPT أو Claude</button>${undoM?'<button id="mkUndo">↶</button>':''}</div>${has&&CORE.gemKey()?'<button id="mkCmp" style="width:100%;margin-top:6px">🔍 قارن المجسم بالصور وصلّح الفرق</button>':''}
   <details id="mkPaste"><summary class="m" style="cursor:pointer">📥 الصق الرد هنا</summary><textarea id="mkIn" rows="3" dir="ltr"></textarea><button id="mkRead" class="p" style="width:100%">ابني من الرد</button></details><div class="m" id="mkSt" role="status" style="white-space:pre-wrap"></div>
