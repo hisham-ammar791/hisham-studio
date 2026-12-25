@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro155';
+const CORE=window.CORE={};CORE.VER='html-pro156';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1310,10 +1310,10 @@ C.b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(St
 C.gemRun=async function(parts,onStep,opt){const T0=Date.now();opt=opt||{};if(!C.gemKey())throw new Error('حط مفتاح Gemini الأول');onStep&&onStep('🤖 بختار الموديل…');await C.gemModels();const P=[];let size=0;
  for(const x of parts){if(typeof x==='string')P.push({text:x});else if(x.blob){const d=await C.b64(x.blob);size+=d.length;P.push({inline_data:{mime_type:x.blob.type||x.mime||'application/octet-stream',data:d}})}else if(x.b64){size+=x.b64.length;P.push({inline_data:{mime_type:x.mime,data:x.b64}})}}
  if(size>95e6)throw new Error('الملفات كبيرة أوي على الإيجنت (أكتر من 95 ميجا). قصّر الأغنية أو قلل الفيديوهات');
- let models=await C.gemModels();let j=null,lastErr='',model='',useSearch=!!opt.search;const SP=C.gemSpeed();if(SP==='fast'){const lt=models.filter(n=>/lite/i.test(n));models=lt.concat(models.filter(n=>!/lite/i.test(n)))}const stream=opt.stream!==false&&!!(window.ReadableStream&&window.TextDecoder);
+ let models=await C.gemModels();let j=null,lastErr='',model='',useSearch=!!opt.search;const SP=opt.speed||C.gemSpeed();{const lt=models.filter(n=>/lite/i.test(n)),fl=models.filter(n=>!/lite/i.test(n));if(SP==='fast')models=lt.concat(fl);else if(opt.speed)models=fl.concat(lt)}/* شغل محتاج دقة: الموديل الأقوى الأول */const stream=opt.stream!==false&&!!(window.ReadableStream&&window.TextDecoder);
  const noThink=(()=>{try{return JSON.parse(localStorage.getItem('hs_gemnothink')||'{}')}catch(e){return {}}})();
  for(let mi=0;mi<models.length&&!j;mi++){model=models[mi];onStep&&onStep('🤖 الفريق بيشتغل… ('+model.replace('models/','')+')');
-  const gc={temperature:opt.temp==null?.6:opt.temp,maxOutputTokens:SP==='fast'?8192:16384};const vv=(model.match(/(\d+(?:\.\d+)?)/)||[0,0])[1]*1;
+  const gc={temperature:opt.temp==null?.6:opt.temp,maxOutputTokens:opt.maxOut||(SP==='fast'?8192:16384)};if(opt.json)gc.responseMimeType='application/json';const vv=(model.match(/(\d+(?:\.\d+)?)/)||[0,0])[1]*1;
   if(SP!=='deep'&&!noThink[model]&&!opt._noThink){if(vv>=3)gc.thinkingConfig={thinkingLevel:SP==='fast'?'low':'medium'};else if(vv>=2.5)gc.thinkingConfig={thinkingBudget:SP==='fast'?0:1024}}
   const body=Object.assign({systemInstruction:{parts:[{text:(opt.sys===false?'':C.CREW||'')+(opt.sysExtra?'\n'+opt.sysExtra:'')}]},contents:(opt.history||[]).map(h=>({role:h.role,parts:[{text:h.text}]})).concat([{role:'user',parts:P}]),generationConfig:gc},useSearch?{tools:[{google_search:{}}]}:{});
   let got=0;const ac=new AbortController(),t0=Date.now(),lim=opt.timeout||180000,tk=setInterval(()=>{const sec=Math.round((Date.now()-t0)/1000);if(got)return;onStep&&onStep('🤖 الفريق بيفكر… '+sec+' ثانية ('+model.replace('models/','')+')'+(sec>25?' — الطلبات الكبيرة بتاخد وقت':''))},1000),to=setTimeout(()=>ac.abort(),lim);
