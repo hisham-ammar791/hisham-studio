@@ -110,7 +110,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-kit],[data
  if(d.wk&&d.wk.startsWith('s:')){const P=p(),i=+d.wk.slice(2);C.walk(views(P)[i].id,i);return}
  if(d.vd||d.va){const P=p(),i=+(d.vd||d.va).split(':')[0],s=P.shots[i];openV.add(i);if(d.vd)s.vdir=+d.vd.split(':')[1];else delete s.vdir;C.viewDrop();C._page.st.save();C._rerender&&C._rerender();return}
  if(!B)return;if(d.kx!==undefined)close();
- else if(d.ks){const x=X,k=d.ks;if(k==='sheet')(has3(x)?grid(x):Promise.resolve('')).then(g=>C.sendFiles(sheetP(x),[g&&C.dataFile(g,'1-blockout-grid'),x.img&&C.dataFile(x.img,g?'2-look':'place-front')].filter(Boolean)));else if(k==='top')C.sendFiles(planP(x),files(x,K.filter(q=>img(x,q))));else C.sendFiles(oneP(x,k),[blk(x,k)&&C.dataFile(blk(x,k),'1-blockout'),...files(x,att(x,k))].filter(Boolean))}
+ else if(d.ks){const x=X,k=d.ks;if(k==='sheet')(has3(x)?grid(x):Promise.resolve('')).then(g=>{const L=[g&&C.dataFile(g,'1-blockout-grid'),x.img&&C.dataFile(x.img,g?'2-look':'place-front')].filter(Boolean),M=C.placePhotos(x).filter(q=>q.k==='more').map((q,i)=>C.dataFile(q.u,(L.length+i+1)+'-extra-view')).filter(Boolean);C.sendFiles(sheetP(x)+(M.length?`\nThe last ${M.length} attached image(s) are extra real photos of this same place from other angles. Use them only to know what the unseen sides, furniture and materials really look like; do not copy their camera angles.`:''),L.concat(M))});else if(k==='top')C.sendFiles(planP(x),files(x,K.filter(q=>img(x,q))));else C.sendFiles(oneP(x,k),[blk(x,k)&&C.dataFile(blk(x,k),'1-blockout'),...files(x,att(x,k))].filter(Boolean))}
  else if(d.cut)cutTwo(X,d.cut)
  else if(d.wk!==undefined)C.walk(X.id)
  else if(d.mk!==undefined)toMaket(X)

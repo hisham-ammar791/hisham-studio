@@ -55,6 +55,17 @@ POSES:{
  drive:{ar:'بيسوق',en:'sitting with both hands on a steering wheel',x:1,ns:1,hL:80,hR:80,kL:60,kR:60,drop:-.47,aLF:62,aRF:62,eL:24,eR:24}},
 /* قطع: w عرض، h ارتفاع، d عمق، en، s=سطح يتحط عليه، t=بيتحط على سطح لو فيه، f=ليه وش بيتقف قدامه، wl=بيتحط على الحيطة */
 PROPS:{
+ /* تجهيزات المحلات والصيدليات. ce=بتتعلق في السقف */
+ litshelf:{ar:'رف مضيء بدولاب',en:'lit display shelving bay with wooden cornice and base cabinet',w:1,h:2.2,d:.38,col:'#b98552',f:1,wl:1},
+ shopcounter:{ar:'كاونتر استقبال مضيء',en:'modern reception counter, white front, wooden end, LED under the top',w:2.6,h:1.08,d:.7,col:'#0f5c46',s:1,f:1},
+ gondola:{ar:'ستاند عرض وشين',en:'low double-sided display gondola',w:1.2,h:1.35,d:.6,col:'#b98552',f:1},
+ signpanel:{ar:'لوحة حيطة مضيئة',en:'backlit wall panel',w:2.6,h:.85,d:.1,col:'#0f5c46',wl:1},
+ monitor:{ar:'كمبيوتر كاشير',en:'cashier monitor',w:.5,h:.42,d:.2,col:'#111827',t:1},
+ pendant:{ar:'لمبة معلقة',en:'black pendant lamp',w:.34,h:.95,d:.34,col:'#17191c',ce:1},
+ cassette:{ar:'تكييف سقف',en:'ceiling cassette air conditioner',w:.9,h:.06,d:.9,col:'#f3f4f5',ce:1},
+ mat:{ar:'دواسة',en:'floor mat',w:1.4,h:.02,d:.75,col:'#0b4a3a'},
+ column:{ar:'حيطة بارزة',en:'projecting wall block',w:1,h:3,d:1,col:'#e6dccf',wl:1},
+ innerdoor:{ar:'باب داخلي مقفول',en:'closed inner door with frosted glass',w:.95,h:2.15,d:.08,col:'#f1ece3',f:1,wl:1},
  bed:{ar:'سرير',en:'bed',w:1.5,h:.5,d:2.1,col:'#7da2c9'},
  tv:{ar:'تلفزيون',en:'TV',w:1.15,h:.68,d:.07,col:'#111827',t:1,f:1},
  nightstand:{ar:'كومودينو',en:'nightstand',w:.45,h:.5,d:.4,col:'#7a5a3a',s:1},
