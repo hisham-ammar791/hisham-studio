@@ -493,7 +493,7 @@ let placeGroup=new THREE.Group();scene.add(placeGroup);
 const actorObjs={},propObjs={};
 
 /* 🧱 الشكل المفصّل: نفس خامات وعفش «ادخل المكان» جوه اللوحة. الدمى والتحريك زي ما هم */
-let DET=0,P3=null,P3k='',envD=null;const detOn=()=>S.place==='custom'&&(S.rooms||[]).length&&!MH&&S.det!==0&&!!window.PLACE3D;
+let DET=0,P3=null,P3k='',envD=null;const detOn=()=>S.place==='custom'&&(S.rooms||[]).length&&S.det!==0&&!!window.PLACE3D;
 const CMg=THREE.ColorManagement,trueCol=fn=>{const o=CMg&&{e:CMg.enabled,l:CMg.legacyMode};if(CMg){if('enabled' in CMg)CMg.enabled=true;if('legacyMode' in CMg)CMg.legacyMode=false}try{return fn()}finally{if(CMg){if('enabled' in CMg)CMg.enabled=o.e;if('legacyMode' in CMg)CMg.legacyMode=o.l}}};
 const lin=(c,v)=>DET?trueCol(()=>c.set(v)):c.set(v);
 function detKit(){const look=[S.placeDesc,(S.rooms||[]).map(r=>r.name).join(' ')].join(' ');if(!P3||P3k!==look){P3k=look;P3=trueCol(()=>PLACE3D({T:THREE,R,X:{id:'b',name:look},M:null}))}return P3}
@@ -2178,7 +2178,7 @@ window.addEventListener('resize',()=>{size();req()});
 $('fitX').checked=!HO;syncActors();syncProps();buildPlace();size();renderAll();tmDraw();loop();
 mrUi();
 /* ================= 🏗️ مصمم المكان: من وصف لمجسم ================= */
-if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.esc,$,ho:MH,R,scene,cv,actors:()=>actorObjs,light:applyLight,cut:cutaway,size,render,sync:()=>{syncActors()},apply:()=>{applyCam();save();req();tmDraw()}});window.MK=M;
+if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.esc,$,ho:MH,R,scene,cv,actors:()=>actorObjs,light:applyLight,cut:cutaway,det:()=>DET,size,render,sync:()=>{syncActors()},apply:()=>{applyCam();save();req();tmDraw()}});window.MK=M;
  ['doneBar','gemBar','mimBar'].forEach(k=>$(k).style.display='none');let last=[],asm=[],busyM=0,undoM=null,phs=[];const ed=()=>(S.rooms||[]).length&&S.place==='custom';
  const redraw=()=>{buildPlace();syncProps();syncActors();save();req();renderAll();tmDraw()};
  const box=document.createElement('div');box.className='c';box.id='mkBar';box.style.borderColor='#10b981';$('doneBar').parentNode.insertBefore(box,$('doneBar'));const foot=document.createElement('div');foot.className='c';foot.id='mkFoot';$('tmPad').after(foot);
@@ -2189,6 +2189,7 @@ if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.e
   box.innerHTML=`<b>🏗️ مصمم المكان: «${CORE.esc(MH.name)}»</b><div class="m">${has?'عدّل بالكلام، أو اسحب أي قطعة بإيدك من «🧍 حرّك الدمية». ':'اكتب وصف المكان زي ما هو في دماغك: شكله ومقاسه لو عارفه، وإيه قدامك ويمينك وشمالك ووراك وإنت واقف في نصه. اللي ما تذكرهوش هيتفترض ويتكتبلك.'}</div>
   <textarea id="mkTxt" rows="${has?2:6}" placeholder="${has?'مثال: كبّر الصالة متر، وانقل الكنبة على حيطة الشمال، وضيف ساعة فوق الباب':'مثال: صيدلية شعبية 5×4. قدامي رفوف دوا بعرض الحيطة وقدامها كاونتر خشب. ورايا واجهة إزاز وباب الشارع. يميني باب المخزن وتلاجة أدوية. شمالي كرسيين انتظار وساعة حيطة.'}">${has?'':CORE.esc(MH.text||'')}</textarea>
   <div id="mkPh" style="margin:6px 0"></div>
+  ${/صيدلي/.test(MH.name+' '+(MH.text||''))?`<button id="mkShop" ${has?'':'class="p"'} style="width:100%;margin-bottom:6px;padding:12px">🏪 ${has?'رجّع':'ابني'} صيدلية Dr/H الجاهزة (من صورك)</button>`:''}
   ${MH.shots&&MH.shots.length&&!has?`<label class="m" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkSh" checked style="width:20px;height:20px"> راعي ${MH.shots.length} لقطة هتتصور في المكان ده</label>`:''}
   <div class="row">${CORE.gemKey()?`<button class="p" id="mkAi" style="flex:2">🤖 ${has?'عدّل':'ابني'} المجسم</button>`:''}<button ${CORE.gemKey()?'':'class="p"'} id="mkSend" style="flex:2">📤 ابعت لـ ChatGPT أو Claude</button>${undoM?'<button id="mkUndo">↶</button>':''}</div>${has&&CORE.gemKey()?'<button id="mkCmp" style="width:100%;margin-top:6px">🔍 قارن المجسم بالصور وصلّح الفرق</button>':''}
   <details id="mkPaste"><summary class="m" style="cursor:pointer">📥 الصق الرد هنا</summary><textarea id="mkIn" rows="3" dir="ltr"></textarea><button id="mkRead" class="p" style="width:100%">ابني من الرد</button></details><div class="m" id="mkSt" role="status" style="white-space:pre-wrap"></div>
@@ -2207,6 +2208,7 @@ if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.e
   try{if(b.dataset.mkv){const v=b.dataset.mkv;if(v==='walk'){save();const used=new Set(S.props.map(p=>p.type)),cu={};for(const k of used)cu[k]=S.customs&&S.customs[k]||(({w,h,d,col,ar})=>({w,h,d,col,ar}))(PROPS[k]);localStorage.setItem('hs_walk',JSON.stringify({id:MH.id,shots:[],maket:{rooms:S.rooms,props:S.props,customs:cu,look:S.placeDesc,light:S.light.id,eye:M.eye()},back:'director.html?maket=1'}));setTimeout(()=>location.href='walk.html',350);return}
   if(v==='plan'){planSheet('🗺️ «'+MH.name+'» من فوق بالأبعاد',[planDraw(true).toDataURL('image/png')],planTxt(true),['floor-plan.png']);return}v==='top'?(stand(),syncActors(),M.over()):M.look(v);showStage();return}
   if(b.id==='mkUndo'){const c=JSON.stringify(S);S=JSON.parse(undoM);undoM=c;asm=S.mkAsm||[];last=[];redraw();ui();return}
+  if(b.id==='mkShop'){if(ed()&&!confirm('المجسم الحالي هيتبدل بصيدلية Dr/H الجاهزة. تقدر ترجّعه بزرار ↶'))return;put(JSON.stringify(M.SHOP));return}
   if(b.id==='mkRead'){put($('mkIn').value);return}
   if(b.id==='mkX'){location.href=MH.back;return}
   if(b.id==='mkOk'){await fin();return}
