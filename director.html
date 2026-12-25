@@ -228,6 +228,9 @@ body.big #jy.on{display:block}
 
  <h3 style="margin-top:12px">2) الحركة بالترتيب</h3>
  <div class="row"><label>المدة<select id="dur"></select></label><label>حركة الكاميرا<select id="move"></select></label></div>
+ <div class="row" id="mvStRow" style="display:none"><label>الكاميرا تبدأ تتحرك<select id="mvSt"></select></label></div>
+ <button id="cmGo" type="button" style="width:100%;border-color:#10b981">🎥 اقتراح المصوّر</button>
+ <div id="cmBox" role="status" style="display:none;border:1px solid #10b981;border-radius:10px;padding:9px;margin:6px 0;font-size:13.5px;line-height:1.7"></div>
  <div id="steps"></div>
  <div class="m" style="margin-top:8px">🎭 حركات الدمى بالكلام والدليل بقت في تبويب «🎭 الأفعال».</div>
  <div class="warn" id="warn"></div>
@@ -451,6 +454,7 @@ function backDiff(){const o={},t=String(HO.cam||''),f=fillOf(main()),R={xclose:[
  if(S.move==='path'){o.cam=shotSize()[1]+'، '+angle()[1]+'، '+pathTxt()[1];if(HO.dmove)o.dmove=''}else if(mvd)o.dmove=M2D[S.move]||'static';
  const L=S.cam.lens,ln=L<=28?'w24':L<=42?'n35':L<=65?'n50':L<=105?'p85':'t135';if(HO.dlens&&HO.dlens!=='mac'&&HO.dlens!==ln)o.dlens=ln;
  const P=LIGHTS[S.light.id],std=P&&['side','el','col','k','fill','rim'].every(k=>P[k]===S.light[k]);if(!String(HO.light||'').trim()||!(std&&wLight(HO.light)===S.light.id))o.light=lightTxt()[1];
+ {const d=rd1(mvDelay()),q='، والكاميرا تتحرك بعد أول '+d+' ث',c0=String(o.cam||HO.cam||'').replace(/، والكاميرا تتحرك بعد أول [\d.]+ ث/g,''),c=(c0.trim()||shotSize()[1]+'، '+angle()[1])+(d?q:'');if(c!==String(o.cam||HO.cam||'')&&(d||/تتحرك بعد أول/.test(HO.cam||'')))o.cam=c}
  if(+HO.dur!==S.dur&&S.dur)o.dur=S.dur;return o}
 if(HO){if(HO.state){try{S=Object.assign(fresh(),JSON.parse(HO.state))}catch(e){}}
  else shotFresh(HO.prev);
@@ -699,12 +703,13 @@ function buildPrompts(){
  const st=stateDesc(S.snapA,false);
  const img=`${ratioTxt()} cinematic film still, ${ss[0]}, ${an[0]}, ${ln[0]}. ${st[0]}${place?' Setting: '+place+'.':''} Lighting: ${lt[0]}. ${fightRule()?fightRule()+' ':''}${goreRule()?goreRule()+' ':''}Frozen moment right before the action begins: nobody is moving yet, no motion blur, no text.`;
  const arImg=`🖼️ الصورة: ${ss[1]}، ${an[1]}، ${ln[1]}.\n${st[1]}${pl.ar&&S.place!=='none'?'\nالمكان: '+pl.ar+'.':''}\nالإضاءة: ${lt[1]}.\nاللحظة قبل الحركة، محدش بيتحرك لسه.${fightRule()?'\n🥊 الكل بإيده فاضية وبلبس عادي: من غير قفازات ولا أسلحة ولا معدات، إلا لو كتبت غير كده.':''}`;
- const mv=MOVES[S.move]||MOVES.still,lines=[],arl=[],movers=new Set();let lip=null,hit=false,events=0;
+ const mv0=MOVES[S.move]||MOVES.still,lines=[],arl=[],movers=new Set();let lip=null,hit=false,events=0;
  const one=(k)=>{const s=S.steps[k]||{},A=ACTS[s.v||''];if(!s.a||!A||!s.v)return null;const t=nm(s.t)||'the other person';
   let e=A.en.replace('{a}',nm(s.a)).replace('{t}',t);if(s.x)e+=', '+s.x.trim();if(A.mv)movers.add(s.a);if(A.lip)lip=s.a;if(A.hit)hit=true;events++;
   return[e+'.',`${nm(s.a)} ${A.ar}${A.t&&s.t?' '+nm(s.t):''}${s.x?' ('+s.x+')':''}.`]};
  const r1=one('start');if(r1){lines.push(r1[0]);arl.push('١. '+r1[1])}
  const split=hit&&S.steps.contact.cut!==false;let cutAt=lines.length;
+ const md=split?0:rd1(mvDelay()),mv=md?[mv0[0]+'، ثابتة أول '+md+' ث وبعدين تتحرك',mvEnTxt()]:mv0;
  if(split){lines.push('The shot ends just before contact; the impact is not shown, only heard on the cut.');arl.push('٢. اللقطة بتقف قبل التلامس بلحظة، والضربة بتتسمع على القطع.');cutAt=lines.length}
  else if(hit){lines.push('Contact happens quickly and clearly.');arl.push('٢. التلامس بيبان بسرعة.')}
  [['react','٣. '],['doer','٤. '],['witness','٥. ']].forEach(([k,n])=>{const r=one(k);if(r){lines.push(r[0]);arl.push(n+r[1])}});
@@ -1016,7 +1021,7 @@ if(HO){$('shotBar').style.display='block';$('doneBar').style.display='none';$('s
  $('backShot').onclick=async()=>{let auto='';
   {const a=await autoSnaps();if(a)auto='صورة '+a}
   buildPrompts();const a=await thumb(fullOf('A'),900),b=S.snapB?await thumb(fullOf('B'),900):'';
-  const split=/^SHOT A/.test($('pMot').value);const r={back:HO.back,i:HO.i,a,b,poseA:poseBlock('A'),poseB:S.snapB?poseBlock('B'):'',mot:$('pMot').value,mvEn:(MOVES[S.move]||MOVES.still)[1],diff:backDiff(),vid:mrFresh()?{id:S.mref.id,dur:S.mref.dur,txt:refTxt()}:null,state:JSON.stringify(Object.assign({},S,{snapA:S.snapA,snapB:S.snapB}))};
+  const split=/^SHOT A/.test($('pMot').value);const r={back:HO.back,i:HO.i,a,b,poseA:poseBlock('A'),poseB:S.snapB?poseBlock('B'):'',mot:$('pMot').value,mvEn:mvEnTxt(),diff:backDiff(),vid:mrFresh()?{id:S.mref.id,dur:S.mref.dur,txt:refTxt()}:null,state:JSON.stringify(Object.assign({},S,{snapA:S.snapA,snapB:S.snapB}))};
   try{localStorage.setItem('hs_dir_return',JSON.stringify(r));localStorage.removeItem('hs_dir_handoff')}catch(e){toast('⚠️ المساحة مليانة، جرّب تمسح لقطات محفوظة قديمة');return}
   if(auto&&!split)toast('اتصوّرت '+auto+' تلقائي بنفس الكاميرا والإضاءة ✓',2500);if(split)toast('البرومبت متقسم لقطتين (قبل وبعد الضربة)، فكّر تقسم اللقطة في الاستوديو',3500);location.href=HO.back};
  $('cancelShot').onclick=()=>{try{localStorage.removeItem('hs_dir_handoff')}catch(e){}location.href=HO.back};}
@@ -1226,23 +1231,61 @@ function playFr(fr){if(!fr||fr.length<2)return;const id=++playing,F=fr.map(x=>JS
  const step=now=>{if(id!==playing)return;const q=sg?segQ(sg,Math.max(0,now-t0)/1000):Math.max(0,now-t0)/D;if(q>=F.length-1){playing++;syncActors();req();return}
   poseAt(F,q,ez);req();requestAnimationFrame(step)};requestAnimationFrame(step)}
 /* ⏱️ وقت كل حركة: S.fr الأوضاع، وS.ts=[{l السطر،n عدد أوضاعه،t ثواني}] محسوبة على S.tsd. لو مدة اللقطة اتغيرت الأوقات بتتمدد معاها */
-const r1=x=>Math.round(x*10)/10,tsSum=T=>T.reduce((a,x)=>a+x.t,0);
+const rd1=x=>Math.round(x*10)/10,tsSum=T=>T.reduce((a,x)=>a+x.t,0);
 function runFr(){if(!S.fr||S.fr.length<2||!S.snapA||!S.snapB)return null;try{const L=S.fr.map(x=>JSON.parse(x));if(JSON.stringify(L[0])===JSON.stringify(S.snapA.actors)&&JSON.stringify(L[L.length-1])===JSON.stringify(S.snapB.actors))return L}catch(x){}return null}
 const tsOk=()=>!!(S.ts&&S.ts.length&&runFr()&&S.ts.reduce((a,x)=>a+x.n,0)===S.fr.length-1);
 const tsEff=()=>{const k=(S.dur||4)/(S.tsd||S.dur||4);return S.ts.map(x=>x.t*k)};
 function tsEven(){S.ts.forEach(x=>x.t=S.dur/S.ts.length);S.tsd=S.dur;S.tsc=0}
 /* المدة = مجموع الأوقات مقرّب لثانية كاملة، والباقي وقفة على الوضع الأخير */
-function tsFit(){const m=tsSum(S.ts);if(m>15)S.ts.forEach(x=>x.t*=15/m);S.dur=S.tsd=Math.min(15,Math.max(1,Math.ceil(r1(tsSum(S.ts)))));S.tsc=1}
+function tsFit(){const m=tsSum(S.ts);if(m>15)S.ts.forEach(x=>x.t*=15/m);S.dur=S.tsd=Math.min(15,Math.max(1,Math.ceil(rd1(tsSum(S.ts)))));S.tsc=1}
 /* بعد تنفيذ جديد: السطر اللي ليه وقت محدد بيحتفظ بيه، والجديد ثانية */
 function tsMake(steps,old){S.ts=steps.map(x=>({l:x.l,n:x.n,t:1}));if(!S.ts.length){S.ts=null;return}if(!old)return tsEven();const O=old.slice();S.ts.forEach(x=>{const i=O.findIndex(o=>o.l===x.l);if(i>=0)x.t=O.splice(i,1)[0].t});tsFit()}
 /* مدة كل انتقال بين وضعين، والحركة الأخيرة بتخلص قبل آخر الفيديو بلحظة عشان الوضع الأخير يثبت */
 function tsSeg(D){const k=D/(S.dur||4),E=tsEff().map(x=>x*k),o=[];S.ts.forEach((x,i)=>{for(let j=0;j<x.n;j++)o.push(E[i]/x.n)});const hold=D-o.reduce((a,x)=>a+x,0);if(hold<.2){const l=o.length-1;o[l]-=Math.min(.2-hold,o[l]*.3)}return o}
 const segQ=(o,s)=>{for(let i=0;i<o.length;i++){if(s<o[i])return i+s/o[i];s-=o[i]}return o.length};
 /* وقت كل سطر جوه البرومبت. لو السطور اتغيرت بعد التنفيذ مفيش أوقات */
-function tsSpans(xl){if(!S.tsc||!tsOk())return null;const E=tsEff(),o=xl.map(()=>null);let c=0,j=0;for(let i=0;i<S.ts.length;i++){while(j<xl.length&&xl[j]!==S.ts[i].l)j++;if(j>=xl.length)return null;o[j++]=[r1(c),r1(c+=E[i])]}return o}
-let stH='';function stUi(){const b=$('stT');if(!b)return;let h='';if(tsOk()&&S.xmode!=='state'){const E=tsEff(),sum=r1(E.reduce((a,x)=>a+x,0)),rest=r1(S.dur-sum);
-  h='<h3 style="margin-top:10px">⏱️ وقت كل حركة</h3>'+S.ts.map((x,i)=>`<div class="stR"><span>${i+1}. ${CORE.esc(x.l)}</span><button type="button" data-tq="${i}" data-by="-0.5" aria-label="قلّل نص ثانية">−</button><b>${r1(E[i])} ث</b><button type="button" data-tq="${i}" data-by="0.5" aria-label="زوّد نص ثانية">+</button></div>`).join('')+`<div class="m">مدة اللقطة: <b>${S.dur} ث</b>${rest>=.1?' (آخر '+rest+' ث ثابتين على الوضع الأخير)':''}</div><div class="row"><button class="sm" type="button" data-tplay="1">🔁 شوفها بالأوقات</button>${S.tsc?'<button class="sm" type="button" data-teven="1">↺ قسّم بالتساوي</button>':''}</div>`}
+function tsSpans(xl){if(!S.tsc||!tsOk())return null;const E=tsEff(),o=xl.map(()=>null);let c=0,j=0;for(let i=0;i<S.ts.length;i++){while(j<xl.length&&xl[j]!==S.ts[i].l)j++;if(j>=xl.length)return null;o[j++]=[rd1(c),rd1(c+=E[i])]}return o}
+/* الكاميرا ثابتة لحد ما الحركة رقم S.mvSt تبدأ (0 = من الأول). S.mvL نص السطر، لو اتغير الاختيار بيتلغي */
+const mvIdx=()=>S.mvSt>0&&!['still','hand'].includes(S.move)&&S.xmode!=='state'&&tsOk()&&S.ts[S.mvSt]&&S.ts[S.mvSt].l===S.mvL?S.mvSt:0;
+const mvDelay=()=>{const i=mvIdx();return i?tsEff().slice(0,i).reduce((a,x)=>a+x,0):0};
+const mvEnTxt=()=>{const d=rd1(mvDelay()),m=(MOVES[S.move]||MOVES.still)[1];return d?'The camera stays completely locked off for the first '+d+' seconds, then makes one single move until the end: '+m:m};
+function mvUi(){const on=tsOk()&&S.xmode!=='state'&&S.ts.length>1&&!['still','hand'].includes(S.move);$('mvStRow').style.display=on?'':'none';if(!on||document.activeElement===$('mvSt'))return;const e=$('mvSt');e.innerHTML='<option value="0">من أول اللقطة</option>'+S.ts.map((x,i)=>i?`<option value="${i}">مع: ${CORE.esc(x.l)}</option>`:'').join('');e.value=String(mvIdx())}
+let stH='';function stUi(){const b=$('stT');if(!b)return;mvUi();let h='';if(tsOk()&&S.xmode!=='state'){const E=tsEff(),sum=rd1(E.reduce((a,x)=>a+x,0)),rest=rd1(S.dur-sum);
+  h='<h3 style="margin-top:10px">⏱️ وقت كل حركة</h3>'+S.ts.map((x,i)=>`<div class="stR"><span>${i+1}. ${CORE.esc(x.l)}</span><button type="button" data-tq="${i}" data-by="-0.5" aria-label="قلّل نص ثانية">−</button><b>${rd1(E[i])} ث</b><button type="button" data-tq="${i}" data-by="0.5" aria-label="زوّد نص ثانية">+</button></div>`).join('')+`<div class="m">مدة اللقطة: <b>${S.dur} ث</b>${rest>=.1?' (آخر '+rest+' ث ثابتين على الوضع الأخير)':''}</div><div class="row"><button class="sm" type="button" data-tplay="1">🔁 شوفها بالأوقات</button>${S.tsc?'<button class="sm" type="button" data-teven="1">↺ قسّم بالتساوي</button>':''}</div>`}
  if(h===stH)return;stH=h;b.innerHTML=h;b.style.display=h?'':'none'}
+/* ===== 🎥 اقتراح المصوّر: حركة كاميرا واحدة بسبب وتوقيت، ومفيش حاجة بتتغير غير بعد «طبّق» ===== */
+const CM_SYS=()=>`You are a world-class director of photography and film director. Choose ONE camera move for ONE short AI-generated video shot. Reply with one JSON object only: {"move":"<id>","on":"<exact character name or empty>","start":<number of the action when the camera starts moving, 1 = from the beginning>,"why":"<one short sentence in simple Egyptian Arabic: the dramatic reason>","split":"<empty, or one short Egyptian Arabic sentence if this really needs two separate shots>"}
+MOVES: ${Object.entries(MOVES).filter(([k])=>k!=='path').map(([k,m])=>k+' = '+m[1]).join(' ')}
+RULES: The move must serve the emotion or reveal of the scene, never decoration; "still" is a strong professional choice. Exactly one move per shot. If any action is a hit, shove, grab, fight or fall, use only "still" or "push"; prefer that the push starts AFTER the impact, on the reaction. "on" is only for "push": the person whose face matters at the end; otherwise empty. Do not move the camera for the sake of it when people move a lot. If the story needs two angles, keep one simple move and say it in "split". Mention in "why" only the move you chose. Never write English words or move ids in "why".`;
+const HITX=/punch|slap|kick|stab|shoot|strangl|kill|attack|hit|push|shove|grab|fight|fall|collaps|drag|يضرب|يزق|يقع|لكم|قلم|خناق|يمسك/i;
+const cmLines=()=>(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean),cmHit=()=>HITX.test(cmLines().map(x=>x+' '+((S.xen||{})[x]||'')).join(' ')+' '+Object.values(S.steps||{}).map(x=>x&&ACTS[x.v]&&x.a?ACTS[x.v].en:'').join(' '));
+let cmCur=null,cmNo=[],cmBusy=0,cmTok=0;const cmSig=()=>JSON.stringify([S.extra,S.actors.map(a=>[a.id,a.name]),(S.ts||[]).map(x=>x.l),S.xmode]);
+function cmHide(){cmCur=null;cmNo=[];cmTok++;cmBusy=0;const b=$('cmBox');if(b)b.style.display='none'}
+/* من غير مفتاح: نفس القواعد بس من غير فهم للإحساس */
+function cmRule(){const T=tsOk()&&S.xmode!=='state'?S.ts:[],last=T.length?T[T.length-1].l:'',who=(S.actors.filter(a=>a.name&&last.includes(a.name)).sort((a,b)=>last.indexOf(a.name)-last.indexOf(b.name))[0]||main()||S.actors[0]||{}).name||'',tx=cmLines().join(' ');let L;
+ if(cmHit())L=[['push',who,T.length||1,'الكاميرا ثابتة وقت العنف عشان الحركة تبان واضحة، وبعدين تقرّب على رد الفعل'],['still','',1,'الحركة قوية لوحدها، والكاميرا الثابتة بتخلي الضربة أوقع'],['push',who,1,'تقريب بطيء من الأول بيبني التوتر قبل اللحظة']];
+ else if(/يمشي|يجري|يدخل|يخرج|يروح|يقرب/.test(tx))L=[['side','',1,'الكاميرا تمشي مع الحركة فنحس إننا ماشيين معاه'],['still','',1,'كادر ثابت يسيب الشخص هو اللي يتحرك جواه'],['push',who,T.length||1,'نستنى لما يوصل، وبعدين نقرّب على وشه']];
+ else L=[['push',who,1,'تقريب بطيء بيدخّلنا في إحساس الشخصية'],['still','',1,'الثبات بيدي المشهد هدوء وتركيز على الأداء'],['pull','',1,'الرجوع لورا بيبيّن وحدته في المكان']];
+ L=L.filter(x=>x[2]>1||!/وبعدين|نستنى/.test(x[3]));
+ return L.map(x=>({move:x[0],on:x[1],start:x[2],why:x[3],split:''})).find(x=>!cmNo.includes(x.move+x.start))||(cmNo=[],{move:L[0][0],on:L[0][1],start:L[0][2],why:L[0][3],split:''})}
+function cmClean(o){if(!o||!MOVES[o.move]||o.move==='path'||cmHit()&&!['still','push'].includes(o.move))return null;const n=tsOk()&&S.xmode!=='state'?S.ts.length:1,A=S.actors.find(a=>a.name===String(o.on||'').trim());return{move:o.move,on:o.move==='push'&&A?A.name:'',start:['still','hand'].includes(o.move)?1:Math.min(n,Math.max(1,Math.round(+o.start)||1)),why:String(o.why||'').slice(0,240),split:String(o.split||'').slice(0,240)}}
+async function cmAsk(){if(cmBusy)return;cmBusy=1;const tok=++cmTok,sg=cmSig(),b=$('cmBox'),say=t=>{if(tok===cmTok){b.style.display='block';b.textContent=t}};let o=null,note='';
+ try{if(CORE.gemKey()){say('🎥 المصوّر بيتفرج على المشهد…');const T=tsOk()?tsEff():null,L=cmLines(),img=S.snapA&&S.snapB?[['Start frame',S.snapA.img],['End frame',S.snapB.img]]:[['Current frame',await thumb(capture(),480)]],parts=[];
+   img.forEach(([t,u])=>{if(/^data:image/.test(u||''))parts.push(t+':',{mime:u.slice(5,u.indexOf(';')),b64:u.split(',')[1]})});
+   parts.push(`Shot length: ${S.dur}s. Framing: ${shotSize()[0]}, ${angle()[0]}, ${S.cam.lens}mm, ${S.ratio}. People: ${S.actors.map(a=>a.name).join(', ')}.\n${S.xmode==='state'?'State during the whole shot':'Actions in order'}:\n${T&&S.xmode!=='state'?S.ts.map((x,i)=>(i+1)+') '+x.l+' ('+rd1(T[i])+'s)').join('\n'):L.map((x,i)=>(i+1)+') '+x).join('\n')||'(nothing written, judge from the images)'}${HO&&(HO.desc||HO.lyric)?'\nScene from the script: '+[HO.desc,HO.lyric].filter(Boolean).join(' | '):''}${cmNo.length?'\nThe director already rejected these (move+start), suggest something different: '+cmNo.join(', '):''}\nThe images show grey mannequins that stand for the characters.`);
+   try{o=cmClean(gemParse(await CORE.gemRun(parts,null,{sys:false,sysExtra:CM_SYS(),temp:.5,preview:false,json:true,timeout:60000})));if(!o)note='رد جيميناي ما كانش مناسب للقواعد، فده اقتراح الاستوديو.'}catch(e){CORE.log&&CORE.log('camera idea',e);note='جيميناي ما ردّش، فده اقتراح الاستوديو.'}}
+  else note='اقتراح الاستوديو بالقواعد. حط مفتاح Gemini عشان المصوّر يفهم إحساس المشهد.';
+  if(tok!==cmTok)return;if(sg!==cmSig()){say('المشهد اتغيّر وأنا بفكر. دوس «🎥 اقتراح المصوّر» تاني.');return}
+  o=o||cmClean(cmRule());o.sig=sg;cmCur=o;const st=o.start>1&&S.ts?S.ts[o.start-1].l:'';
+  b.innerHTML=`<b>🎥 ${CORE.esc(MOVES[o.move][0])}${o.on?' على '+CORE.esc(o.on):''}</b>${['still','hand'].includes(o.move)?'':'<br>⏱️ '+(st?'ثابتة لحد: «'+CORE.esc(st)+'»، وبعدين تتحرك':'من أول اللقطة')}<br>💡 ${CORE.esc(o.why)}${o.split?'<br>✂️ '+CORE.esc(o.split):''}${note?'<div class="m">ℹ️ '+note+'</div>':''}<div class="row"><button class="p" type="button" data-cm="ok" style="flex:1">✅ طبّق</button><button type="button" data-cm="no" style="flex:1">🔄 اقتراح تاني</button></div>`;b.style.display='block'
+ }finally{if(tok===cmTok)cmBusy=0}}
+function cmApply(){const o=cmCur;if(!o||mrOn)return;if(o.sig!==cmSig()){cmHide();toast('المشهد اتغيّر بعد الاقتراح. اطلب اقتراح جديد',3000);return}
+ if(S.camPick){S.cam=S.camPick;S.camPick=null}snapHist();S.camOn='';S.camB=null;S.move=o.move;
+ if(o.on){const A=((runFr()&&S.snapB.actors)||S.actors).find(a=>a.name===o.on);if(A){const c=S.cam;S.camB=Object.assign({},c,{tx:r2(A.x),tz:r2(A.z),ty:r2(lying(A)?.35:/sit|kneel/.test(A.pose||'')?1.05*(A.h||1):1.45*(A.h||1)),d:r2(Math.max(1.3,c.d*.6))});S.move='path';S.camOn=o.on}}
+ S.mvSt=o.start-1;S.mvL=S.mvSt&&S.ts?S.ts[S.mvSt].l:'';save();req();renderAll();buildPrompts();mrUi();cmHide();toast('✅ اتطبقت حركة الكاميرا (↶ للتراجع)',2500);mrRun(false)}
+$('cmGo').onclick=()=>{cmNo=[];cmAsk()};
+$('cmBox').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b)return;if(b.dataset.cm==='ok')cmApply();else if(cmCur){cmNo.push(cmCur.move+cmCur.start);cmAsk()}};
+$('mvSt').onchange=e=>{snapHist();S.mvSt=+e.target.value;S.mvL=S.mvSt?S.ts[S.mvSt].l:'';e.target.blur();save();buildPrompts();mrUi()};
 /* وضع الدمى عند اللحظة q بين الأوضاع (0 = أول وضع) */
 function poseAt(F,q,ez){const i=Math.max(0,Math.min(F.length-2,Math.floor(q))),t=Math.min(1,q-i);
   for(const A of S.actors){const a=F[i].find(x=>x.id===A.id)||A,b=F[i+1].find(x=>x.id===A.id)||A,o=actorObjs[A.id];if(!o)continue;const pa=poseOf(a),pb=poseOf(b),k=ez(t),mix=(u,w)=>u+(w-u)*k,j={},mv=Math.hypot(b.x-a.x,b.z-a.z);NUMK.forEach(n=>{j[n]=mix(+pa[n]||0,+pb[n]||0)});
@@ -1252,13 +1295,13 @@ function poseAt(F,q,ez){const i=Math.max(0,Math.min(F.length-2,Math.floor(q))),t
 /* ===== 🎥 فيديو الحركة: الدمى والكاميرا من البداية للنهاية، مرجع لـ Seedance ===== */
 const mrEase=t=>t*t*(3-2*t),angD=(a,b)=>((b-a+540)%360+360)%360-180;let mrBlob=null,mrUrl='';
 const mrDur=()=>Math.max(2,S.dur||4);
-const mrSig=()=>JSON.stringify([S.snapA&&S.snapA.actors,S.snapB&&S.snapB.actors,snapSig(),S.move==='path'?S.camB:0,S.move,mrDur()].concat(S.tsc&&tsOk()?[tsEff().map(r1)]:[]));
+const mrSig=()=>JSON.stringify([S.snapA&&S.snapA.actors,S.snapB&&S.snapB.actors,snapSig(),S.move==='path'?S.camB:0,S.move,mrDur()].concat(S.tsc&&tsOk()?[tsEff().map(rd1)]:[],mvDelay()?['cam'+rd1(mvDelay())]:[]));
 const mrFresh=()=>!!(S.mref&&S.mref.sig===mrSig());
 /* الأوضاع: خطوات «نفّذ كحركة» (محفوظة مع اللقطة) لو لسه هي نفسها، وإلا البداية ← النهاية */
 function mrFrames(){const A=S.snapA?S.snapA.actors:S.actors,B=S.snapB?S.snapB.actors:A;let F=null;
  F=runFr();
  return F||[A,B]}
-function camAt(t){const c=S.cam,k=mrEase(Math.max(0,Math.min(1,t))),m=S.move,az0=c.az*DEG;let n=Object.assign({},c);
+function camAt(t){const c=S.cam,dl=Math.min(.9,mvDelay()/(S.dur||4)),k=mrEase(Math.max(0,Math.min(1,(t-dl)/(1-dl)))),m=S.move,az0=c.az*DEG;let n=Object.assign({},c);
  if(m==='path'&&S.camB){const b=S.camB;['h','d','lens','tx','ty','tz'].forEach(x=>{n[x]=c[x]+(b[x]-c[x])*k});n.az=c.az+angD(c.az,b.az)*k}
  else if(m==='push')n.d=c.d*(1-.3*k);else if(m==='pull')n.d=c.d*(1+.4*k);
  else if(m==='side'){const q=(k-.5)*c.d*.45;n.tx+=Math.cos(az0)*q;n.tz-=Math.sin(az0)*q}
@@ -1277,11 +1320,12 @@ function pathTxt(){const a=S.cam,b=S.camB||a,z=angD(a.az,b.az),r=b.d/a.d,h=b.h-a
  if(h>.25){e.push('rises');x.push('بتعلى')}else if(h<-.25){e.push('lowers');x.push('بتنزل')}
  if(b.lens>a.lens*1.2){e.push('tightens the framing');x.push('بتضيّق الكادر')}else if(b.lens<a.lens/1.2){e.push('widens the framing');x.push('بتوسّع الكادر')}
  if(!e.length){e.push('drifts gently to the final framing');x.push('بتتحرك بهدوء للكادر الأخير')}
+ if(S.camOn){e.push('ending centered on '+S.camOn);x.push('بتخلص على '+S.camOn)}
  return['The camera '+e.join(', ')+' in one smooth continuous move, no cuts.','الكاميرا '+x.join(' و')+' في حركة واحدة ناعمة']}
 function refTxt(){const A=(S.snapA?S.snapA.actors:S.actors);const who=A.map(a=>'the mannequin with the '+bandName(a.color)[1]+' band ('+framePos(a)[0]+' at the start) = '+a.name).join('; ');
  return 'MOTION REFERENCE: use the attached video "motion-ref" ONLY for camera movement, blocking, body movement and timing. In it: '+who+'. Never copy its look: no mannequins, no colored bands, no plain grey surfaces. Faces, outfits, location and art style come only from the attached images and the text. One continuous shot, no cuts.'}
 function mrDraw(F,t,sg){poseAt(F,Math.min(sg?segQ(sg,t*mrDur()):Math.min(1,t/.94)*(F.length-1),(F.length-1)*.99999),mrEase);camAt(t/.97);applyLight();cutaway();R.render(scene,cam)}
-function camEnd(){if(!S.camPick)return;S.camB=Object.assign({},S.cam);S.cam=S.camPick;S.camPick=null;S.move='path';save();req();renderAll();buildPrompts();mrUi()}
+function camEnd(){if(!S.camPick)return;S.camB=Object.assign({},S.cam);S.cam=S.camPick;S.camPick=null;S.camOn='';S.move='path';save();req();renderAll();buildPrompts();mrUi()}
 /* الفيديو المحفوظ بتاع اللقطة المفتوحة، وأحدث 40 فيديو بس بيفضلوا على الموبايل */
 let mrId='';function mrLoad(){const id=S.mref?S.mref.id:'';if(id===mrId)return;mrId=id;mrBlob=null;if(id)CORE.idb.get('mref:'+id).then(r=>{if(mrId!==id||!r||!r.blob)return;mrSet(r.blob);mrUi()})}
 function mrSet(b){if(mrUrl)URL.revokeObjectURL(mrUrl);mrBlob=b;mrUrl=URL.createObjectURL(b);$('mrVid').src=mrUrl}
@@ -1340,7 +1384,7 @@ async function runDolls0(state,ex,only){const pre=JSON.stringify(S);
 $('joinX').onclick=()=>{joinRun();toast('🔗 الحركتين بقوا في لقطة واحدة: البداية من قبل الأولى والنهاية بعد التانية',3500)};
 /* زوّدت سطر تحت سطور اتنفّذت؟ السطر الجديد بس هو اللي يتنفّذ */
 $('runAct').onclick=async()=>{const L=linesNow(),D=(S.extra0||'').split('\n').map(x=>x.trim()).filter(Boolean);if(ranNow()&&D.length&&L.length>D.length&&D.every((x,i)=>x===L[i])){if(await runDolls(false,L.slice(D.length).join('\n'),true))joinRun();else{S.extra=L.join('\n');$('extraAct').value=S.extra;save()}return}runDolls(false)};$('runState').onclick=()=>runDolls(true);$('playX').onclick=()=>playFr(S.xmode!=='state'&&S.fr||lastFr);
-$('stT').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tplay){showStage();playFr(S.fr);return}if(!tsOk())return;snapHist();if(b.dataset.teven)tsEven();else{const E=tsEff(),i=+b.dataset.tq,v=Math.max(.5,Math.round((E[i]+ +b.dataset.by)*2)/2);if(r1(tsSum(E.map(t=>({t})))-E[i]+v)>15){hist.pop();toast('أقصى مدة للقطة ١٥ ثانية');return}S.ts.forEach((x,j)=>x.t=j===i?v:E[j]);tsFit()}save();durOpts();buildPrompts();mrUi()};
+$('stT').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tplay){showStage();playFr(S.fr);return}if(!tsOk())return;snapHist();if(b.dataset.teven)tsEven();else{const E=tsEff(),i=+b.dataset.tq,v=Math.max(.5,Math.round((E[i]+ +b.dataset.by)*2)/2);if(rd1(tsSum(E.map(t=>({t})))-E[i]+v)>15){hist.pop();toast('أقصى مدة للقطة ١٥ ثانية');return}S.ts.forEach((x,j)=>x.t=j===i?v:E[j]);tsFit()}save();durOpts();buildPrompts();mrUi()};
 const linesNow=()=>(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
 $('qGo').onclick=async()=>{if(isBig()&&$('qIn').value.trim()){qOpen=0;setTimeout(tmDraw,60)}let t=$('qIn').value.trim();const A=main();if(!t){toast('اكتب الفعل الأول، مثلًا: يجلس على الكرسي');return}if(!A)return;if(!parseLine(t).lead)t=A.name+' '+t;$('qIn').blur();{defSub=S.actors.indexOf(A);const q=parseLine(t),w=!q.cl.length?'ما لقيتش فعل أعرفه في «'+t+'»'+(q.bad.map(near1).find(Boolean)?'. قصدك «'+q.bad.map(near1).find(Boolean)+'»؟':'. شوف الأفعال في تبويب 🎭'):!q.cl[0].subs.length?'«'+(q.bad[0]||'')+'» مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '):'';if(w){$('qRep').style.display='block';$('qRep').textContent='❌ '+w;return}}
  if(await runDolls(false,t,true))$('qIn').value=''};
@@ -2067,7 +2111,7 @@ $('newShot').onclick=async()=>{mimRef='';gemPhoto='';gemHist=[];gemLines={setup:
  else if(!confirm('تبدأ لقطة جديدة؟')){return}
  snapHist();const f=fresh();if(!HO){S.actors=JSON.parse(JSON.stringify(f.actors));S.sel=S.actors[0]&&S.actors[0].id;S.ratio=f.ratio;S.light=f.light;S.place=f.place;S.placeDesc=f.placeDesc;S.cam=Object.assign({},f.cam);buildPlace();size()}const n=S.actors.length;applyCam();
  S.actors.forEach((a,i)=>{a.pose='idle';a.j={};a.head=0;a.x=+((i-(n-1)/2)*1.2).toFixed(2);a.z=0;a.rot=Math.round(Math.atan2(cam.position.x-a.x,cam.position.z-a.z)/DEG)});
- S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.xen={};S.xkill=0;S.xmode='';S.sketch=f.sketch;S.props=[];S.move='still';S.camB=S.camPick=S.mref=S.fr=S.ts=null;S.tsc=0;
+ S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.xen={};S.xkill=0;S.xmode='';S.sketch=f.sketch;S.props=[];S.move='still';S.camB=S.camPick=S.mref=S.fr=S.ts=null;S.tsc=S.mvSt=0;S.mvL=S.camOn='';cmHide();
  $('actRep').style.display='none';$('pConv').value='';$('extraAct').value='';
  if(!HO)S.cam=Object.assign({},f.cam);mimPoseOK=true;mimLastURL='';gemHist=[];
  if(mimURL){try{URL.revokeObjectURL(mimURL)}catch(e){}mimURL=''}
