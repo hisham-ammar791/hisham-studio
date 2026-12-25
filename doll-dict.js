@@ -109,7 +109,7 @@ VERBS:[
  ['flee','move','يهرب|يفر','runs away{from}',{b:'flee',p:'run',t:1,tp:'من'}],
  ['enter','move','يدخل','comes in through the door',{b:'go',def:'door',o:['door'],op:'من',inn:1}],
  ['exit','move','يخرج|يغادر','walks out through the door',{b:'go',def:'door',o:['door'],op:'من',back:1}],
- ['back','move','يرجع لورا|يتراجع','steps backward',{b:'back',p:'afraid'}],
+ ['back','move','يرجع لورا|يتراجع|يرجع خطوه لورا|يرجع خطوه|يرجع','steps backward',{b:'back',p:'afraid'}],
  ['jump','move','ينط|يقفز|يقفذ|يرمي نفسه','jumps {o}{att}',{p:'jump',b:'leap',t:1,tp:'على',o:['counter','table','desk'],op:'من فوق'}],
  ['crawl','move','يزحف|يحبي','crawls on the floor',{p:'crawl'}],
  ['dance','move','يرقص','dances',{p:'dance'}],

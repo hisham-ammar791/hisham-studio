@@ -86,6 +86,11 @@ body.big #jy.on{display:block}
 <div id="verNew" style="display:none;margin:8px 0"></div>
 <div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
+<details class="c" id="scBar" style="border-color:#38bdf8"><summary style="font-weight:800;cursor:pointer;font-size:15px">✂️ قسّم مشهد للقطات</summary>
+ <div class="m" style="margin-top:6px">اكتب موقف واحد في مكان واحد بكلامك العادي، والحوار بين قوسين. الاستوديو يقسمه ويجهّز كل لقطة بالدمى.</div>
+ <textarea id="scTxt" class="ar" style="min-height:120px;font-size:14px" placeholder="مثال: عمو فهيم يدخل الصيدلية ويمشي لحد الكاونتر. يزعق لدكتور اتش (فين الدوا بتاعي؟). دكتور اتش يتفاجئ ويتراجع. بعدين يبتسم ويدي عمو فهيم علبة دوا."></textarea>
+ <button class="p" id="scGo" type="button" style="width:100%;padding:13px">✂️ قسّم</button>
+ <div id="scSt" class="m" role="status" style="white-space:pre-wrap;margin-top:6px"></div><div id="scList"></div></details>
 <div class="c" id="gemBar" style="border-color:#10b981"><b>🤖 مخرج جيميناي</b><div class="m">اكتب المشهد بالعربي: عدد الأشخاص وأسماؤهم وأماكنهم والأشياء والحركة والكاميرا. جيميناي يظبط الدمى والأشياء والكروكي، ويراجع نفسه. بعدها اكتب أي تعديل.</div>
  <div class="row"><select id="gemN" style="flex:0 0 auto"><option value="">عدد الأشخاص: تلقائي</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
  <label class="m" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="gemRev" checked> 🔁 يراجع نفسه</label></div>
@@ -723,6 +728,7 @@ function buildPrompts(){
  const xe=x=>(S.xen||{})[x]||x.replace(/[.،]+$/,'');
  if(xl.length&&S.xmode==='state'){lines.push('Already true from the first frame and continuing through the shot: '+xl.map(xe).join('; ')+'. This simply continues naturally; no new action starts, nobody changes place.');arl.push('📌 من أول اللقطة: '+xl.join('، و'))}
  else if(xl.length){const sp=split?null:tsSpans(xl);lines.push('Then, in this exact order'+(sp?' and timing':'')+': '+xl.map((x,i)=>(i+1)+') '+(sp&&sp[i]?'['+sp[i][0]+'s to '+sp[i][1]+'s] ':'')+xe(x)).join('; ')+'.');if(xl.some(x=>/punch|slap|kick|stab|shoot|strangl|kill|attack|hits|push|shove|drives the head/i.test(xe(x))))lines.push('Any hit is cut just before contact: the impact is implied and heard, not shown.');arl.push('✍️ حركاتك: '+xl.map((x,i)=>x+(sp&&sp[i]?' (من '+sp[i][0]+' لـ '+sp[i][1]+' ث)':'')).join('، ثم '))}
+ if(S.say&&S.say.length){lines.push('Spoken dialogue in Egyptian Arabic, lip-synced to the speaker only, everyone else keeps their mouth closed: '+S.say.map(x=>x.who+' says "'+x.t+'"').join('; then ')+'.');arl.push('💬 '+S.say.map(x=>x.who+': «'+x.t+'»').join('، وبعدها '))}
  let endEn='',endAr='';
  if(S.steps.end.auto&&S.snapB){const d=stateDesc(S.snapB,true);endEn='Ending state: '+d[0];endAr='٦. الوضع الأخير: '+d[1].replace(/\n/g,' ')}
  if(S.steps.end.x){endEn+=(endEn?' ':'Ending state: ')+S.steps.end.x.trim()+'.';endAr+=(endAr?' ':'٦. الوضع الأخير: ')+S.steps.end.x}
@@ -2149,7 +2155,7 @@ $('newShot').onclick=async()=>{mimRef='';gemPhoto='';gemHist=[];gemLines={setup:
  else if(!confirm('تبدأ لقطة جديدة؟')){return}
  snapHist();const f=fresh();if(!HO){S.actors=JSON.parse(JSON.stringify(f.actors));S.sel=S.actors[0]&&S.actors[0].id;S.ratio=f.ratio;S.light=f.light;S.place=f.place;S.placeDesc=f.placeDesc;S.cam=Object.assign({},f.cam);buildPlace();size()}const n=S.actors.length;applyCam();
  S.actors.forEach((a,i)=>{a.pose='idle';a.j={};a.head=0;a.x=+((i-(n-1)/2)*1.2).toFixed(2);a.z=0;a.rot=Math.round(Math.atan2(cam.position.x-a.x,cam.position.z-a.z)/DEG)});
- S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.xen={};S.xkill=0;S.xmode='';S.sketch=f.sketch;S.props=[];S.move='still';S.camB=S.camPick=S.mref=S.fr=S.ts=null;S.tsc=S.mvSt=0;S.mvL=S.camOn='';cmHide();
+ S.snapA=null;S.snapB=null;window._fullA=null;window._fullB=null;S.steps=f.steps;S.extra='';S.xen={};S.xkill=0;S.xmode='';S.sketch=f.sketch;S.props=[];S.move='still';S.camB=S.camPick=S.mref=S.fr=S.ts=null;S.tsc=S.mvSt=0;S.mvL=S.camOn='';S.say=null;cmHide();
  $('actRep').style.display='none';$('pConv').value='';$('extraAct').value='';
  if(!HO)S.cam=Object.assign({},f.cam);mimPoseOK=true;mimLastURL='';gemHist=[];
  if(mimURL){try{URL.revokeObjectURL(mimURL)}catch(e){}mimURL=''}
@@ -2198,6 +2204,76 @@ if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.e
   const used=new Set(S.props.map(p=>p.type)),cu={};for(const k of used)cu[k]=S.customs&&S.customs[k]||(({w,h,d,col,ar})=>({w,h,d,col,ar}))(PROPS[k]);x.maket={rooms:S.rooms,props:S.props,customs:cu,look:S.placeDesc,light:S.light.id,eye:q.e,mid:w.mid,t:Date.now()};
   x.walls=x.walls||{};x.wallsAuto=x.wallsAuto||{};for(const k in w.o)if(!(x.walls[k]||'').trim()||x.wallsAuto[k]===x.walls[k]){x.walls[k]=w.o[k];x.wallsAuto[k]=w.o[k]}if(!(x.desc||'').trim()&&MH.text)x.desc=MH.text.slice(0,400);x._ts=Date.now();CORE.libSave();CORE.typed&&CORE.typed.flush&&CORE.typed.flush();save();setTimeout(()=>{location.href=MH.back+(MH.back.includes('?')?'&':'?')+'kit='+encodeURIComponent(x.id)},700)}
  asm=S.mkAsm||[];buildPlace();syncProps();ui();if(ed()&&!hist.length)M.over()}
+/* ===== ✂️ تقسيم مشهد للقطات: كل لقطة بتبدأ من آخر وضع في اللي قبلها ===== */
+let SC={text:'',shots:[],cur:-1},scBusy=0;const SCK='dir_scene',scSave=()=>CORE.idb.set(SCK,SC);
+const scSay=t=>{$('scSt').textContent=t||''},SHARD=['trip','die','faint','jump'],scMove=l=>{const p=readLine(l).p;return p.cl.some(c=>['go','flee','back','chase','leap'].includes(c.v[4].b))};
+const scWords=L=>(L||[]).reduce((a,x)=>a+x.t.split(/\s+/).filter(Boolean).length,0);
+/* مدة مقترحة: ثانية ونص تقريبًا للحركة، والحوار كلمتين في الثانية */
+const scDur=(n,say)=>Math.min(15,Math.max(2,Math.ceil(n*1.6),Math.ceil(scWords(say)/2)+(say&&say.length?1:0)));
+const scN=L=>L.reduce((a,l)=>a+Math.max(1,readLine(l).p.cl.length),0);
+/* الأسماء اللي في المشهد تبقى دمى، ومربوطة بالمكتبة لو موجودة */
+function scPeople(names){const seen=[];names.map(x=>String(x||'').trim()).filter(Boolean).forEach(n=>{if(!seen.some(m=>norm(m)===norm(n)))seen.push(n)});const has=n=>S.actors.find(a=>norm(a.name)===norm(n)),need=seen.slice(0,6);
+ for(const n of need){let A=has(n);if(!A){A=S.actors.find(a=>!a.lib&&NAMES.includes(a.name)&&!need.some(m=>norm(m)===norm(a.name)));if(A)A.name=n;else if(S.actors.length<6){$('addA').onclick();A=S.actors[S.actors.length-1];A.name=n}else continue}
+  if(!A.lib){const c=((CORE.lib&&CORE.lib.chars)||[]).find(c=>norm(c.name)===norm(n));if(c){A.lib=c.id;if(!A.desc)A.desc=c.look||''}}}
+ if(need.length)S.actors=S.actors.filter(a=>need.some(m=>norm(m)===norm(a.name))||a.lib||!NAMES.includes(a.name));if(!main()&&S.actors[0])S.sel=S.actors[0].id;syncActors();save();renderAll();return seen.length>6}
+/* من غير جيميناي: الفعل المتصل لنفس الشخص مع بعض، والضرب والوقوع لوحدهم */
+function scRule(text){const Q=[],t=text.replace(/[(«"“]([^)»"”]+)[)»"”]/g,(m,x)=>{Q.push(x.trim());return' ⟦'+(Q.length-1)+'⟧ '}),U=[];let last=S.actors[0]?S.actors[0].name:'';
+ for(let u of t.split(/[\n.؛;!؟?]+|\s+(?:و?بعدين|ثم|و?بعدها|و?بعد كده)\s+/)){const q=[...u.matchAll(/⟦(\d+)⟧/g)].map(m=>Q[+m[1]]);u=u.replace(/⟦\d+⟧/g,' ').replace(/^[\s،,:]*(?:و?بعدين|ثم|و?بعدها|و?بعد كده)\s+/,'').replace(/\s+/g,' ').replace(/^[\s،,:]+|[\s،,:]+$/g,'');
+  if(!u){if(q.length&&U.length)U[U.length-1].say.push(...q.map(t=>({who:last,t})));continue}
+  defSub=Math.max(0,S.actors.findIndex(a=>a.name===last));let p=readLine(u).p;if(!p.cl.length&&q.length){u+=' يتكلم';p=readLine(u).p}
+  if(!p.cl.length){U.push({l:u,lead:last,n:1,say:q.map(t=>({who:last,t}))});continue}
+  if(p.auto&&last)u=last+' '+u;const w=S.actors[p.cl[0].subs[0]];if(w)last=w.name;U.push({l:u,lead:last,n:p.cl.length,hard:p.cl.some(c=>c.v[1]==='fight'||SHARD.includes(c.v[0])),say:q.map(t=>({who:last,t}))})}
+ const O=[];for(const u of U){const c=O[O.length-1];let why='';if(!c)why='بداية المشهد';else if(u.lead!==c.lead)why='الحركة انتقلت لـ'+u.lead;else if(u.hard||c.hard)why='ضرب أو وقوع، فلقطة لوحدها';else if(c.n+u.n>4)why='الفعل طول، فاتقسم';
+  if(why)O.push({lines:[u.l],lead:u.lead,n:u.n,hard:u.hard,say:u.say,why});else{c.lines.push(u.l);c.n+=u.n;c.say.push(...u.say)}}
+ return O.map(x=>({lines:x.lines,say:x.say,why:x.why,dur:scDur(x.n,x.say)}))}
+const SC_SYS=()=>`You are a world-class film director and storyboard artist. Split an Egyptian Arabic scene into short shots for an AI video generator. Reply with one JSON object only:
+{"people":["exact names of people in the scene"],"shots":[{"part":"<short Arabic title of this beat>","lines":["<name> <action>"],"say":[{"who":"name","t":"exact spoken words"}],"frame":"close|mcu|medium|full|wide","on":["names the camera is on"],"why":"<short reason in simple Egyptian Arabic why a new shot starts here>"}]}
+SPLITTING: one continuous action by the same person stays in ONE shot (up to 4 actions). Start a new shot when: a hit, strong contact or fall happens; the action passes to another person with a big movement; the camera angle must change (a reaction close-up); place or time changes. Keep the story order, never invent events, never drop one. At most 20 shots. "part" stays the same for all shots of one beat and changes when the place, the time or the situation changes.
+LINES: every line starts with the person's exact name and uses ONLY verbs from this list (rewrite the director's words into them): ${DD.VERBS.map(v=>v[2].split('|')[0]+(v[4].t===2?' (needs another person)':'')).join('، ')}. OBJECTS you may name: ${DD.OBJS.map(x=>x[1].split('|')[0]).join('، ')}. One action per line. No camera notes, no blood, no moods in lines.
+SAY: copy spoken words exactly as written; never write new dialogue. FRAME: use full or wide when someone walks or runs; close or mcu only for a face reaction.`;
+async function scSplit(){if(scBusy)return;const text=$('scTxt').value.trim();if(!text){toast('اكتب الموقف الأول');return}if(SC.shots.length&&!confirm('التقسيم القديم ولقطاته هيتمسحوا. نكمّل؟'))return;scBusy=1;$('scGo').disabled=true;let shots=null,note='',over=false;
+ try{const lib=((CORE.lib&&CORE.lib.chars)||[]).map(c=>c.name).filter(Boolean),T=' '+norm(text)+' ',inT=n=>new RegExp('\\s(?:لل|[وفلب])?'+reEsc(norm(n))+'(?=\\s)').test(T);
+  if(CORE.gemKey()){scSay('🎬 المخرج بيقرا المشهد ويقسمه…');try{const o=gemParse(await CORE.gemRun([`Names already used in the studio (use the exact spelling when it is the same person): ${[...new Set(S.actors.map(a=>a.name).concat(lib))].slice(0,60).join('، ')}\n\nSCENE:\n${text}`],null,{sys:false,sysExtra:SC_SYS(),temp:.2,preview:false,json:true,speed:'deep',maxOut:16384,timeout:120000}));
+    const L=(Array.isArray(o.shots)?o.shots:[]).map(x=>({part:String(x.part||'').slice(0,60),lines:(Array.isArray(x.lines)?x.lines:[]).map(y=>String(y).trim()).filter(Boolean).slice(0,6),say:(Array.isArray(x.say)?x.say:[]).filter(y=>y&&y.t).map(y=>({who:String(y.who||''),t:String(y.t)})),frame:FRM[x.frame]?x.frame:'',on:(Array.isArray(x.on)?x.on:[]).map(String),why:String(x.why||'').slice(0,160)})).filter(x=>x.lines.length).slice(0,20);
+    if(L.length){over=scPeople((Array.isArray(o.people)?o.people:[]).concat(L.flatMap(x=>x.say.map(y=>y.who))));L.forEach(x=>x.dur=scDur(scN(x.lines),x.say));shots=L}else note='رد جيميناي ما كانش مفهوم، فالاستوديو قسّم بالقواعد.'}catch(e){CORE.log&&CORE.log('scene split',e);note='جيميناي ما ردّش، فالاستوديو قسّم بالقواعد.'}}
+  else note='الاستوديو قسّم بالقواعد. مع مفتاح Gemini التقسيم هيفهم المشهد أحسن.';
+  if(!shots){const f=S.actors.map(a=>a.name).concat(lib).filter(inT);if(f.length)over=scPeople(f);shots=scRule(text)}
+  if(!shots.length){scSay('ما لقيتش أفعال في الكلام ده. اكتب مين بيعمل إيه.');return}
+  SC={text,shots,cur:-1};scSave();scDraw();scSay('✅ '+shots.length+(shots.length>1?' لقطات':' لقطة')+'. راجعهم: ضم أو قسّم، وبعدها دوس «🎬 جهّز كل اللقطات».'+(note?'\nℹ️ '+note:'')+(over?'\n⚠️ المشهد فيه أكتر من 6 أشخاص، واللوحة بتشيل 6 بس.':''))}
+ finally{scBusy=0;$('scGo').disabled=false}}
+function scDraw(){const b=$('scList');if(!SC.shots.length){b.innerHTML='';return}let part='';
+ b.innerHTML=SC.shots.map((x,i)=>{const bad=x.lines.filter(l=>{const p=readLine(l).p;return!p.cl.length||!p.cl[0].subs.length}),h=x.part&&x.part!==part?`<h3 style="margin:12px 0 4px">📍 ${CORE.esc(x.part)}</h3>`:'';part=x.part||part;
+  return h+`<div style="border:1px solid ${i===SC.cur?'var(--accent)':'var(--border)'};border-radius:12px;padding:9px;margin:7px 0"><div class="row" style="margin:0"><b style="flex:1">${i===SC.cur?'👉 ':''}لقطة ${i+1}${x.state?' ✅':''}</b><button type="button" class="sm" data-sc="d" data-i="${i}" data-by="-1" aria-label="قلّل ثانية" style="min-width:40px;min-height:40px">−</button><b>${x.dur} ث</b><button type="button" class="sm" data-sc="d" data-i="${i}" data-by="1" aria-label="زوّد ثانية" style="min-width:40px;min-height:40px">+</button></div>`
+  +x.lines.map((l,j)=>`<div style="font-size:13.5px;margin:3px 0">${bad.includes(l)?'⚠️':'•'} ${CORE.esc(l)}</div>`+(j<x.lines.length-1?`<button type="button" class="sm" data-sc="cut" data-i="${i}" data-j="${j}" style="font-size:12px;opacity:.85">✂️ اقطع هنا</button>`:'')).join('')
+  +(x.say||[]).map(q=>`<div style="font-size:13px;margin:3px 0">💬 ${CORE.esc(q.who)}: «${CORE.esc(q.t)}»</div>`).join('')+(x.why?`<div class="m">💡 ${CORE.esc(x.why)}</div>`:'')+(bad.length?'<div class="m">⚠️ السطر ده اللوحة مش هتنفّذه بالدمى.</div>':'')+(x.err?`<div class="m" style="white-space:pre-wrap">${CORE.esc(x.err)}</div>`:'')
+  +`<div class="row" style="margin-bottom:0"><button type="button" class="${x.state?'':'p'}" data-sc="open" data-i="${i}" style="flex:1">${x.state?(i===SC.cur?'👁️ مفتوحة':'📂 افتحها'):'🎬 جهّزها'}</button>${x.state?`<button type="button" class="sm" data-sc="redo" data-i="${i}">🔄 من جديد</button>`:''}${i?`<button type="button" class="sm" data-sc="join" data-i="${i}">🔗 ضمها للي قبلها</button>`:''}</div></div>`}).join('')
+  +(SC.shots.some(x=>!x.state)?'<button type="button" class="p" data-sc="all" style="width:100%;padding:13px">🎬 جهّز كل اللقطات</button>':'<div class="m">✅ كله جاهز. افتح كل لقطة، ومن «📝 اللقطة» ابعت الصورة وصدّر الفيديو.</div>')}
+const scStore=()=>{const x=SC.shots[SC.cur];if(x&&x.state){x.state=JSON.stringify(S);x.dur=S.dur}},scEnd=j=>{const o=JSON.parse(j);return JSON.parse(JSON.stringify(o.snapB?o.snapB.actors:o.actors))};
+function scLoad(o){S=Object.assign(fresh(),o);window._fullA=window._fullB=null;$('pConv').value='';lastFr=S.fr||null;prevRun=null;cmHide();gemLines={setup:[],acts:[],frame:null};hist.length=redoH.length=0;$('extraAct').value=S.extra||'';$('actRep').style.display=$('qRep').style.display='none';$('joinX').style.display='none';syncActors();syncProps();buildPlace();size();save();req();renderAll();tmDraw();buildPrompts()}
+/* تجهيز لقطة: من آخر وضع في اللي قبلها، بنفس المكان والإضاءة */
+async function scPrep(i){const x=SC.shots[i],pv=i?SC.shots[i-1].state:x.state,o=pv?JSON.parse(pv):JSON.parse(JSON.stringify(S));if(i)o.actors=scEnd(pv);else if(pv&&o.snapA)o.actors=o.snapA.actors;
+ if(!i)o.actors.forEach(a=>{if(a.pose==='guard'){a.pose='idle';a.j={}}});const f=fresh();for(const k in f.steps)if('v'in f.steps[k])f.steps[k]={a:'',v:'',t:'',x:''};
+ Object.assign(o,{snapA:null,snapB:null,extra:'',extra0:'',xen:{},xkill:0,xmode:'',steps:f.steps,move:'still',camB:null,camPick:null,mref:null,fr:null,ts:null,tsc:0,mvSt:0,mvL:'',camOn:'',dur:x.dur,say:(x.say||[]).length?x.say:null});SC.cur=-1;scLoad(o);
+ const fx=$('fitX').checked;let ok=false;try{const go=x.lines.some(scMove),fr=x.frame&&!(go&&['close','mcu','medium'].includes(x.frame))?x.frame:x.frame?'full':'';if(fr){gemLines.frame={f:fr,on:x.on||[],h:0,keep:0};gemFrame({});applyCam()}$('fitX').checked=!['close','mcu','medium'].includes(fr);ok=await runDolls(false,x.lines.join('\n'))}finally{$('fitX').checked=fx;gemLines.frame=null}
+ x.err=$('actRep').textContent.split('\n').filter(l=>/^(❌|⚠️)/.test(l)).join('\n');if(!ok){x.state=null;return false}S.say=o.say;hist.length=redoH.length=0;SC.cur=i;x.state=JSON.stringify(S);save();return true}
+const scDrop=i=>{for(let k=i;k<SC.shots.length;k++)SC.shots[k].state=null;if(SC.cur>=i)SC.cur=-1};
+async function scOpen(i,all){if(scBusy||runBusy)return;scBusy=1;scStore();try{const x=SC.shots[i];if(x.state&&!all){SC.cur=i;scLoad(JSON.parse(x.state));scSay('👉 لقطة '+(i+1)+' مفتوحة على اللوحة.')}
+  else{let k=SC.shots.findIndex(q=>!q.state);for(;k>=0&&k<=i;k++){if(SC.shots[k].state)continue;scSay('🎬 بجهّز لقطة '+(k+1)+' من '+SC.shots.length+'…');if(!await scPrep(k)){scSay('❌ لقطة '+(k+1)+' ما اتنفّذتش. ضمها للي قبلها، أو عدّل كلامها في المشهد وقسّم تاني.');return}}
+   if(all&&i){SC.cur=0;scLoad(JSON.parse(SC.shots[0].state))}playing++;syncActors();req();scSay(all?'✅ كل اللقطات جاهزة، ولقطة 1 مفتوحة. دوس على أي لقطة تفتحها.':'✅ لقطة '+(i+1)+' جاهزة على اللوحة.')}
+  if(!all)showStage()}finally{scBusy=0;scSave();scDraw()}}
+$('scGo').onclick=scSplit;$('scTxt').onchange=()=>{SC.text=$('scTxt').value;scSave()};
+$('scList').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b||scBusy||runBusy)return;const k=b.dataset.sc,i=+b.dataset.i,x=SC.shots[i];
+ if(k==='all'){scOpen(SC.shots.length-1,1);return}if(k==='open'){scOpen(i);return}scStore();
+ if(k==='redo'){if(SC.shots.slice(i).some(q=>q.state)&&!confirm('لقطة '+(i+1)+' واللي بعدها هيتجهّزوا من جديد، وتعديلاتك فيهم هتروح. نكمّل؟'))return;const keep=i?null:x.state;scDrop(i);if(keep){const o=JSON.parse(keep);if(o.snapA)o.actors=o.snapA.actors;scLoad(o)}scOpen(i);return}
+ if(k==='d'){x.dur=Math.min(15,Math.max(1,x.dur+ +b.dataset.by));if(x.state){const o=JSON.parse(x.state);o.dur=x.dur;x.state=JSON.stringify(o)}if(i===SC.cur){S.dur=x.dur;save();durOpts();buildPrompts();mrUi()}}
+ else{const from=k==='join'?i-1:i;if(SC.shots.slice(from).some(q=>q.state)&&!confirm('اللقطات من '+(from+1)+' وبعدها هتتجهّز من جديد. نكمّل؟'))return;const st0=from===0&&SC.shots[0].state;
+  if(k==='join'){const p=SC.shots[i-1];p.lines.push(...x.lines);p.say=(p.say||[]).concat(x.say||[]);p.dur=Math.min(15,p.dur+x.dur);if(p.frame!==x.frame){p.frame='';p.on=[]}SC.shots.splice(i,1)}
+  else{const j=+b.dataset.j,L=x.lines.splice(j+1),lead=l=>{const c=readLine(l).p.cl[0];return c&&S.actors[c.subs[0]]?S.actors[c.subs[0]].name:''},w=[...new Set(L.map(lead))],mv=(x.say||[]).filter(q=>w.includes(q.who)&&!x.lines.some(l=>lead(l)===q.who));x.say=(x.say||[]).filter(q=>!mv.includes(q));x.dur=scDur(scN(x.lines),x.say);SC.shots.splice(i+1,0,{part:x.part,lines:L,say:mv,frame:x.frame,on:x.on,why:'قسّمتها بنفسك',dur:scDur(scN(L),mv)})}
+  if(st0){const o=JSON.parse(st0);if(o.snapA)o.actors=o.snapA.actors;scLoad(o)}scDrop(from)}
+ scSave();scDraw()};
+$('newShot').addEventListener('click',()=>{if(SC.cur>=0){scStore();SC.cur=-1;scSave();setTimeout(scDraw,0)}},true);
+if(HO||MH)$('scBar').style.display='none';else CORE.idb.get(SCK).then(o=>{if(o&&Array.isArray(o.shots)&&o.shots.length&&!SC.shots.length){SC=o;$('scTxt').value=o.text||'';$('scBar').open=true;scDraw()}else if(o&&o.text)$('scTxt').value=o.text});
+
 /* 🆕 النسخة الشغالة قصاد المنشورة: زرار واحد يحدّث (المشهد محفوظ على الموبايل) */
 (()=>{const num=v=>+((/html-pro(\d+)/.exec(v)||[])[1]||0),mine=num(CORE.VER),n=$('verNew');if(!mine||!('serviceWorker'in navigator))return;
  const chk=()=>fetch('core.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{const live=num((/CORE\.VER='([^']+)'/.exec(x)||[])[1]);if(!(live>mine)||n.firstChild)return;n.style.display='block';n.innerHTML='<button class="p" type="button" style="width:100%;padding:13px">🆕 فيه تحديث (نسخة '+live+')، دوس هنا</button>';
