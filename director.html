@@ -1757,12 +1757,13 @@ Row 1, right: same spot, turned 180 degrees, looking at the entrance wall behind
 Row 2, left: same spot, turned 270 degrees, looking at the left wall (شمالي).
 Row 2, middle: the same place from directly above with the ceiling removed, straight down, no perspective: far wall at the top of the panel, entrance at the bottom, right wall on the right, left wall on the left. Whole floor visible in its true proportions.
 Row 2, right: high corner view from above the entrance side, ceiling removed, showing the whole room and how everything sits together.
-The place (Egyptian Arabic notes, follow every item and its side exactly): ${t}
+${t?'The place (Egyptian Arabic notes, follow every item and its side exactly): '+t:'The place is the one in the attached photo(s): keep it exactly the same, and design what the photos do not show to match it.'}
 The four eye-level panels use a 24mm lens and a level horizon. Every item keeps the same wall, position, size, material and color in all 6 panels, and the number of items is the same from above as from inside. Same light everywhere. Show where furniture touches the floor. No people, no readable text, no labels, no logos, no watermark.`;
-const bpNeed=()=>{const t=$('bpTxt').value.trim();if(!t){toast('اكتب وصف المكان الأول فوق');$('bpTxt').focus()}else bpKeep();return t};
-$('bpImg').onclick=()=>{const t=bpNeed();if(t)CORE.send((CORE.libRole?CORE.libRole('place'):'')+bpGrid(t))};
+/* وصف بس، أو صور بس، أو الاتنين: نفس المطلوب بالظبط */
+const bpNeed=()=>{const t=$('bpTxt').value.trim(),f=bpFilesArr.slice();if(!t&&!f.length){toast('اكتب وصف المكان أو ارفع صورته الأول');$('bpTxt').focus();return null}bpKeep();return{t,f}};
+$('bpImg').onclick=async()=>{const n=bpNeed();if(n)await CORE.sendFiles((CORE.libRole?CORE.libRole('place'):'')+bpGrid(n.t),n.f)};
 /* الاتنين في رسالة واحدة: الخطة الأول لأن توليد الصورة بيقفل الرد */
-$('bpBoth').onclick=async()=>{const t=bpNeed();if(!t)return;const f=bpFilesArr.slice();await CORE.sendFiles('You have TWO deliverables in this one reply, in this order. Do both, do not ask questions.\n\n=== PART 1: THE PLAN (text) ===\n'+GEM_PLACE.replace('Reply with ONE JSON object only.','Write ONE JSON object inside one code block.')+'\n\n'+bpAsk(f.length,t)+'\n\n=== PART 2: THE IMAGE ===\nRight after the code block, generate the image with your image tool (do not just describe it, do not write a prompt for it). It must match the plan of part 1: same openings, same furniture, same sides.\n'+bpGrid(t),f)};
+$('bpBoth').onclick=async()=>{const n=bpNeed();if(!n)return;const{t,f}=n;await CORE.sendFiles('You have TWO deliverables in this one reply, in this order. Do both, do not ask questions.\n\n=== PART 1: THE PLAN (text) ===\n'+GEM_PLACE.replace('Reply with ONE JSON object only.','Write ONE JSON object inside one code block.')+'\n\n'+bpAsk(f.length,t)+'\n\n=== PART 2: THE IMAGE ===\nRight after the code block, generate the image with your image tool (do not just describe it, do not write a prompt for it). It must match the plan of part 1: same openings, same furniture, same sides.\n'+bpGrid(t),f)};
 $('bpGo').onclick=async()=>{const t=$('bpTxt').value.trim();let files=bpFilesArr.slice();
  if(!files.length&&(gemPhoto||mimURL)){const b=await fetch(gemPhoto||mimURL).then(r=>r.blob()).catch(()=>null);if(b)files=[b]}
  if(!files.length&&!t){toast('ارفع صورة للمكان أو اكتب وصفه');return}if(!CORE.gemKey()){CORE.agentKeyBox();return}
