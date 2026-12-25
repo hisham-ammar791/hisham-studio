@@ -172,9 +172,9 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div style="border:1px solid #10b981;border-radius:10px;padding:8px;margin-top:8px"><b>🏗️ ابني المكان من وصف أو صور</b><div class="m">اكتب وصف المكان، أو ارفع صوره (لحد 4)، أو الاتنين مع بعض. لشقة كاملة: صورة لكل أوضة واكتب «شقة: صالة + أوضة نوم + مطبخ».</div>
   <textarea id="bpTxt" rows="4" placeholder="مثال: صيدلية 4.5×6. ورايا باب الشارع. قدامي في الآخر مكتب الصيدلي ووراه رفوف أدوية. يميني رفوف وفي آخرها باب المعمل. شمالي رفوف إكسسوار."></textarea>
   <input type="file" id="bpFile" accept="image/*" multiple hidden><div class="row"><button id="bpUp" style="flex:1">📷 صور المكان</button><button id="bpClr" style="display:none;flex:none" aria-label="امسح الصور">🗑️</button></div>
-  <div class="m" style="margin-top:6px">ابنيه بـ:</div><div class="row"><button class="p" id="bpGo" style="flex:1">🤖 جيميناي هنا</button><button class="p" id="bpSend" style="flex:1">📤 ChatGPT أو Claude</button></div>
-  <details id="bpPaste" style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">📥 رجعت بالرد؟ الصقه هنا</summary><textarea id="bpIn" rows="3" dir="ltr" placeholder="{ ... }"></textarea><button class="p" id="bpRead" style="width:100%">🏗️ ابني من الرد</button></details>
-  <details id="bpArt"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">🎨 مفيش صورة؟ اعمل واحدة الأول</summary><div class="m">البرومبت بيطلب الأربع جهات في صورة واحدة. اعملها في ChatGPT أو جيميناي، وارفعها من «📷 صور المكان»، وبعدها ابني.</div><button id="bpImg" style="width:100%">📤 ابعت برومبت الصورة</button></details>
+  <div class="m" id="bpHint" role="status" style="margin-top:6px">ابنيه بـ:</div><div class="row"><button class="p" id="bpGo" style="flex:1">🤖 جيميناي هنا</button><button class="p" id="bpSend" style="flex:1">📤 ChatGPT أو Claude</button></div>
+  <details id="bpPaste" style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">📥 رجعت بالرد المكتوب؟ الصقه هنا</summary><textarea id="bpIn" rows="3" dir="ltr" placeholder="{ ... }"></textarea><button class="p" id="bpRead" style="width:100%">🏗️ ابني من الرد</button></details>
+  <details id="bpArt"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">🎨 مفيش صورة؟ اعمل واحدة الأول</summary><div class="m">البرومبت بيطلب الأربع جهات في صورة واحدة. ① ابعت البرومبت لـ ChatGPT أو جيميناي. ② احفظ الصورة اللي تطلع على الموبايل. ③ ارفعها من «📷 صور المكان» فوق. ④ دوس «🤖 جيميناي هنا»، وهو يقرا الصورة ويبني اللي فيها.</div><button id="bpImg" style="width:100%">📤 ابعت برومبت الصورة</button></details>
   <pre id="bpRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0 0"></pre><div id="roomList"></div></div>
 </div>
 
@@ -1726,7 +1726,7 @@ function roomUI(){const el=$('roomList');if(!el)return;if(S.place!=='custom'||!(
  el.querySelectorAll('input[data-ri]').forEach(inp=>inp.onchange=()=>{const r=S.rooms[+inp.dataset.ri],v=clampN(+inp.value||r[inp.dataset.rk],1,20);snapHist();r[inp.dataset.rk]=+v.toFixed(2);buildPlace();gemSafe();gemSketch();save();req()})}
 let bpFilesArr=[];
 $('bpUp').onclick=()=>$('bpFile').click();
-const bpCount=()=>{const n=bpFilesArr.length;$('bpUp').textContent=n?'📷 '+(n===1?'صورة':n===2?'صورتين':n+' صور')+' ✓':'📷 صور المكان';$('bpClr').style.display=n?'':'none'};
+const bpCount=()=>{const n=bpFilesArr.length;$('bpUp').textContent=n?'📷 '+(n===1?'صورة':n===2?'صورتين':n+' صور')+' ✓':'📷 صور المكان';$('bpClr').style.display=n?'':'none';$('bpHint').textContent=n?'✅ الصورة وصلت. مش لازم تكتب حاجة، دوس «🤖 جيميناي هنا» وهيبني اللي فيها:':'ابنيه بـ:'};
 $('bpFile').onchange=e=>{const a=[...(e.target.files||[])];if(a.length)bpFilesArr=a.slice(0,4);if(a.length>4)toast('اتاخد أول 4 صور بس');bpCount();e.target.value=''};
 $('bpClr').onclick=()=>{bpFilesArr=[];bpCount()};
 /* الوصف بيفضل محفوظ لو الموبايل قفل الصفحة وإنت في تطبيق تاني */
@@ -1735,7 +1735,7 @@ $('bpClr').onclick=()=>{bpFilesArr=[];bpCount()};
 const bpAsk=(n,t)=>(n?n+' photo(s) of the place are attached, the first one is the main room. ':'')+(t?'Director notes: '+t:'Build the place in the photos.');
 const bpDone=o=>{const rp=$('bpRep');rp.style.display='block';rp.textContent=bpApply(o).join('\n')+'\n🚶 دوس «ادخل المكان وعيش جوه» تحت وامشي فيه.\nℹ️ حاجة في جهة غلط؟ عدّل الوصف وابني تاني، أو اسحب القطعة بإيدك.';toast('اتبنى المكان ✓',2500)};
 $('bpSend').onclick=async()=>{const t=$('bpTxt').value.trim(),f=bpFilesArr.slice();if(!f.length&&!t){toast('اكتب وصف المكان أو ارفع صورته الأول');return}
- $('bpPaste').open=true;bpKeep(1);await CORE.sendFiles(GEM_PLACE+'\n\n'+bpAsk(f.length,t)+'\n\nReply with the JSON object only, inside one code block.',f)};
+ $('bpPaste').open=true;bpKeep(1);await CORE.sendFiles(GEM_PLACE+'\n\n'+bpAsk(f.length,t)+'\n\nThis is a text task: do NOT generate, draw or edit any image. Reply with the JSON object only, inside one code block.',f)};
 $('bpRead').onclick=async()=>{let v=$('bpIn').value.trim();if(!v)try{v=(await navigator.clipboard.readText()).trim()}catch(e){}
  if(!v){toast('انسخ الرد من ChatGPT والصقه في الخانة');return}
  try{let o;try{o=gemParse(v)}catch(e){throw new Error('الرد مش كامل. انسخه كله من أول { لآخر }، والصقه تاني.')}bpDone(o);$('bpIn').value='';$('bpPaste').open=false;bpKeep(0);$('bpRep').scrollIntoView({block:'center'})}catch(e){const rp=$('bpRep');rp.style.display='block';rp.textContent='❌ '+e.message}};
