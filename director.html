@@ -63,6 +63,18 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 .shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .shots div{border:1px solid var(--border);border-radius:8px;padding:3px;font-size:11px;text-align:center;cursor:pointer}
 .shots img{width:100%;border-radius:6px;display:block}
+/* ⛶ اللوحة الكبيرة: المكان والدمى مالية الشاشة، والتحكم في درج تحتها */
+body.big{overflow:hidden;padding:0}body.big>header{display:none}body.big main{position:fixed;inset:0;z-index:40;background:var(--bg);max-width:none;padding:0;display:flex;flex-direction:column;height:100dvh}
+body.big main>*{display:none!important}body.big main>#stageWrap{display:block!important;flex:none;margin:auto;border-radius:0}
+body.big main>#bigBar,body.big main>#tmBar{display:flex!important}body.big main>#tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));flex:none;background:var(--card);border-top:1px solid var(--border)}
+body.big #tabs button{flex:0 0 auto;min-height:46px;padding:8px 13px;font-size:14.5px}body.big:not(.sheet) #tabs button.on{background:var(--panel);border-color:var(--border)}
+body.big main>#tmBar{max-width:none;margin:0;padding:6px 8px;flex:none}body.big #tmBar button{min-height:46px;font-size:14px;padding:6px 2px}#tmBar .bo{display:none}body.big #tmBar .bo{display:block}body.big #tmBar [data-tm=lock]{display:none}#ctx{display:none}body.big main>#ctx.on{display:flex!important;gap:6px;align-items:center;overflow-x:auto;padding:0 8px 6px;flex:none}#ctx b{flex:none;font-size:14.5px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ctx button{flex:none;min-width:46px;min-height:44px;font-size:15px}body.big.sheet main>#ctx{display:none!important}
+body.big.sheet main>.pane.on{display:block!important;flex:none;height:44dvh;overflow:auto;margin:0;border-radius:14px 14px 0 0;overscroll-behavior:contain}body.big.sheet main>#tmBar{display:none!important}body.big.sheet main>#qRow.show{display:none!important}
+body.big main>#qRow.show{display:flex!important;margin:0 8px 6px;max-width:none;flex:none}body.big main>#qRow.show input,body.big main>#qRow.show button{min-height:46px;font-size:16px}
+#bigBar{display:none;gap:6px;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;flex:none;overflow-x:auto}#bigBar button{min-height:44px;flex:none;font-size:14px}
+#bigGo{width:100%;padding:14px;font-size:17px;margin-top:8px}
+#jy{display:none;position:absolute;left:12px;bottom:12px;width:104px;height:104px;border-radius:50%;border:2px solid #fff9;background:#0004;touch-action:none;user-select:none;-webkit-user-select:none}#jy i{position:absolute;left:29px;top:29px;width:44px;height:44px;border-radius:50%;background:#fffd;display:grid;place-items:center;font-style:normal;font-size:20px}#jy b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:#000a;color:#fff;border-radius:8px;padding:2px 8px;margin-bottom:5px}
+body.big #jy.on{display:block}
 </style>
 </head>
 <body>
@@ -86,9 +98,11 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
 <div class="c" id="shotBar" style="display:none;border-color:#f5b942"><div id="shotTtl" style="font-size:13.5px"></div>
  <div class="row"><button class="p" id="backShot">✅ خلصت، رجّع للقطة</button><button id="cancelShot">إلغاء</button></div>
 </div>
-<div id="stageWrap"><canvas id="stage"></canvas><img id="mimOv" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;pointer-events:none;display:none"><div id="ov"></div><div id="hud"><span id="hudL"></span><span id="hudR"></span></div></div>
-<div id="tmBar"><button data-tm="lock" class="on">🔒 مقفول</button><button data-tm="actor">🧍 حرّك الدمية</button><button data-tm="cam">🎥 حرّك الكاميرا</button></div>
-<div id="tmHint" class="m"></div><div id="tmPad"></div>
+<button class="p" id="bigGo">⛶ اللوحة الكبيرة: المكان والدمى مع بعض</button>
+<div id="bigBar"><button id="bigX" aria-label="رجوع للصفحة">✕</button><button id="bigUndo">↶ تراجع</button><button id="detBtn">🪶 شكل خفيف</button><button id="bigNames">🏷️ الأسماء</button><button id="bigRat">📐 المقاس</button><button class="p" id="bigDone">✅ خلصت</button></div>
+<div id="stageWrap"><canvas id="stage"></canvas><img id="mimOv" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;pointer-events:none;display:none"><div id="ov"></div><div id="jy"><b>عصاية المشي</b><i>🚶</i></div><div id="hud"><span id="hudL"></span><span id="hudR"></span></div></div>
+<div id="tmBar"><button data-tm="lock" class="on">🔒 مقفول</button><button data-tm="actor">🧍 حرّك الدمية</button><button data-tm="body" class="bo">🦾 جسم الدمية</button><button data-tm="light" class="bo">💡 الضوء</button><button data-tm="cam">🎥 حرّك الكاميرا</button></div>
+<div id="ctx"></div><div id="tmHint" class="m"></div><div id="tmPad"></div>
 <div id="qRow" style="display:none;gap:6px;max-width:520px;margin:6px auto"><input type="text" id="qIn" enterkeyhint="go" style="flex:1;min-width:0"><button class="p" type="button" id="qGo" style="flex:none">▶️ نفّذ</button></div>
 <button id="joinX" type="button" class="sm" style="display:none;margin:6px auto">🔗 ضم الحركة دي للي قبلها في لقطة واحدة</button>
 <div id="qRep" class="m" style="display:none;text-align:center;white-space:pre-wrap;margin:4px auto;max-width:520px"></div>
@@ -250,7 +264,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <button id="ssNo">إلغاء</button></div></div>
 
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="doll-dict.js"></script><script src="maket.js"></script><script src="three.min.js"></script>
+<script src="doll-dict.js"></script><script src="maket.js"></script><script src="three.min.js"></script><script src="place3d.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -458,7 +472,16 @@ const grid=new THREE.GridHelper(20,20,0x000000,0x000000);grid.material.opacity=.
 let placeGroup=new THREE.Group();scene.add(placeGroup);
 const actorObjs={},propObjs={};
 
-function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.05})}
+/* 🧱 الشكل المفصّل: نفس خامات وعفش «ادخل المكان» جوه اللوحة. الدمى والتحريك زي ما هم */
+let DET=0,P3=null,P3k='',envD=null;const detOn=()=>S.place==='custom'&&(S.rooms||[]).length&&!MH&&S.det!==0&&!!window.PLACE3D;
+const CMg=THREE.ColorManagement,trueCol=fn=>{const o=CMg&&{e:CMg.enabled,l:CMg.legacyMode};if(CMg){if('enabled' in CMg)CMg.enabled=true;if('legacyMode' in CMg)CMg.legacyMode=false}try{return fn()}finally{if(CMg){if('enabled' in CMg)CMg.enabled=o.e;if('legacyMode' in CMg)CMg.legacyMode=o.l}}};
+const lin=(c,v)=>DET?trueCol(()=>c.set(v)):c.set(v);
+function detKit(){const look=[S.placeDesc,(S.rooms||[]).map(r=>r.name).join(' ')].join(' ');if(!P3||P3k!==look){P3k=look;P3=trueCol(()=>PLACE3D({T:THREE,R,X:{id:'b',name:look},M:null}))}return P3}
+function detEnv(){if(!envD){const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.BoxGeometry(12,6,12),new THREE.MeshBasicMaterial({color:'#8d877c',side:THREE.BackSide})));for(let i=0;i<3;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,1),new THREE.MeshBasicMaterial({color:new THREE.Color(3,3,2.8)}));q.position.set(i*3-3,2.9,0);es.add(q)}envD=new THREE.PMREMGenerator(R).fromScene(es,.03).texture}return envD}
+/* التحويل بين الشكلين: الألوان والإضاءة بتتحسب بطريقة تانية، فكل حاجة بتترسم من جديد */
+function detSync(){const w=detOn()?1:0;if(w===DET)return;DET=w;R.toneMapping=w?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;scene.environment=w?detEnv():null;key.shadow.mapSize.set(w?2048:1024,w?2048:1024);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}key.shadow.normalBias=w?.025:0;key.shadow.radius=w?3:1;grid.visible=!w;floor.material.needsUpdate=true;
+ for(const id in actorObjs){scene.remove(actorObjs[id].root);delete actorObjs[id]}for(const id in propObjs){scene.remove(propObjs[id]);delete propObjs[id]}syncActors();syncProps()}
+function mat(c){const m=new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.05});if(DET){lin(m.color,c);m.envMapIntensity=.35}return m}
 function cap(r,l,m){const g=THREE.CapsuleGeometry?new THREE.CapsuleGeometry(r,l,4,10):new THREE.CylinderGeometry(r,r,l+2*r,12);const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=true;return o}
 function label(text,color){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px Cairo,sans-serif';x.textAlign='center';x.textBaseline='middle';
  x.fillStyle='#000a';x.beginPath();x.roundRect?x.roundRect(8,6,240,52,24):x.rect(8,6,240,52);x.fill();x.fillStyle=color;x.fillText(text,128,34);
@@ -483,6 +506,7 @@ function buildActor(A){
  limbs.L=arm(1);limbs.R=arm(-1);limbs.LL=leg(1);limbs.RL=leg(-1);
  let held=null;if(HOLD[A.hold]){const H=HOLD[A.hold],m=new THREE.Mesh(new THREE.BoxGeometry(...H.s),mat(H.c));m.position.set(0,-.33,.05);m.castShadow=true;limbs.R.el.add(m);held={m,v:H.v}}
  const lab=label(A.name,A.color);lab.position.y=2.05;root.add(lab);
+ const tg=(o,p)=>o.traverse(q=>{q.userData.part=p});tg(pelvis,'body');tg(neck,'head');for(const[k,l]of[['L',limbs.L],['R',limbs.R]]){tg(l.sh,'arm'+k);tg(l.el,'fore'+k)}for(const[k,l]of[['L',limbs.LL],['R',limbs.RL]]){tg(l.hp,'leg'+k);tg(l.kn,'shin'+k)}
  root.traverse(o=>{o.userData.actor=A.id});
  scene.add(root);
  return{root,scaleG,pelvis,spine,neck,limbs,lab,acc,held};
@@ -506,7 +530,9 @@ function syncActors(){
  for(const A of S.actors){let o=actorObjs[A.id];if(o&&(o._n!==A.name||o._c!==A.color||o._h!==(A.hold||''))){scene.remove(o.root);o=null}
   if(!o){o=actorObjs[A.id]=buildActor(A);o._n=A.name;o._c=A.color;o._h=A.hold||''}applyPose(o,A)}
 }
-function buildProp(P){const d=PROPS[P.type],kd=d.base||P.type;const g=new THREE.Group();const m=mat(d.col);
+function buildProp(P){const d=PROPS[P.type],kd=d.base||P.type;
+ if(DET){const g=trueCol(()=>detKit().build(d.base||(P.type.startsWith('c_')?'custom':P.type),{w:.5,h:.5,d:.5,col:'#94a3b8',...d},d.ar||''));Object.values(P3.MM).forEach(m=>{if(!m.userData.e0){m.userData.e0=m.envMapIntensity||1;m.envMapIntensity=m.userData.e0*.45}});g.traverse(o=>{o.userData.prop=P.id});scene.add(g);return g}
+const g=new THREE.Group();const m=mat(d.col);
  if(kd==='table'||kd==='desk'){const top=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);top.position.y=d.h;g.add(top);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,d.h,.06),m);l.position.set(a*(d.w/2-.06),d.h/2,b*(d.d/2-.06));g.add(l)})}
  else if(kd==='chair'){const s=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);s.position.y=.46;g.add(s);const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.45,.05),m);b.position.set(0,.7,-d.d/2+.03);g.add(b);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.46,.04),m);l.position.set(a*(d.w/2-.04),.23,c*(d.d/2-.04));g.add(l)})}
  else if(kd==='car'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.7,d.d),m);b.position.y=.55;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(d.w*.9,.55,d.d*.5),Object.assign(mat('#9fb3c8'),{transparent:true,opacity:.4}));t.position.set(0,1.15,-.2);g.add(t);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(a*d.w/2,.33,c*1.3);g.add(w)})}
@@ -523,9 +549,9 @@ function buildProp(P){const d=PROPS[P.type],kd=d.base||P.type;const g=new THREE.
 /* القطعة الصغيرة بتقعد على السطح اللي تحتها، وبتتحرك معاه */
 function propY(P){const d=PROPS[P.type];if(!d||!d.t)return 0;let F=P.on&&S.props.find(p=>p.id===P.on);if(F){P.x=F.x+(P.ox||0);P.z=F.z+(P.oz||0)}else F=S.props.find(p=>{const q=PROPS[p.type];if(p===P||!(q.s||['table','desk','counter'].includes(p.type)))return false;const r=(p.rot||0)*DEG,dx=P.x-p.x,dz=P.z-p.z;return Math.abs(dx*Math.cos(r)-dz*Math.sin(r))<q.w/2&&Math.abs(dx*Math.sin(r)+dz*Math.cos(r))<q.d/2});return F?PROPS[F.type].h+.03:P.type==='tv'?.5:0}
 function syncProps(){for(const k in S.customs||{})if(!PROPS[k])PROPS[k]=S.customs[k];S.props=S.props.filter(p=>PROPS[p.type]);for(const id in propObjs){if(!S.props.find(p=>p.id===id)){scene.remove(propObjs[id]);delete propObjs[id]}}
- for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);{const y=P.y!=null&&!P.on?P.y:propY(P);g.position.set(P.x,y,P.z);g.traverse(o=>{if(o.userData.stand)o.visible=y===.5})}g.rotation.y=(P.rot||0)*DEG}}
-function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scene.add(placeGroup);wallObjs=[];const pl=PLACES[S.place]||PLACES.none;if(S.place==='custom')buildRooms(placeGroup);
- floor.material.color.set(pl.floor);
+ for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);{const y=P.y!=null&&!P.on?P.y:propY(P);g.position.set(P.x,y,P.z);g.traverse(o=>{if(o.userData.stand)o.visible=y===.5})}g.rotation.y=(P.rot||0)*DEG;g.scale.setScalar(P.k||1)}}
+function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scene.add(placeGroup);wallObjs=[];detSync();const pl=PLACES[S.place]||PLACES.none;if(S.place==='custom')DET?detRooms(placeGroup):buildRooms(placeGroup);{const b=$('detBtn');if(b){b.style.display=S.place==='custom'&&!MH?'':'none';b.textContent=DET?'🪶 شكل خفيف':'🧱 شكل مفصّل'}}
+ lin(floor.material.color,DET?'#55575a':pl.floor);
  if(pl.wall){const wm=new THREE.MeshStandardMaterial({color:pl.wall,roughness:.9,side:THREE.DoubleSide});
   const W=S.place==='street'?30:8,H=S.place==='street'?9:3,D=S.place==='street'?-6:-3.2;
   const back=new THREE.Mesh(new THREE.PlaneGeometry(W,H),wm);back.position.set(0,H/2,D);back.receiveShadow=true;placeGroup.add(back);
@@ -536,21 +562,21 @@ function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scen
     for(let i=-12;i<=12;i+=4){const b=new THREE.Mesh(new THREE.BoxGeometry(3.6,6+(i*7%5),1.5),mat(['#8a7f73','#6f7a85','#a08a70'][(i/4+3)%3|0]));b.position.set(i,(6+(i*7%5))/2,D-.8);b.castShadow=true;placeGroup.add(b)}}
  }
 }
-function applyLight(){const L=S.light,c=S.cam;hemi.color.set(L.sky);hemi.groundColor.set(L.gr);hemi.intensity=L.fill;
+function applyLight(){const L=S.light,c=S.cam;lin(hemi.color,L.sky);lin(hemi.groundColor,L.gr);hemi.intensity=DET?L.fill*1.1+.25:L.fill;R.toneMappingExposure=DET?1/(1+Math.max(0,L.fill+L.k*.3-.95)*1.1):1;if(DET)ceilObjs.forEach(o=>{if(o.userData.lamp){lin(o.material.emissive,L.col);o.material.emissiveIntensity=.4+Math.min(1,L.fill)}});
  const a=c.az*DEG+L.side*DEG,el=L.el*DEG,dist=9,t=new THREE.Vector3(c.tx,1,c.tz);
- key.position.set(t.x+Math.sin(a)*Math.cos(el)*dist,t.y+Math.sin(el)*dist,t.z+Math.cos(a)*Math.cos(el)*dist);key.target.position.copy(t);key.color.set(L.col);key.intensity=L.k;
- rim.position.set(t.x-Math.sin(c.az*DEG)*6,3.5,t.z-Math.cos(c.az*DEG)*6);rim.target.position.copy(t);rim.color.set(L.rc);rim.intensity=L.rim;
- scene.background=new THREE.Color(L.bg);
+ key.position.set(t.x+Math.sin(a)*Math.cos(el)*dist,t.y+Math.sin(el)*dist,t.z+Math.cos(a)*Math.cos(el)*dist);key.target.position.copy(t);lin(key.color,L.col);key.intensity=DET?L.k*.95:L.k;
+ rim.position.set(t.x-Math.sin(c.az*DEG)*6,3.5,t.z-Math.cos(c.az*DEG)*6);rim.target.position.copy(t);lin(rim.color,L.rc);rim.intensity=DET?L.rim*.45:L.rim;
+ scene.background=lin(new THREE.Color(),L.bg);if(DET&&scene.environment)Object.values(P3.MM).forEach(m=>{m.envMapIntensity=(m.userData.e0||1)*Math.min(.6,.12+L.fill*.5)})
 }
 function fovFor(lens){const r=RATIOS[S.ratio]||1;const sensorH=r<1?36:24;return 2*Math.atan(sensorH/(2*lens))/DEG}
 function applyCam(){const c=S.cam;cam.fov=fovFor(c.lens);cam.position.set(c.tx+Math.sin(c.az*DEG)*c.d,c.h,c.tz+Math.cos(c.az*DEG)*c.d);cam.lookAt(c.tx,c.ty,c.tz);cam.updateProjectionMatrix()}
-function size(){const r=RATIOS[S.ratio]||1,pe=wrap.parentElement,pc=getComputedStyle(pe),W=Math.min(pe.clientWidth-parseFloat(pc.paddingLeft)-parseFloat(pc.paddingRight),820),maxH=Math.max(260,window.innerHeight*.6);let w=W,h=w/r;if(h>maxH){h=maxH;w=h*r}
+function size(){const r=RATIOS[S.ratio]||1,pe=wrap.parentElement,pc=getComputedStyle(pe),BG=document.body.classList.contains('big'),W=BG?pe.clientWidth:Math.min(pe.clientWidth-parseFloat(pc.paddingLeft)-parseFloat(pc.paddingRight),820),maxH=BG?Math.max(160,pe.clientHeight-[...pe.children].reduce((n,e)=>n+(e===wrap?0:e.offsetHeight),0)):Math.max(260,window.innerHeight*.6);let w=W,h=w/r;if(h>maxH){h=maxH;w=h*r}
  wrap.style.width=w+'px';wrap.style.height=h+'px';R.setSize(w,h,false);cam.aspect=r;drawOv()}
 function drawOv(){const ov=$('ov');ov.innerHTML='';if(S.thirds){for(const p of[33.33,66.66]){ov.insertAdjacentHTML('beforeend',`<div class="g" style="left:${p}%;top:0;bottom:0;width:1px"></div><div class="g" style="top:${p}%;left:0;right:0;height:1px"></div>`)}}
  if(S.safe)ov.insertAdjacentHTML('beforeend','<div class="safe"></div>')}
-let mrOn=0;let dirty=true;const req=()=>{dirty=true};
+let placeDirty=0,selW=null,qOpen=0;let mrOn=0;let dirty=true;const req=()=>{dirty=true};
 function render(){applyCam();applyLight();cutaway();R.render(scene,cam)}
-function loop(){if(dirty&&!mrOn){dirty=false;render();updateHud()}requestAnimationFrame(loop)}
+function loop(){if(dirty&&!mrOn){dirty=false;if(placeDirty)placeLive();markOn(true);render();markOn(false);updateHud()}requestAnimationFrame(loop)}
 
 /* ===== وصف المشهد (للبرومبت) ===== */
 function proj(A,y){const v=new THREE.Vector3(A.x,y,A.z).project(cam);return v}
@@ -726,7 +752,9 @@ const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),plane=new THREE.Plane(ne
 let drag=null;const touches=new Map();
 function ndc(e){const r=cv.getBoundingClientRect();ptr.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1)}
 function pick(e){ndc(e);ray.setFromCamera(ptr,cam);const objs=[];for(const id in actorObjs)objs.push(actorObjs[id].root);for(const id in propObjs)objs.push(propObjs[id]);
- const h=ray.intersectObjects(objs,true).find(x=>x.object.userData.actor||x.object.userData.prop);return h?(h.object.userData.actor?{type:'a',id:h.object.userData.actor}:{type:'p',id:h.object.userData.prop}):null}
+ const h=ray.intersectObjects(objs,true).find(x=>(x.object.userData.actor||x.object.userData.prop)&&!(x.object.isSprite&&document.body.classList.contains('big')));
+ if(document.body.classList.contains('big')&&wallObjs.length){const w=ray.intersectObjects(wallObjs.filter(o=>o.visible),true)[0];if(w&&(!h||w.distance<h.distance-.02)){let o=w.object;while(o&&!o.userData.wall)o=o.parent;const q=o.userData.wall,r=S.rooms[q.ri];if(r){const c=q.side==='back'||q.side==='front'?w.point.x-r.x:w.point.z-r.z,op=(r.open||[]).findIndex(k=>k.wall===q.side&&Math.abs(c-(+k.at||0))<(k.w||.9)/2+.12&&w.point.y<(k.type==='window'?(k.sill||.9):0)+(k.h||2.1)+.12&&w.point.y>(k.type==='window'?(k.sill||.9):0)-.15);return{type:'w',ri:q.ri,side:q.side,op}}}}
+ return h?(h.object.userData.actor?{type:'a',id:h.object.userData.actor,part:h.object.userData.part}:{type:'p',id:h.object.userData.prop}):null}
 /* وضع اللمس: مقفول (اختيار بس والصفحة تنزل عادي) / الدمية المختارة / الكاميرا. مفيش حركة قبل 10 بكسل، والحركة نسبية ومن غير نط */
 let tm='lock';const TH=10;
 const selObj=()=>{const p=S.selProp&&S.props.find(x=>x.id===S.selProp);return p?{o:p,p:1,n:PROPS[p.type].ar}:main()?{o:main(),p:0,n:main().name}:null};
@@ -735,32 +763,99 @@ function moveSel(o,right,away){const r=camRight(),t=toCam();if(o.type)delete o.o
 function carryOn(P,x0,z0){let n=0;for(const A of S.actors)if(A.onId===P.id){A.x=+(A.x+P.x-x0).toFixed(2);A.z=+(A.z+P.z-z0).toFixed(2);n++}if(n)syncActors()}
 function tmDraw(){const w=selObj();cv.style.touchAction=wrap.style.touchAction=tm==='lock'?'pan-y':'none';document.querySelectorAll('#tmBar button').forEach(b=>b.classList.toggle('on',b.dataset.tm===tm));
  $('tmHint').textContent=tm==='lock'?'القفل للمس بصوابعك بس. أوامر جيميناي والأفعال بتتنفّذ وهو مقفول.'+(w?' المختار: '+w.n:''):tm==='actor'?(w?'بتحرّك «'+w.n+'» بس. المس دمية تانية عشان تختارها.':'المس دمية الأول'):'السحب يمين/شمال يلف، وفوق/تحت يغيّر الارتفاع. الدمى ثابتة.';
- const P=tm==='actor'?[['mr','➡️ يمين'],['ml','⬅️ شمال'],['mu','⬆️ لورا'],['md','⬇️ لقدّام'],['rl','⟲ لف'],['rr','⟳ لف']]:tm==='cam'?[['cr','➡️ لف'],['cl','⬅️ لف'],['cu','⬆️ ارفع'],['cd','⬇️ نزّل'],['ci','➕ قرّب'],['co','➖ بعّد']]:[];
- $('qRow').style.display=tm==='actor'&&main()&&!(w&&w.p)?'flex':'none';if(main())$('qIn').placeholder='اكتب لـ'+main().name+': ينام على السرير';$('tmPad').style.display=P.length?'flex':'none';$('tmPad').innerHTML=P.map(([k,t])=>`<button data-tp="${k}">${t}</button>`).join('')}
-$('tmBar').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;tm=b.dataset.tm;drag=null;touches.clear();tmDraw()};
+ const P=document.body.classList.contains('big')?[]:tm==='actor'?[['mr','➡️ يمين'],['ml','⬅️ شمال'],['mu','⬆️ لورا'],['md','⬇️ لقدّام'],['rl','⟲ لف'],['rr','⟳ لف']]:tm==='cam'?[['cr','➡️ لف'],['cl','⬅️ لف'],['cu','⬆️ ارفع'],['cd','⬇️ نزّل'],['ci','➕ قرّب'],['co','➖ بعّد']]:[];
+ $('qRow').style.display=tm==='actor'&&main()&&!(w&&w.p)?'flex':'none';if(main())$('qIn').placeholder='اكتب لـ'+main().name+': ينام على السرير';if(document.body.classList.contains('big')){$('qRow').style.display=qOpen&&(tm==='actor'||tm==='body')&&!selW&&main()&&!(w&&w.p)?'flex':'none';ctxDraw()}$('qRow').classList.toggle('show',$('qRow').style.display==='flex');if(document.body.classList.contains('big')){size();req()}$('jy').classList.toggle('on',tm==='cam');$('tmPad').style.display=P.length?'flex':'none';$('tmPad').innerHTML=P.map(([k,t])=>`<button data-tp="${k}">${t}</button>`).join('')}
+$('tmBar').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;tm=b.dataset.tm;drag=null;touches.clear();tmDraw();if(isBig())size(),req()};
+/* ===== ⛶ اللوحة الكبيرة ===== */
+const isBig=()=>document.body.classList.contains('big');
+function bigSet(on,quiet){const B=document.body;B.classList.toggle('big',on);B.classList.remove('sheet');if(on){if(tm==='lock')tm='actor';if(!main()&&S.actors[0])S.sel=S.actors[0].id;if(!quiet)history.pushState({big:1},'')}else{tm='lock';selW=null}for(const[k,a,z]of[['actor','🖐️ حرّك','🧍 حرّك الدمية'],['body','🦾 الجسم','🦾 جسم الدمية'],['cam','🎥 الكاميرا','🎥 حرّك الكاميرا']])document.querySelector('#tmBar [data-tm='+k+']').textContent=on?a:z;tmDraw();size();req();if(!on)showStage()}
+$('bigGo').onclick=()=>bigSet(true);$('bigX').onclick=()=>{if(history.state&&history.state.big)history.back();else bigSet(false)};
+addEventListener('popstate',()=>{if(isBig())bigSet(false)});
+$('bigUndo').onclick=()=>$('bUndo').click();$('bigNames').onclick=()=>$('bNames').click();
+$('bigRat').onclick=()=>{const k=Object.keys(RATIOS),e=$('ratio');S.ratio=k[(k.indexOf(S.ratio)+1)%k.length];if(e)e.value=S.ratio;save();size();req();toast('مقاس الكادر '+S.ratio)};
+$('detBtn').onclick=()=>{S.det=DET?0:1;save();buildPlace();syncProps();syncActors();req();toast(DET?'المكان بخاماته وعفشه المفصّل':'شكل خفيف وأسرع')};
+$('bigDone').onclick=()=>{bigSet(false);if(history.state&&history.state.big)history.back();$('doneBtn').click()};
+/* الدرج: دوس التبويب يفتحه، ودوسه تاني يقفله */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!isBig())return;const B=document.body,same=B.classList.contains('sheet')&&$('tabs')._l===b.dataset.p;$('tabs')._l=b.dataset.p;B.classList.toggle('sheet',!same);setTimeout(()=>{size();req()})});
+/* ===== 🖐️ حرّك أي حاجة: دمية، عفش، باب، شباك، حيطة، ضوء، وأجزاء الجسم ===== */
+const SIDE={back:'اللي قدام',front:'اللي ورا',left:'الشمال',right:'اليمين'},OPN={door:'باب',window:'شباك',gap:'فتحة'};let partSel=null;
+function selHit(h){if(h.type==='w'){selW={ri:h.ri,side:h.side,op:h.op};S.selProp=null}else{selW=null;if(h.type==='a'){S.sel=h.id;S.selProp=null;partSel=h.part||'body'}else S.selProp=h.id}tmDraw();req()}
+const wOp=()=>{const r=selW&&S.rooms&&S.rooms[selW.ri];return r&&selW.op>=0?(r.open||[])[selW.op]:null};
+/* المكان بيتبني تاني وإنت بتسحب، بس مش مع كل بكسل */
+let plT=0;function placeLive(){const n=performance.now();if(n-plT<110&&drag){setTimeout(req,60);return}plT=n;placeDirty=0;buildPlace()}
+/* زق حيطة: الأوضة بتكبر من الجهة دي بس، واللي مسنود عليها بيتحرك معاها، والأوضة اللي جنبها كمان */
+function wallMove(R0,i,side,d){const al=side==='back'||side==='front',ax=al?'z':'x',dm=al?'d':'w',sg=side==='back'||side==='left'?-1:1,r=S.rooms[i],o=R0.rooms[i],nw=clampN2(Math.round((o[dm]+d*sg)*20)/20,1.5,20),k=(nw-o[dm]),p0=o[ax]+sg*o[dm]/2;
+ const put=(q,q0,s1,g)=>{const N=clampN2(q0[dm]+g,1.2,20),e=N-q0[dm];q[dm]=+N.toFixed(2);q[ax]=+(q0[ax]+s1*e/2).toFixed(3);(q.open||[]).forEach((c,j)=>{if((al?['left','right']:['back','front']).includes(c.wall))c.at=+(q0.open[j].at-s1*e/2).toFixed(2)})};put(r,o,sg,k);
+ S.rooms.forEach((q,j)=>{if(j===i)return;const q0=R0.rooms[j],e=q0[ax]-sg*q0[dm]/2,cr=al?'x':'z',cd=al?'w':'d';if(Math.abs(e-p0)<.2&&Math.abs(q0[cr]-o[cr])<(q0[cd]+o[cd])/2)put(q,q0,-sg,-k)});
+ S.props.forEach((q,j)=>{const q0=R0.props[j];if(q0&&!q.on&&Math.abs(q0[ax]-p0)<.65){q[ax]=+(q0[ax]+sg*k).toFixed(2)}});syncProps();placeDirty=1}
+function bigDrag0(g){const m=S.sel&&main(),r=camRight(),t=toCam(),perM=(x,z)=>2*Math.max(.8,Math.hypot(cam.position.x-x,cam.position.z-z))*Math.tan(cam.fov*DEG/2)/cv.getBoundingClientRect().height,set=f=>{g.mode='big';g.f=f;return true};
+ if(tm==='light'){const a=S.light.side,b=S.light.el;return set((dx,dy)=>{S.light.side=Math.round(wrapA(a+dx*.6));S.light.el=Math.round(clampN2(b-dy*.3,-60,90));$('kSideV').textContent=S.light.side+'°';$('kElV').textContent=S.light.el+'°'})}
+ if(tm==='body'&&m&&g.hit&&g.hit.type==='a'){const p=poseOf(m),j=m.j||(m.j={}),P=partSel,sd=P.slice(-1),sx=(Math.cos(m.rot*DEG)*r[0]-Math.sin(m.rot*DEG)*r[1])>=0?1:-1,out=sd==='L'?sx:-sx,v=k=>p[k]||0,c=(k,x)=>{const L={eL:[0,150],eR:[0,150],kL:[0,150],kR:[0,150],sL:[-30,90],sR:[-30,90],lean:[-60,100],tw:[-90,90],hP:[-60,60]}[k];j[k]=Math.round(L?clampN2(x,L[0],L[1]):clampN2(x,-170,170))};
+  const M={arm:['aLF','aLS'],fore:['e'],leg:['hL','sL'],shin:['k']};let f;
+  if(P.startsWith('arm')){const F='a'+sd+'F',D='a'+sd+'S',f0=v(F),d0=v(D);f=(dx,dy)=>{c(F,f0-dy*.7);c(D,d0+dx*out*.6)}}
+  else if(P.startsWith('fore')){const k='e'+sd,k0=v(k);f=(dx,dy)=>c(k,k0-dy*.7)}
+  else if(P.startsWith('leg')){const F='h'+sd,D='s'+sd,f0=v(F),d0=v(D);f=(dx,dy)=>{c(F,f0-dy*.6);c(D,d0+dx*out*.5)}}
+  else if(P.startsWith('shin')){const k='k'+sd,k0=v(k);f=(dx,dy)=>c(k,k0+dy*.7)}
+  else if(P==='head'){const h0=m.head||0,k0=v('hP');f=(dx,dy)=>{m.head=Math.round(clampN2(h0+dx*sx*.7,-90,90));c('hP',k0+dy*.4)}}
+  else{const a0=v('tw'),b0=v('lean');f=(dx,dy)=>{c('tw',a0+dx*sx*.5);c('lean',b0+dy*.4)}}
+  return set((dx,dy)=>{f(dx,dy);syncActors()})}
+ if(selW){const R0=JSON.parse(JSON.stringify({rooms:S.rooms,props:S.props})),q=S.rooms[selW.ri],op=wOp(),al=selW.side==='back'||selW.side==='front',ex=al?[1,0]:[0,1],k=perM(al?q.x+(op?op.at:0):q.x+(selW.side==='left'?-q.w/2:q.w/2),al?q.z+(selW.side==='back'?-q.d/2:q.d/2):q.z);
+  /* اتجاه الحركة على الشاشة: اتجاه الباب مع الحيطة، أو اتجاه زق الحيطة نفسها */
+  const v=op?ex:al?[0,1]:[1,0],sr=v[0]*r[0]+v[1]*r[1],st=v[0]*t[0]+v[1]*t[1],mv=(dx,dy)=>Math.abs(sr)>.35?dx*k/sr*Math.min(1,Math.abs(sr)+.2):dy*k*1.6*Math.sign(st);
+  if(op){const L=(al?q.w:q.d)/2-(op.w||.9)/2-.1,a0=+op.at||0,s0=op.sill||0;return set((dx,dy)=>{op.at=+clampN2(a0+mv(dx,dy),-L,L).toFixed(2);if(op.type==='window'&&Math.abs(sr)>.35)op.sill=+clampN2(s0-dy*k,.1,(q.h||2.8)-(op.h||1.2)-.1).toFixed(2);placeDirty=1})}
+  return set((dx,dy)=>wallMove(R0,selW.ri,selW.side,mv(dx,dy)))}
+ return false}
+/* شريط الحاجة المختارة */
+function ctxDraw(){const c=$('ctx');if(!c)return;const w=selObj(),b=(k,t,l)=>`<button data-cx="${k}" aria-label="${l}">${t}</button>`;let h='';
+ if(isBig()&&(tm==='actor'||tm==='body')){if(selW){const op=wOp();h=op?`<b>${op.type==='window'?'🪟':'🚪'} ${OPN[op.type]||'باب'}</b>`+b('ow+','↔️ أوسع','أوسع')+b('ow-','أضيق','أضيق')+b('ot','🔁 باب/شباك','غيّر النوع')+b('odel','🗑️','امسح'):`<b>🧱 الحيطة ${SIDE[selW.side]}</b>`+b('w+','⬅️➡️ وسّع','وسّع')+b('w-','ضيّق','ضيّق')+b('nd','🚪 باب هنا','ضيف باب')+b('nw','🪟 شباك هنا','ضيف شباك')}
+  else if(w&&w.p)h=`<b>${CORE.esc(w.n)}</b>`+b('rl','⟲','لف شمال')+b('rr','⟳','لف يمين')+b('up','⬆️','ارفع')+b('dn','⬇️','نزّل')+b('k+','➕','كبّر')+b('k-','➖','صغّر')+b('cp','📋','نسخة تانية')+b('del','🗑️','امسح');
+  else if(w)h=`<b>🧍 ${CORE.esc(w.n)}</b>`+b('rl','⟲','لف شمال')+b('rr','⟳','لف يمين')+b('act','✍️ اكتب فعل','اكتب فعل')+(tm==='body'?b('jr','↺ رجّع الوضعية','رجّع الوضعية'):b('look','👀 يبص للكاميرا','يبص للكاميرا'))}
+ c.innerHTML=h;c.classList.toggle('on',!!h)}
+$('ctx').onclick=e=>{const b=e.target.closest('[data-cx]');if(!b)return;const k=b.dataset.cx,w=selObj(),op=wOp();if(k==='act'){qOpen=qOpen?0:1;tmDraw();if(qOpen)$('qIn').focus();return}snapHist();
+ if(selW){const q=S.rooms[selW.ri],R0=JSON.parse(JSON.stringify({rooms:S.rooms,props:S.props})),sg=selW.side==='back'||selW.side==='left'?-1:1;
+  if(k==='w+'||k==='w-')wallMove(R0,selW.ri,selW.side,sg*(k==='w+'?.25:-.25));else if(k==='nd'||k==='nw'){q.open=q.open||[];q.open.push(k==='nd'?{wall:selW.side,type:'door',at:0,w:.9,h:2.1,sill:0}:{wall:selW.side,type:'window',at:0,w:1.2,h:1.2,sill:.9});selW.op=q.open.length-1}
+  else if(op){if(k==='ow+')op.w=+Math.min(4,op.w+.1).toFixed(2);if(k==='ow-')op.w=+Math.max(.5,op.w-.1).toFixed(2);if(k==='ot'){if(op.type==='window')Object.assign(op,{type:'door',h:2.1,sill:0});else Object.assign(op,{type:'window',h:1.2,sill:.9})}if(k==='odel'){q.open.splice(selW.op,1);selW.op=-1}}buildPlace()}
+ else if(w){const o=w.o;if(k==='rl')o.rot=wrapA((o.rot||0)-15);if(k==='rr')o.rot=wrapA((o.rot||0)+15);
+  if(w.p){if(k==='up'||k==='dn'){const y=clampN2((o.y!=null&&!o.on?o.y:propY(o))+(k==='up'?.1:-.1),0,2.6);delete o.on;o.y=+y.toFixed(2)}if(k==='k+')o.k=+Math.min(2.5,(o.k||1)*1.1).toFixed(2);if(k==='k-')o.k=+Math.max(.4,(o.k||1)/1.1).toFixed(2);
+   if(k==='cp'){const n=JSON.parse(JSON.stringify(o));n.id='p'+Date.now();delete n.on;n.x=+(n.x+.4).toFixed(2);S.props.push(n);S.selProp=n.id}if(k==='del'){S.props=S.props.filter(x=>x.id!==o.id);S.selProp=null}syncProps()}
+  else{if(k==='jr')o.j={},o.head=0;if(k==='look')o.rot=Math.round(Math.atan2(cam.position.x-o.x,cam.position.z-o.z)/DEG);syncActors()}}
+ save();renderAll();tmDraw();req()};
+/* إطار أصفر حوالين المختار: بيظهر وإنت بترتّب بس، ومش بيطلع في الصور */
+const mark=new THREE.BoxHelper(new THREE.Object3D(),0xf5b942);mark.visible=false;mark.material.depthTest=false;mark.renderOrder=8;mark.material.toneMapped=false;scene.add(mark);
+function markOn(on){mark.visible=false;if(!on||!isBig()||tm==='cam'||tm==='light')return;let o=null;if(selW){const op=selW.op,g=wallObjs.find(q=>q.userData.wall.ri===selW.ri&&q.userData.wall.side===selW.side);if(!g||!g.visible)return;const q=S.rooms[selW.ri],c=wOp(),al=selW.side==='back'||selW.side==='front';if(c){const y0=c.type==='window'?c.sill||.9:0,pos=g.userData.wall.pos;markBox(al?q.x+c.at-c.w/2:pos-.08,y0,al?pos-.08:q.z+c.at-c.w/2,al?q.x+c.at+c.w/2:pos+.08,y0+c.h,al?pos+.08:q.z+c.at+c.w/2)}else o=g}
+ else if(S.selProp)o=propObjs[S.selProp];else if(main()&&actorObjs[main().id])o=actorObjs[main().id].scaleG;if(o){mark.setFromObject(o);mark.visible=true}}
+const mkO=new THREE.Mesh(new THREE.BoxGeometry(1,1,1));function markBox(a,b,c,d,e,f){mkO.scale.set(d-a,e-b,f-c);mkO.position.set((a+d)/2,(b+e)/2,(c+f)/2);mkO.updateMatrixWorld();mark.setFromObject(mkO);mark.visible=true}
+/* عصاية المشي: بتمشّي الكاميرا جوه المكان على مستوى الأرض */
+{const J=$('jy'),n=J.querySelector('i');let id=null,x=0,y=0,raf=0,t0=0;const go=t=>{if(id==null){raf=0;return}const dt=Math.min(.05,(t-t0)/1000||0);t0=t;const c=S.cam,r=camRight(),k=toCam(),v=1.7*dt;c.tx=+clampN2(c.tx+(r[0]*x+k[0]*y)*v,-30,30).toFixed(3);c.tz=+clampN2(c.tz+(r[1]*x+k[1]*y)*v,-30,30).toFixed(3);req();raf=requestAnimationFrame(go)},
+ mv=e=>{const q=J.getBoundingClientRect(),a=(e.clientX-q.left-52)/46,b=(e.clientY-q.top-52)/46,l=Math.max(1,Math.hypot(a,b));x=a/l;y=b/l;n.style.transform=`translate(${x*30}px,${y*30}px)`};
+ J.addEventListener('pointerdown',e=>{e.stopPropagation();id=e.pointerId;try{J.setPointerCapture(id)}catch(_){}snapHist();mv(e);t0=performance.now();if(!raf)raf=requestAnimationFrame(go)});J.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});const off=()=>{if(id==null)return;id=null;x=y=0;n.style.transform='';save();syncUI()};J.addEventListener('pointerup',off);J.addEventListener('pointercancel',off)}
 $('tmPad').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const k=b.dataset.tp,w=selObj(),c=S.cam;snapHist();
  if(k[0]==='c'){if(k==='cr')c.az+=5;if(k==='cl')c.az-=5;if(k==='cu')c.h=clampN2(c.h+.1,.15,6);if(k==='cd')c.h=clampN2(c.h-.1,.15,6);if(k==='ci')c.d=clampN2(c.d*.95,.6,14);if(k==='co')c.d=clampN2(c.d*1.05,.6,14);syncUI()}
  else if(w){const o=w.o,x0=o.x,z0=o.z;if(k==='mr')moveSel(o,.1,0);if(k==='ml')moveSel(o,-.1,0);if(k==='mu')moveSel(o,0,.1);if(k==='md')moveSel(o,0,-.1);if(k==='rl')o.rot=wrapA((o.rot||0)-15);if(k==='rr')o.rot=wrapA((o.rot||0)+15);if(w.p)carryOn(o,x0,z0);w.p?syncProps():syncActors();renderLists()}
  save();req()};
 const wrapA=a=>((a+180)%360+360)%360-180;
 cv.addEventListener('pointerdown',e=>{if(tm!=='lock')try{cv.setPointerCapture(e.pointerId)}catch(_){}touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(touches.size===2){drag=tm==='cam'?{mode:'pinch',d0:pdist(),cd:S.cam.d}:null;return}
+ if(touches.size===2){drag=tm==='cam'||isBig()?{mode:'pinch',d0:pdist(),cd:S.cam.d}:null;return}
  if(touches.size>2){drag=null;return}
- drag={mode:'wait',x:e.clientX,y:e.clientY,hit:pick(e)}});
+ drag={mode:'wait',x:e.clientX,y:e.clientY,hit:pick(e)};if(isBig()&&(tm==='actor'||tm==='body')){const h=drag.hit;if(h)selHit(h);else drag.empty=1}});
 function pdist(){const v=[...touches.values()];return v.length<2?1:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)}
 cv.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!drag)return;
  if(drag.mode==='pinch'){if(touches.size<2)return;const r=drag.d0/Math.max(20,pdist());if(!drag.on){if(Math.abs(pdist()-drag.d0)<14)return;drag.on=1;drag.d0=pdist();snapHist();return}S.cam.d=clampN2(drag.cd*Math.pow(r,.7),.6,14);syncUI();req();return}
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(drag.mode==='wait'){if(Math.hypot(dx,dy)<TH)return;if(tm==='lock'){drag.mode='none';return}
-  const w=selObj();if(tm==='actor'&&!w){drag.mode='none';return}snapHist();drag.x=e.clientX;drag.y=e.clientY;
-  if(tm==='cam')Object.assign(drag,{mode:Math.abs(dx)>=Math.abs(dy)?'az':'h',az:S.cam.az,h:S.cam.h});
+  const w=selObj();if(tm==='actor'&&!w&&!selW&&!drag.empty){drag.mode='none';return}snapHist();drag.x=e.clientX;drag.y=e.clientY;
+  if(isBig()&&!drag.empty&&bigDrag0(drag))return;
+  if(tm==='cam'||drag.empty)Object.assign(drag,{mode:Math.abs(dx)>=Math.abs(dy)?'az':'h',az:S.cam.az,h:S.cam.h});
   else{const o=w.o,k=2*Math.max(.8,Math.hypot(cam.position.x-o.x,cam.position.z-o.z))*Math.tan(cam.fov*DEG/2)/cv.getBoundingClientRect().height;Object.assign(drag,{mode:'move',w,ox:o.x,oz:o.z,k})}return}
+ if(drag.mode==='big'){drag.f(dx,dy);req();return}
  if(drag.mode==='az'){S.cam.az=drag.az-dx*.2;req();return}
  if(drag.mode==='h'){S.cam.h=clampN2(drag.h+dy*.006,.15,6);syncUI();req();return}
  if(drag.mode==='move'){const o=drag.w.o,x0=o.x,z0=o.z;o.x=drag.ox;o.z=drag.oz;moveSel(o,dx*drag.k,-dy*drag.k*1.3);if(drag.w.p)carryOn(o,x0,z0);drag.w.p?syncProps():syncActors();req()}});
 const end=(e,cancel)=>{if(!touches.has(e.pointerId))return;touches.delete(e.pointerId);if(!drag)return;
- if(drag.mode==='wait'&&!cancel&&drag.hit){const p=drag.hit;if(p.type==='a'){S.sel=p.id;S.selProp=null}else S.selProp=p.id;save();renderAll();req();tmDraw()}
- else if(['az','h','move','pinch'].includes(drag.mode))save();
+ if(drag.mode==='wait'&&!cancel&&drag.hit&&isBig()){selHit(drag.hit);save();renderAll()}
+ else if(drag.mode==='wait'&&!cancel&&drag.hit&&drag.hit.type!=='w'){const p=drag.hit;if(p.type==='a'){S.sel=p.id;S.selProp=null}else S.selProp=p.id;save();renderAll();req();tmDraw()}
+ else if(drag.mode==='big'){if(placeDirty)placeLive();save();renderAll()}
+ else if(['az','h','move','pinch'].includes(drag.mode)){save();if(isBig()){syncUI();ctxDraw()}}
  drag=null};
 cv.addEventListener('pointerup',e=>end(e));cv.addEventListener('pointercancel',e=>end(e,true));
 cv.addEventListener('wheel',e=>{if(tm!=='cam')return;e.preventDefault();S.cam.d=clampN2(S.cam.d*(e.deltaY>0?1.04:.96),.6,14);syncUI();req();save()},{passive:false});
@@ -978,6 +1073,7 @@ function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a
   if(ob){out.push({k:'o',o:ob.o,b:/^ب/.test(ob.c)});i+=ob.n;continue}
   const p=PREP.find(x=>x[1].test(t));if(p){out.push({k:'p',p:p[0],s:/(ه|ها|هم)$/.test(t)&&!/^(ناحيه|معه)$/.test(t)});i++;continue}
   if(/الكاميرا$/.test(t)){out.push({k:'c'});i++;continue}
+  if(/^[وف]?(?:لل|بال|ال)?(حيطه|حيط|حائط|جدار)$/.test(t)){out.push({k:'w'});i++;continue}
   if(t.length>3){const z=acts.find(x=>x[0].length>3&&!x[0].includes(' ')&&x[0][0]===t[0]&&lev(t,x[0])<=1);if(z){out.push({k:'a',i:z[1],p:''});i++;continue}}
   bad.push(t);out.push({k:'?',w:t});i++}
  /* تقسيم لأفعال، وكل فعل ليه فاعل */
@@ -987,9 +1083,9 @@ function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a
   else{let j=vi-1;if(!out[vi].c&&j>prev&&out[j].k==='a'&&!/^(ل|لل|ب)$/.test(out[j].p)){subs=[out[j].i];taken.add(j);while(/و/.test(out[j].p)&&out[j-1]&&out[j-1].k==='a'&&j-1>prev&&out.slice(prev+1,j-1).some(x=>x.k==='a'||x.k==='|')){j--;subs.unshift(out[j].i);taken.add(j)}}}
   let after=null;if(!subs.length&&!q){after=out.findIndex((x,i)=>i>vi&&i<nx&&x.k==='a'&&!/^(ل|لل|ب)$/.test(x.p)&&!(out[i-1].k==='p'));if(after>=0){subs=[out[after].i];taken.add(after)}}
   if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:defSub>=0&&!seg.some(x=>x.k==='?'&&!GEN.test(x.w))?(auto=1,[defSub]):[];last=subs;cl.push({v:out[vi].v,subs,vi,nx})});
- cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}
+ cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}if(x.k==='w'){c.wall=1;pend='';continue}
    if(x.k==='p'){if(x.s&&c.it.length&&['front','beside','behind'].includes(x.p)){c.it[c.it.length-1].rel=x.p;pend=''}else pend=x.p;continue}
-   if(x.k==='a'){if(!taken.has(i)&&!c.subs.includes(x.i))c.t.push(x.i);pend='';continue}
+   if(x.k==='a'){if(!taken.has(i)&&!c.subs.includes(x.i)){c.t.push(x.i);if(pend)c.trel=pend}pend='';continue}
    if(x.k==='o'){const id=x.o[0],pv=c.it[c.it.length-1];if(pend==='on'&&pv&&isSurf(id)&&!(c.v[4].o||[]).includes(id))pv.on=id;else c.it.push({id,kind:x.o[2],rel:pend,b:x.b});pend=''}}});
  return{cl,bad,auto,lead}}
 /* أقرب فعل في الدليل لكلمة غلط */
@@ -1013,7 +1109,9 @@ function spot(type,cx,cz,rot,skip,front){const d=PROPS[type],rad=Math.max(w2(d),
 /* قدام الباب يفضل فاضي عشان حد يدخل منه */
 const doorFree=(x,z,rad)=>S.props.every(P=>{if(P.type!=='door')return true;const q=at(P,.6);return Math.hypot(q.x-x,q.z-z)>rad+.35});
 const w2=d=>Math.max(d.w,d.d)/2;
-const findP=(type,A)=>S.props.filter(p=>p.type===type).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
+/* باب وشباك الأوضة المبنية: الفعل يروح لهم بدل ما يحط باب جديد في نص المكان */
+const openPs=type=>S.place==='custom'&&(type==='door'||type==='window')?(S.rooms||[]).flatMap((r,i)=>(r.open||[]).map((o,j)=>({o,j})).filter(q=>(q.o.type||'door')===type).map(({o,j})=>{const w=o.wall,a=+o.at||0;return{id:'op'+i+'_'+j,vir:1,type,x:r2(w==='left'?r.x-r.w/2:w==='right'?r.x+r.w/2:r.x+a),z:r2(w==='back'?r.z-r.d/2:w==='front'?r.z+r.d/2:r.z+a),rot:{back:0,front:180,left:90,right:-90}[w]}})):[];
+const findP=(type,A)=>S.props.filter(p=>p.type===type).concat(openPs(type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
 /* القطعة الجديدة ما تتحطش بين الدمية والكاميرا: لو باصص للكاميرا نلفّه بالجنب ناحية نص الكادر */
 const sideR=(A,k)=>{const d=wrapA((A.rot||0)-S.cam.az);if(Math.abs(d)>50&&Math.abs(d)<130)return A.rot;const r=camRight(),u=(A.x-S.cam.tx)*r[0]+(A.z-S.cam.tz)*r[1];return wrapA(S.cam.az+(u>.05?-1:1)*(k||62))};
 /* موجودة؟ استخدمها. مش موجودة؟ حطها في مكان فاضي قريب */
@@ -1030,6 +1128,12 @@ function pushOut(A){for(const P of S.props){if(P.on||PROPS[P.type].t||P.id===A.o
   const tryP=(a,b)=>{const x=r2(P.x+a*co+b*si),z=r2(P.z-a*si+b*co);return inB(x,z)?[x,z]:null},hx=d.w/2+m+.02,hz=d.d/2+m+.02,o=[[(lx<0?-1:1)*hx,lz,hx-Math.abs(lx)],[(lx<0?1:-1)*hx,lz,hx+Math.abs(lx)],[lx,(lz<0?-1:1)*hz,hz-Math.abs(lz)],[lx,(lz<0?1:-1)*hz,hz+Math.abs(lz)]].sort((a,b)=>a[2]-b[2]);for(const q of o){const g=tryP(q[0],q[1]);if(g){A.x=g[0];A.z=g[1];break}}}}
 function goTo(A,T,stop){const dx=T.x-A.x,dz=T.z-A.z,d=Math.hypot(dx,dz);if(d<.02){A.x=r2(T.x-stop);return}A.x=r2(T.x-dx/d*stop);A.z=r2(T.z-dz/d*stop);const L=lims();A.x=clampN2(A.x,L[0],L[1]);A.z=clampN2(A.z,L[2],L[3])}
 function toProp(A,P,gap){const d=PROPS[P.type];if(d.f||d.s||['door','counter','desk','table'].includes(P.type)){const q=at(P,d.d/2+(gap||.42));if(inB(q.x,q.z)){A.x=q.x;A.z=q.z}else{const b=at(P,-d.d/2-(gap||.42));A.x=b.x;A.z=b.z}}else goTo(A,P,w2(d)+(gap||.42));A.rot=ang(A,P)}
+/* ورا / قدام / جنب حاجة أو شخص. «ورا المكتب» = الناحية اللي فيها الكرسي أو الأقرب للحيطة */
+function placeRel(A,P,rel,person){const d=person?{w:.5,d:.4}:PROPS[P.type],g=person?.42:.34;let sg=1;if(!person&&['desk','table','counter'].includes(P.type)){const c=S.props.find(p=>p.type==='chair'&&Math.hypot(p.x-P.x,p.z-P.z)<1.1);const q=at(P,1),k=at(P,-1);if(c)sg=Math.hypot(c.x-q.x,c.z-q.z)<Math.hypot(c.x-k.x,c.z-k.z)?-1:1;else if(!inB(k.x,k.z,.1)&&inB(q.x,q.z,.1))sg=-1}
+ const L=[];if(rel==='beside')for(const s of[1,-1])for(const e of[0,.3,-.3])L.push(at(P,e,s*(d.w/2+g)));else{const k=(rel==='behind'?-1:1)*sg;for(const e of[0,.15,.35])for(const s of[0,.45,-.45,.8,-.8])L.push(at(P,k*(d.d/2+g+e),s))}
+ const rad=.2,q=L.find(m=>inB(m.x,m.z)&&clear(m.x,m.z,rad,[A.id].concat(person?[P.id]:[])))||L.find(m=>inB(m.x,m.z));if(!q)return false;A.x=r2(q.x);A.z=r2(q.z);A.rot=rel==='beside'&&person?wrapA(P.rot||0):ang(A,P);if(rel==='beside'&&!person)A.rot=wrapA(sg<0?(P.rot||0)+180:P.rot||0);return true}
+function nearWall(A){const L=(S.place==='custom'?(S.rooms||[]).filter(r=>!r.out):[]),r=L.find(q=>Math.abs(A.x-q.x)<=q.w/2&&Math.abs(A.z-q.z)<=q.d/2)||L[0],b=r?{x0:r.x-r.w/2,x1:r.x+r.w/2,z0:r.z-r.d/2,z1:r.z+r.d/2}:S.place==='room'||S.place==='pharmacy'?{x0:-4,x1:4,z0:-3.2,z1:99}:null;if(!b)return null;const W=[['back',0,A.z-b.z0],['front',180,b.z1-A.z],['left',90,A.x-b.x0],['right',-90,b.x1-A.x]].sort((p,q)=>p[2]-q[2]);
+ for(const[w,rot]of W)for(const o of[0,.5,-.5,1,-1,1.5,-1.5]){const al=w==='back'||w==='front',x=al?clampN2(A.x+o,b.x0+.35,b.x1-.35):w==='left'?b.x0+.3:b.x1-.3,z=al?(w==='back'?b.z0+.3:b.z1-.3):clampN2(A.z+o,b.z0+.35,b.z1-.35);const op=r&&(r.open||[]).some(k=>k.wall===w&&Math.abs((al?x-r.x:z-r.z)-(+k.at||0))<(k.w||.9)/2+.3);if(!op&&clear(x,z,.22,[A.id]))return{x:r2(x),z:r2(z),rot}}return null}
 function onSurf(id,surf,A,c,where){let P=findP(id,A);if(P&&P.on&&(!surf||(S.props.find(p=>p.id===P.on)||{}).type===surf))return P;
  let F=surf?findP(surf,A):S.props.filter(p=>isSurf(p.type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
  if(!F){const q=where||spot(surf||'table',A.x+FW(A.rot)[0],A.z+FW(A.rot)[1],A.rot+180,[A.id]);F=addProp(surf||'table',q.x,q.z,q.rot);c.rep.push('   ➕ حطيت '+PROPS[surf||'table'].ar)}
@@ -1053,7 +1157,8 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
    const n=S.actors.filter(x=>x!==A&&x.onId===P.id).length,s=k==='bed'?at(P,-.3+n*.7,PROPS.bed.w/2-.22):k==='chair'?{x:P.x,z:P.z}:at(P,k==='sofa'?.08:0,n%2?-.45:n?.45:S.actors.length>1&&k!=='chair'?-.42*(1):0);
    if(k!=='chair'&&k!=='bed'&&n){const g=at(P,k==='sofa'?.08:0,n===1?.42:0);s.x=g.x;s.z=g.z}A.x=s.x;A.z=s.z;A.rot=wrapA(k==='bed'?P.rot+90:P.rot);setP(A,'sit');seatOn(A,P,k==='bed'?.05:0);oen='on the '+PROPS[k].en}}
  else if(b==='wake'){const P=A.onId&&S.props.find(p=>p.id===A.onId);if(P&&P.type==='bed'){const s=at(P,-.3,PROPS.bed.w/2-.22);A.x=s.x;A.z=s.z;A.rot=wrapA(P.rot+90);setP(A,'sit',{up:.05});seatOn(A,P,.05);upper(A,'stretch')}else{A.on='';setP(A,'stretch');oen='-'}}
- else if(b==='stand'){leave(A);setP(A,'idle')}
+ else if(b==='stand'){leave(A);const rl=T?c.trel:main&&main.rel;if(T&&['front','behind','beside'].includes(rl)){placeRel(A,T,rl,1);oen=(rl==='front'?'in front of ':rl==='behind'?'behind ':'beside ')+T.name}else if(!T&&c.wall){const w=nearWall(A);if(w)Object.assign(A,w)}else if(!T&&main&&PROPS[main.id]){const P=ens(main.id,A,ctx),k=['front','behind','beside'].includes(rl)?rl:'front';if(k==='front'&&P.type==='door'){const q=at(P,.55);A.x=q.x;A.z=q.z;A.rot=wrapA(P.rot)}else if(!placeRel(A,P,k))ctx.rep.push('   ⚠️ مفيش مكان فاضي هناك، وقف قريب');oen=(k==='front'?'in front of the ':k==='behind'?'behind the ':'beside the ')+PROPS[P.type].en}setP(A,'idle')}
+ else if(b==='lean'){if(A.on)leave(A);if(T){goTo(A,T,.42);A.rot=wrapA(T.rot);setP(A,'shake');oen=T.name}else if(c.wall||!main){const w=nearWall(A);if(w)Object.assign(A,w);else ctx.rep.push('   ⚠️ مفيش حيطة قريبة');setP(A,'leanw');oen='the wall'}else{const P=ens(main.id,A,ctx),d=PROPS[P.type];if(d.h<1.25){const s=[at(P,d.d/2+.3),at(P,-d.d/2-.3)].filter(q=>inB(q.x,q.z)&&clear(q.x,q.z,.15,[A.id])).sort((a,q)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(q.x-A.x,q.z-A.z))[0];if(s){A.x=s.x;A.z=s.z;A.rot=Math.round(wrapA(Math.abs(wrapA(ang(A,P)-(P.rot||0)))<90?P.rot||0:(P.rot||0)+180))}else toProp(A,P,.3);setP(A,'leanon')}else{toProp(A,P,.26);A.rot=wrapA(A.rot+180);setP(A,'leanw')}oen='the '+d.en}}
  else if(b==='die'){if(main&&['bed','sofa'].includes(main.id)&&!A.on){const P=ens(main.id,A,ctx,S.cam.az+(RATIOS[S.ratio]<1?32:70));seatOn(A,P)}if(!(A.on==='bed'||A.on==='sofa')){if(A.on)leave(A);A.on='';setP(A,'dead')}else{const u=(A.j||{}).up||.47;if(lying(A))setP(A,'dead',{up:u,aLS:12});else{const P=S.props.find(p=>p.id===A.onId);A.rot=wrapA(P.rot);const s=at(P,.14);A.x=s.x;A.z=s.z;setP(A,'dead',{up:u,aLS:12})}}}
  else if(b==='watch'){const id=main&&(PROPS[main.id])?main.id:'tv';if(['phone','book'].includes(id)&&!(main&&main.on)){upper(A,'hands');A.hold=id;oen='a '+id}
   else{let P=findP(id,A);if(lying(A)){setP(A,'prop',{up:(A.j||{}).up})}
@@ -1062,7 +1167,8 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
      if(main&&main.on){let F=S.props.find(p=>p.type===main.on&&Math.hypot(p.x-q.x,p.z-q.z)<1.2);if(!F){F=addProp(main.on,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[main.on].ar+' قدامه')}if(P){P.on=F.id;P.x=F.x;P.z=F.z;P.rot=F.rot;syncProps()}else{P=addProp(id,F.x,F.z,F.rot,{on:F.id});ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' على ال'+PROPS[main.on].ar)}}
      else{P=addProp(id,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' قدامه')}}
    if(!A.on)A.rot=ang(A,P);const F=P.on&&S.props.find(p=>p.id===P.on);oen='the '+PROPS[id].en+(F?' placed on a '+PROPS[F.type].en+' in front of them':' in front of them')}}
- else if(b==='go'){const inn=o.inn,bk=o.back;let P=null;if(T){goTo(A,T,.95);face(A,T);oen='toward '+T.name}else if(main||o.def){P=P0();if(P){if(inn){const q=at(P,1.1);A.x=q.x;A.z=q.z;A.rot=wrapA(P.rot);/* اللي واقف في سكة الباب يوسّع */S.actors.forEach(x=>{if(x===A||x.on)return;const g=at(P,.5);if(Math.hypot(x.x-g.x,x.z-g.z)<.8){const k=[.95,-.95].map(v=>at(P,.6,v)).find(m=>inB(m.x,m.z,.2)&&clear(m.x,m.z,.2,[x.id,A.id]));if(k){x.x=k.x;x.z=k.z}}})}else toProp(A,P,bk?.3:.45);oen='toward the '+PROPS[P.type].en}}
+ else if(b==='go'){const inn=o.inn,bk=o.back;let P=null;if(T){goTo(A,T,.95);face(A,T);oen='toward '+T.name}else if(main||o.def){P=P0();if(P&&!inn&&['behind','beside','front'].includes(main&&main.rel)&&P.type!=='door'){placeRel(A,P,main.rel);oen=({behind:'behind the ',beside:'beside the ',front:'to the front of the '})[main.rel]+PROPS[P.type].en}else if(P){if(inn){const q=at(P,1.1);A.x=q.x;A.z=q.z;A.rot=wrapA(P.rot);/* اللي واقف في سكة الباب يوسّع */S.actors.forEach(x=>{if(x===A||x.on)return;const g=at(P,.5);if(Math.hypot(x.x-g.x,x.z-g.z)<.8){const k=[.95,-.95].map(v=>at(P,.6,v)).find(m=>inB(m.x,m.z,.2)&&clear(m.x,m.z,.2,[x.id,A.id]));if(k){x.x=k.x;x.z=k.z}}})}else toProp(A,P,bk?.3:.45);oen='toward the '+PROPS[P.type].en}}
+   else if(c.wall){const w=nearWall(A);if(w){A.x=w.x;A.z=w.z;A.rot=wrapA(w.rot+180)}oen='toward the wall'}
    else{const f=FW(A.rot),L=lims();A.x=r2(clampN2(A.x+f[0]*1.5,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*1.5,L[2],L[3]));oen='forward'}setP(A,o.keep?o.p:ctx.state?'walk':'idle')}
  else if(b==='flee'||b==='back'){const r=T?ang(T,A):b==='back'?A.rot+180:A.rot,f=FW(r),L=lims(),d=b==='back'?.8:1.8;A.x=r2(clampN2(A.x+f[0]*d,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*d,L[2],L[3]));if(b==='flee')A.rot=wrapA(r);setP(A,o.p)}
  else if(b==='look'){if(T)face(A,T);else if(c.cam)face(A,{x:cam.position.x,z:cam.position.z});else if(main){if(main.id==='phone'){upper(A,'hands');A.hold='phone'}else{const P=P0();if(P){face(A,P);oen='the '+PROPS[P.type].en}}}if(!low(A)&&!(main&&main.id==='phone')&&(v[0]!=='turn'))setP(A,'idle')}
@@ -1215,7 +1321,7 @@ $('joinX').onclick=()=>{joinRun();toast('🔗 الحركتين بقوا في ل�
 /* زوّدت سطر تحت سطور اتنفّذت؟ السطر الجديد بس هو اللي يتنفّذ */
 $('runAct').onclick=async()=>{const L=linesNow(),D=(S.extra0||'').split('\n').map(x=>x.trim()).filter(Boolean);if(ranNow()&&D.length&&L.length>D.length&&D.every((x,i)=>x===L[i])){if(await runDolls(false,L.slice(D.length).join('\n'),true))joinRun();else{S.extra=L.join('\n');$('extraAct').value=S.extra;save()}return}runDolls(false)};$('runState').onclick=()=>runDolls(true);$('playX').onclick=()=>playFr(lastFr);
 const linesNow=()=>(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
-$('qGo').onclick=async()=>{let t=$('qIn').value.trim();const A=main();if(!t){toast('اكتب الفعل الأول، مثلًا: يجلس على الكرسي');return}if(!A)return;if(!parseLine(t).lead)t=A.name+' '+t;$('qIn').blur();{defSub=S.actors.indexOf(A);const q=parseLine(t),w=!q.cl.length?'ما لقيتش فعل أعرفه في «'+t+'»'+(q.bad.map(near1).find(Boolean)?'. قصدك «'+q.bad.map(near1).find(Boolean)+'»؟':'. شوف الأفعال في تبويب 🎭'):!q.cl[0].subs.length?'«'+(q.bad[0]||'')+'» مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '):'';if(w){$('qRep').style.display='block';$('qRep').textContent='❌ '+w;return}}
+$('qGo').onclick=async()=>{if(isBig()&&$('qIn').value.trim()){qOpen=0;setTimeout(tmDraw,60)}let t=$('qIn').value.trim();const A=main();if(!t){toast('اكتب الفعل الأول، مثلًا: يجلس على الكرسي');return}if(!A)return;if(!parseLine(t).lead)t=A.name+' '+t;$('qIn').blur();{defSub=S.actors.indexOf(A);const q=parseLine(t),w=!q.cl.length?'ما لقيتش فعل أعرفه في «'+t+'»'+(q.bad.map(near1).find(Boolean)?'. قصدك «'+q.bad.map(near1).find(Boolean)+'»؟':'. شوف الأفعال في تبويب 🎭'):!q.cl[0].subs.length?'«'+(q.bad[0]||'')+'» مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '):'';if(w){$('qRep').style.display='block';$('qRep').textContent='❌ '+w;return}}
  if(await runDolls(false,t,true))$('qIn').value=''};
 $('qIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('qGo').click()}};
 /* اختيار من الدليل = تنفيذ على طول. تغيير «مع مين / على إيه» بيرجع للي قبله وينفّذ من جديد */
@@ -1686,7 +1792,13 @@ let wallObjs=[];
 function roomsBBox(){const R_=S.rooms||[];if(!R_.length)return null;return{x0:Math.min(...R_.map(r=>r.x-r.w/2)),x1:Math.max(...R_.map(r=>r.x+r.w/2)),z0:Math.min(...R_.map(r=>r.z-r.d/2)),z1:Math.max(...R_.map(r=>r.z+r.d/2))}}
 function placeBounds(){if(S.place==='custom'){const b=roomsBBox();if(b)return{x0:b.x0+.3,x1:b.x1-.3,z0:b.z0+.3,z1:b.z1-.3,custom:1}}
  if(S.place==='room'||S.place==='pharmacy')return{x0:-3.6,x1:3.6,z0:-2.85,z1:4.5,room:1};if(S.place==='street')return{x0:-12,x1:12,z0:-5.2,z1:12};return{x0:-12,x1:12,z0:-12,z1:12}}
-function buildRooms(g){wallObjs=[];const T=.1;
+let ceilObjs=[];
+function detRooms(g){wallObjs=[];ceilObjs=[];const K=detKit();trueCol(()=>{K.rooms.length=0;(S.rooms||[]).forEach(r=>K.rooms.push(r));(S.rooms||[]).forEach((r,i)=>{K.one(Object.assign({wall:'#d6d0c4',floor:'#bfae95'},r),g);g.traverse(o=>{if(o.userData.wall&&o.userData.wall.ri==null)o.userData.wall.ri=i})})});
+ Object.values(K.MM).forEach(m=>{if(!m.userData.e0){m.userData.e0=m.envMapIntensity||1;m.envMapIntensity=m.userData.e0*.45}});
+ for(const k in K.MM)if(/^(tile|marble)/.test(k)&&K.MM[k].roughness<.5)K.MM[k].roughness=.5;/* من غير بقعة لمعان في نص الأرض */
+ /* السقف والحيطان ما بيحجبوش كشاف التصوير، زي ديكور الاستوديو */
+ g.traverse(o=>{o.castShadow=false;if(o.userData.wall)wallObjs.push(o);if(o.userData.ceil)ceilObjs.push(o)})}
+function buildRooms(g){wallObjs=[];ceilObjs=[];const T=.1;
  for(const r of S.rooms||[]){const wm=new THREE.MeshStandardMaterial({color:r.wall||'#d6d0c4',roughness:.9}),fm=new THREE.MeshStandardMaterial({color:r.floor||'#bfae95',roughness:.95});
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(r.w,r.d),fm);fl.rotation.x=-Math.PI/2;fl.position.set(r.x,.005,r.z);fl.receiveShadow=true;g.add(fl);if(r.out)continue;
   const H=r.h||2.8;
@@ -1696,9 +1808,9 @@ function buildRooms(g){wallObjs=[];const T=.1;
    let cur=-L/2;const glass=new THREE.MeshStandardMaterial({color:'#9cc9e8',transparent:true,opacity:.35,roughness:.1});
    for(const o of ops){const a0=o.a-o.w/2,a1=o.a+o.w/2;if(a0>cur)box((cur+a0)/2,a0-cur,0,H);box(o.a,o.w,o.s+o.h,H);if(o.t==='window'){box(o.a,o.w,0,o.s);box(o.a,o.w,o.s,o.s+o.h,glass)}cur=Math.max(cur,a1)}
    if(cur<L/2)box((cur+L/2)/2,L/2-cur,0,H);
-   grp.userData.wall={side,pos:side==='back'?r.z-r.d/2:side==='front'?r.z+r.d/2:side==='left'?r.x-r.w/2:r.x+r.w/2};g.add(grp);wallObjs.push(grp)}}}
+   grp.userData.wall={ri:S.rooms.indexOf(r),side,pos:side==='back'?r.z-r.d/2:side==='front'?r.z+r.d/2:side==='left'?r.x-r.w/2:r.x+r.w/2};g.add(grp);wallObjs.push(grp)}}}
 /* الحيطة اللي بين الكاميرا والأوضة تختفي (زي لعبة The Sims) */
-function cutaway(pp){if(!wallObjs.length)return;const p=pp||cam.position;for(const g of wallObjs){const w=g.userData.wall;
+function cutaway(pp){if(!wallObjs.length)return;const p=pp||cam.position;for(const o of ceilObjs)o.visible=p.y<o.userData.ceil-.05;for(const g of wallObjs){const w=g.userData.wall;
  g.visible=!(w.side==='back'?p.z<w.pos-.05:w.side==='front'?p.z>w.pos+.05:w.side==='left'?p.x<w.pos-.05:p.x>w.pos+.05)}}
 function roomsTxt(){return(S.rooms||[]).map(r=>`${r.name||'room'}: ${r.w} x ${r.d} m, ${r.h||2.8} m high, center x=${r.x}, z=${r.z}`+((r.open||[]).length?'; openings: '+r.open.map(o=>`${o.type} on ${o.wall} wall at ${o.at} m`).join(', '):'')).join('; ')}
 const GEM_PLACE=`You turn photos and/or a description of a real place into a simple 3D blockout for a mannequin director board. Reply with ONE JSON object only.
@@ -1726,8 +1838,8 @@ function walkEye(){const r=S.rooms[0],B=(S.props||[]).filter(p=>!p.on&&!(p.y>1.9
 function boardWalk(){save();const cu={};for(const p of S.props||[])if(PROPS[p.type]&&!cu[p.type])cu[p.type]=S.customs&&S.customs[p.type]||(({w,h,d,col,ar})=>({w,h,d,col,ar}))(PROPS[p.type]);
  try{localStorage.setItem('hs_walk',JSON.stringify({id:MH?MH.id:'',name:S.rooms[0].name||'المكان',shots:[],maket:{rooms:S.rooms,props:S.props||[],customs:cu,look:S.placeDesc||'',light:S.light&&S.light.id,eye:walkEye()},back:'director.html'+location.search}))}catch(e){toast('⚠️ مساحة المتصفح مليانة');return}setTimeout(()=>location.href='walk.html',350)}
 function roomUI(){const el=$('roomList');if(!el)return;if(S.place!=='custom'||!(S.rooms||[]).length){el.innerHTML='';return}
- setTimeout(()=>{const w=$('bdWalk');if(w)w.onclick=boardWalk});
- el.innerHTML='<button class="p" id="bdWalk" style="width:100%;margin-top:8px;padding:14px;font-size:17px">🚶 ادخل المكان وعيش جوه</button>'+'<label class="m" style="display:block;margin-top:6px">📏 مقاسات الأوض (متر) — عدّل وهيتبني على طول</label>'+S.rooms.map((r,i)=>`<div class="row" style="align-items:center"><b style="min-width:70px">${CORE.esc(r.name)}</b>${['w','d','h'].map(k=>`<label class="m">${k==='w'?'العرض':k==='d'?'العمق':'الارتفاع'}<input type="number" step="0.1" min="1" max="20" data-ri="${i}" data-rk="${k}" value="${r[k]}" style="width:64px"></label>`).join('')}</div>`).join('');
+ setTimeout(()=>{const w=$('bdWalk');if(w)w.onclick=boardWalk;const g=$('bdBig');if(g)g.onclick=()=>{scrollTo(0,0);bigSet(true)}});
+ el.innerHTML='<button class="p" id="bdBig" style="width:100%;margin-top:8px;padding:14px;font-size:17px">⛶ اللوحة الكبيرة: المكان والدمى</button><button id="bdWalk" style="width:100%;margin-top:8px;padding:14px;font-size:17px">🚶 ادخل المكان وعيش جوه</button>'+'<label class="m" style="display:block;margin-top:6px">📏 مقاسات الأوض (متر) — عدّل وهيتبني على طول</label>'+S.rooms.map((r,i)=>`<div class="row" style="align-items:center"><b style="min-width:70px">${CORE.esc(r.name)}</b>${['w','d','h'].map(k=>`<label class="m">${k==='w'?'العرض':k==='d'?'العمق':'الارتفاع'}<input type="number" step="0.1" min="1" max="20" data-ri="${i}" data-rk="${k}" value="${r[k]}" style="width:64px"></label>`).join('')}</div>`).join('');
  el.querySelectorAll('input[data-ri]').forEach(inp=>inp.onchange=()=>{const r=S.rooms[+inp.dataset.ri],v=clampN(+inp.value||r[inp.dataset.rk],1,20);snapHist();r[inp.dataset.rk]=+v.toFixed(2);buildPlace();gemSafe();gemSketch();save();req()})}
 let bpFilesArr=[],bpRArr=[];
 $('bpUp').onclick=()=>$('bpFile').click();
@@ -1749,7 +1861,7 @@ bpLoad('bp_files').then(a=>{if(a.length&&!bpFilesArr.length){bpFilesArr=a;bpCoun
 {const K='hs_bp_txt';try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v){$('bpTxt').value=v.t||'';$('bpIn').value=v.r||''}}catch(e){}
  window.bpKeep=()=>{try{localStorage.setItem(K,JSON.stringify({t:$('bpTxt').value,r:$('bpIn').value}))}catch(e){}};for(const k of['bpTxt','bpIn'])$(k).addEventListener('input',bpKeep)}
 const bpAsk=(n,t)=>(n?n+' photo(s) of the place are attached, the first one is the main room. ':'')+(t?'Director notes: '+t:'Build the place in the photos.');
-const bpDone=o=>{const rp=$('bpRep');rp.style.display='block';rp.textContent=bpApply(o).join('\n')+'\n🚶 دوس «ادخل المكان وعيش جوه» تحت وامشي فيه.\nℹ️ حاجة في جهة غلط؟ عدّل الوصف وابني تاني، أو اسحب القطعة بإيدك.';toast('اتبنى المكان ✓',2500)};
+const bpDone=o=>{const rp=$('bpRep');rp.style.display='block';if(!(S.extra||'').trim()&&S.actors.every(a=>a.pose==='guard'&&!Object.keys(a.j||{}).length))S.actors.forEach(a=>a.pose='idle');rp.textContent=bpApply(o).join('\n')+'\n⛶ دوس «اللوحة الكبيرة» تشوف المكان والدمى جواه وتحرّكهم.\n\n🚶 دوس «ادخل المكان وعيش جوه» تحت وامشي فيه.\nℹ️ حاجة في جهة غلط؟ عدّل الوصف وابني تاني، أو اسحب القطعة بإيدك.';toast('اتبنى المكان ✓',2500)};
 $('bpSend').onclick=async()=>{const t=$('bpTxt').value.trim(),f=bpPhotos();if(!f.length&&!t){toast('اكتب وصف المكان أو ارفع صورته الأول');return}
  bpKeep();await bpShare(GEM_PLACE+'\n\n'+bpAsk(f.length,t)+'\n\nThis is a text task: do NOT generate, draw or edit any image. Reply with the JSON object only, inside one code block.',f)};
 /* الرد: خطة جاهزة = بناء فوري من غير نت. صورة أو وصف = جيميناي يقراهم ويبني */
