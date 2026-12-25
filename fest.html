@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المسابقات</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#10141c;color:#eef1f6;line-height:1.7}
+main{max-width:720px;margin:auto;padding:14px}
+h1{font-size:1.35rem;margin:6px 0}h2{font-size:1.1rem;margin:22px 0 8px}
+.card{background:#1a2130;border:1px solid #2c3650;border-radius:12px;padding:14px;margin:10px 0}
+.card b.t{font-size:1.02rem;display:block}
+input,select,textarea{width:100%;background:#0e1320;color:inherit;border:1px solid #37425f;border-radius:8px;padding:11px;font:inherit}
+button,.btn{display:inline-block;background:#2f3a56;color:#fff;border:0;border-radius:8px;padding:11px 14px;margin:8px 0 0 4px;font:inherit;cursor:pointer;text-decoration:none}
+.primary{background:#0a7359}.m{color:#aab4cc;font-size:.9rem}.ok{color:#6fe0bd}.no{color:#ffa8a8}.warn{color:#ffcf6b}
+.row{display:flex;gap:8px}.row>div{flex:1}label{font-size:.9rem;color:#c8d0e2}
+.days{float:left;font-weight:700}
+.f{display:flex;flex-direction:column;gap:2px;border-top:1px dashed #334155;padding:10px 0}.f:first-of-type{border-top:0}
+a.w{color:#7dd3fc}
+</style>
+</head>
+<body>
+<main>
+<a class="btn" href="index.html">↩ الرئيسية</a>
+<h1>🏆 مسابقات أفلام الذكاء</h1>
+<div class="m">القايمة اتراجعت يوم 25 ديسمبر 2026. المواعيد والشروط بتتغير، فافتح صفحة المسابقة قبل ما تقدّم أو تدفع.</div>
+
+<h2>فيلمك مناسب لأنهي مسابقة؟</h2>
+<div class="card">
+ <label>هات البيانات من عمل عندك</label><select id="src"></select>
+ <div class="row" style="margin-top:8px"><div><label>المدة بالثواني</label><input id="sec" type="number" inputmode="numeric" min="1" placeholder="مثال: 75"></div><div><label>الشكل</label><select id="asp"><option value="v">طولي 9:16</option><option value="h">أفقي 16:9</option></select></div></div>
+ <div class="row" style="margin-top:8px"><div><label>اتكلم فيه حد؟</label><select id="talk"><option value="1">فيه حوار أو تعليق</option><option value="0">صامت</option></select></div><div><label>النوع</label><select id="kind"><option value="film">فيلم قصير</option><option value="ad">إعلان</option></select></div></div>
+</div>
+<div id="list"></div>
+
+<h2>📄 ملف الأدوات للتقديم</h2>
+<div class="card"><div class="m">مسابقات كتير بتطلب شرح إزاي استخدمت الذكاء. بيتكتب بالإنجليزي من سجل المحاولات في العمل اللي اخترته فوق.</div>
+<button class="primary" id="mk">اكتب الملف</button><textarea id="out" rows="12" style="display:none;margin-top:8px;direction:ltr;text-align:left"></textarea><button id="cp" style="display:none">📋 انسخ</button></div>
+
+<h2>🎬 أفلام فازت أو نافست</h2>
+<div class="card" id="films"></div>
+<div class="m">اتفرج مرتين: مرة عادي، ومرة وقّف عند أول 10 ثواني واسأل نفسك إيه اللي خلاك تكمل.</div>
+</main>
+<script src="copyopt.js"></script><script src="core.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id),C=CORE,E=C.esc;
+/* chk: 1 = الشروط اتقرت من موقع المسابقة نفسه، 0 = من قوايم تجميع ولازم تتأكد */
+const L=[
+ {n:'OMNI Tokyo (اليابان)',end:'2027-01-01T07:59:59Z',fee:'مجاني',min:60,max:600,ad:[29,31],subs:1,prize:'100 ألف ين لكل من أحسن فيلم وأحسن أنيميشن',note:'لازم تكتب الأدوات ومراحل استخدامها.',url:'https://www.omnitokyo.com/2027/',chk:1},
+ {n:'OMNI ERRATA (سيدني)',end:'2027-01-04T23:59:00Z',fee:'مجاني',min:30,max:180,prize:'عرض ومناقشة، من غير فلوس',note:'90٪ على الأقل ذكاء توليدي. الساعة بالظبط مش مؤكدة، قدّم قبلها بيوم.',url:'https://filmfreeway.com/ERRATA2027',chk:0},
+ {n:'Chroma Awards الموسم التاني',end:'2027-01-08T07:45:00Z',fee:'مجاني',min:91,max:1320,shortV:1,ads:1,subs:1,prize:'أكتر من 450 ألف دولار فلوس ومزايا سفر، على كل الأقسام',note:'الطولي الأقصر من 90 ثانية بيروح لفئة Short Form / Social. العمل يكون بعد 1 فبراير 2026، والموسيقى والوجوه بإذن، وسن 18 فأكتر.',url:'https://chromaawards.com/rules/film',chk:1},
+ {n:'Flick AI Film Festival',end:'2027-01-16T07:59:00Z',fee:'مجاني',min:60,max:1200,ads:1,subs:1,prize:'10 آلاف دولار لأحسن فيلم',note:'فيه فئة دراما طولية 9:16. الفيلم خلص بعد 1 مارس 2026، ولازم تنزّله بوست عام بعلامة المهرجان.',url:'https://flick.art/festival/rules',chk:1},
+ {n:'WAIFF كان (فرنسا)',end:'2027-02-15T22:59:00Z',fee:'30 يورو لحد 31 يناير، وبعدها 60',min:300,max:900,subs:1,prize:'عرض في قصر المهرجانات ومزايا سفر، من غير فلوس',note:'',url:'https://worldaifilmfestival.com/cannes-2027/',chk:0},
+ {n:'HKUST (هونج كونج)',end:'2027-02-28T15:59:00Z',fee:'مجاني',min:181,max:9999,h:1,subs:1,prize:'الجوايز لسه ما اتأكدتش',note:'لازم ملف PDF يشرح الأدوات وطريقة الشغل.',url:'https://aiff.hkust.edu.hk/',chk:1},
+ {n:'JCIAFF أنيميشن (اليابان والصين)',end:'2027-02-28T14:59:00Z',fee:'التسجيل مجاني',min:1,max:9999,prize:'أقل من دقيقة: 300 ألف ين. من دقيقة لـ10: مليون ين',note:'مهرجان أنيميشن، وبيقبل الطولي والأفقي. جنسيات المشاركين والترجمة مش مكتوبين في الصفحة، اسألهم.',url:'https://www.jciaff.net/en/',chk:1,anim:1},
+ {n:'EU-China AI Cinema (بروكسل)',end:'2027-03-15T22:59:00Z',fee:'مجاني',min:1,max:2400,prize:'ألف يورو لكل عمل من 9 أعمال',note:'فيه ميكرودراما وأنيميشن.',url:'https://www.eucnff.com/ai-cinema/call-for-entries-en/',chk:1},
+ {n:'Sapporo (اليابان)',end:'2027-03-31T14:59:00Z',fee:'10 دولار',min:180,max:900,h:1,prize:'جوايز المهرجان',note:'16:9 بس، ومناسب لكل الأعمار.',url:'https://www.sapporo-ai.com/en/submit.html',chk:1},
+ {n:'Runway AI Festival',end:'2027-04-05T15:59:00Z',fee:'من غير رسوم',min:180,max:600,prize:'50 ألف دولار ومليون نقطة Runway',note:'سن 18 فأكتر. بتديهم ترخيص دائم باستخدام الفيلم.',url:'https://aif.runwayml.com/',chk:1},
+ {n:'AI for Good (الأمم المتحدة، جنيف)',end:'2027-05-01T21:59:00Z',from:'2027-01-15',fee:'مجاني',min:60,max:600,prize:'المتأهلين بيتعرضوا في القمة بجنيف',note:'الأنسب لفيلم فيه رسالة إنسانية.',url:'https://aiforgood.itu.int/ai-for-good-film-festival/',chk:1}];
+const F=[
+ ['LILY','زبير الجلاصي، تونس','جايزة دبي 2026، مليون دولار • 9 د','دمية علقت في عربية بعد حادثة هروب، وبتطارد صاحبها لحد ما يعترف.','غرض واحد شايل القصة كلها','https://www.1billionsummit.com/ai-film-award'],
+ ['HEAL','محمد جمعة، مصر','من آخر 5 في جايزة دبي 2026 • 11 د','نافس على المليون دولار.','مخرج مصري وصل للنهائي','https://hollywood.ai/watch/heal'],
+ ['A Face Only A Mother Could Love','Robert Gaudette، كندا','الجايزة الكبرى في Runway والأول في Reply فينيسيا • 7:50','راجل ماشي في باريس بثقة كاملة والناس بتلف وشها عنه.','شخصية واحدة ونكتة واحدة بتتكرر تكفي فيلم','https://www.youtube.com/watch?v=wytfCS-N8Sk'],
+ ['The First Honest Day','Nikolay Shestak، لاتفيا','الجايزة الكبرى في أستانا، 450 ألف دولار','اللي يعمل شر شكله يوحش، واللي يعمل خير شكله يحلو.','فكرة أخلاقية بقت قاعدة تتشاف','https://www.youtube.com/watch?v=VsRYr4tvJr8'],
+ ['The Well','Dorian & Daniel Gold','الدهبية في Runway • 5:29','ديب ميت في قاع بير، وأرنبة ذكية بتحقق.','حيوانات وتحقيق بدل بشر، أسهل في ثبات الشكل','https://www.youtube.com/watch?v=eoZyWHLHHLY'],
+ ['Costa Verde','Léo Cannone','أحسن فيلم في WAIFF كان • 12 د','طفل بيصور صيف مع جده وجدته في التسعينات.','ذكريات وإحساس من غير إبهار','https://www.youtube.com/watch?v=qDsDUE5en0E'],
+ ["Tairell Isn't Real",'Dave Clark','تكريم في Runway • 5:04','مؤثر مثالي زيادة، والنت بيقتنع إنه مش حقيقي.','الذكاء نفسه هو موضوع الفيلم','https://www.youtube.com/watch?v=uZgqOgQWSv0'],
+ ['Cats Like Warmth','Lee Su Yeol، كوريا','من آخر 5 في جايزة دبي 2026 • 10 د','روبوت بيوصل قرية كورية عايشة على الدفا والصبر.','تصادم عالمين في مكان واحد','https://hollywood.ai/watch/cats-like-warmth']];
+$('films').innerHTML=F.map(f=>`<div class="f"><b>${E(f[0])}</b><span class="m">${E(f[1])} • ${E(f[2])}</span><span>${E(f[3])}</span><span class="ok">اتعلم منه: ${E(f[4])}</span><a class="w" href="${E(f[5])}" target="_blank" rel="noopener">▶️ اتفرج</a></div>`).join('')+'<div class="f"><a class="w" href="https://www.youtube.com/watch?v=ORvLD92ZOXo" target="_blank" rel="noopener">🎥 كواليس عمل The Well</a></div>';
+/* الأعمال */
+const NS=[['film','أفلام'],['ad','إعلانات'],['doc','وثائقي'],['song','أغاني']],W={};let P=null;
+(async()=>{for(const [ns,t] of NS){let p=null;try{p=JSON.parse((await C.restoreBig('hs_'+ns))||localStorage.getItem('hs_'+ns)||'null')}catch(e){}if(p&&(p.shots||[]).length)W[ns]=p}
+ $('src').innerHTML='<option value="">هكتبها بإيدي</option>'+NS.filter(x=>W[x[0]]).map(([ns,t])=>`<option value="${ns}">${t}: ${E(W[ns].wname||'بدون اسم')}</option>`).join('')})();
+$('src').onchange=()=>{P=W[$('src').value]||null;if(P){$('sec').value=(P.shots||[]).reduce((a,s)=>a+(+s.dur||0),0);$('asp').value=/^(16|21)/.test(P.aspect||'')?'h':'v';$('talk').value=P.shots.some(s=>(s.lyric||'').trim())?'1':'0';$('kind').value=$('src').value==='ad'?'ad':'film'}draw()};
+['sec','asp','talk','kind'].forEach(i=>$(i).addEventListener('input',()=>draw()));
+const mmss=s=>s<60?s+' ث':s%60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' د':s/60+' د',DAY=864e5;
+function fit(x){const s=+$('sec').value,v=$('asp').value==='v',ad=$('kind').value==='ad',bad=[],todo=[];if(!s)return null;
+ if(ad){if(x.ad){if(s<x.ad[0]||s>x.ad[1])bad.push('الإعلان لازم حوالي 30 ثانية')}else if(!x.ads)bad.push('مفيهاش فئة إعلانات مؤكدة عندنا')}
+ else if(s<x.min&&!(x.shortV&&v))bad.push('قصير، أقل مدة '+mmss(x.min));else if(s>x.max)bad.push('طويل، أقصى مدة '+mmss(x.max));
+ if(x.h&&v)bad.push('محتاج شكل أفقي');if(x.subs&&$('talk').value==='1')todo.push('ترجمة إنجليزي');if(x.anim)todo.push('يكون أنيميشن');return {bad,todo}}
+function draw(){const now=Date.now(),A=L.map(x=>({x,t:+new Date(x.end),f:fit(x)})).filter(o=>o.t>now).sort((a,b)=>((a.f&&a.f.bad.length?1:0)-(b.f&&b.f.bad.length?1:0))||a.t-b.t);
+ $('list').innerHTML=A.map(({x,t,f})=>{const d=Math.floor((t-now)/DAY),dd=d<1?'آخر يوم':d===1?'باقي يوم':d===2?'باقي يومين':'باقي '+d+(d<11?' أيام':' يوم'),soon=x.from&&+new Date(x.from)>now;
+  return `<div class="card"><span class="days ${d<8?'warn':'ok'}">${dd}</span><b class="t">${E(x.n)}</b><div class="m">آخر موعد بتوقيت القاهرة: ${new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}</div>
+  ${f?`<div class="${f.bad.length?'no':'ok'}">${f.bad.length?'✗ '+f.bad.join('، '):'✓ مناسب مبدئيًا'+(f.todo.length?'. محتاج: '+f.todo.join('، '):'')}</div>`:''}
+  <div>${E(x.fee)} • ${E(x.prize)}</div>${x.note?`<div class="m">${E(x.note)}</div>`:''}${soon?'<div class="warn">التقديم بيفتح 15 يناير</div>':''}${x.chk?'':'<div class="warn">⚠️ الشروط دي من قوايم تجميع، اتأكد من الموقع</div>'}
+  <a class="btn" href="${E(x.url)}" target="_blank" rel="noopener">الشروط والتقديم</a></div>`}).join('')||'<div class="card">كل المواعيد اللي هنا عدّت. اطلب من كلود يحدّث القايمة.</div>'}
+$('mk').onclick=()=>{const sh=P&&P.shots||[],T=sh.flatMap(s=>s.takes||[]),ok=T.filter(t=>t.ok).length,M=[...new Set(T.map(t=>t.m).filter(Boolean))],refs=P&&P.cast?(P.cast.chars||[]).length:0;
+ $('out').value=`AI TOOLS AND WORKFLOW\n\nTitle: ${P&&P.wname||'[film title in English]'}\nDirector: [your name in English], Egypt\nRunning time: ${$('sec').value||'[seconds]'} seconds\nFormat: ${$('asp').value==='v'?'9:16 vertical':'16:9 horizontal'}\n\n1. Story and screenplay\nWritten by the director. AI assistant used for: [for example: script notes with ChatGPT]\n\n2. Character and location design\nReference images made with: [for example: ChatGPT images]${refs?`\nRecurring characters with fixed references: ${refs}`:''}\n\n3. Video generation\nModels: ${M.length?M.join(', '):'[for example: Seedance 2.5]'}\nShots in the film: ${sh.length||'[number]'}${T.length?`\nLogged generation attempts: ${T.length} (${ok} accepted, ${T.length-ok} rejected)`:''}\n\n4. Voice, sound and music\n[Say what was recorded by a person, what was generated, and the licence for each music track]\n\n5. Editing\n[Editing app, colour, subtitles]\n\n6. Rights\nAll music, voices and likenesses are original, licensed or used with permission: [confirm]\n`;
+ $('out').style.display=$('cp').style.display='';const n=($('out').value.match(/\[/g)||[]).length;C.toast('⚠️ الملف فيه '+n+' خانات بين [ ] لازم تكملها بإيدك',5000)};
+$('cp').onclick=()=>{if(/\[/.test($('out').value)&&!confirm('لسه فيه خانات [ ] ما اتملتش. تنسخ برضه؟'))return;C.copy($('out').value)};
+draw();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
