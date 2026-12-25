@@ -123,6 +123,8 @@ body.big #jy.on{display:block}
  <div id="aList"></div>
  <div id="aEdit" style="display:none">
   <div class="row"><label>الشخصية من المكتبة<select id="aLib"></select></label></div>
+  <div class="row" style="align-items:center"><img id="aPic" alt="" width="56" height="56" style="display:none;object-fit:cover;border-radius:10px;flex:none"><button type="button" id="aUp" style="flex:1">📷 ارفع صورة الشخصية</button><input type="file" id="aFile" accept="image/*" hidden></div>
+  <div class="m" id="aPicM"></div>
   <div class="row"><label>الاسم<input type="text" id="aName"></label><label style="flex:none;min-width:0">اللون<br><input type="color" id="aColor"></label></div>
   <label class="m">الوضعية</label><div class="chips" id="poses"></div>
   <div class="row"><label>بيبص على (درجة)<input type="range" id="aRot" min="-180" max="180" step="5"></label></div>
@@ -888,7 +890,7 @@ function renderLists(){
  const L=$('aList');L.innerHTML='';for(const A of S.actors){const d=document.createElement('div');d.className='act'+(A.id===S.sel?' sel':'');d.innerHTML=`<i style="background:${A.color}"></i><b>${CORE.esc(A.name)}</b><span class="m">${POSES[A.pose].ar}${A.j&&Object.keys(A.j).length?' (معدّلة)':''}</span>`;d.onclick=()=>{S.sel=A.id;S.selProp=null;renderAll();req();tmDraw()};L.appendChild(d)}
  const A=main();$('aEdit').style.display=A?'block':'none';
  if(A){$('aName').value=A.name;$('aColor').value=A.color;$('aRot').value=A.rot;$('aH').value=A.h||1;$('aHead').value=A.head||0;$('aDesc').value=A.desc||'';
-  const ls=$('aLib');ls.innerHTML='<option value="">— بدون ربط —</option>'+((CORE.lib&&CORE.lib.chars)||[]).map(c=>`<option value="${c.id}"${c.id===A.lib?' selected':''}>${CORE.esc(c.name)}</option>`).join('');
+  picUi();const ls=$('aLib');ls.innerHTML='<option value="">— بدون ربط —</option>'+((CORE.lib&&CORE.lib.chars)||[]).map(c=>`<option value="${c.id}"${c.id===A.lib?' selected':''}>${CORE.esc(c.name)}</option>`).join('');
   chips($('poses'),Object.entries(POSES).filter(([k,p])=>!p.x||k===A.pose).map(([k,p])=>[k,p.ar]),A.pose,k=>{A.pose=k;A.j={};A.on='';A.onId='';syncActors();if(k==='sit'&&seatFix()){toast('🪑 اتحط كرسي تحت الدمية');save();req();renderAll()}});
   const jb=$('joints');const pv=poseOf(A);jb.innerHTML=JOINTS.map(([k,t,mn,mx])=>`<label class="m" style="display:block">${t} <b data-jv="${k}">${Math.round(pv[k]||0)}°</b><input type="range" data-j="${k}" min="${mn}" max="${mx}" step="1" value="${pv[k]||0}"></label>`).join('');
   jb.querySelectorAll('[data-j]').forEach(el=>{el.onpointerdown=()=>snapHist();el.oninput=()=>{const A2=main();if(!A2)return;A2.j=A2.j||{};A2.j[el.dataset.j]=+el.value;jb.querySelector(`[data-jv="${el.dataset.j}"]`).textContent=el.value+'°';syncActors();save();req()}});
@@ -945,6 +947,12 @@ $('aRot').oninput=e=>{const A=main();if(A){A.rot=+e.target.value;syncActors();sa
 $('aH').oninput=e=>{const A=main();if(A){A.h=+e.target.value;syncActors();save();req()}};
 $('aHead').oninput=e=>{const A=main();if(A){A.head=+e.target.value;syncActors();save();req()}};
 $('aDesc').oninput=e=>{const A=main();if(A){A.desc=e.target.value;save();req()}};
+/* صورة الشخصية: بتتحفظ في المكتبة، والدمية بتتربط بيها، وبتتبعت مع الدمى لـ ChatGPT */
+function picUi(){const A=main();if(!A)return;const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPicM').textContent=im?'':c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
+$('aUp').onclick=()=>$('aFile').click();
+$('aFile').onchange=async e=>{const f=e.target.files[0],A=main();e.target.value='';if(!f||!A)return;const v=await CORE.shrinkImg(f,720);if(!v){toast('الصورة ما اتقرتش');return}
+ let c=libChar(A);if(!c)c=CORE.lib.chars.find(x=>nz(x.name).trim()===nz(A.name).trim());if(c&&c.img&&!confirm('تغيّر صورة «'+c.name+'» في المكتبة؟'))return;
+ if(!c){c={id:'c'+Date.now(),name:A.name,look:A.desc||'',chars:[],refs:{},works:[]};CORE.lib.chars.push(c)}c.img=v;c._ts=Date.now();if(!CORE.libSave())return;S.actors.forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.snapA)S.snapA.actors.concat(S.snapB?S.snapB.actors:[]).forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.fr)S.fr=S.fr.map(j=>{const L=JSON.parse(j);L.forEach(x=>{if(x.id===A.id)x.lib=c.id});return JSON.stringify(L)});save();renderAll();buildPrompts();toast('✅ اتحفظت صورة «'+c.name+'» في المكتبة',3000)};
 $('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
 $('jReset').onclick=()=>{const A=main();if(!A)return;snapHist();A.j={};syncActors();save();req();renderLists()};
 $('style').onchange=e=>{S.style=e.target.value;save();if(S.snapA)$('pConv').value=convPrompt('A')};
@@ -2193,7 +2201,7 @@ if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.e
 /* 🆕 النسخة الشغالة قصاد المنشورة: زرار واحد يحدّث (المشهد محفوظ على الموبايل) */
 (()=>{const num=v=>+((/html-pro(\d+)/.exec(v)||[])[1]||0),mine=num(CORE.VER),n=$('verNew');if(!mine||!('serviceWorker'in navigator))return;
  const chk=()=>fetch('core.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{const live=num((/CORE\.VER='([^']+)'/.exec(x)||[])[1]);if(!(live>mine)||n.firstChild)return;n.style.display='block';n.innerHTML='<button class="p" type="button" style="width:100%;padding:13px">🆕 فيه تحديث (نسخة '+live+')، دوس هنا</button>';
-  n.firstChild.onclick=async()=>{n.firstChild.textContent='⏳ بحدّث…';save();await new Promise(z=>setTimeout(z,400));try{const g=await navigator.serviceWorker.getRegistration();if(g)await g.unregister();const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('hisham-studio-')).map(k=>caches.delete(k)))}catch(e){}location.reload()}}).catch(()=>{});
+  const b=n.firstChild;b.onclick=async()=>{b.disabled=true;b.textContent='⏳ بحدّث…';save();await new Promise(z=>setTimeout(z,400));await CORE.quickUpdate(t=>{b.textContent=t;b.disabled=/^⏳/.test(t)})}}).catch(()=>{});
  chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 window.DIR={parse:s=>parseLine(s).cl.map(c=>c.v[0]),plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS,go:gemGo,facts:gemFacts,pins:gemPins,lines:()=>gemLines},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();

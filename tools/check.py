@@ -11,6 +11,14 @@ files = re.findall(r"'([^']+)'", re.search(r"const FILES = \[(.*?)\];", sw, re.S
 for f in files:
     if f != './' and not os.path.exists(f):
         problems.append(f'sw.js FILES lists a missing file: {f}')
+sys.dont_write_bytecode = True
+sys.path.insert(0, 'tools')
+try:
+    import stamp
+    if stamp.line(sw) not in sw:
+        problems.append('sw.js SUMS are out of date: run python3 tools/stamp.py')
+except FileNotFoundError:
+    pass
 pages = sorted(glob.glob('*.html'))
 scripts = sorted(j for j in glob.glob('*.js') if j != 'sw.js')
 for f in pages + scripts:
