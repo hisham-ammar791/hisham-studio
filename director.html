@@ -1073,6 +1073,7 @@ function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a
   if(ob){out.push({k:'o',o:ob.o,b:/^ب/.test(ob.c)});i+=ob.n;continue}
   const p=PREP.find(x=>x[1].test(t));if(p){out.push({k:'p',p:p[0],s:/(ه|ها|هم)$/.test(t)&&!/^(ناحيه|معه)$/.test(t)});i++;continue}
   if(/الكاميرا$/.test(t)){out.push({k:'c'});i++;continue}
+  if(/^[وف]?(?:لل|بال|ال)?(حيطه|حيط|حائط|جدار)$/.test(t)){out.push({k:'w'});i++;continue}
   if(t.length>3){const z=acts.find(x=>x[0].length>3&&!x[0].includes(' ')&&x[0][0]===t[0]&&lev(t,x[0])<=1);if(z){out.push({k:'a',i:z[1],p:''});i++;continue}}
   bad.push(t);out.push({k:'?',w:t});i++}
  /* تقسيم لأفعال، وكل فعل ليه فاعل */
@@ -1082,9 +1083,9 @@ function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a
   else{let j=vi-1;if(!out[vi].c&&j>prev&&out[j].k==='a'&&!/^(ل|لل|ب)$/.test(out[j].p)){subs=[out[j].i];taken.add(j);while(/و/.test(out[j].p)&&out[j-1]&&out[j-1].k==='a'&&j-1>prev&&out.slice(prev+1,j-1).some(x=>x.k==='a'||x.k==='|')){j--;subs.unshift(out[j].i);taken.add(j)}}}
   let after=null;if(!subs.length&&!q){after=out.findIndex((x,i)=>i>vi&&i<nx&&x.k==='a'&&!/^(ل|لل|ب)$/.test(x.p)&&!(out[i-1].k==='p'));if(after>=0){subs=[out[after].i];taken.add(after)}}
   if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:defSub>=0&&!seg.some(x=>x.k==='?'&&!GEN.test(x.w))?(auto=1,[defSub]):[];last=subs;cl.push({v:out[vi].v,subs,vi,nx})});
- cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}
+ cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}if(x.k==='w'){c.wall=1;pend='';continue}
    if(x.k==='p'){if(x.s&&c.it.length&&['front','beside','behind'].includes(x.p)){c.it[c.it.length-1].rel=x.p;pend=''}else pend=x.p;continue}
-   if(x.k==='a'){if(!taken.has(i)&&!c.subs.includes(x.i))c.t.push(x.i);pend='';continue}
+   if(x.k==='a'){if(!taken.has(i)&&!c.subs.includes(x.i)){c.t.push(x.i);if(pend)c.trel=pend}pend='';continue}
    if(x.k==='o'){const id=x.o[0],pv=c.it[c.it.length-1];if(pend==='on'&&pv&&isSurf(id)&&!(c.v[4].o||[]).includes(id))pv.on=id;else c.it.push({id,kind:x.o[2],rel:pend,b:x.b});pend=''}}});
  return{cl,bad,auto,lead}}
 /* أقرب فعل في الدليل لكلمة غلط */
@@ -1108,7 +1109,9 @@ function spot(type,cx,cz,rot,skip,front){const d=PROPS[type],rad=Math.max(w2(d),
 /* قدام الباب يفضل فاضي عشان حد يدخل منه */
 const doorFree=(x,z,rad)=>S.props.every(P=>{if(P.type!=='door')return true;const q=at(P,.6);return Math.hypot(q.x-x,q.z-z)>rad+.35});
 const w2=d=>Math.max(d.w,d.d)/2;
-const findP=(type,A)=>S.props.filter(p=>p.type===type).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
+/* باب وشباك الأوضة المبنية: الفعل يروح لهم بدل ما يحط باب جديد في نص المكان */
+const openPs=type=>S.place==='custom'&&(type==='door'||type==='window')?(S.rooms||[]).flatMap((r,i)=>(r.open||[]).map((o,j)=>({o,j})).filter(q=>(q.o.type||'door')===type).map(({o,j})=>{const w=o.wall,a=+o.at||0;return{id:'op'+i+'_'+j,vir:1,type,x:r2(w==='left'?r.x-r.w/2:w==='right'?r.x+r.w/2:r.x+a),z:r2(w==='back'?r.z-r.d/2:w==='front'?r.z+r.d/2:r.z+a),rot:{back:0,front:180,left:90,right:-90}[w]}})):[];
+const findP=(type,A)=>S.props.filter(p=>p.type===type).concat(openPs(type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
 /* القطعة الجديدة ما تتحطش بين الدمية والكاميرا: لو باصص للكاميرا نلفّه بالجنب ناحية نص الكادر */
 const sideR=(A,k)=>{const d=wrapA((A.rot||0)-S.cam.az);if(Math.abs(d)>50&&Math.abs(d)<130)return A.rot;const r=camRight(),u=(A.x-S.cam.tx)*r[0]+(A.z-S.cam.tz)*r[1];return wrapA(S.cam.az+(u>.05?-1:1)*(k||62))};
 /* موجودة؟ استخدمها. مش موجودة؟ حطها في مكان فاضي قريب */
@@ -1125,6 +1128,12 @@ function pushOut(A){for(const P of S.props){if(P.on||PROPS[P.type].t||P.id===A.o
   const tryP=(a,b)=>{const x=r2(P.x+a*co+b*si),z=r2(P.z-a*si+b*co);return inB(x,z)?[x,z]:null},hx=d.w/2+m+.02,hz=d.d/2+m+.02,o=[[(lx<0?-1:1)*hx,lz,hx-Math.abs(lx)],[(lx<0?1:-1)*hx,lz,hx+Math.abs(lx)],[lx,(lz<0?-1:1)*hz,hz-Math.abs(lz)],[lx,(lz<0?1:-1)*hz,hz+Math.abs(lz)]].sort((a,b)=>a[2]-b[2]);for(const q of o){const g=tryP(q[0],q[1]);if(g){A.x=g[0];A.z=g[1];break}}}}
 function goTo(A,T,stop){const dx=T.x-A.x,dz=T.z-A.z,d=Math.hypot(dx,dz);if(d<.02){A.x=r2(T.x-stop);return}A.x=r2(T.x-dx/d*stop);A.z=r2(T.z-dz/d*stop);const L=lims();A.x=clampN2(A.x,L[0],L[1]);A.z=clampN2(A.z,L[2],L[3])}
 function toProp(A,P,gap){const d=PROPS[P.type];if(d.f||d.s||['door','counter','desk','table'].includes(P.type)){const q=at(P,d.d/2+(gap||.42));if(inB(q.x,q.z)){A.x=q.x;A.z=q.z}else{const b=at(P,-d.d/2-(gap||.42));A.x=b.x;A.z=b.z}}else goTo(A,P,w2(d)+(gap||.42));A.rot=ang(A,P)}
+/* ورا / قدام / جنب حاجة أو شخص. «ورا المكتب» = الناحية اللي فيها الكرسي أو الأقرب للحيطة */
+function placeRel(A,P,rel,person){const d=person?{w:.5,d:.4}:PROPS[P.type],g=person?.42:.34;let sg=1;if(!person&&['desk','table','counter'].includes(P.type)){const c=S.props.find(p=>p.type==='chair'&&Math.hypot(p.x-P.x,p.z-P.z)<1.1);const q=at(P,1),k=at(P,-1);if(c)sg=Math.hypot(c.x-q.x,c.z-q.z)<Math.hypot(c.x-k.x,c.z-k.z)?-1:1;else if(!inB(k.x,k.z,.1)&&inB(q.x,q.z,.1))sg=-1}
+ const L=[];if(rel==='beside')for(const s of[1,-1])for(const e of[0,.3,-.3])L.push(at(P,e,s*(d.w/2+g)));else{const k=(rel==='behind'?-1:1)*sg;for(const e of[0,.15,.35])for(const s of[0,.45,-.45,.8,-.8])L.push(at(P,k*(d.d/2+g+e),s))}
+ const rad=.2,q=L.find(m=>inB(m.x,m.z)&&clear(m.x,m.z,rad,[A.id].concat(person?[P.id]:[])))||L.find(m=>inB(m.x,m.z));if(!q)return false;A.x=r2(q.x);A.z=r2(q.z);A.rot=rel==='beside'&&person?wrapA(P.rot||0):ang(A,P);if(rel==='beside'&&!person)A.rot=wrapA(sg<0?(P.rot||0)+180:P.rot||0);return true}
+function nearWall(A){const L=(S.place==='custom'?(S.rooms||[]).filter(r=>!r.out):[]),r=L.find(q=>Math.abs(A.x-q.x)<=q.w/2&&Math.abs(A.z-q.z)<=q.d/2)||L[0],b=r?{x0:r.x-r.w/2,x1:r.x+r.w/2,z0:r.z-r.d/2,z1:r.z+r.d/2}:S.place==='room'||S.place==='pharmacy'?{x0:-4,x1:4,z0:-3.2,z1:99}:null;if(!b)return null;const W=[['back',0,A.z-b.z0],['front',180,b.z1-A.z],['left',90,A.x-b.x0],['right',-90,b.x1-A.x]].sort((p,q)=>p[2]-q[2]);
+ for(const[w,rot]of W)for(const o of[0,.5,-.5,1,-1,1.5,-1.5]){const al=w==='back'||w==='front',x=al?clampN2(A.x+o,b.x0+.35,b.x1-.35):w==='left'?b.x0+.3:b.x1-.3,z=al?(w==='back'?b.z0+.3:b.z1-.3):clampN2(A.z+o,b.z0+.35,b.z1-.35);const op=r&&(r.open||[]).some(k=>k.wall===w&&Math.abs((al?x-r.x:z-r.z)-(+k.at||0))<(k.w||.9)/2+.3);if(!op&&clear(x,z,.22,[A.id]))return{x:r2(x),z:r2(z),rot}}return null}
 function onSurf(id,surf,A,c,where){let P=findP(id,A);if(P&&P.on&&(!surf||(S.props.find(p=>p.id===P.on)||{}).type===surf))return P;
  let F=surf?findP(surf,A):S.props.filter(p=>isSurf(p.type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
  if(!F){const q=where||spot(surf||'table',A.x+FW(A.rot)[0],A.z+FW(A.rot)[1],A.rot+180,[A.id]);F=addProp(surf||'table',q.x,q.z,q.rot);c.rep.push('   ➕ حطيت '+PROPS[surf||'table'].ar)}
@@ -1148,7 +1157,8 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
    const n=S.actors.filter(x=>x!==A&&x.onId===P.id).length,s=k==='bed'?at(P,-.3+n*.7,PROPS.bed.w/2-.22):k==='chair'?{x:P.x,z:P.z}:at(P,k==='sofa'?.08:0,n%2?-.45:n?.45:S.actors.length>1&&k!=='chair'?-.42*(1):0);
    if(k!=='chair'&&k!=='bed'&&n){const g=at(P,k==='sofa'?.08:0,n===1?.42:0);s.x=g.x;s.z=g.z}A.x=s.x;A.z=s.z;A.rot=wrapA(k==='bed'?P.rot+90:P.rot);setP(A,'sit');seatOn(A,P,k==='bed'?.05:0);oen='on the '+PROPS[k].en}}
  else if(b==='wake'){const P=A.onId&&S.props.find(p=>p.id===A.onId);if(P&&P.type==='bed'){const s=at(P,-.3,PROPS.bed.w/2-.22);A.x=s.x;A.z=s.z;A.rot=wrapA(P.rot+90);setP(A,'sit',{up:.05});seatOn(A,P,.05);upper(A,'stretch')}else{A.on='';setP(A,'stretch');oen='-'}}
- else if(b==='stand'){leave(A);setP(A,'idle')}
+ else if(b==='stand'){leave(A);const rl=T?c.trel:main&&main.rel;if(T&&['front','behind','beside'].includes(rl)){placeRel(A,T,rl,1);oen=(rl==='front'?'in front of ':rl==='behind'?'behind ':'beside ')+T.name}else if(!T&&c.wall){const w=nearWall(A);if(w)Object.assign(A,w)}else if(!T&&main&&PROPS[main.id]){const P=ens(main.id,A,ctx),k=['front','behind','beside'].includes(rl)?rl:'front';if(k==='front'&&P.type==='door'){const q=at(P,.55);A.x=q.x;A.z=q.z;A.rot=wrapA(P.rot)}else if(!placeRel(A,P,k))ctx.rep.push('   ⚠️ مفيش مكان فاضي هناك، وقف قريب');oen=(k==='front'?'in front of the ':k==='behind'?'behind the ':'beside the ')+PROPS[P.type].en}setP(A,'idle')}
+ else if(b==='lean'){if(A.on)leave(A);if(T){goTo(A,T,.42);A.rot=wrapA(T.rot);setP(A,'shake');oen=T.name}else if(c.wall||!main){const w=nearWall(A);if(w)Object.assign(A,w);else ctx.rep.push('   ⚠️ مفيش حيطة قريبة');setP(A,'leanw');oen='the wall'}else{const P=ens(main.id,A,ctx),d=PROPS[P.type];if(d.h<1.25){const s=[at(P,d.d/2+.3),at(P,-d.d/2-.3)].filter(q=>inB(q.x,q.z)&&clear(q.x,q.z,.15,[A.id])).sort((a,q)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(q.x-A.x,q.z-A.z))[0];if(s){A.x=s.x;A.z=s.z;A.rot=Math.round(wrapA(Math.abs(wrapA(ang(A,P)-(P.rot||0)))<90?P.rot||0:(P.rot||0)+180))}else toProp(A,P,.3);setP(A,'leanon')}else{toProp(A,P,.26);A.rot=wrapA(A.rot+180);setP(A,'leanw')}oen='the '+d.en}}
  else if(b==='die'){if(main&&['bed','sofa'].includes(main.id)&&!A.on){const P=ens(main.id,A,ctx,S.cam.az+(RATIOS[S.ratio]<1?32:70));seatOn(A,P)}if(!(A.on==='bed'||A.on==='sofa')){if(A.on)leave(A);A.on='';setP(A,'dead')}else{const u=(A.j||{}).up||.47;if(lying(A))setP(A,'dead',{up:u,aLS:12});else{const P=S.props.find(p=>p.id===A.onId);A.rot=wrapA(P.rot);const s=at(P,.14);A.x=s.x;A.z=s.z;setP(A,'dead',{up:u,aLS:12})}}}
  else if(b==='watch'){const id=main&&(PROPS[main.id])?main.id:'tv';if(['phone','book'].includes(id)&&!(main&&main.on)){upper(A,'hands');A.hold=id;oen='a '+id}
   else{let P=findP(id,A);if(lying(A)){setP(A,'prop',{up:(A.j||{}).up})}
@@ -1157,7 +1167,8 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
      if(main&&main.on){let F=S.props.find(p=>p.type===main.on&&Math.hypot(p.x-q.x,p.z-q.z)<1.2);if(!F){F=addProp(main.on,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[main.on].ar+' قدامه')}if(P){P.on=F.id;P.x=F.x;P.z=F.z;P.rot=F.rot;syncProps()}else{P=addProp(id,F.x,F.z,F.rot,{on:F.id});ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' على ال'+PROPS[main.on].ar)}}
      else{P=addProp(id,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' قدامه')}}
    if(!A.on)A.rot=ang(A,P);const F=P.on&&S.props.find(p=>p.id===P.on);oen='the '+PROPS[id].en+(F?' placed on a '+PROPS[F.type].en+' in front of them':' in front of them')}}
- else if(b==='go'){const inn=o.inn,bk=o.back;let P=null;if(T){goTo(A,T,.95);face(A,T);oen='toward '+T.name}else if(main||o.def){P=P0();if(P){if(inn){const q=at(P,1.1);A.x=q.x;A.z=q.z;A.rot=wrapA(P.rot);/* اللي واقف في سكة الباب يوسّع */S.actors.forEach(x=>{if(x===A||x.on)return;const g=at(P,.5);if(Math.hypot(x.x-g.x,x.z-g.z)<.8){const k=[.95,-.95].map(v=>at(P,.6,v)).find(m=>inB(m.x,m.z,.2)&&clear(m.x,m.z,.2,[x.id,A.id]));if(k){x.x=k.x;x.z=k.z}}})}else toProp(A,P,bk?.3:.45);oen='toward the '+PROPS[P.type].en}}
+ else if(b==='go'){const inn=o.inn,bk=o.back;let P=null;if(T){goTo(A,T,.95);face(A,T);oen='toward '+T.name}else if(main||o.def){P=P0();if(P&&!inn&&['behind','beside','front'].includes(main&&main.rel)&&P.type!=='door'){placeRel(A,P,main.rel);oen=({behind:'behind the ',beside:'beside the ',front:'to the front of the '})[main.rel]+PROPS[P.type].en}else if(P){if(inn){const q=at(P,1.1);A.x=q.x;A.z=q.z;A.rot=wrapA(P.rot);/* اللي واقف في سكة الباب يوسّع */S.actors.forEach(x=>{if(x===A||x.on)return;const g=at(P,.5);if(Math.hypot(x.x-g.x,x.z-g.z)<.8){const k=[.95,-.95].map(v=>at(P,.6,v)).find(m=>inB(m.x,m.z,.2)&&clear(m.x,m.z,.2,[x.id,A.id]));if(k){x.x=k.x;x.z=k.z}}})}else toProp(A,P,bk?.3:.45);oen='toward the '+PROPS[P.type].en}}
+   else if(c.wall){const w=nearWall(A);if(w){A.x=w.x;A.z=w.z;A.rot=wrapA(w.rot+180)}oen='toward the wall'}
    else{const f=FW(A.rot),L=lims();A.x=r2(clampN2(A.x+f[0]*1.5,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*1.5,L[2],L[3]));oen='forward'}setP(A,o.keep?o.p:ctx.state?'walk':'idle')}
  else if(b==='flee'||b==='back'){const r=T?ang(T,A):b==='back'?A.rot+180:A.rot,f=FW(r),L=lims(),d=b==='back'?.8:1.8;A.x=r2(clampN2(A.x+f[0]*d,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*d,L[2],L[3]));if(b==='flee')A.rot=wrapA(r);setP(A,o.p)}
  else if(b==='look'){if(T)face(A,T);else if(c.cam)face(A,{x:cam.position.x,z:cam.position.z});else if(main){if(main.id==='phone'){upper(A,'hands');A.hold='phone'}else{const P=P0();if(P){face(A,P);oen='the '+PROPS[P.type].en}}}if(!low(A)&&!(main&&main.id==='phone')&&(v[0]!=='turn'))setP(A,'idle')}
