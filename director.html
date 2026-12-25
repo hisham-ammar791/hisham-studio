@@ -939,7 +939,7 @@ function applyScenePreset(k){const P=SCENE_PRESETS[k];if(!P)return;snapHist();
 $('lookEach').onclick=()=>{if(S.actors.length<2)return;snapHist();const[a,b]=S.actors;a.rot=Math.round(Math.atan2(b.x-a.x,b.z-a.z)/DEG);b.rot=Math.round(Math.atan2(a.x-b.x,a.z-b.z)/DEG);
  for(const c of S.actors.slice(2)){const cx=(a.x+b.x)/2,cz=(a.z+b.z)/2;c.rot=Math.round(Math.atan2(cx-c.x,cz-c.z)/DEG)}syncActors();save();req();renderLists()};
 $('aName').oninput=e=>{const A=main();if(A){A.name=e.target.value||'—';syncActors();save();req();renderSteps()}};
-$('aName').onchange=()=>renderLists();
+$('aName').onchange=()=>setTimeout(renderLists,250);/* بعد اللمسة، عشان اختيار دمية تانية ما يضيعش */
 $('aColor').oninput=e=>{const A=main();if(A){A.color=e.target.value;syncActors();save();req()}};
 $('aRot').oninput=e=>{const A=main();if(A){A.rot=+e.target.value;syncActors();save();req()}};
 $('aH').oninput=e=>{const A=main();if(A){A.h=+e.target.value;syncActors();save();req()}};
