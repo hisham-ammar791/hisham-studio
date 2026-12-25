@@ -55,10 +55,11 @@ async function ids(P,ns){let ch=false;const name=(P.wname||'').trim();
  if(!P.wid){const L=await WF.works(),m=name&&L.find(w=>w.ns===ns&&w.name===name);if(P.wid)return ch;P.wid=m?m.id:uid('w');ch=true}
  const old=await WF.work(P.wid),used=new Set(),now=new Set((P.shots||[]).map(s=>s.sid).filter(Boolean));
  (P.shots||[]).forEach((s,i)=>{if(s.sid&&!used.has(s.sid)){used.add(s.sid);return}const o=!s.sid&&old&&old.shots&&old.shots[i]&&old.shots[i].sid;s.sid=o&&!used.has(o)&&!now.has(o)?o:uid('s');used.add(s.sid);ch=true});return ch}
+const who=(P,s)=>{try{const r=C.shotCast(P,s);return {ch:r.chars.map(c=>c.name),pl:r.places.map(c=>c.name)}}catch(e){return {}}};
 let busy=null,again=null;
 async function capture(P,ns){if(!P||!has(P))return;if(busy){again=[P,ns];return busy}busy=(async()=>{try{
  if(await ids(P,ns)&&PG()&&PG().st.get()===P)C.persist('hs_'+ns,JSON.stringify(P));
- const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,ok:s.okVid||'',grp:s.grp||'',last:s.imgMode==='last',p}})});
+ const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,ok:s.okVid||'',grp:s.grp||'',last:s.imgMode==='last',cam:[s.cam,s.move].filter(Boolean).join('، '),light:s.light||'',ends:[s.start||'',s.end||''],...who(P,s),p}})});
  const a=Object.assign({},old,{t:0}),b=Object.assign({},w,{t:0});if(JSON.stringify(a)!==JSON.stringify(b))await WF.putWork(w);
  const L=await WF.files(P.wid),hs=new Set(L.map(f=>[f.sid||'',f.role,f.label||'',f.h].join('|')));let n=0;
  const put=async(d,o)=>{if(typeof d!=='string'||!d.startsWith('data:'))return;o.h=H(d);const k=[o.sid||'',o.role,o.label||'',o.h].join('|');if(hs.has(k))return;hs.add(k);const f=C.dataFile(d,'x');if(f&&await WF.add(f,Object.assign({w:P.wid,cat:'img'},o)))n++};
