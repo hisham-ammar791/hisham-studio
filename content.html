@@ -833,7 +833,7 @@ CORE.work({ns:'content',st,def:DEF,render,ctx:ctxTxt,
  check:{team:TEAMTXT(),text:()=>{const P=p();if(P.step===3)return P.slides.map((s,i)=>'سلايد '+(i+1)+'\nالنص: '+s.text+'\nأمر الصورة: '+s.img).join('\n\n')+(P.cCap?'\n\nالكابشن: '+P.cCap:'');if(P.step===5)return P.plan.map(r=>['يوم '+r.day,r.date,r.fmt,r.idea,r.hook,r.occ].join(' | ')).join('\n');const f=CHK[P.step];return (f&&P[f])||P.fourOut||P.idea||''},
   apply:v=>{const P=p();if(P.step===3)return parseSlides(v);if(P.step===5)return parsePlan(v);const f=CHK[P.step]||'fourOut';P[f]=v.trim();st.save();render();return 'النص'}}});
 window.addEventListener('hs-store',e=>{if(e.detail==='content')render()});
-(()=>{const q=new URLSearchParams(location.search).get('tab');if(q!==null&&+q>=0&&+q<TABS.length){p().step=+q;history.replaceState(null,'',location.pathname)}})();
+(()=>{const q=new URLSearchParams(location.search).get('tab');if(q!==null&&+q>=0&&+q<TABS.length){p().step=+q;const u=new URLSearchParams(location.search);u.delete('tab');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''))}})();
 st.snap('عند الفتح');render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 (()=>{const b=document.getElementById('verBtn'),n=document.getElementById('verNew'),t=document.getElementById('verTxt');
