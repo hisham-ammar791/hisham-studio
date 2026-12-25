@@ -47,7 +47,7 @@ textarea{resize:vertical}
 <nav id="nav"></nav>
 <main id="app"></main>
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="fieldtools.js"></script>
+<script src="fieldtools.js"></script><script src="files.js"></script><script src="seam.js"></script>
 <script>
 const {esc,toast}=CORE;
 const STEPS=['① المواد','② الطلب','③ المونتاج'];
@@ -72,7 +72,8 @@ async function loadFonts(keys){await Promise.race([Promise.all([...new Set(keys)
 const opts=(L,v)=>CORE.opts(L,v);
 const MK='hs_media_';
 const blobs={},urls={};
-async function blobOf(id){if(blobs[id])return blobs[id];const r=await CORE.idb.get(MK+id);if(r&&r.blob){blobs[id]=r.blob;return r.blob}return null}
+async function blobOf(id){if(id.startsWith('wf:'))return (await WF.blob(id.slice(3)))||null;/* من ملفات العمل، من غير نسخة تانية */
+ if(blobs[id])return blobs[id];const r=await CORE.idb.get(MK+id);if(r&&r.blob){blobs[id]=r.blob;return r.blob}return null}
 async function urlOf(id){if(urls[id])return urls[id];const b=await blobOf(id);if(!b)return '';return urls[id]=URL.createObjectURL(b)}
 async function setLogo(file){const P=p();const info=await probe(file);if(!info||info.kind!=='image'){toast('⚠️ اللوجو لازم يكون صورة (PNG شفافة أحسن)');return}
  await CORE.idb.set(MK+'logo',{blob:file,name:file.name,type:file.type});blobs.logo=file;if(urls.logo){URL.revokeObjectURL(urls.logo);delete urls.logo}
@@ -447,7 +448,7 @@ async function shareOut(){if(!lastOut)return;try{if(navigator.canShare&&navigato
 
 /* ---------- العرض ---------- */
 function pair(a,label){return `<div class="pair"><button class="b bl" data-a="${a}">📋 ${label}</button><button class="b" data-a="${a}!" title="أرسل لتطبيق">📤</button></div>`}
-function s0(){const P=p();return `<div class="c"><h3>📥 المواد</h3><div class="m">ارفع اللقطات (فيديو أو صور) والموسيقى والتعليق الصوتي. الملفات بتتحفظ على الموبايل بس، ومش بتترفع لأي مكان.</div>
+function s0(){const P=p();return `${window.amCard?amCard():''}<div class="c"><h3>📥 المواد</h3><div class="m">ارفع اللقطات (فيديو أو صور) والموسيقى والتعليق الصوتي. الملفات بتتحفظ على الموبايل بس، ومش بتترفع لأي مكان.</div>
  <label class="b g" style="display:block;text-align:center">➕ ضيف فيديوهات / صور / صوت<input type="file" id="addF" accept="video/*,image/*,audio/*" multiple hidden></label>
  ${P.media.length?P.media.map((m,i)=>`<div class="med">${m.thumb?`<img class="th" src="${m.thumb}">`:`<div class="th">${kindIcon(m.kind)}</div>`}<div style="flex:1;min-width:0"><div class="hd"><b style="font-size:14px">${m.tag} <span class="tag">${m.kind==='image'?'صورة':fmt(m.dur)+' ث'}</span></b><button class="b" data-a="mup" data-i="${i}" style="margin:0;padding:4px 8px">⬆️</button><button class="b r" data-a="mdel" data-i="${i}" style="margin:0;padding:4px 8px">🗑️</button></div>
   <div class="m" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)}</div>
@@ -502,8 +503,8 @@ function segCard(c,i,T){const P=p(),vis=P.media.filter(m=>m.kind!=='audio'),m=P.
 function audCard(k,label){const P=p(),E=P.edl,a=E[k],aud=P.media.filter(m=>m.kind==='audio');return `<div class="seg mini"><b>${label}</b><div class="row"><div><select data-au="${k}" data-k="src">${opts([['','بدون']].concat(aud.map(x=>[x.tag,x.tag+' '+x.name.slice(0,16)])),a?a.src:'')}</select></div></div>
  ${a?`<div class="row"><div><label class="l">يبدأ في الفيديو (ث)</label><input type="number" step="0.1" data-au="${k}" data-k="start" value="${a.start}"></div><div><label class="l">من الملف (ث)</label><input type="number" step="0.1" data-au="${k}" data-k="from" value="${a.from}"></div><div><label class="l">الصوت</label><input type="number" step="0.05" data-au="${k}" data-k="volume" value="${a.volume}"></div></div>
  <div class="row"><div><label class="l">دخول ناعم</label><input type="number" step="0.1" data-au="${k}" data-k="fadeIn" value="${a.fadeIn}"></div><div><label class="l">خروج ناعم</label><input type="number" step="0.1" data-au="${k}" data-k="fadeOut" value="${a.fadeOut}"></div></div>${k==='music'?`<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" data-au="${k}" data-k="duck" ${a.duck?'checked':''} style="width:auto">تنزل تحت التعليق تلقائي</label>`:''}`:''}</div>`}
-function s2(){const P=p(),E=P.edl;if(!E)return `<div class="c m">لسه مفيش خطة مونتاج. ارجع لـ ② واعمل الأمر، أو اضغط «⚡ مونتاج سريع».</div>`;const T=timeline(E),tot=edlDur(E);
- return `${P.agentNote?`<details class="c"><summary><b>📝 ملاحظات الفريق</b></summary><div class="m" style="white-space:pre-wrap;color:#e2e8f0">${esc(P.agentNote)}</div></details>`:''}${P._fontTest?`<div class="c" style="border-color:#f59e0b"><b>🧪 ده فيديو تجريبي للخطوط</b><div class="m">كل كارت بخط مختلف وشكل وحركة مختلفة. دوس ▶ معاينة، أو حرّك المؤشر وشوف كل خط.</div><button class="b g" data-a="fontTestEnd" style="width:100%">↩️ رجّع خطتي</button></div>`:''}<div class="c"><div class="hd"><b>🎞️ ${E.clips.length} لقطة • ${fmt(tot)} ث</b><span class="tag">${E.aspect}</span></div>
+function s2(){const P=p(),E=P.edl;if(!E)return `${window.amCard?amCard():''}<div class="c m">لسه مفيش خطة مونتاج. ارجع لـ ② واعمل الأمر، أو اضغط «⚡ مونتاج سريع».</div>`;const T=timeline(E),tot=edlDur(E);
+ return `${window.amCard?amCard(1):''}${P.agentNote?`<details class="c"><summary><b>📝 ملاحظات الفريق</b></summary><div class="m" style="white-space:pre-wrap;color:#e2e8f0">${esc(P.agentNote)}</div></details>`:''}${P._fontTest?`<div class="c" style="border-color:#f59e0b"><b>🧪 ده فيديو تجريبي للخطوط</b><div class="m">كل كارت بخط مختلف وشكل وحركة مختلفة. دوس ▶ معاينة، أو حرّك المؤشر وشوف كل خط.</div><button class="b g" data-a="fontTestEnd" style="width:100%">↩️ رجّع خطتي</button></div>`:''}<div class="c"><div class="hd"><b>🎞️ ${E.clips.length} لقطة • ${fmt(tot)} ث</b><span class="tag">${E.aspect}</span></div>
  <canvas id="cv" width="${sizeOf(E)[0]}" height="${sizeOf(E)[1]}"></canvas><div class="bar"><div id="prog"></div></div><div class="m" id="stat" style="text-align:center"></div>
  <input type="range" id="scrub" min="0" max="${tot.toFixed(3)}" step="${(1/FPS).toFixed(4)}" value="${Math.min(SCRUB.t,tot)}" style="padding:0;margin-top:6px" data-nt>
  <div class="m" id="scrubT" style="text-align:center;direction:rtl"></div>
@@ -559,7 +560,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='home'){if(RUN)RUN.stop();CORE.leaveOk().then(ok=>{if(ok)location.href='./'});return}
  if(a==='hist'){CORE.histBox(st,render);return}
  if(a==='go'){if(RUN)RUN.stop();P.step=i;st.save();render();window.scrollTo(0,0);return}
- if(a==='mdel'){const m=P.media[i];if(!confirm('تشيل «'+m.name+'» من المواد؟'))return;P.media.splice(i,1);CORE.idb.del(MK+m.id);if(m.role==='music'){P.bpm=0;P.beats=[]}st.save();render();return}
+ if(a==='mdel'){const m=P.media[i];if(!confirm('تشيل «'+m.name+'» من المواد؟'))return;P.media.splice(i,1);if(!m.id.startsWith('wf:'))CORE.idb.del(MK+m.id);if(m.role==='music'){P.bpm=0;P.beats=[]}st.save();render();return}
  if(a==='mup'){if(i<1)return;[P.media[i-1],P.media[i]]=[P.media[i],P.media[i-1]];st.save();render();return}
  if(a==='story'){const ns=P.storyNs;if(!ns){alert('اختار الاستوديو');return}let S={};try{S=JSON.parse(localStorage.getItem('hs_'+ns)||(await CORE.restoreBig('hs_'+ns))||'{}')}catch(x){}const sh=S.shots||[];if(!sh.length){alert('الاستوديو ده مفيهوش لقطات');return}
   P.story=sh.map((s,k)=>`لقطة ${k+1} | ${s.dur} ث | ${s.lyric||'بدون'}\nالمشهد: ${s.desc||''}`).join('\n');const vids=P.media.filter(m=>m.kind==='video');vids.forEach((m,k)=>{if(sh[k]&&!m.note)m.note=(sh[k].desc||'').slice(0,90)});st.save();render();toast('⬇️ اتجاب '+sh.length+' لقطة'+(vids.length?' واتوزع الوصف على الفيديوهات':''));return}
@@ -609,5 +610,6 @@ st.snap('عند الفتح');render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 <script src="mapbtn.js"></script>
+<script src="automontage.js"></script>
 </body>
 </html>

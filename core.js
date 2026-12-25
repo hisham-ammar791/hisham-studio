@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro156';
+const CORE=window.CORE={};CORE.VER='html-pro157';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -350,6 +350,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  ${L?'':`<label class="l">🖼️ الصورة ${t==='frames'?'(صورة المرجع)':'(مرجع)'}</label>${x.img?`<img src="${x.img}" style="max-width:100%;border-radius:10px">`:''}<input type="file" accept="image/*" data-eimg>`}
  ${t==='props'?`<button class="b bl" data-ex="sheet">📋 أمر صورة مرجع للأداة</button>`:''}
  ${id&&(t==='chars'||t==='places')?C.framesOfHtml(t,id):''}
+ ${id&&t==='places'&&C.viewKit?`<button class="b g" data-kit="${id}" style="width:100%">🧭 صور المكان من كل الجهات</button>`:''}
  ${id&&t!=='frames'?`<button class="b" data-ex="vers" style="border-color:#a78bfa">👔 النسخ (${(x.vers||[]).length}) لبس أو سن أو شكل تاني</button>`:''}
  <div style="display:flex;gap:6px;margin-top:10px"><button class="b g" data-ex="save" style="flex:2">💾 حفظ</button>${id?'<button class="b r" data-ex="del">🗑️</button>':''}<button class="b" data-ex="x" style="flex:1">إلغاء</button></div></div>`;
  document.body.appendChild(o);
@@ -377,7 +378,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   if(a==='sheet'&&t==='props'){C.copy(C.propRefPrompt(x),'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='sheet'){C.copy(t==='chars'?`Character reference sheet, full body front view + 3/4 view + side view + close-up face, neutral pose, plain light grey background, consistent design. Character: ${x.name}. Look (Arabic description, translate faithfully): ${x.look||''}. No text, no watermark.`:t==='props'?`Product/prop reference image on a plain light grey background, front and 3/4 view, true colors and scale details. Prop: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No watermark.`:`Wide establishing reference image of a location, no people, clear layout. Location: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No text, no watermark.`,'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='del'){if(!confirm('تمسح «'+(x.name||'')+'» من المكتبة؟ (هيتشال من كل الاستوديوهات)'))return;C.lib[t]=C.lib[t].filter(y=>y.id!==x.id);C.libSave();C.idb.del('voice:'+x.id);o.remove();C._castR&&C._castR();return}
-  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x.works=C.splitWorks(x.worksTxt);delete x.worksTxt;x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
+  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x.works=C.splitWorks(x.worksTxt);delete x.worksTxt;x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);/* صور الجهات بتتحفظ من شاشتها، فما نرجعش نسخة قديمة فوقها */if(k>=0&&t==='places'){const o=C.lib[t][k];x.walls=o.walls;x.refs=x.refs||{};x.maket=o.maket;x.wallsAuto=o.wallsAuto;['n','e','s','w','top'].forEach(q=>['v_','b_'].forEach(h=>{const v=(o.refs||{})[h+q];if(v)x.refs[h+q]=v;else delete x.refs[h+q]}));if(!x.img&&o.img)x.img=o.img}if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
    if(!id&&C._castP){const P=C._castP();C.selOf(P)[t].push(x.id);C._castS&&C._castS()}o.remove();C.toast('اتحفظ ✓');C._castR&&C._castR()}}}
 /* ================= 📚 مكتبة الإنتاج (Production Bible): أدوار الخبراء + أكواد @ + نسخ + باكدج لأي أداة + حفظ Drive والكمبيوتر ================= */
 const KINDS=['chars','places','props','frames'];
@@ -1630,9 +1631,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dolls],[da
  const i=+b.dataset.dolls,s=P.shots[i];if(!s)return;let ch=[];try{ch=C.shotCast(P,s).chars.map(c=>({id:c.id,name:c.name,look:c.look||''}))}catch(x){}
  if(!ch.length){const tx=[s.desc,s.start,s.end,s.act].join(' ');ch=((C.lib&&C.lib.chars)||[]).filter(c=>c&&c.name&&tx.includes(c.name.trim())).map(c=>({id:c.id,name:c.name,look:c.look||''}))}
  /* آخر لقطة قبلها اتعملت بالدمى في نفس المشهد: منها بنكمّل */
- let prev=null;for(let j=i-1;j>=0;j--){const q=P.shots[j];if(s.sc&&q.sc&&s.sc!==q.sc)break;if(q.dolls&&q.dolls.state){try{const o=JSON.parse(q.dolls.state);prev={lbl:String(window.__slbl?window.__slbl(j):j+1),actors:o.snapB&&o.snapB.actors||o.actors,cam:o.cam,light:o.light,place:o.place,placeDesc:o.placeDesc,props:o.props,style:o.style}}catch(x){}break}}
+ let prev=null;for(let j=i-1;j>=0;j--){const q=P.shots[j];if(s.sc&&q.sc&&s.sc!==q.sc)break;if(q.dolls&&q.dolls.state){try{const o=JSON.parse(q.dolls.state);prev={lbl:String(window.__slbl?window.__slbl(j):j+1),actors:o.snapB&&o.snapB.actors||o.actors,cam:o.cam,light:o.light,place:o.place,placeDesc:o.placeDesc,props:o.props,rooms:o.rooms,customs:o.customs,style:o.style}}catch(x){}break}}
  let place='';try{place=C.shotCast(P,s).places.map(x=>x.name).join(' ')}catch(x){}place+=' '+(P.place||'');
- const h={cam:s.cam||'',light:s.light||'',dmove:s.dmove||'',dlens:s.dlens||'',lyric:s.lyric||'',place,prev,back:(location.pathname.split('/').pop()||'index.html')+location.search,i,ttl:P.wname||P.title||P.bName||'',desc:s.desc||'',dur:+s.dur||4,aspect:P.aspect||'9:16',chars:ch,state:s.dolls&&s.dolls.state||null,t:Date.now()};
+ let mk=null,vd=null;try{const r=C.shotCast(P,s).places[0],x=r&&C.lib.places.find(q=>q.id===r.id);if(x&&x.maket){mk=x.maket;const v=C.viewOf&&C.viewOf(P,s);if(v)vd=v.a}}catch(x){}
+ const h={maket:mk,vdir:vd,cam:s.cam||'',light:s.light||'',dmove:s.dmove||'',dlens:s.dlens||'',lyric:s.lyric||'',place,prev,back:(location.pathname.split('/').pop()||'index.html')+location.search,i,ttl:P.wname||P.title||P.bName||'',desc:s.desc||'',dur:+s.dur||4,aspect:P.aspect||'9:16',chars:ch,state:s.dolls&&s.dolls.state||null,t:Date.now()};
  try{sv();localStorage.setItem('hs_dir_handoff',JSON.stringify(h))}catch(x){C.toast('⚠️ المساحة مليانة، مش قادر أفتح اللوحة');return}location.href='director.html?shot=1'});
 /* لما ترجع من لوحة الإخراج: الوضعية بتتحط في اللقطة */
 (function(){let r=null;try{r=JSON.parse(localStorage.getItem('hs_dir_return')||'null')}catch(x){}if(!r)return;

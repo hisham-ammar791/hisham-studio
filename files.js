@@ -47,7 +47,7 @@ WF.zip=async function(L,onp){const enc=new TextEncoder(),out=[],cen=[];let off=0
  const size=cen.reduce((a,p)=>a+p.length,0);return new Blob([...out,...cen,rec(22,v=>{v.setUint32(0,0x06054b50,true);v.setUint16(8,L.length,true);v.setUint16(10,L.length,true);v.setUint32(12,size,true);v.setUint32(16,off,true)})],{type:'application/zip'})};
 
 /* ================= الالتقاط التلقائي جوه الاستوديوهات ================= */
-const app=()=>document.getElementById('app'),PG=()=>C._page;if(!C.work||/files\.html/.test(location.pathname))return;
+const app=()=>document.getElementById('app'),PG=()=>C._page;if(!C.work||/(files|montage)\.html/.test(location.pathname))return;
 const has=P=>!!((P.wname||'').trim()||(P.shots||[]).length||['script','idea','lyrics','topic','bName','title'].some(k=>String(P[k]||'').trim().length>2));
 let PRX=null;const wp=C.wrapPR;C.wrapPR=function(PR){const r=wp.apply(this,arguments);PRX=PR;return r};
 /* رقم ثابت للعمل ولكل لقطة: بيفضل معاهم مهما اتغيّر الاسم أو الترتيب */
@@ -55,10 +55,11 @@ async function ids(P,ns){let ch=false;const name=(P.wname||'').trim();
  if(!P.wid){const L=await WF.works(),m=name&&L.find(w=>w.ns===ns&&w.name===name);if(P.wid)return ch;P.wid=m?m.id:uid('w');ch=true}
  const old=await WF.work(P.wid),used=new Set(),now=new Set((P.shots||[]).map(s=>s.sid).filter(Boolean));
  (P.shots||[]).forEach((s,i)=>{if(s.sid&&!used.has(s.sid)){used.add(s.sid);return}const o=!s.sid&&old&&old.shots&&old.shots[i]&&old.shots[i].sid;s.sid=o&&!used.has(o)&&!now.has(o)?o:uid('s');used.add(s.sid);ch=true});return ch}
+const who=(P,s)=>{try{const r=C.shotCast(P,s);return {ch:r.chars.map(c=>c.name),pl:r.places.slice(0,1).map(c=>c.base||c.name)}}catch(e){return {}}};
 let busy=null,again=null;
 async function capture(P,ns){if(!P||!has(P))return;if(busy){again=[P,ns];return busy}busy=(async()=>{try{
  if(await ids(P,ns)&&PG()&&PG().st.get()===P)C.persist('hs_'+ns,JSON.stringify(P));
- const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,p}})});
+ const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,ok:s.okVid||'',grp:s.grp||'',last:s.imgMode==='last',cam:[s.cam,s.move].filter(Boolean).join('، '),light:s.light||'',ends:[s.start||'',s.end||''],...who(P,s),p}})});
  const a=Object.assign({},old,{t:0}),b=Object.assign({},w,{t:0});if(JSON.stringify(a)!==JSON.stringify(b))await WF.putWork(w);
  const L=await WF.files(P.wid),hs=new Set(L.map(f=>[f.sid||'',f.role,f.label||'',f.h].join('|')));let n=0;
  const put=async(d,o)=>{if(typeof d!=='string'||!d.startsWith('data:'))return;o.h=H(d);const k=[o.sid||'',o.role,o.label||'',o.h].join('|');if(hs.has(k))return;hs.add(k);const f=C.dataFile(d,'x');if(f&&await WF.add(f,Object.assign({w:P.wid,cat:'img'},o)))n++};
