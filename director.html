@@ -642,7 +642,7 @@ function convPrompt(which){const d=convData(which),n=d.rows.length;
  `ATTACHED IMAGES\n${imgs.join('\n')}`,
  `KEEP EXACTLY FROM IMAGE 1\n- Exactly ${n} ${n>1?'people':'person'}: no extra people, none missing.\n- Their positions in the frame, who is nearer to the camera and who is farther, relative size and spacing.\n- Every body pose and facing direction exactly as listed below. Do not improve, straighten or reinterpret a pose, even if it looks unusual.\n- Camera: ${d.ss}, ${d.an}, ${d.ln}. Same framing and crop.`,
  `CHARACTERS (listed from frame-left to frame-right; "own left/right" means the character's own body side, not the side of the frame)\n${chars.join('\n')}`,
- (()=>{const X=S.xen||{},L=(S.extra||'').split('\n').map(x=>x.trim()).filter(x=>x&&!(X[x]&&S.xmode!=='state'&&which==='A')).map(x=>'- '+(X[x]||x));return L.length?`DIRECTOR NOTES (show only what is visible in this single still frame${which==='A'?', before any movement starts':''})\n${L.join('\n')}`:''})(),
+ (()=>{const X=S.xen||{},L=(S.extra||'').split('\n').map(x=>x.trim()).filter(x=>x&&!isCam(x)&&!(X[x]&&S.xmode!=='state'&&which==='A')).map(x=>'- '+(X[x]||x));return L.length?`DIRECTOR NOTES (show only what is visible in this single still frame${which==='A'?', before any movement starts':''})\n${L.join('\n')}`:''})(),
  `SET AND LAYOUT\n${d.lay?'Layout: '+d.lay+'\n':''}${d.pl?'Setting: '+d.pl+'.\n':''}Keep furniture and props where the layout puts them.`,
  `LIGHTING\n${d.lt}.`,
  `STRICT RULES\n${fightRule()?'- '+fightRule()+'\n':''}${goreRule()?'- '+goreRule()+'\n':''}- Output ONE single image: no collage, no side-by-side, no borders.\n- No mannequins, no colored chest bands, no labels, arrows, text or watermark in the image.\n- Natural human anatomy, correct hands, the same person identity in every part of the image.\n- If any instruction conflicts with Image 1, Image 1 wins for ${d.pr?`position and camera, and Image ${d.pr} wins for the exact body poses`:'pose, position and camera'}.`].filter(Boolean).join('\n\n')}
@@ -688,7 +688,7 @@ function stateDesc(st,forEnd){const keep=S.actors;const acts=st?st.actors:keep;c
  {const lt=layoutTxt(acts);if(lt[0]){en.push(lt[0]);ar.push(lt[1])}}
  S.actors=saved;syncActors();return[en.join(' '),ar.join('\n')]}
 
-function fightRule(){const FP=['guard','punch','push','stagger','fallen'],hitAct=['punch','push','slap','grab'];
+function fightRule(){const FP=['mount','guard','punch','push','stagger','fallen'],hitAct=['punch','push','slap','grab'];
  const fight=S.actors.some(a=>FP.includes(a.pose))||Object.values(S.steps).some(x=>x&&hitAct.includes(x.v))||/ضرب|خناق|عراك|مشاجر|لكم|fight|punch|brawl/i.test(S.extra||'');
  if(!fight)return'';
  const txt=(S.actors.map(a=>a.desc||'').join(' ')+' '+(S.extra||'')+' '+Object.values(S.steps).map(x=>x&&x.x||'').join(' ')+' '+(S.placeDesc||'')).toLowerCase();
@@ -713,10 +713,10 @@ function buildPrompts(){
  if(split){lines.push('The shot ends just before contact; the impact is not shown, only heard on the cut.');arl.push('٢. اللقطة بتقف قبل التلامس بلحظة، والضربة بتتسمع على القطع.');cutAt=lines.length}
  else if(hit){lines.push('Contact happens quickly and clearly.');arl.push('٢. التلامس بيبان بسرعة.')}
  [['react','٣. '],['doer','٤. '],['witness','٥. ']].forEach(([k,n])=>{const r=one(k);if(r){lines.push(r[0]);arl.push(n+r[1])}});
- const xl=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ const xl=(S.extra||'').split('\n').map(x=>x.trim()).filter(x=>x&&!isCam(x));
  const xe=x=>(S.xen||{})[x]||x.replace(/[.،]+$/,'');
  if(xl.length&&S.xmode==='state'){lines.push('Already true from the first frame and continuing through the shot: '+xl.map(xe).join('; ')+'. This simply continues naturally; no new action starts, nobody changes place.');arl.push('📌 من أول اللقطة: '+xl.join('، و'))}
- else if(xl.length){const sp=split?null:tsSpans(xl);lines.push('Then, in this exact order'+(sp?' and timing':'')+': '+xl.map((x,i)=>(i+1)+') '+(sp&&sp[i]?'['+sp[i][0]+'s to '+sp[i][1]+'s] ':'')+xe(x)).join('; ')+'.');if(xl.some(x=>/punch|slap|kick|stab|shoot|strangl|kill|attack|hits|push/i.test(xe(x))))lines.push('Any hit is cut just before contact: the impact is implied and heard, not shown.');arl.push('✍️ حركاتك: '+xl.map((x,i)=>x+(sp&&sp[i]?' (من '+sp[i][0]+' لـ '+sp[i][1]+' ث)':'')).join('، ثم '))}
+ else if(xl.length){const sp=split?null:tsSpans(xl);lines.push('Then, in this exact order'+(sp?' and timing':'')+': '+xl.map((x,i)=>(i+1)+') '+(sp&&sp[i]?'['+sp[i][0]+'s to '+sp[i][1]+'s] ':'')+xe(x)).join('; ')+'.');if(xl.some(x=>/punch|slap|kick|stab|shoot|strangl|kill|attack|hits|push|shove|drives the head/i.test(xe(x))))lines.push('Any hit is cut just before contact: the impact is implied and heard, not shown.');arl.push('✍️ حركاتك: '+xl.map((x,i)=>x+(sp&&sp[i]?' (من '+sp[i][0]+' لـ '+sp[i][1]+' ث)':'')).join('، ثم '))}
  let endEn='',endAr='';
  if(S.steps.end.auto&&S.snapB){const d=stateDesc(S.snapB,true);endEn='Ending state: '+d[0];endAr='٦. الوضع الأخير: '+d[1].replace(/\n/g,' ')}
  if(S.steps.end.x){endEn+=(endEn?' ':'Ending state: ')+S.steps.end.x.trim()+'.';endAr+=(endAr?' ':'٦. الوضع الأخير: ')+S.steps.end.x}
@@ -1061,7 +1061,7 @@ $('skMode').onchange=e=>{S.sketch.mode=e.target.value;skChanged()};
 const nz=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
 /* ===== 🎭 منفّذ الأفعال: بيفهم الجملة من الدليل (doll-dict.js) وينفّذها على الدمى والقطع ===== */
 const DD=window.DOLL,norm=t=>String(t||'').replace(/(^|\s)([وف]?)على(?=\s|$)/g,'$1$2#on').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[،,؛;.!؟?]|\sثم\s/g,' | ').replace(/\s+/g,' ').trim();
-const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),SUF='(?:وا|ون|ان|ين|ه|ها|هم)?$';
+const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),SUF='(?:وا|ون|ان|ين|ا|و|ه|ها|هم)?$',CAMLN=/^(?:ال)?(?:لقطه|كادر|كلوز|زووم|زوم|كاميرا)(?:\s|$)/,isCam=x=>CAMLN.test(norm(x)),BLOOD=/^(?:[وفل])?(?:ال|[بل])?(?:دم|دمه|دماء|دمو|نزيف|يسيل|ينزف|بينزف)$/;
 /* كل كلمة فعل: 3 نفس الكلمة، 2 بتصريف (بينام، هتنام، ينامون)، 1 ماضي */
 const VX=[];DD.VERBS.forEach(v=>v[2].split('|').forEach(k=>{const w=norm(k.replace(/(^|\s)علي(?=\s)/g,'$1على')).split(' ');VX.push({v,w,k,rx:w.map((x,i)=>i===0&&x[0]==='ي'&&x.length>2?[new RegExp('^([وف]?)[بهحس]?[يتنا]'+reEsc(x.slice(1))+SUF),x.length>3?new RegExp('^([وف]?)[ب]?'+reEsc(x.slice(1))+'(?:وا|ت)?$'):null]:[new RegExp('^([وف]?)(?:ال|[بل])?'+reEsc(x)+'(?:ه|ها|ين)?$')])})}));
 const OX=[];DD.OBJS.forEach(o=>o[1].split('|').forEach(k=>OX.push({o,w:norm(k).split(' ').map(x=>new RegExp('^([وف]?)(ال|لل|بال|عال|[بل])?'+reEsc(x.replace(/^ال/,''))+'(?:ه|ها|هم|ي)?$')),n:norm(k).length})));
@@ -1069,12 +1069,15 @@ const PREP=[['on',/^[وف]?(#on|علي|عليه|عليها|فوق|فوقه|فو�
 const isSurf=t=>PROPS[t]&&(PROPS[t].s||['table','desk','counter'].includes(t));
 const lev=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
 /* كلمة عامة مكان الاسم = الدمية المختارة (أو صاحب السطر اللي قبله) */
-const GEN=/^(و?(هو|هي)|(ال)?(راجل|رجل|ست|سيده|شخص|ولد|بنت|دميه|شخصيه|شاب|بطل)|خلي|خليه|خليها|عايز|عايزه|وهو|وهي|بعدها|بعدين|فجاه|يا)$/;let defSub=-1;
+const GEN=/^(و?(هو|هي)|ارضا|ارض|الارض|(ال)?(صيدليه|اوضه|غرفه|بيت|مكان|شقه)|ملابسه|هدومه|جيبه|(ال)?(راجل|رجل|ست|سيده|شخص|ولد|بنت|دميه|شخصيه|شاب|بطل)|خلي|خليه|خليها|عايز|عايزه|وهو|وهي|بعدها|بعدين|فجاه|يا)$/;let defSub=-1;
 function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a.name),i]).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);
  for(const[n,i]of acts)s=(' '+s+' ').replace(new RegExp('(\\s)(لل|[وفلب])?'+reEsc(n)+'(?=\\s)','g'),(m,a,p)=>a+'@'+i+(p||'')).trim();
+ /* الاتنين / هما: اللي كان بيتحرك الأول وبعده التاني */
+ if(S.actors.length>1){let sn=0;s=s.split(' ').map(w=>{if(w[0]==='@')sn=1;if(!/^[وف]?(?:(?:ال)?(?:اتنين|اثنين|اتنان|اثنان)|هما|كلاهما)$/.test(w))return w;if(sn)return'';sn=1;const f=S.actors[defSub]?defSub:0,g=S.actors.findIndex((x,i)=>i!==f);return'@'+f+' @'+g+'و'}).filter(Boolean).join(' ')}
  const T=s.split(' ').filter(Boolean),out=[],bad=[];
  for(let i=0;i<T.length;){const t=T[i];if(t==='|'){out.push({k:'|'});i++;continue}if(t[0]==='@'){out.push({k:'a',i:parseInt(t.slice(1)),p:t.replace(/^@\d+/,'')});i++;continue}
   let best=null;for(const x of VX){if(i+x.w.length>T.length)continue;let sc=0,c='',ok=1;for(let j=0;j<x.w.length;j++){const u=T[i+j];if(u===x.w[j]){sc+=3;continue}const m1=x.rx[j][0].exec(u),m2=!m1&&x.rx[j][1]&&x.rx[j][1].exec(u);if(!m1&&!m2){ok=0;break}if(j===0)c=(m1||m2)[1];sc+=m1?2:1}if(!ok)continue;const val=x.w.length*10+sc/x.w.length+x.w[0].length*.01;if(!best||val>best.val)best={val,v:x.v,n:x.w.length,c,sc:sc/x.w.length}}
+  if(best&&best.n===1&&best.sc<2&&PREP.some(x=>x[1].test(t)))best=null;
   let ob=null;for(const x of OX){if(i+x.w.length>T.length)continue;let c='',ok=1;for(let j=0;j<x.w.length;j++){const m=x.w[j].exec(T[i+j]);if(!m){ok=0;break}if(j===0)c=m[2]||''}if(ok&&(!ob||x.w.length*100+x.n>ob.val))ob={val:x.w.length*100+x.n,o:x.o,n:x.w.length,c}}
   if(best&&(!ob||best.n>ob.n||best.sc>=2)){out.push({k:'v',v:best.v,c:best.c});i+=best.n;continue}
   if(ob){out.push({k:'o',o:ob.o,b:/^ب/.test(ob.c)});i+=ob.n;continue}
@@ -1089,15 +1092,19 @@ function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a
   if(!q)subs=seg.filter(x=>x.k==='a').map(x=>x.i);
   else{let j=vi-1;if(!out[vi].c&&j>prev&&out[j].k==='a'&&!/^(ل|لل|ب)$/.test(out[j].p)){subs=[out[j].i];taken.add(j);while(/و/.test(out[j].p)&&out[j-1]&&out[j-1].k==='a'&&j-1>prev&&out.slice(prev+1,j-1).some(x=>x.k==='a'||x.k==='|')){j--;subs.unshift(out[j].i);taken.add(j)}}}
   let after=null;if(!subs.length&&!q){after=out.findIndex((x,i)=>i>vi&&i<nx&&x.k==='a'&&!/^(ل|لل|ب)$/.test(x.p)&&!(out[i-1].k==='p'));if(after>=0){subs=[out[after].i];taken.add(after)}}
-  if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:defSub>=0&&!seg.some(x=>x.k==='?'&&!GEN.test(x.w))?(auto=1,[defSub]):[];last=subs;cl.push({v:out[vi].v,subs,vi,nx})});
+  if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:defSub>=0&&!seg.some(x=>x.k==='?'&&!GEN.test(x.w))?(auto=1,[defSub]):[];const inh=q&&subs===last;last=subs;cl.push({v:out[vi].v,subs,vi,nx,inh})});
  cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}if(x.k==='w'){c.wall=1;pend='';continue}
    if(x.k==='p'){if(x.s&&c.it.length&&['front','beside','behind'].includes(x.p)){c.it[c.it.length-1].rel=x.p;pend=''}else pend=x.p;continue}
    if(x.k==='a'){if(!taken.has(i)&&!c.subs.includes(x.i)){c.t.push(x.i);if(pend)c.trel=pend}pend='';continue}
-   if(x.k==='o'){const id=x.o[0],pv=c.it[c.it.length-1];if(pend==='on'&&pv&&isSurf(id)&&!(c.v[4].o||[]).includes(id))pv.on=id;else c.it.push({id,kind:x.o[2],rel:pend,b:x.b});pend=''}}});
+   if(x.k==='o'){const id=x.o[0],pv=c.it[c.it.length-1];if(pend==='on'&&pv&&isSurf(id)&&!(c.v[4].o||[]).includes(id))pv.on=id;else c.it.push({id,kind:x.o[2],rel:pend,b:x.b});pend=''}}
+  /* «يخرج مسدس» = يطلّعه، مش يخرج من الباب. و«يطلع» من غير حاجة = يخرج */
+  const V1=k=>DD.VERBS.find(v=>v[0]===k),thing=c.it.some(x=>HOLD[x.id]&&x.id!=='box');if(c.v[0]==='exit'&&thing&&!c.it.some(x=>x.id==='door'))c.v=V1('draw');else if(c.v[0]==='draw'&&!thing)c.v=V1(c.t.length?'grab':'exit');if(c.v[0]==='draw'&&c.t.length&&c.it.some(x=>(HOLD[x.id]||{}).wp))c.v=V1('threat')});
+ /* «يضرب أحمد ويفقد الوعي»: اللي فقد الوعي هو اللي اتضرب */
+ cl.forEach((c,i)=>{const p=cl[i-1];if(p&&c.inh&&p.v[1]==='fight'&&p.t.length&&['faint','die','trip','stagger','hurt'].includes(c.v[0]))c.subs=[p.t[0]]});
  return{cl,bad,auto,lead}}
 /* أقرب فعل في الدليل لكلمة غلط */
-function near1(w){const d=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
- let b=null;const u=w.replace(/^[وف]?[بهح]?(?=[يتن])/,'').replace(/^[تن]/,'ي');for(const x of VX)if(x.w.length===1){const e=d(u,x.w[0]);if(e<=(u.length>5?2:1)&&u.slice(0,2)===x.w[0].slice(0,2)&&(!b||e<b.e))b={e,n:x.k}}return b&&b.n}
+function near1(w,mx){const d=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
+ let b=null;const u=w.replace(/^[وف]?[بهح]?(?=[يتن])/,'').replace(/^[تن]/,'ي').replace(/(?<=.{4})(وا|ا)$/,'');for(const x of VX)if(x.w.length===1){const e=d(u,x.w[0]);if(e<=(mx||(u.length>5?2:1))&&u.slice(0,2)===x.w[0].slice(0,2)){const q=e+(u.length===x.w[0].length?0:.5);if(!b||q<b.q)b={q,n:x.k}}}return b&&b.n}
 
 /* ---------- هندسة ---------- */
 const FW=r=>[Math.sin(r*DEG),Math.cos(r*DEG)],ang=(a,b)=>Math.round(Math.atan2(b.x-a.x,b.z-a.z)/DEG),r2=v=>+v.toFixed(2);
@@ -1151,7 +1158,7 @@ function sitAt(A,F,c){const d=PROPS[F.type];let q=at(F,d.d/2+.28);if(!inB(q.x,q.
 /* ---------- تنفيذ فعل واحد ---------- */
 function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.slice(1);let T=c.t.length?S.actors[c.t[0]]:null;const main=c.it.find(x=>!x.b&&(o.o||[]).includes(x.id))||c.it.find(x=>!x.b)||null,tool=c.it.find(x=>HOLD[x.id]&&(x.b||x.kind!=='p'));
  if(!T&&o.t===2){T=oth.length?S.actors[c.subs[1]]:S.actors.filter(x=>x!==A).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0]||null;if(!T){ctx.rep.push('❌ «'+v[2].split('|')[0]+'» محتاج دمية تانية. ضيفها من تبويب الدمى');return''}}
- const face=(X,Y)=>{if(!lying(X)&&!(X.on&&X.on!=='chair'))X.rot=ang(X,Y)};let oen='',surf='',b=o.b;
+ const face=(X,Y)=>{if(!lying(X)&&!(X.on&&X.on!=='chair'))X.rot=ang(X,Y)};let oen='',surf='',b=o.b,grd=0;const wasDown=lying(A);const GH=-.45;
  const P0=()=>{const id=main?main.id:o.def;return id&&PROPS[id]?ens(id,A,ctx):null};
  if(!o.up&&!['lie','sit','die','wake','stand','watch'].includes(b)&&A.on)leave(A);
  if(!o.up&&b!=='hold')A.hold='';
@@ -1178,8 +1185,11 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
    else if(c.wall){const w=nearWall(A);if(w){A.x=w.x;A.z=w.z;A.rot=wrapA(w.rot+180)}oen='toward the wall'}
    else{const f=FW(A.rot),L=lims();A.x=r2(clampN2(A.x+f[0]*1.5,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*1.5,L[2],L[3]));oen='forward'}setP(A,o.keep?o.p:ctx.state?'walk':'idle')}
  else if(b==='flee'||b==='back'){const r=T?ang(T,A):b==='back'?A.rot+180:A.rot,f=FW(r),L=lims(),d=b==='back'?.8:1.8;A.x=r2(clampN2(A.x+f[0]*d,L[0],L[1]));A.z=r2(clampN2(A.z+f[1]*d,L[2],L[3]));if(b==='flee')A.rot=wrapA(r);setP(A,o.p)}
+ else if(b==='leap'&&(T||main&&PROPS[main.id])){const P=main&&PROPS[main.id]?ens(main.id,A,ctx):null;let sd=1;if(P){const f=FW(P.rot||0);sd=(A.x-P.x)*f[0]+(A.z-P.z)*f[1]>0?1:-1;const far=at(P,-sd*(PROPS[P.type].d/2+.6));A.rot=T?ang(P,T):ang(A,far);A.x=P.x;A.z=P.z;setP(A,'jump',{up:r2(PROPS[P.type].h+.05)});ctx.mid&&ctx.mid();oen='over the '+PROPS[P.type].en;if(!T){A.x=far.x;A.z=far.z;setP(A,'crouch')}}
+  if(T){if(T.on)leave(T);goTo(A,T,.62);A.rot=ang(A,T);setP(A,'push');if(!lying(T)){T.rot=ang(T,A);setP(T,'stagger')}}}
  else if(b==='look'){if(T)face(A,T);else if(c.cam)face(A,{x:cam.position.x,z:cam.position.z});else if(main){if(main.id==='phone'){upper(A,'hands');A.hold='phone'}else{const P=P0();if(P){face(A,P);oen='the '+PROPS[P.type].en}}}if(!low(A)&&!(main&&main.id==='phone')&&(v[0]!=='turn'))setP(A,'idle')}
  else if(b==='turnback'){A.rot=wrapA(ang(A,T)+180);setP(A,'idle')}
+ else if(b==='near'&&T&&v[1]==='fight'&&v[0]!=='threat'&&(o.gf||lying(T)&&!T.on)){/* خناق على الأرض: يركع جنبه من الناحية البعيدة عن الكاميرا */if(T.on)leave(T);if(!lying(T)||o.r==='dead')setP(T,'dead');const q=[at(T,GH,.42),at(T,GH,-.42)].sort((a,c)=>Math.hypot(c.x-cam.position.x,c.z-cam.position.z)-Math.hypot(a.x-cam.position.x,a.z-cam.position.z));const k=q.find(m=>inB(m.x,m.z))||q[0];A.on='';A.onId='';A.x=k.x;A.z=k.z;A.rot=ang(A,at(T,GH));setP(A,'mount');grd=1}
  else if(b==='near'||b==='chase'||b==='dist'||b==='kid'){if(T){if(b==='near'){if(o.t===1&&!T){}if(lying(T)&&(T.on||'')){const P=S.props.find(p=>p.id===T.onId),d=PROPS[P.type],k=P.type==='bed'?at(P,-.35,d.w/2+.4):at(P,d.d/2+.4);A.x=k.x;A.z=k.z}else if(T.on&&o.d<.8)goTo(A,T,Math.max(.75,o.d));else goTo(A,T,o.d*((A.h||1)+(T.h||1))/2);A.rot=ang(A,T)}
     if(b==='dist'){if(Math.hypot(A.x-T.x,A.z-T.z)<o.d-.2)goTo(A,T,o.d);A.rot=ang(A,T)}
     if(b==='chase'){const f=FW(ang(A,T));T.on='';setP(T,'run');T.rot=ang(A,T);goTo(A,T,1.4);A.rot=T.rot}
@@ -1206,17 +1216,24 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
  const n=T?T.name:'the other person',thing=T?T.name:c.cam?'the camera':oen,wp=A.hold&&(HOLD[A.hold]||{}).wp?' with '+HOLD[A.hold].en:' bare-handed',who=c.subs.map(i=>S.actors[i].name).filter(x=>!(o.t===2&&!c.t.length&&T&&x===T.name)).join(' and ');
  let en=(c.awake&&v[0]==='sleep'?'lies down {o}':v[0]==='wake'&&oen==='-'?'stretches after waking up':v[3]).replace('{o}',oen||'').replace('{surf}',surf).replace('{tto}',thing&&(T||c.cam)?'to '+thing:'').replace('{tat}',thing?'at '+thing:'').replace('{tface}',thing?'to face '+thing:'around').replace('{to}',oen).replace('{from}',T?' from '+n:'').replace('{tof}',T?'of '+n:'').replace('{tobj}',thing||'something off-screen').replace('{att}',T?' at '+n:'').replace('{wpn}',wp).split('{t}').join(n);
  if(who.includes(' and '))en=en.replace(/^(\w+)/,w=>w==='is'?'are':/(ch|sh|ss)es$/.test(w)?w.slice(0,-2):/ies$/.test(w)?w.slice(0,-3)+'y':w.replace(/s$/,''));
+ if(wasDown&&v[0]==='faint')en='loses consciousness and lies motionless';
+ if(grd)en+=', kneeling over '+n+' on the ground';
  if(!ctx.quiet){c.en=who+' '+en.replace(/\s+/g,' ').trim();ctx.fixed=new Set(c.subs.map(i=>S.actors[i].id))}return c.en}
 
 /* ---------- تنفيذ كل السطور ---------- */
-function execAll(state){const ctx={rep:[],used:[],fixed:new Set(),state},frames=[],xen={},steps=[];defSub=S.actors.findIndex(a=>a.id===S.sel);let ok=0;const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
- for(const line of lines){const p=parseLine(line);if(!p.cl.length){const g=p.bad.map(w=>[w,near1(w)]).find(x=>x[1]);ctx.rep.push('❌ '+line+(g?'\n   «'+g[0]+'» مش في الدليل. قصدك «'+g[1]+'»؟':'\n   ما لقيتش فعل من الدليل في السطر ده'));continue}
+function execAll(state){const ctx={rep:[],used:[],fixed:new Set(),state},frames=[],xen={},steps=[];defSub=S.actors.findIndex(a=>a.id===S.sel);let ok=0;const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);ctx.mid=()=>frames.push(JSON.stringify(S.actors));
+ for(const line of lines){if(isCam(line)){ctx.rep.push('🎥 '+line+'\n   ده كادر جديد مش حركة، فما دخلش في اللقطة دي. اعمله «🆕 لقطة جديدة» لوحده');continue}
+  let p=parseLine(line),fx='';{const w=p.bad.find(w=>/^[وف]?[بهح]?[يتن]/.test(w)&&w.length>3&&!BLOOD.test(w)&&near1(w,1.4));if(w&&(!p.cl.length||w.length>4)){const n=near1(w,1.4),q=parseLine(norm(line).split(' ').map(x=>x===w?(/^[وف](?=[يتن])/.test(w)?w[0]:'')+n:x).join(' ').replace(/#on/g,'على'));if(q.cl.length>p.cl.length){p=q;fx='\n   ✏️ فهمت «'+w+'» على إنها «'+n+'»'}}}
+  if(!p.cl.length){const g=p.bad.map(w=>[w,near1(w)]).find(x=>x[1]);ctx.rep.push('❌ '+line+(g?'\n   «'+g[0]+'» مش في الدليل. قصدك «'+g[1]+'»؟':'\n   ما لقيتش فعل من الدليل في السطر ده'));continue}
   p.cl.forEach((c,i)=>{if(c.v[0]==='sleep'&&p.cl[i+1]&&p.cl[i+1].v[4].up&&p.cl[i+1].subs[0]===c.subs[0])c.awake=1});
   if(!p.cl[0].subs.length){ctx.rep.push('❌ '+line+'\n   الاسم ده مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '));continue}
   const at0=ctx.rep.length,e=[],f0=frames.length;for(const c of p.cl){if(!c.subs.length)continue;ctx.quiet=0;const r=doClause(c,ctx);if(r){const pc=e.length&&c.subs.join()===e.sj,sn=c.subs.map(i=>S.actors[i].name).join(' and ')+' ';e.push((e.length?(pc&&c.v[4].up?' and ':', then '):'')+(pc&&r.indexOf(sn)===0?r.slice(sn.length):r));e.sj=c.subs.join();ok++;frames.push(JSON.stringify(S.actors))}}
-  if(e.length){const ds=p.cl[p.cl.length-1].subs[0];if(ds>=0)defSub=ds;ctx.rep.splice(at0,0,'✅ '+line+(p.auto?' (الفاعل: '+S.actors[p.cl[0].subs[0]].name+')':''));xen[line]=e.join('');steps.push({l:line,n:frames.length-f0})}
-  const un=p.bad.filter(w=>!/^(وهو|وهي|هو|هي|كان|بعدها|بعدين|فجاه|بسرعه|ببطء|بشده|الارض|ثم|و|يا|ده|دي)$/.test(w)&&!GEN.test(w));if(un.length)ctx.rep.push('   ℹ️ كلمات مش في الدليل واتسابت: '+un.join('، ')+(near1(un[0])?' (قصدك «'+near1(un[0])+'»؟)':''))}
+  if(e.length){const ds=p.cl[p.cl.length-1].subs[0];if(ds>=0)defSub=ds;ctx.rep.splice(at0,0,'✅ '+line+fx+(p.auto?' (الفاعل: '+S.actors[p.cl[0].subs[0]].name+')':''));xen[line]=e.join('');steps.push({l:line,n:frames.length-f0})}
+  const un=p.bad.filter(w=>!/^(وهو|وهي|هو|هي|كان|بعدها|بعدين|فجاه|بسرعه|ببطء|بشده|الارض|ثم|و|يا|ده|دي)$/.test(w)&&!GEN.test(w)&&!BLOOD.test(w));if(p.bad.some(w=>BLOOD.test(w)))ctx.rep.push('   🩸 الدم مش بيتكتب في البرومبت عشان منصات الفيديو ممكن ترفض اللقطة');if(un.length)ctx.rep.push('   ℹ️ كلمات مش في الدليل واتسابت: '+un.join('، ')+(near1(un[0])?' (قصدك «'+near1(un[0])+'»؟)':''))}
  S.xen=xen;S.xkill=ctx.kill?1:0;return{rep:ctx.rep,frames,ok,steps}}
+/* حد في الوضع الأخير مستخبي ورا قطعة؟ */
+function hidBy(){applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld(true);const o=cam.position.clone(),L=[];for(const A of S.actors){if(A.onId)continue;const pt=new THREE.Vector3(A.x,lying(A)?.2:['mount','kneel','crouch','floor'].includes(A.pose)?.7:1.2,A.z),dir=pt.clone().sub(o),far=dir.length(),rc=new THREE.Raycaster(o,dir.normalize(),.1,Math.max(.2,far-.3));for(const P of S.props){const m=propObjs[P.id];if(m&&rc.intersectObject(m,true).some(h=>h.object.isMesh)){L.push([A.name,PROPS[P.type].ar]);break}}}
+ return L.length?'⚠️ ال'+L[0][1]+' مغطي '+[...new Set(L.map(x=>x[0]))].join(' و')+' في آخر اللقطة. لفّ الكاميرا من «🎥 حرّك الكاميرا»':''}
 /* الكادر يوسع بالقدر اللي يبيّن الناس وحاجتهم */
 function fitAll(){const c=S.cam,pts=[];for(const A of S.actors){const h=A.h||1,u=(A.j||{}).up||0;if(lying(A)){const f=FW(A.rot);[-1,.9].forEach(k=>{pts.push([A.x+f[0]*k,u,A.z+f[1]*k],[A.x+f[0]*k,u+.45,A.z+f[1]*k])})}else[[-.35,0],[.35,0],[0,0]].forEach(([a])=>{const r=camRight();pts.push([A.x+r[0]*a,.02,A.z+r[1]*a],[A.x+r[0]*a,1.85*h+u,A.z+r[1]*a])})}
  for(const P of S.props){if(!S.actors.some(A=>Math.hypot(A.x-P.x,A.z-P.z)<2.4))continue;const d=PROPS[P.type],y=propY(P);if((d.w>3||d.d>3)&&!S.actors.some(A=>A.onId===P.id)||d.wl)continue;[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{const q=at(P,b*d.d/2,a*d.w/2);pts.push([q.x,y,q.z],[q.x,Math.min(1.9,y+d.h),q.z])})}
@@ -1251,13 +1268,13 @@ const mvDelay=()=>{const i=mvIdx();return i?tsEff().slice(0,i).reduce((a,x)=>a+x
 const mvEnTxt=()=>{const d=rd1(mvDelay()),m=(MOVES[S.move]||MOVES.still)[1];return d?'The camera stays completely locked off for the first '+d+' seconds, then makes one single move until the end: '+m:m};
 function mvUi(){const on=tsOk()&&S.xmode!=='state'&&S.ts.length>1&&!['still','hand'].includes(S.move);$('mvStRow').style.display=on?'':'none';if(!on||document.activeElement===$('mvSt'))return;const e=$('mvSt');e.innerHTML='<option value="0">من أول اللقطة</option>'+S.ts.map((x,i)=>i?`<option value="${i}">مع: ${CORE.esc(x.l)}</option>`:'').join('');e.value=String(mvIdx())}
 let stH='';function stUi(){const b=$('stT');if(!b)return;mvUi();let h='';if(tsOk()&&S.xmode!=='state'){const E=tsEff(),sum=rd1(E.reduce((a,x)=>a+x,0)),rest=rd1(S.dur-sum);
-  h='<h3 style="margin-top:10px">⏱️ وقت كل حركة</h3>'+S.ts.map((x,i)=>`<div class="stR"><span>${i+1}. ${CORE.esc(x.l)}</span><button type="button" data-tq="${i}" data-by="-0.5" aria-label="قلّل نص ثانية">−</button><b>${rd1(E[i])} ث</b><button type="button" data-tq="${i}" data-by="0.5" aria-label="زوّد نص ثانية">+</button></div>`).join('')+`<div class="m">مدة اللقطة: <b>${S.dur} ث</b>${rest>=.1?' (آخر '+rest+' ث ثابتين على الوضع الأخير)':''}</div><div class="row"><button class="sm" type="button" data-tplay="1">🔁 شوفها بالأوقات</button>${S.tsc?'<button class="sm" type="button" data-teven="1">↺ قسّم بالتساوي</button>':''}</div>`}
+  h='<h3 style="margin-top:10px">⏱️ وقت كل حركة</h3>'+S.ts.map((x,i)=>`<div class="stR"><span>${i+1}. ${CORE.esc(x.l)}</span><button type="button" data-tq="${i}" data-by="-0.5" aria-label="قلّل نص ثانية">−</button><b>${rd1(E[i])} ث</b><button type="button" data-tq="${i}" data-by="0.5" aria-label="زوّد نص ثانية">+</button></div>`).join('')+`<div class="m">مدة اللقطة: <b>${S.dur} ث</b>${rest>=.1?' (آخر '+rest+' ث ثابتين على الوضع الأخير)':''}</div>${S.ts.length>3?'<div class="warn" style="display:block">⚠️ '+S.ts.length+' حركات كتير على لقطة واحدة، ومولّد الفيديو بيتلخبط. الأفضل كل لقطة حركة أو اتنين، وبعدها «🆕 لقطة جديدة».</div>':''}<div class="row"><button class="sm" type="button" data-tplay="1">🔁 شوفها بالأوقات</button>${S.tsc?'<button class="sm" type="button" data-teven="1">↺ قسّم بالتساوي</button>':''}</div>`}
  if(h===stH)return;stH=h;b.innerHTML=h;b.style.display=h?'':'none'}
 /* ===== 🎥 اقتراح المصوّر: حركة كاميرا واحدة بسبب وتوقيت، ومفيش حاجة بتتغير غير بعد «طبّق» ===== */
 const CM_SYS=()=>`You are a world-class director of photography and film director. Choose ONE camera move for ONE short AI-generated video shot. Reply with one JSON object only: {"move":"<id>","on":"<exact character name or empty>","start":<number of the action when the camera starts moving, 1 = from the beginning>,"why":"<one short sentence in simple Egyptian Arabic: the dramatic reason>","split":"<empty, or one short Egyptian Arabic sentence if this really needs two separate shots>"}
 MOVES: ${Object.entries(MOVES).filter(([k])=>k!=='path').map(([k,m])=>k+' = '+m[1]).join(' ')}
 RULES: The move must serve the emotion or reveal of the scene, never decoration; "still" is a strong professional choice. Exactly one move per shot. If any action is a hit, shove, grab, fight or fall, use only "still" or "push"; prefer that the push starts AFTER the impact, on the reaction. "on" is only for "push": the person whose face matters at the end; otherwise empty. Do not move the camera for the sake of it when people move a lot. If the story needs two angles, keep one simple move and say it in "split". Mention in "why" only the move you chose. Never write English words or move ids in "why".`;
-const HITX=/punch|slap|kick|stab|shoot|strangl|kill|attack|hit|push|shove|grab|fight|fall|collaps|drag|يضرب|يزق|يقع|لكم|قلم|خناق|يمسك/i;
+const HITX=/drives the head|jumps .*at |charges|punch|slap|kick|stab|shoot|strangl|kill|attack|hit|push|shove|grab|fight|fall|collaps|drag|يضرب|يزق|يقع|لكم|قلم|خناق|يمسك/i;
 const cmLines=()=>(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean),cmHit=()=>HITX.test(cmLines().map(x=>x+' '+((S.xen||{})[x]||'')).join(' ')+' '+Object.values(S.steps||{}).map(x=>x&&ACTS[x.v]&&x.a?ACTS[x.v].en:'').join(' '));
 let cmCur=null,cmNo=[],cmBusy=0,cmTok=0;const cmSig=()=>JSON.stringify([S.extra,S.actors.map(a=>[a.id,a.name]),(S.ts||[]).map(x=>x.l),S.xmode]);
 function cmHide(){cmCur=null;cmNo=[];cmTok++;cmBusy=0;const b=$('cmBox');if(b)b.style.display='none'}
@@ -1379,7 +1396,7 @@ async function runDolls0(state,ex,only){const pre=JSON.stringify(S);
   if($('fitX').checked)fit=fitAll();const end=S.actors;S.actors=JSON.parse(st0);syncActors();S.snapA=null;await snap('A');S.snapA.run=1;S.actors=end;syncActors();await snap('B');S.snapB.run=1;lastFr=S.fr=[st0].concat(R.frames);tsMake(R.steps,!only&&S.tsc&&S.ts?(()=>{const E=tsEff();return S.ts.map((x,i)=>({l:x.l,t:E[i]}))})():null)}
  else if(R.ok){S.snapA=S.snapB=null;window._fullA=window._fullB=null;$('pConv').value='';lastFr=[start].concat(R.frames);S.fr=S.ts=null;S.tsc=0;if($('fitX').checked)fit=fitAll()}
  const failed=failMsg(R);if(!R.ok){const x=S.extra;S=JSON.parse(pre);if(ex==null)S.extra=x}else S.xmode=state?'state':'move';syncActors();syncProps();save();req();
- $('actRep').style.display='block';$('actRep').textContent=R.rep.concat(fit?[fit]:[]).join('\n')+(R.ok?state?'\n\n📌 الدمى بقت في الوضع ده من أول اللقطة.':'\n\n📸 اتصوّرت البداية والنهاية.':'\n\nما اتنفذش حاجة.');
+ $('actRep').style.display='block';let hb='';if(R.ok)try{hb=hidBy()}catch(e){}$('actRep').textContent=R.rep.concat(fit?[fit]:[],hb?[hb]:[]).join('\n')+(R.ok?state?'\n\n📌 الدمى بقت في الوضع ده من أول اللقطة.':'\n\n📸 اتصوّرت البداية والنهاية.':'\n\nما اتنفذش حاجة.');
  renderAll();tmDraw();buildPrompts();$('playX').style.display=R.ok?'':'none';if(R.ok)playFr(lastFr);$('extraAct').value=S.extra||'';$('qRep').style.display=failed?'block':'none';$('qRep').textContent=failed;showStage();toast(R.ok?failed?'اتنفّذ جزء، وفيه سطر ما اتفهمش':'اتنفّذ على الدمى ✓':'ما اتنفّذش. السبب تحت المسرح',3000);return!!R.ok}
 $('joinX').onclick=()=>{joinRun();toast('🔗 الحركتين بقوا في لقطة واحدة: البداية من قبل الأولى والنهاية بعد التانية',3500)};
 /* زوّدت سطر تحت سطور اتنفّذت؟ السطر الجديد بس هو اللي يتنفّذ */

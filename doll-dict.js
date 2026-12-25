@@ -38,6 +38,7 @@ POSES:{
  cough:{ar:'بيكح',en:'coughing into the fist',x:1,lean:18,aRF:60,eR:130,hP:16,aLF:20,eL:95,aLS:-18},
  aim:{ar:'مصوّب',en:'aiming forward with both arms extended',x:1,aRF:88,eR:2,aLF:84,aLS:-16,eL:14,hL:12,hR:-12,kL:8},
  stab:{ar:'بيهجم بإيده',en:'lunging forward with one arm thrust out',x:1,g:1,aRF:70,eR:24,lean:16,hL:24,kL:22,hR:-16,aLF:30,eL:70},
+ mount:{ar:'راكع فوقه',en:'kneeling over the other person, both arms driving downward',x:1,g:1,ns:1,kL:90,kR:90,lean:38,aLF:62,aRF:78,eL:18,eR:40,hP:12},
  throwp:{ar:'بيرمي',en:'arm cocked back over the shoulder, throwing',x:1,g:1,aRF:148,eR:44,lean:-8,hL:25,kL:20,hR:-15,aLF:62,eL:20},
  pick:{ar:'موطي ياخد حاجة',en:'bending down to pick something up from the floor',x:1,g:1,ns:1,lean:62,hL:58,hR:52,kL:92,kR:88,aRF:80,eR:8,aLF:30,eL:60},
  work:{ar:'بيشتغل بإيديه',en:'working with both hands in front at waist height, looking down',x:1,aLF:46,aRF:46,eL:50,eR:50,lean:10,hP:22},
@@ -80,6 +81,7 @@ PROPS:{
 /* في الإيد: s مقاس [عرض، طول، عمق]، v=1 يفضل واقف مهما كانت الإيد */
 HOLD:{phone:{ar:'موبايل',en:'a phone',s:[.07,.15,.012],c:'#0f172a'},cup:{ar:'كوباية',en:'a cup',s:[.07,.11,.07],c:'#f8fafc',v:1},book:{ar:'كتاب',en:'an open book',s:[.3,.22,.03],c:'#b91c1c'},
  knife:{ar:'سكينة',en:'a knife',s:[.03,.26,.012],c:'#cbd5e1',wp:1},gun:{ar:'مسدس',en:'a handgun',s:[.03,.2,.09],c:'#1f2937',wp:1},stick:{ar:'عصاية',en:'a wooden stick',s:[.035,.85,.035],c:'#92400e',wp:1,v:1},
+ bottle:{ar:'زجاجة',en:'a small glass bottle',s:[.07,.2,.07],c:'#92400e'},
  broom:{ar:'مقشة',en:'a broom',s:[.035,1.15,.035],c:'#a16207',v:1},bag:{ar:'شنطة',en:'a bag',s:[.36,.28,.16],c:'#92400e',v:1},medicine:{ar:'علبة دوا',en:'a medicine box',s:[.13,.08,.06],c:'#22c55e'},
  camera:{ar:'كاميرا',en:'a camera',s:[.14,.1,.09],c:'#111827'},money:{ar:'فلوس',en:'banknotes',s:[.15,.07,.01],c:'#16a34a'},key:{ar:'مفتاح',en:'a key',s:[.02,.08,.01],c:'#eab308'},pen:{ar:'قلم',en:'a pen',s:[.014,.15,.014],c:'#111827'},
  paper:{ar:'ورقة',en:'a sheet of paper',s:[.21,.28,.004],c:'#ffffff'},plate:{ar:'طبق',en:'a plate of food',s:[.26,.04,.26],c:'#fef3c7',v:1},flower:{ar:'ورد',en:'a bunch of flowers',s:[.14,.3,.14],c:'#ec4899',v:1},ball:{ar:'كورة',en:'a ball',s:[.22,.22,.22],c:'#f97316'},box:{ar:'صندوق',en:'a cardboard box',s:[.42,.3,.32],c:'#b08a55',v:1},syringe:{ar:'سرنجة',en:'a syringe',s:[.02,.15,.02],c:'#e0f2fe'},cig:{ar:'سيجارة',en:'a cigarette',s:[.01,.08,.01],c:'#ffffff'},umbrella:{ar:'شمسية',en:'an umbrella',s:[.03,.9,.03],c:'#2563eb',v:1}},
@@ -89,7 +91,7 @@ OBJS:[
  ['chair','كرسي|مقعد','p'],['sofa','كنبه|اريكه|انتريه|صوفا','p'],['bench','دكه|بنش','p'],['counter','كاونتر|بنك الصيدليه','p'],['door','باب','p'],['window','شباك|نافذه','p'],['wardrobe','دولاب|خزانه','p'],['shelf','رف|ارفف|رفوف','p'],['fridge','تلاجه|ثلاجه','p'],['stove','بوتاجاز|فرن|موقد','p'],['sink','حوض|مغسله','p'],['mirror','مرايه|مراه|مراية','p'],
  ['tree','شجره','p'],['car','عربيه|سياره','p'],['bike','عجله|دراجه|بسكلته','p'],['lamp','اباجوره|لمبه|مصباح','p'],['laptop','لابتوب|كمبيوتر|حاسوب','p'],
  ['phone','موبايل|تليفون|تلفون|هاتف|محمول|جوال','ph'],['cup','كوبايه|كوب|فنجان|كاس|كاسه|مج','ph'],['book','كتاب|كشكول|مصحف|روايه|مجله','ph'],['bag','شنطه|حقيبه','ph'],['plate','طبق|صحن|اكل|طعام','ph'],['medicine','علبه دوا|علبه الدوا|دوا|دواء|ادويه|برشام','ph'],['ball','كوره|كره','ph'],['flower','ورد|ورده|زهور|بوكيه','ph'],['box','صندوق|كرتونه','ph'],
- ['knife','سكينه|سكين|مطوه','h'],['gun','مسدس|طبنجه|سلاح|بندقيه','h'],['stick','عصايه|عصا|شومه','h'],['broom','مقشه|مكنسه','h'],['camera','كاميرا تصوير','h'],['money','فلوس|نقود|مال','h'],['key','مفتاح|مفاتيح','h'],['pen','قلم','h'],['paper','ورقه|روشته|جواب|رساله|جورنال|جريده','h'],['syringe','سرنجه|حقنه|ابره','h'],['cig','سيجاره|سجاره','h'],['umbrella','شمسيه|مظله','h']],
+ ['knife','سكينه|سكين|مطوه','h'],['gun','مسدس|طبنجه|سلاح|بندقيه','h'],['stick','عصايه|عصا|شومه','h'],['broom','مقشه|مكنسه','h'],['camera','كاميرا تصوير','h'],['money','فلوس|نقود|مال','h'],['key','مفتاح|مفاتيح','h'],['pen','قلم','h'],['paper','ورقه|روشته|جواب|رساله|جورنال|جريده','h'],['bottle','زجاجه دوا|زجاجه دواء|زجاجه دواو|زجاجه|ازازه|قزازه|برطمان','h'],['syringe','سرنجه|حقنه|ابره','h'],['cig','سيجاره|سجاره','h'],['umbrella','شمسيه|مظله','h']],
 VERBS:[
  /* راحة وجلوس */
  ['sleep','rest','ينام|نايم|يغفو|ينعس|ينيم نفسه','is asleep {o}',{b:'lie',p:'sleep',o:['bed','sofa','bench'],op:'على'}],
@@ -108,7 +110,7 @@ VERBS:[
  ['enter','move','يدخل','comes in through the door',{b:'go',def:'door',o:['door'],op:'من',inn:1}],
  ['exit','move','يخرج|يغادر','walks out through the door',{b:'go',def:'door',o:['door'],op:'من',back:1}],
  ['back','move','يرجع لورا|يتراجع','steps backward',{b:'back',p:'afraid'}],
- ['jump','move','ينط|يقفز','jumps',{p:'jump'}],
+ ['jump','move','ينط|يقفز|يقفذ|يرمي نفسه','jumps {o}{att}',{p:'jump',b:'leap',t:1,tp:'على',o:['counter','table','desk'],op:'من فوق'}],
  ['crawl','move','يزحف|يحبي','crawls on the floor',{p:'crawl'}],
  ['dance','move','يرقص','dances',{p:'dance'}],
  ['turn','move','يلف|يلتفت|يستدير|يواجه','turns {tface}',{b:'look',t:1,tp:'ناحية',o:['door','window','tv'],op:'ناحية'}],
@@ -118,7 +120,7 @@ VERBS:[
  ['trip','move','يقع|وقع|يسقط|يتكعبل|يتعثر','falls to the ground',{p:'fallen'}],
  ['stagger','move','يترنح|يدوخ','staggers off balance',{p:'stagger'}],
  /* كلام وإحساس */
- ['talk','talk','يتكلم|يقول|يحكي|يتحدث|يرد|يسال|يكلم|يشرح','talks {tto}',{up:1,p:'talk',b:'face',t:1,tp:'مع'}],
+ ['talk','talk','يتكلم|يتبادل الكلام|يتبادل الحديث|يقول|يحكي|يتحدث|يرد|يسال|يكلم|يشرح','talks {tto}',{up:1,p:'talk',b:'face',t:1,tp:'مع'}],
  ['whisper','talk','يوشوش|يهمس','whispers to {t}',{p:'whisper',b:'near',d:.5,t:2,tp:'لـ'}],
  ['shout','talk','يزعق|يصرخ|يصيح|ينادي','shouts {tto}',{up:1,p:'shout',b:'face',t:1,tp:'في'}],
  ['nod','talk','يهز راسه|يهز دماغه|يومئ براسه|يوافق براسه','nods {tat}',{up:1,p:'nod',b:'face',t:1,tp:'لـ'}],
@@ -162,12 +164,13 @@ VERBS:[
  ['put','day','يحط|يضع','puts {o} down{surf}',{p:'work',b:'put',o:['cup','book','plate','medicine','bag','phone'],op:''}],
  ['pick','day','ياخد|يلتقط|يشيل من الارض|يتناول من الارض','picks up {o}',{p:'pick',b:'take',o:['ball','bag','book','box','phone'],op:''}],
  ['carryobj','day','يشيل|يحمل','carries {o}',{p:'hold2',b:'carry',t:1,o:['box','bag','plate'],op:'',def2:'box'}],
- ['throw','day','يرمي|يقذف|يحدف','throws {o}{att}',{p:'throwp',b:'face',t:1,tp:'على',hold:'ball',o:['ball','book','cup'],op:''}],
+ ['throw','day','يرمي|يقذف|يحدف|يلقي','throws {o}{att}',{p:'throwp',b:'face',t:1,tp:'على',hold:'ball',o:['bottle','ball','book','cup'],op:''}],
+ ['draw','day','يطلع من جيبه|يطلع من هدومه|يطلع|يسحب|يشهر|يستل','pulls out {o}',{up:1,p:'give',b:'hold',o:['gun','knife','phone','money','key'],op:'',def:'phone'}],
  ['cough','day','يكح|يسعل|يعطس','coughs into the fist',{up:1,p:'cough'}],
  ['hold','day','يمسك|ماسك','holds {o}',{up:1,p:'give',b:'hold',t:1,o:['cup','phone','book','bag','flower','stick'],op:''}],
  /* مع شخص */
  ['hug','pair','يحضن|يعانق|ياخد في حضنه','hugs {t}',{p:'hug',r:'hug',b:'near',d:.42,t:2}],
- ['shake','pair','يسلم|يصافح','shakes hands with {t}',{p:'shake',r:'shake',b:'near',d:.95,t:2,tp:'على'}],
+ ['shake','pair','يسلم|يصافح|يتصافح|يتسالم','shakes hands with {t}',{p:'shake',r:'shake',b:'near',d:.95,t:2,tp:'على'}],
  ['give','pair','يدي|يعطي|يناول|يقدم','hands {o} to {t}',{p:'give',r:'give',b:'near',d:1,t:2,tp:'لـ',o:['medicine','cup','money','flower','book','paper'],op:'',hold:'box'}],
  ['calm','pair','يطبطب|يهدي|يواسي','comforts {t}, hand on the shoulder',{p:'shake',b:'near',d:.62,t:2,tp:'على'}],
  ['lean','rest','يسند على|يتسند على|يتكي على|يميل على|ساند على','leans on {o}',{b:'lean',p:'leanon',t:1,o:['desk','counter','table','fridge','wardrobe','shelf'],op:'على'}],
@@ -176,6 +179,8 @@ VERBS:[
  ['carrykid','pair','يشيل طفل|يشيل بنته|يشيل ابنه','carries {t} in both arms',{b:'kid',t:2}],
  /* خناق وخطر: من غير دم أو جروح ظاهرة */
  ['fight','fight','يتشاجر|يتخانق|يتعارك|يتقاتل|يتخانقوا','squares up to fight {t}',{p:'guard',r:'guard',b:'near',d:.95,t:2,tp:'مع'}],
+ ['brawl','fight','يتبادل اللكمات|يتبادل|يتبادل لكمات|يتبادل الضرب|يتبادل الضربات|يضربوا بعض','exchanges punches with {t}',{p:'punch',r:'guard',b:'near',d:.85,t:2,tp:'مع'}],
+ ['slam','fight','يخبط راس|يخبط دماغ|يضرب راس|يضرب دماغ|يرزع راس|يرزع دماغ','drives the head of {t} down toward the ground; the contact itself is not shown',{p:'mount',r:'dead',b:'near',d:.6,t:2,gf:1,kill:1}],
  ['punch','fight','يضرب|يلكم|يضرب بوكس|يرمي لكمة|يدي لكمة|يوجه لكمة|يرمي بوكس','throws a punch at {t}',{p:'punch',r:'stagger',b:'near',d:.85,t:2,arm:'stab'}],
  ['slap','fight','يضرب بالقلم|يصفع','swings a slap at {t}',{p:'punch',r:'stagger',b:'near',d:.75,t:2}],
  ['kick','fight','يركل|يرفس|يشلت','kicks {t}',{p:'kick',r:'stagger',b:'near',d:1.05,t:2}],
@@ -190,7 +195,7 @@ VERBS:[
  ['faint','fight','يغمي عليه|يفقد الوعي','faints and falls to the ground',{b:'die',p:'dead'}],
  ['hurt','fight','يتالم|يتوجع|موجوع|يتصاب','doubles over in pain',{p:'hurt'}],
  ['hide','fight','يستخبي|يختبي|يتداري','hides behind {o}',{p:'crouch',b:'hide',def:'sofa',o:['sofa','door','car','tree','counter'],op:'ورا'}],
- ['attack','fight','يهاجم|يهجم','charges at {t}',{p:'stab',r:'afraid',b:'near',d:1.1,t:2,tp:'على'}],
+ ['attack','fight','يهاجم|يهجم|ينقض','charges at {t}',{p:'stab',r:'afraid',b:'near',d:1.1,t:2,tp:'على'}],
  /* شغل وصيدلية */
  ['sell','work','يبيع|يصرف الدوا|يصرف الروشته','hands a medicine box to {t} across the counter',{p:'give',r:'give',b:'counter',t:1,tp:'لـ',hold:'medicine'}],
  ['examine','work','يكشف|يفحص|يعاين','leans in to examine {t}',{p:'work',b:'near',d:.7,t:2,tp:'على'}],
