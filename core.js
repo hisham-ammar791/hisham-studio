@@ -350,6 +350,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  ${L?'':`<label class="l">🖼️ الصورة ${t==='frames'?'(صورة المرجع)':'(مرجع)'}</label>${x.img?`<img src="${x.img}" style="max-width:100%;border-radius:10px">`:''}<input type="file" accept="image/*" data-eimg>`}
  ${t==='props'?`<button class="b bl" data-ex="sheet">📋 أمر صورة مرجع للأداة</button>`:''}
  ${id&&(t==='chars'||t==='places')?C.framesOfHtml(t,id):''}
+ ${id&&t==='places'&&C.viewKit?`<button class="b g" data-kit="${id}" style="width:100%">🧭 صور المكان من كل الجهات</button>`:''}
  ${id&&t!=='frames'?`<button class="b" data-ex="vers" style="border-color:#a78bfa">👔 النسخ (${(x.vers||[]).length}) لبس أو سن أو شكل تاني</button>`:''}
  <div style="display:flex;gap:6px;margin-top:10px"><button class="b g" data-ex="save" style="flex:2">💾 حفظ</button>${id?'<button class="b r" data-ex="del">🗑️</button>':''}<button class="b" data-ex="x" style="flex:1">إلغاء</button></div></div>`;
  document.body.appendChild(o);
@@ -377,7 +378,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   if(a==='sheet'&&t==='props'){C.copy(C.propRefPrompt(x),'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='sheet'){C.copy(t==='chars'?`Character reference sheet, full body front view + 3/4 view + side view + close-up face, neutral pose, plain light grey background, consistent design. Character: ${x.name}. Look (Arabic description, translate faithfully): ${x.look||''}. No text, no watermark.`:t==='props'?`Product/prop reference image on a plain light grey background, front and 3/4 view, true colors and scale details. Prop: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No watermark.`:`Wide establishing reference image of a location, no people, clear layout. Location: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No text, no watermark.`,'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='del'){if(!confirm('تمسح «'+(x.name||'')+'» من المكتبة؟ (هيتشال من كل الاستوديوهات)'))return;C.lib[t]=C.lib[t].filter(y=>y.id!==x.id);C.libSave();C.idb.del('voice:'+x.id);o.remove();C._castR&&C._castR();return}
-  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x.works=C.splitWorks(x.worksTxt);delete x.worksTxt;x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
+  if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x.works=C.splitWorks(x.worksTxt);delete x.worksTxt;x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);/* صور الجهات بتتحفظ من شاشتها، فما نرجعش نسخة قديمة فوقها */if(k>=0&&t==='places'){const o=C.lib[t][k];x.walls=o.walls;x.refs=x.refs||{};['n','e','s','w','top'].forEach(q=>{const v=(o.refs||{})['v_'+q];if(v)x.refs['v_'+q]=v;else delete x.refs['v_'+q]});if(!x.img&&o.img)x.img=o.img}if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
    if(!id&&C._castP){const P=C._castP();C.selOf(P)[t].push(x.id);C._castS&&C._castS()}o.remove();C.toast('اتحفظ ✓');C._castR&&C._castR()}}}
 /* ================= 📚 مكتبة الإنتاج (Production Bible): أدوار الخبراء + أكواد @ + نسخ + باكدج لأي أداة + حفظ Drive والكمبيوتر ================= */
 const KINDS=['chars','places','props','frames'];

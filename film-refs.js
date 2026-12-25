@@ -40,7 +40,7 @@ window.needCard=function(i){const L=need(i);if(!L.length)return '';const ok=L.fi
  <div style="flex:1;min-width:0;font-size:14px;line-height:1.5">${x.no?'<b>'+x.no+'.</b> ':''}${esc(x.t)}${x.over!==undefined?`<div class="m">مش هتترفع: ${esc(x.over)}</div>`:x.mk?`<div class="m" style="color:${x.img?'#7dd3fc':'#fcd34d'}">${x.img?'ارفعها مع أمر صورة البداية، مش مع الفيديو':'ناقصة، ومحتاجينها عشان نعمل صورة البداية'}</div>`:x.mot?'<div class="m">احفظه من كارت فيديو الحركة وارفعه مع الأمر</div>':x.img?'':`<div class="m" style="color:#fcd34d">${esc(x.why)}</div>`}</div>
  ${x.no?`${x.aud?'':`<button class="b" data-nd="c:${i}:${k}" title="انسخ الصورة" aria-label="انسخ الصورة" style="margin:0;flex:none">📋</button>`}<button class="b" data-nd="s:${i}:${k}" title="احفظ الصورة" aria-label="احفظ الصورة" style="margin:0;flex:none">💾</button>`:x.img||x.over!==undefined?'':(window.WF&&!x.wait?`<button class="b" data-rpk="${i}:${k}" style="margin:0;flex:none" title="اختار من ملفات العمل" aria-label="اختار من ملفات العمل">🗂️</button>`:'')+fixBtn(x,i)}</div>`).join('')}
  <button class="b g" data-nd="go:${i}" style="width:100%;margin-top:6px;padding:12px">📋💾 انسخ الأمر واحفظ الصور (${ok})</button>
- ${window.refPickBox?window.refPickBox(i):''}${window.pickLine?window.pickLine(i):''}</div>`};
+ ${window.viewCard?window.viewCard(i):''}${window.refPickBox?window.refPickBox(i):''}${window.pickLine?window.pickLine(i):''}</div>`};
 
 /* التنبيه: بيرجع true لو اختار يكمّل برضه */
 function warn(i){const M=miss(i);if(!M.length)return Promise.resolve(true);return new Promise(res=>{const old=document.getElementById('ndWarn');if(old)old.remove();

@@ -55,7 +55,7 @@ async function ids(P,ns){let ch=false;const name=(P.wname||'').trim();
  if(!P.wid){const L=await WF.works(),m=name&&L.find(w=>w.ns===ns&&w.name===name);if(P.wid)return ch;P.wid=m?m.id:uid('w');ch=true}
  const old=await WF.work(P.wid),used=new Set(),now=new Set((P.shots||[]).map(s=>s.sid).filter(Boolean));
  (P.shots||[]).forEach((s,i)=>{if(s.sid&&!used.has(s.sid)){used.add(s.sid);return}const o=!s.sid&&old&&old.shots&&old.shots[i]&&old.shots[i].sid;s.sid=o&&!used.has(o)&&!now.has(o)?o:uid('s');used.add(s.sid);ch=true});return ch}
-const who=(P,s)=>{try{const r=C.shotCast(P,s);return {ch:r.chars.map(c=>c.name),pl:r.places.map(c=>c.name)}}catch(e){return {}}};
+const who=(P,s)=>{try{const r=C.shotCast(P,s);return {ch:r.chars.map(c=>c.name),pl:r.places.slice(0,1).map(c=>c.base||c.name)}}catch(e){return {}}};
 let busy=null,again=null;
 async function capture(P,ns){if(!P||!has(P))return;if(busy){again=[P,ns];return busy}busy=(async()=>{try{
  if(await ids(P,ns)&&PG()&&PG().st.get()===P)C.persist('hs_'+ns,JSON.stringify(P));
