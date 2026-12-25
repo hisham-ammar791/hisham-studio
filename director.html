@@ -283,7 +283,7 @@ body.big #jy.on{display:block}
  <button id="ssNo">إلغاء</button></div></div>
 
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="doll-dict.js"></script><script src="maket.js"></script><script src="three.min.js"></script><script src="place3d.js"></script>
+<script src="doll-dict.js"></script><script src="maket.js"></script><script src="three.min.js"></script><script src="place3d.js"></script><script src="exact.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -1010,7 +1010,11 @@ $('camPre').querySelectorAll('button').forEach((b,i)=>{const k=['eye','two','ots
 /* ===== صورة البداية والنهاية ===== */
 function capture(){const ns=S.showNames;S.showNames=false;syncActors();const ov=S.thirds;render();let url='';try{url=cv.toDataURL('image/jpeg',.9)}catch(e){}S.showNames=ns;syncActors();req();return url}
 function thumb(url,w){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=im.height/im.width;c.width=w;c.height=Math.round(w*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res('');im.src=url})}
-async function snap(which){const url=capture();const small=await thumb(url,360);const st={actors:JSON.parse(JSON.stringify(S.actors)),img:small,sig:snapSig()};S['snap'+which]=st;window['_full'+which]=url;save();renderAll();buildPrompts();try{$('pConv').value=convPrompt(which)}catch(e){}toast(which==='A'?'اتصوّرت صورة البداية ✓':'اتصوّرت صورة النهاية ✓')}
+/* 📐 خريطة العمق من نفس كاميرا الصورة، وصورة المكان الحقيقي للخامات: بيروحوا لوحدهم آخر المرفقات */
+function depthNow(){try{const ns=S.showNames;S.showNames=false;syncActors();applyCam();applyLight();cutaway();const w=cv.width,h=cv.height,k=Math.min(1,1280/Math.max(w,h)),W=Math.round(w*k),H=Math.round(h*k),gv=grid.visible;grid.visible=false;const z=EXACT.raw({T:THREE,R,scene,cam,w:W,h:H});grid.visible=gv;S.showNames=ns;syncActors();req();return EXACT.gray(z,W,H)}catch(e){return ''}}
+function placePic(){const x=S.libPlace&&S.place==='custom'&&((CORE.lib||{}).places||[]).find(p=>p.id===S.libPlace);if(!x)return '';const k='nwse'[((Math.round((S.cam.az||0)/90)%4)+4)%4],r=x.refs||{};return r['v_'+k]||x.img||r.v_n||''}
+const EXN=()=>'\n\nEXTRA GUIDES (the last attached images)\n- depth-map: grayscale depth of exactly the same frame as Image 1 (white = near, black = far). Use it to keep the distances, sizes and overlaps of Image 1. It must not appear in the result.'+(placePic()?'\n- place-photo: the real place. Take only its materials, colors, products and light. Image 1 still decides the camera and where everything stands.':'');
+async function snap(which){const url=capture();window['_dep'+which]=depthNow();const small=await thumb(url,360);const st={actors:JSON.parse(JSON.stringify(S.actors)),img:small,sig:snapSig()};S['snap'+which]=st;window['_full'+which]=url;save();renderAll();buildPrompts();try{$('pConv').value=convPrompt(which)}catch(e){}toast(which==='A'?'اتصوّرت صورة البداية ✓':'اتصوّرت صورة النهاية ✓')}
 $('capA').onclick=()=>snap('A');$('capB').onclick=()=>snap('B');
 const useSnap=w=>{const s=S['snap'+w];if(!s){toast('لسه ما صوّرتهاش');return}snapHist();S.actors=JSON.parse(JSON.stringify(s.actors));syncActors();save();req();renderAll()};
 $('useA').onclick=()=>useSnap('A');$('useB').onclick=()=>useSnap('B');
@@ -2119,11 +2123,12 @@ $('camPaste').onclick=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('hs_
 /* ===== لوحة الإرسال الموحّدة ===== */
 async function urlFile(url,name){try{const b=await (await fetch(url)).blob();return new File([b],name,{type:b.type||'image/jpeg'})}catch(e){return null}}
 async function snapFiles(which,withRefs){const st=S['snap'+which];if(!st)return[];const fs=[];
- let url=window['_full'+which];if(!url){const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(st.actors));syncActors();url=capture();S.actors=JSON.parse(keep);syncActors();req()}
+ let url=window['_full'+which],dep=window['_dep'+which]||'';if(!url){const keep=JSON.stringify(S.actors);S.actors=JSON.parse(JSON.stringify(st.actors));syncActors();url=capture();dep=depthNow();S.actors=JSON.parse(keep);syncActors();req()}
  const f=await urlFile(url,(which==='A'?'1-start':'1-end')+'-mannequins.jpg');if(f)fs.push(f);
  if(withRefs){let n=1;for(const A of st.actors){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img)){const r=await urlFile(c.img,(++n)+'-ref-'+(A.name||'char').replace(/[^\p{L}\p{N}]+/gu,'_')+'.jpg');if(r)fs.push(r)}}
   if(S.sketch&&S.sketch.mode==='img'&&hasSketch()){try{const b=await new Promise(r=>skc.toBlob(r,'image/jpeg',.85));if(b)fs.push(new File([b],(++n)+'-layout-sketch.jpg',{type:'image/jpeg'}))}catch(e){}}
-  if(which==='A'&&mimRef&&mimPoseOK){const r=await urlFile(mimRef,(++n)+'-pose-photo.jpg');if(r)fs.push(r)}}
+  if(which==='A'&&mimRef&&mimPoseOK){const r=await urlFile(mimRef,(++n)+'-pose-photo.jpg');if(r)fs.push(r)}
+  if(dep){const r=await urlFile(dep,(++n)+'-depth-map.png');if(r)fs.push(r)}const pp=placePic();if(pp){const r=await urlFile(pp,(++n)+'-place-photo.jpg');if(r)fs.push(r)}}
  return fs}
 let SS=null;
 function sendSheet(title,text,getFiles){SS={text,getFiles};$('ssT').textContent=title;
@@ -2140,10 +2145,10 @@ $('ssSave').onclick=async()=>{ssClose();if(SS.text)await CORE.copy(SS.text,'ات
  for(const f of files){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await new Promise(r=>setTimeout(r,350))}
  toast('اتحفظت '+files.length+' صورة ✓ ارفعها في نفس المحادثة بالترتيب (1 هي الدمى)'+(SS.text?' والصق البرومبت':''),5000)};
 const needSnap=w=>{if(S['snap'+w])return true;toast(w==='A'?'صوّر صورة البداية الأول':'صوّر صورة النهاية الأول');return false};
-$('cvA').onclick=()=>{if(!needSnap('A'))return;const t=convPrompt('A');$('pConv').value=t;sendSheet('🧍➡️🧑 تحويل البداية لـ ChatGPT',t,()=>snapFiles('A',true))};
-$('cvB').onclick=()=>{if(!needSnap('B'))return;const t=convPrompt('B');$('pConv').value=t;sendSheet('🧍➡️🧑 تحويل النهاية لـ ChatGPT',t,()=>snapFiles('B',true))};
-$('cpImg').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة البداية',$('pImg').value,S.snapA?()=>snapFiles('A',true):null)};
-$('cpImgB').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة النهاية',$('pImgB').value,S.snapB?()=>snapFiles('B',true):null)};
+$('cvA').onclick=()=>{if(!needSnap('A'))return;const t=convPrompt('A');$('pConv').value=t;sendSheet('🧍➡️🧑 تحويل البداية لـ ChatGPT',t+EXN(),()=>snapFiles('A',true))};
+$('cvB').onclick=()=>{if(!needSnap('B'))return;const t=convPrompt('B');$('pConv').value=t;sendSheet('🧍➡️🧑 تحويل النهاية لـ ChatGPT',t+EXN(),()=>snapFiles('B',true))};
+$('cpImg').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة البداية',$('pImg').value+(S.snapA?EXN():''),S.snapA?()=>snapFiles('A',true):null)};
+$('cpImgB').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة النهاية',$('pImgB').value+(S.snapB?EXN():''),S.snapB?()=>snapFiles('B',true):null)};
 $('cpMot').onclick=()=>{buildPrompts();sendSheet('🎬 برومبت الحركة',$('pMot').value,null)};
 $('cpBoth').onclick=()=>{buildPrompts();const t='IMAGE (first frame):\n'+$('pImg').value+($('pImgB').value?'\n\nIMAGE (last frame):\n'+$('pImgB').value:'')+'\n\nMOTION:\n'+$('pMot').value;sendSheet('📦 كل البرومبتات',t,S.snapA?async()=>(await snapFiles('A',false)).concat(S.snapB?await snapFiles('B',false):[]):null)};
 $('shA').onclick=()=>{if(needSnap('A'))sendSheet('📸 صورة البداية (الدمى)',null,()=>snapFiles('A',false))};
@@ -2156,7 +2161,7 @@ async function autoSnaps(){let auto='';if(S.camPick)camEnd();
 $('doneBtn').onclick=async()=>{const auto=await autoSnaps();buildPrompts();document.querySelector('#tabs button[data-p="shot"]').click();
  const w=S.snapB&&auto==='النهاية'?'B':'A';const t=convPrompt(w);$('pConv').value=t;
  if(auto)toast('اتصوّرت صورة '+auto+' ✓',2000);
- sendSheet(w==='A'?'✅ جاهز: تحويل البداية لـ ChatGPT':'✅ جاهز: تحويل النهاية لـ ChatGPT',t,()=>snapFiles(w,true))};
+ sendSheet(w==='A'?'✅ جاهز: تحويل البداية لـ ChatGPT':'✅ جاهز: تحويل النهاية لـ ChatGPT',t+EXN(),()=>snapFiles(w,true))};
 
 $('newShot').onclick=async()=>{mimRef='';gemPhoto='';gemHist=[];gemLines={setup:[],acts:[],frame:null};mimLock.clear();const has=S.snapA||S.snapB||(S.extra||'').trim()||hasSketch();
  if(has){$('shotName').value='قبل لقطة جديدة '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});await $('saveShot').onclick()}

@@ -113,7 +113,7 @@ const GR='#0a4a38',WD='#b98552',SHOP={look:'modern Egyptian pharmacy, cream wall
  rooms:[{name:'الصيدلية',w:6.6,d:7.2,h:3.2,wallColor:'#d9c9b6',floorColor:'#cfbfae',ceiling:'grid',openings:[{wall:'back',type:'storefront',at:0,w:4.6,h:2.75,doorW:1.8,name:'واجهة الشارع الإزاز'}]}],
  items:[{name:'حيطة المعمل البارزة',type:'column',wall:'front',at:2.44,w:1.6,h:3.2,d:1.3,color:'#d9c9b6'},{name:'باب المعمل',type:'innerdoor',x:2.35,f:2.2,face:'back'},
  {name:'رفوف الأدوية ورا الكاونتر',type:'litshelf',wall:'front',at:-.92,count:4,gap:0,w:.92,h:2.15,d:.36,color:GR},{name:'لوحة خضرا مضيئة',type:'signpanel',wall:'front',at:-.92,y:2.25,w:2.9,h:.86,d:.1,color:GR},
- {name:'شريط أخضر شمال',type:'column',wall:'front',at:-2.7,y:2.25,w:.35,h:.9,d:.05,color:GR},{name:'شريط أخضر يمين',type:'column',wall:'front',at:1.05,y:2.25,w:.35,h:.9,d:.05,color:GR},
+ {name:'شريط أخضر شمال',type:'custom',wall:'front',at:-2.7,y:2.25,w:.35,h:.9,d:.05,color:GR},{name:'شريط أخضر يمين',type:'custom',wall:'front',at:1.05,y:2.25,w:.35,h:.9,d:.05,color:GR},
  {name:'رفوف الشمال',type:'litshelf',wall:'left',at:.2,count:6,gap:0,w:1.02,h:2.3,color:WD},{name:'رفوف اليمين',type:'litshelf',wall:'right',at:.68,count:5,gap:0,w:1.02,h:2.3,color:WD},
  {name:'كاونتر الصيدلية',type:'shopcounter',x:-.75,f:1.35,face:'back',w:2.9,h:1.08,d:.72,color:GR},{name:'كمبيوتر كاشير',type:'monitor',on:'كاونتر الصيدلية',at:-.85},{name:'كمبيوتر كاشير ٢',type:'monitor',on:'كاونتر الصيدلية',at:.95},{name:'طابعة الفواتير',type:'custom',on:'كاونتر الصيدلية',at:.1,w:.2,h:.14,d:.2,color:'#17191c'},
  {name:'فوتيه أخضر',type:'sofa',x:-2.05,f:.35,face:'back',w:.78,h:.86,d:.74,color:'#1b6b55'},{name:'دواسة خضرا',type:'mat',x:-.55,f:.3,face:'back',w:1.6,d:.8,color:'#0b4a3a'},
