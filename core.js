@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro153';
+const CORE=window.CORE={};CORE.VER='html-pro154';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -758,6 +758,11 @@ C.gdUpload=async function(name,blob,props,parentId){const meta={name,parents:[pa
  const r=await f(API+'/upload/drive/v3/files?uploadType=resumable&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify(meta)});
  const loc=r.headers.get('Location');if(!loc)throw new Error('Drive ما رجّعش رابط الرفع');
  const u=await fetch(loc,{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});if(!u.ok)throw new Error('رفع الملف فشل ('+u.status+')');return (await u.json()).id};
+/* لملفات الأعمال: فولدرات جوه بعض، ورفع بنسبة تقدّم، وتأكد من الحجم */
+C.gdRoot=folder;C.gdOk=ok;C.gdJson=async(u,o)=>(await f(API+'/drive/v3/files'+u,o)).json();
+C.gdDir=async(name,parent,props)=>(await C.gdJson('?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent],appProperties:props||{}})})).id;
+C.gdSend=async function(name,blob,props,parent,onp,id,ctl){const r=await f(API+'/upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=resumable&fields=id,size',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify(id?{name}:{name,parents:[parent],appProperties:props||{}})});const loc=r.headers.get('Location');if(!loc)throw new Error('Drive ما رجّعش رابط الرفع');
+ return new Promise((yes,no)=>{const x=new XMLHttpRequest();if(ctl)ctl.stop=()=>x.abort();x.open('PUT',loc);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');x.upload.onprogress=e=>onp&&onp(e.loaded);x.onload=()=>{if(x.status<200||x.status>299)return no(new Error(x.status===403?'Drive رفض الملف، غالبًا المساحة مليانة':'رفع الملف فشل ('+x.status+')'));try{const j=JSON.parse(x.responseText);yes({id:j.id,size:+j.size||0})}catch(e){no(e)}};x.onerror=()=>no(new Error('النت قطع'));x.onabort=()=>no(new Error('وقفت الرفع'));x.send(blob)})};
 C.gdFind=async function(q){const l=await (await f(API+'/drive/v3/files?q='+encodeURIComponent(q+' and trashed=false')+'&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime,size,appProperties)')).json();return l.files||[]};
 C.gdBlob=async function(id){return await (await f(API+'/drive/v3/files/'+id+'?alt=media')).blob()};
 /* أدوات بتحفظ في مخزن لوحدها: ماكينة الإعلانات وتنفيذ بلقطات جاهزة */

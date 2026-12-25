@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ملفات الأعمال</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#10141c;color:#eef1f6;line-height:1.65}
+main{max-width:860px;margin:auto;padding:12px 12px 90px}
+h1{font-size:1.25rem;margin:0;flex:1;overflow-wrap:anywhere}
+button,.btn{background:#2f3a56;color:#fff;border:0;border-radius:9px;padding:11px 13px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.5}.primary{background:#0a7359}.red{background:#7f1d1d}
+input,select{width:100%;background:#0e1320;color:inherit;border:1px solid #37425f;border-radius:9px;padding:11px;font:inherit}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.m{color:#aab4cc;font-size:.88rem}.ok{color:#6fe0bd}.warn{color:#ffcf6b}
+.works{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;margin-top:10px}
+.wk{background:#1a2130;border:1px solid #2c3650;border-radius:12px;overflow:hidden;padding:0;text-align:start}
+.wk .cv{height:112px;background:#0e1320;display:flex;align-items:center;justify-content:center;font-size:34px}.wk img{width:100%;height:100%;object-fit:cover}
+.wk .tx{padding:9px 10px}.wk b{display:block;overflow-wrap:anywhere}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0;padding-bottom:2px}.tabs button{white-space:nowrap;padding:9px 12px}.tabs .on{background:#eef1f6;color:#10141c;font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts>*{flex:1 1 40%}
+.sh{border-top:1px solid #2c3650;padding:12px 0}.sh h2{font-size:1.02rem;margin:0}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin-top:8px}
+.f{background:#1a2130;border:1px solid #2c3650;border-radius:10px;padding:0;overflow:hidden;text-align:center;font-size:.8rem;position:relative}
+.f .cv{height:98px;background:#0e1320;display:flex;align-items:center;justify-content:center;font-size:30px}.f img{width:100%;height:100%;object-fit:cover}.f span.n{display:block;padding:5px 4px;line-height:1.35}
+.f i{position:absolute;top:4px;inset-inline-start:4px;font-style:normal;background:#000a;border-radius:6px;padding:0 5px}
+.add{border:1.5px dashed #46557a;background:transparent;display:flex;align-items:center;justify-content:center;min-height:98px;cursor:pointer;border-radius:10px;color:#c8d0e2;font-size:.85rem;text-align:center;padding:6px}
+.box{background:#1a2130;border:1px solid #2c3650;border-radius:12px;padding:12px;margin:10px 0}
+.ov{position:fixed;inset:0;background:#000d;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.pn{background:#161d2b;border-radius:16px 16px 0 0;width:100%;max-width:700px;max-height:94vh;max-height:94dvh;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.pn img,.pn video{display:block;max-width:100%;max-height:52vh;margin:8px auto;border-radius:10px;background:#000}.pn audio{width:100%;margin:10px 0}
+.pn .acts{margin-top:10px}.bar{height:9px;background:#0e1320;border-radius:6px;overflow:hidden;margin:8px 0}.bar div{height:100%;background:#22c55e;width:0}
+label.ck{display:flex;gap:9px;align-items:center;margin-top:8px}label.ck input{width:22px;height:22px;flex:none}
+</style>
+</head>
+<body>
+<main id="v"><div class="m">⏳ بفتح الملفات…</div></main>
+<script src="copyopt.js"></script><script src="core.js"></script><script src="files.js"></script>
+<script>
+(function(){
+const C=CORE,E=C.esc,$=id=>document.getElementById(id),Q=new URLSearchParams(location.search),IN=Q.get('in')&&window.parent!==window&&window.parent.WF?window.parent.WF:null;
+const NS={film:'أفلام',ad:'إعلان',song:'أغنية',doc:'وثائقي'},IC={vid:'🎞️',aud:'🎙️',mus:'🎵',img:'🖼️'},TABS=[['shot','🎬 باللقطات'],['img','🖼️ صور'],['vid','🎞️ فيديو'],['aud','🎙️ صوت'],['mus','🎵 موسيقى'],['txt','📝 نصوص']];
+let W=null,L=[],tab='shot',q='',goSid=Q.get('s');
+const mb=n=>n>=1073741824?(n/1073741824).toFixed(1)+' جيجا':n>=1048576?(n/1048576).toFixed(n<1e7?1:0)+' ميجا':Math.max(1,Math.round(n/1024))+' كيلو',cnt=n=>n===1?'ملف واحد':n===2?'ملفين':n<11?n+' ملفات':n+' ملف';
+const nameW=w=>w.name||'عمل من غير اسم',arD=s=>String(s).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),norm=s=>arD(s).toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const est=async()=>{try{const e=await navigator.storage.estimate();return e.quota?e.usage/e.quota:0}catch(e){return 0}};
+/* ---------- كل الأعمال ---------- */
+async function home(){W=null;const [ws,fs]=await Promise.all([WF.works(),WF.allFiles()]),by={};fs.forEach(f=>(by[f.w]=by[f.w]||[]).push(f));ws.sort((a,b)=>b.t-a.t);const full=await est();
+ $('v').innerHTML=`<div class="top"><a class="btn" href="index.html">↩ الرئيسية</a><h1>📁 ملفات الأعمال</h1></div>${ws.length>5?`<input id="hq" placeholder="دوّر باسم العمل">`:''}${full>.8?`<div class="box warn">⚠️ مساحة التخزين قربت تخلص (${Math.round(full*100)}٪). افتح عمل قديم، ارفعه على Drive، وبعدها امسح فيديوهاته من الموبايل.</div>`:''}
+ <div class="works" id="ws"></div>${ws.length?'':'<div class="box">لسه مفيش أعمال هنا. افتح أي استوديو واكتب اسم العمل، وكل صورة وفيديو وصوت هيتحط في مكانه لوحده.<br><span class="m">الأعمال القديمة المحفوظة على Drive بتظهر هنا لما تفتحها مرة.</span></div>'}`;
+ const draw=()=>{const k=norm($('hq')?$('hq').value:'');$('ws').innerHTML=ws.filter(w=>norm(nameW(w)).includes(k)).map(w=>{const F=by[w.id]||[],cv=(F.filter(f=>f.th&&f.sid).sort((a,b)=>WF.shotNo(w,a.sid)-WF.shotNo(w,b.sid))[0]||F.find(f=>f.th)||{}).th,left=F.filter(f=>!f.gd&&!f.priv).length;return `<button class="wk" data-w="${w.id}"><div class="cv">${cv?`<img src="${cv}" alt="">`:'🎬'}</div><div class="tx"><b>${E(nameW(w))}</b><div class="m">${NS[w.ns]||''} • ${F.length?cnt(F.length):'فاضي'} • ${mb(F.reduce((a,f)=>a+(f.gone?0:f.size),0))}</div>${F.length?`<div class="m ${left?'warn':'ok'}">${left?'☁️ '+left+' ما اترفعش':'☁️ كله على Drive'}</div>`:''}</div></button>`}).join('')};draw();if($('hq'))$('hq').oninput=draw}
+/* ---------- عمل واحد ---------- */
+async function load(id){W=await WF.work(id);if(!W)return home();L=WF.named(W,await WF.files(id));draw();if(goSid){const e=document.querySelector('[data-sid="'+goSid+'"]');goSid=null;e&&e.scrollIntoView({block:'start'})}}
+const cell=f=>`<button class="f" data-f="${f.id}"><div class="cv">${f.th?`<img src="${f.th}" alt="" loading="lazy">`:IC[f.cat]}</div>${f.gd?`<i title="على Drive">☁️${f.gone?'':'✓'}</i>`:f.priv?'<i title="خاص">🔒</i>':''}<span class="n">${E(f.cat==='img'&&f.role==='ref'||f.label?f.label||'مرجع':WF.ROLE[f.role]||'ملف')}${f.ver>1?' '+f.ver:''}${f.d?'<br>'+f.d+' ث':''}</span></button>`;
+const add=(c,sid,t)=>`<label class="add">➕<br>${t}<input type="file" multiple hidden accept="${{img:'image/*',vid:'video/*',aud:'audio/*',mus:'audio/*',all:'image/*,video/*,audio/*'}[c]}" data-add="${c}" data-as="${sid||''}"></label>`;
+const hit=f=>{const k=norm(q).trim();if(!k)return true;const s=f.no&&W.shots[f.no-1],n=/^(?:لقطه|ل)?\s*(\d+)$/.exec(k);return n?f.no===+n[1]:norm([f.file,f.label,f.name,s&&s.desc,s&&s.lyric].join(' ')).includes(k)};
+function list(){const S=W.shots||[],k=norm(q).trim(),num=/^(?:لقطه|ل)?\s*(\d+)$/.exec(k);
+ if(tab==='shot'){const row=(t,F,sid,sub,no)=>`<div class="sh" ${sid?`data-sid="${sid}"`:''}><h2>${t}</h2>${sub?`<div class="m">${E(sub)}</div>`:''}${no&&!F.some(f=>f.cat==='vid')?'<div class="m warn">لسه من غير فيديو</div>':''}<div class="g">${F.map(cell).join('')}${sid?add('all',sid,'ضيف للقطة'):''}</div></div>`;
+  let h=S.map((s,i)=>{const F=L.filter(f=>f.sid===s.sid),ok=!k||(num?i+1===+num[1]:norm((s.desc||'')+' '+(s.lyric||'')).includes(k)||F.some(hit));return ok?row(`لقطة ${i+1} ${s.done?'<span class="ok">✓</span>':''} <span class="m">${s.dur||'?'} ث</span>`,F,s.sid,(s.desc||'').slice(0,110),1):''}).join('');
+  const refs=L.filter(f=>!f.sid&&(f.cat==='img'||f.cat==='aud')&&hit(f)),lost=L.filter(f=>f.sid&&!f.no&&hit(f));if(refs.length&&!num)h+=row('🎭 الشخصيات والأماكن',refs);if(lost.length&&!num)h+=row('🗂️ لقطات اتحذفت',lost,'','ملفاتها فضلت محفوظة');
+  return h||`<div class="box m">${k?'مفيش نتيجة. جرّب رقم اللقطة، مثال: 3':'لسه مفيش لقطات في العمل ده.'}</div>`}
+ if(tab==='txt'){const T=WF.texts(W);return T.length?T.map((t,i)=>`<div class="box"><b>${E(t.name)}</b><div class="m" style="white-space:pre-wrap;max-height:9em;overflow:hidden">${E(t.text.slice(0,400))}</div><button data-tx="${i}" style="margin-top:8px">📋 انسخ</button></div>`).join(''):'<div class="box m">السيناريو واللقطات بيظهروا هنا أول ما تكتبهم.</div>'}
+ const F=L.filter(f=>f.cat===tab&&hit(f)).sort((a,b)=>(a.no||999)-(b.no||999)||a.t-b.t);return `<div class="g">${F.map(f=>cell(f).replace('<span class="n">',`<span class="n">${f.no?'<b>لقطة '+f.no+'</b><br>':''}`)).join('')}${k?'':add(tab,'','ضيف '+{img:'صورة',vid:'فيديو',aud:'صوت',mus:'موسيقى'}[tab])}</div>`}
+function draw(){const here=L.filter(f=>!f.gone),up=L.filter(f=>!f.gd&&!f.priv&&!f.gone),done=L.filter(f=>f.gd&&!f.gone&&f.cat==='vid'),priv=L.filter(f=>f.priv).length;
+ $('v').innerHTML=`<div class="top"><button id="bk">${IN?'↩ الاستوديو':'↩ الأعمال'}</button><h1>${E(nameW(W))}</h1></div>
+ <div class="m">${cnt(L.length)} • على الموبايل ${mb(here.reduce((a,f)=>a+f.size,0))}${up.length?' • <span class="warn">'+up.length+' لسه ما اترفعش على Drive</span>':L.length?' • <span class="ok">كله على Drive ✓</span>':''}</div>
+ <input id="q" value="${E(q)}" placeholder="دوّر: رقم لقطة، أو كلمة من وصفها، أو اسم شخصية" style="margin-top:10px">
+ <div class="tabs" role="tablist">${TABS.map(([k,t])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" data-t="${k}">${t}${k==='shot'||k==='txt'?'':' '+L.filter(f=>f.cat===k).length}</button>`).join('')}</div>
+ <div id="ls">${list()}</div>
+ <div class="box"><b>العمل كله</b>${priv?`<label class="ck"><input type="checkbox" id="pv"> ومعاه تسجيلات الصوت الخاصة 🔒 (${priv})</label>`:''}
+ <div class="acts" style="margin-top:10px"><button class="primary" id="gd">☁️ ارفع الجديد على Drive</button><button id="zp">⬇️ نزّله ملف مضغوط</button>${done.length?`<button id="fr">🧹 امسح ${done.length===1?'الفيديو':'الفيديوهات'} من الموبايل (${mb(done.reduce((a,f)=>a+f.size,0))})</button>`:''}<button class="red" id="dl">🗑️ امسح ملفات العمل</button></div></div>`;
+ $('bk').onclick=()=>IN?IN.close():home();$('q').oninput=()=>{q=$('q').value;$('ls').innerHTML=list()};$('gd').onclick=drive;$('zp').onclick=zip;if($('fr'))$('fr').onclick=()=>free(done);$('dl').onclick=wipe}
+const wp=()=>!!($('pv')&&$('pv').checked);
+/* ---------- عرض ملف ---------- */
+function panel(h){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="pn" role="dialog" aria-modal="true">'+h+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('[data-x]'))o.close()};o.close=()=>{o.onclose&&o.onclose();o.remove()};document.body.appendChild(o);return o}
+const gone='الملف ده على Drive بس.';
+async function view(id){const f=L.find(x=>x.id===id);if(!f)return;const b=await WF.blob(id),u=b&&URL.createObjectURL(b),S=W.shots||[],cur=IN&&IN.cur()===W.id;
+ const o=panel(`<div class="top"><b style="flex:1;overflow-wrap:anywhere">${E(f.file)}</b><button data-x aria-label="إغلاق">✕</button></div>${u?(f.cat==='img'?`<img src="${u}" alt="">`:f.cat==='vid'?`<video src="${u}" controls playsinline></video>`:`<audio src="${u}" controls></audio>`):`<div class="box">${f.th?`<img src="${f.th}" alt="">`:''}${gone} <button id="back" class="primary">⬇️ رجّعه للموبايل</button></div>`}
+ <div class="m">${mb(f.size)} • ${new Date(f.t).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}${f.name?' • '+E(f.name):''}${f.gd?' • <span class="ok">على Drive ✓</span>':''}</div>
+ ${S.length?`<label class="m" style="display:block;margin-top:10px">مكانه<select id="mv"><option value="">مش تبع لقطة</option>${S.map((s,i)=>`<option value="${s.sid}"${s.sid===f.sid?' selected':''}>لقطة ${i+1}: ${E((s.desc||'').slice(0,40))}</option>`).join('')}</select></label>`:''}
+ ${f.cat==='aud'||f.cat==='mus'?`<label class="ck"><input type="checkbox" id="pr" ${f.priv?'checked':''}> 🔒 خاص: ما يترفعش ولا ينزل مع العمل</label>`:''}
+ <div class="acts">${b?'<button id="sv">📤 شارك أو احفظ</button>':''}${b&&f.cat==='img'&&cur&&S.length?'<button id="us" class="primary">🖼️ استخدمها في لقطة</button>':''}<button id="rm" class="red">🗑️ امسح</button></div>`);
+ o.onclose=()=>u&&setTimeout(()=>URL.revokeObjectURL(u),500);const pq=s=>o.querySelector(s);
+ if(pq('#sv'))pq('#sv').onclick=()=>give(new File([b],f.file,{type:b.type}));
+ if(pq('#mv'))pq('#mv').onchange=async e=>{const sid=e.target.value;await WF.patch(id,x=>{if(sid)x.sid=sid;else delete x.sid;if(x.cat==='img'&&x.role==='ref'&&sid)x.role='extra'});C.toast('✓ اتنقل');o.close();load(W.id)};
+ if(pq('#pr'))pq('#pr').onchange=async e=>{const v=e.target.checked;await WF.patch(id,x=>{x.priv=v?1:0});load(W.id)};
+ if(pq('#back'))pq('#back').onclick=async e=>{e.target.disabled=true;e.target.textContent='⏳ بينزل…';try{if(!await C.gdConnect())throw Error('ما اتربطش Drive');const n=await C.gdBlob(f.gd.id);if(n.size!==f.size)throw Error('الملف نزل ناقص، جرّب تاني');await WF.putBlob(id,n);o.close();await load(W.id);view(id)}catch(x){C.toast('⚠️ '+x.message,5000);e.target.disabled=false;e.target.textContent='⬇️ رجّعه للموبايل'}};
+ if(pq('#us'))pq('#us').onclick=()=>{const p=panel(`<b>استخدمها في أنهي لقطة؟</b><select id="u1" style="margin-top:8px">${S.map((s,i)=>`<option value="${s.sid}"${s.sid===f.sid?' selected':''}>لقطة ${i+1}: ${E((s.desc||'').slice(0,40))}</option>`).join('')}</select><div class="acts"><button class="primary" id="u2">صورة البداية</button><button id="u3">صورة النهاية</button></div><div class="m" style="margin-top:8px">الصورة الحالية بتفضل محفوظة في ملفات اللقطة.</div>`);
+  const go=async end=>{const ok=await IN.use(id,p.querySelector('#u1').value,end);p.close();if(ok){o.close();C.toast('✓ اتحطت في اللقطة');setTimeout(()=>load(W.id),1800)}else C.toast('⚠️ الصورة ما اتقرتش')};p.querySelector('#u2').onclick=()=>go(false);p.querySelector('#u3').onclick=()=>go(true)};
+ pq('#rm').onclick=async()=>{if(!confirm(f.gd?'تمسح الملف من هنا؟ نسخته على Drive هتفضل.':'تمسح الملف؟ مش مرفوع على Drive، فمش هيرجع.'))return;await WF.del(id);o.close();load(W.id)}}
+async function give(f){try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}save(f,f.name)}
+function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000)}
+/* الناقص قبل التنزيل أو الرفع */
+const missing=()=>(W.shots||[]).map((s,i)=>L.some(f=>f.sid===s.sid&&f.cat==='vid')?0:i+1).filter(Boolean);
+const sub=f=>f.dir+(f.cat==='img'?(f.sid?'/لقطات':'/مراجع'):'');
+async function zip(){const p=wp(),F=L.filter(f=>!f.gone&&(p||!f.priv)),away=L.filter(f=>f.gone).length,ms=missing(),sz=F.reduce((a,f)=>a+f.size,0),T=WF.texts(W);if(!F.length&&!T.length){C.toast('مفيش ملفات تنزل');return}
+ const n=[`${cnt(F.length+T.length)}، ${mb(sz)}.`,ms.length?'من غير فيديو: لقطة '+ms.join('، ')+'.':'',away?away+' موجودين على Drive بس ومش هينزلوا في الملف.':'',sz>1.8e9?'الحجم كبير على الموبايل، والأحسن ترفعه على Drive.':''].filter(Boolean);if(!confirm(n.join('\n')+'\n\nننزّل؟'))return;
+ const b=$('zp'),t=b.textContent;b.disabled=true;try{const X=[];for(const f of F){const x=await WF.blob(f.id);if(x)X.push({path:WF.clean(nameW(W))+'/'+sub(f)+'/'+f.file,blob:x})}T.forEach(x=>X.push({path:WF.clean(nameW(W))+'/'+WF.DIRS.txt+'/'+x.name,blob:x.blob}));
+  const z=await WF.zip(X,(i,n)=>{b.textContent='⏳ '+i+' من '+n});save(z,WF.clean(nameW(W))+'.zip');C.toast('✓ الملف بينزل في التنزيلات',4000)}catch(e){C.toast('⚠️ '+(e.message||'التجهيز فشل'),5000)}b.disabled=false;b.textContent=t}
+/* ---------- Drive ---------- */
+async function drive(){const p=wp(),F=L.filter(f=>!f.gone&&(p||!f.priv)),ups=F.filter(f=>!f.gd),T=WF.texts(W),tot=ups.reduce((a,f)=>a+f.size,0);
+ const net=navigator.connection&&navigator.connection.type==='cellular';if(tot>3e7&&net&&!confirm('هترفع '+mb(tot)+' على بيانات الموبايل. تكمّل؟'))return;
+ if(!C.gdOk()&&!await C.gdConnect()){C.toast('⚠️ ما اتربطش Drive');return}
+ const ctl={},o=panel(`<b id="pt">☁️ برفع على Drive…</b><div class="bar"><div id="pb"></div></div><div class="m" id="pm">بجهّز الفولدر</div><div class="m" id="pk">سيب الصفحة مفتوحة لحد ما يخلص.</div><div class="acts"><button id="ps">⏹ وقف</button></div>`),s=x=>o.querySelector(x);o.onclick=null;let stop=false,sent=0,okN=0,wl=null;s('#ps').onclick=()=>{stop=true;ctl.stop&&ctl.stop()};
+ try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+ const chk=()=>{if(stop)throw Error('وقفت الرفع')};
+ try{const root=await C.gdRoot();let g=W.gd;if(g){let live=false;try{live=!(await C.gdJson('/'+g.id+'?fields=trashed')).trashed}catch(e){if(/اربط/.test(e.message))throw e;if(!/Drive 404/.test(e.message))throw e}if(!live)g=null}
+  if(!g){const ex=(await C.gdFind("appProperties has { key='hswid' and value='"+W.id+"' } and mimeType='application/vnd.google-apps.folder'"))[0];g={id:ex?ex.id:await C.gdDir(WF.clean(nameW(W)),root,{hswid:W.id}),name:WF.clean(nameW(W)),d:{},x:{}};
+   /* الفولدر القديم اتمسح: الملفات اللي على الموبايل تترفع من جديد */
+   if(!ex)for(const f of L)if(f.gd&&!f.gone){await WF.patch(f.id,x=>{delete x.gd});delete f.gd}}
+  if(g.name!==WF.clean(nameW(W))){await C.gdJson('/'+g.id+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:WF.clean(nameW(W))})});g.name=WF.clean(nameW(W))}
+  const keep=async()=>{const w=await WF.work(W.id);w.gd=g;await WF.putWork(w);W.gd=g};await keep();
+  const dir=async path=>{let par=g.id,acc='';for(const n of path.split('/')){acc+='/'+n;if(!g.d[acc]){chk();const ex=(await C.gdFind("name='"+n+"' and '"+par+"' in parents and mimeType='application/vnd.google-apps.folder'"))[0];g.d[acc]=ex?ex.id:await C.gdDir(n,par);await keep()}par=g.d[acc]}return par};
+  const todo=F.filter(f=>!f.gd),all=todo.reduce((a,f)=>a+f.size,0)||1;
+  for(const f of todo){chk();s('#pm').textContent=(okN+1)+' من '+todo.length+': '+f.file;const b=await WF.blob(f.id);if(!b)continue;
+   const was=(await C.gdFind("appProperties has { key='hsfid' and value='"+f.id+"' }")).find(x=>+x.size===b.size),r=was?{id:was.id,size:+was.size}:await C.gdSend(f.file,b,{hsfid:f.id},await dir(sub(f)),n=>{s('#pb').style.width=Math.round((sent+n)/all*100)+'%'},null,ctl);
+   if(r.size!==b.size)throw Error('«'+f.file+'» وصل ناقص، دوس ارفع تاني');await WF.patch(f.id,x=>{x.gd={id:r.id,n:f.file}});sent+=b.size;okN++;s('#pb').style.width=Math.round(sent/all*100)+'%'}
+  /* أسماء اتغيرت بعد ترتيب اللقطات */
+  for(const f of L)if(f.gd&&f.gd.n!==f.file){chk();try{await C.gdJson('/'+f.gd.id+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.file})});await WF.patch(f.id,x=>{x.gd.n=f.file})}catch(e){if(!/404/.test(e.message))throw e}}
+  for(const t of T){const h=WF.hash(t.text);g.x=g.x||{};if(g.x[t.name]&&g.x[t.name].h===h)continue;chk();s('#pm').textContent=t.name;let id=g.x[t.name]&&g.x[t.name].id,r;try{r=await C.gdSend(t.name,t.blob,{},await dir(WF.DIRS.txt),null,id,ctl)}catch(e){if(!id||!/404/.test(e.message))throw e;r=await C.gdSend(t.name,t.blob,{},await dir(WF.DIRS.txt),null,null,ctl)}g.x[t.name]={id:r.id,h};await keep()}
+  const ms=missing();s('#pt').textContent='✓ كله على Drive';s('#pb').style.width='100%';s('#pm').textContent=(okN?'اترفع '+cnt(okN)+'.':'مفيش ملفات جديدة.')+(ms.length?' لقطات من غير فيديو: '+ms.join('، ')+'.':'')}
+ catch(e){s('#pt').textContent='⚠️ '+(e.message||'الرفع وقف');s('#pm').textContent=(okN?'اترفع '+cnt(okN)+'. ':'')+'اللي اترفع محفوظ، ولما تدوس «ارفع الجديد» هيكمّل من عنده.'}
+ try{wl&&wl.release()}catch(e){}s("#pk").remove();s('#ps').textContent='تمام';s('#ps').onclick=()=>o.close();load(W.id)}
+async function free(F){if(!confirm('تمسح '+cnt(F.length)+' فيديو من الموبايل؟ هتفضل على Drive وتقدر ترجّع أي واحد.'))return;if(!C.gdOk()&&!await C.gdConnect())return;const b=$('fr');b.disabled=true;let n=0,bad=0;
+ for(const f of F){b.textContent='⏳ بتأكد '+(n+bad+1)+' من '+F.length;try{const j=await C.gdJson('/'+f.gd.id+'?fields=size,trashed');if(!j.trashed&&+j.size===f.size){await WF.dropBlob(f.id);n++}else{bad++;await WF.patch(f.id,x=>{delete x.gd})}}catch(e){bad++;if(/404/.test(e.message))await WF.patch(f.id,x=>{delete x.gd});else if(/اربط|النت|fetch/i.test(e.message))break}}
+ C.toast((n?'🧹 اتمسح '+cnt(n)+' من الموبايل. ':'')+(bad?'⚠️ '+bad+' مش سليم على Drive، فما اتمسحش.':''),6000);load(W.id)}
+async function wipe(){const left=L.filter(f=>!f.gd).length;if(IN&&IN.cur()===W.id){C.toast('العمل ده مفتوح دلوقتي. افتح «ملفات الأعمال» من الرئيسية عشان تمسحه',5000);return}
+ if(!confirm('تمسح كل ملفات «'+nameW(W)+'» من الموبايل؟'+(left?'\n⚠️ '+cnt(left)+' مش على Drive، ومش هيرجعوا.':'\nنسخها على Drive هتفضل.')))return;if(left&&!confirm('متأكد؟ المسح نهائي.'))return;await WF.delWork(W.id);C.toast('🧹 اتمسحت');home()}
+/* ---------- إضافة ملفات ---------- */
+document.addEventListener('change',async e=>{const d=e.target.dataset||{};if(d.add===undefined)return;const F=[...e.target.files];e.target.value='';let n=0;for(const f of F){let c=WF.catOf(f);if(!c){C.toast('⚠️ «'+f.name+'» نوعه مش مدعوم');continue}if(d.add==='mus'&&c==='aud')c='mus';if(await WF.add(f,Object.assign({w:W.id,cat:c,role:{img:'extra',vid:'video',aud:'voice',mus:'music'}[c],name:f.name},d.as?{sid:d.as}:{label:c==='mus'||!d.as?f.name.replace(/\.[^.]+$/,''):''})))n++}if(n)C.toast('✓ اتضاف '+cnt(n));load(W.id)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-w],[data-t],[data-f],[data-tx]');if(!b)return;const d=b.dataset;if(d.w){q='';tab='shot';scrollTo(0,0);load(d.w)}if(d.t){tab=d.t;draw()}if(d.f)view(d.f);if(d.tx!==undefined)C.copy(WF.texts(W)[+d.tx].text)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=[...document.querySelectorAll('.ov')].pop();if(o&&o.onclick)o.close()}});
+const w=Q.get('w');(w?load(w):home()).catch(e=>{$('v').innerHTML='<div class="box">⚠️ مخزن الملفات ما اتفتحش. اقفل الاستوديو من كل النوافذ وافتحه تاني.</div>'});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
