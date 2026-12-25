@@ -16,6 +16,9 @@ button.on{background:#0a7359;border-color:#34d399}
 #joy{position:fixed;left:22px;bottom:calc(150px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:#ffffff1f;border:2px solid #ffffff55;touch-action:none}#joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fffc}
 #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:#0b0f17;line-height:1.8;font-size:16px;z-index:5}#msg a,#msg button{color:#7dd3fc}
 #hint{position:fixed;inset-inline:16px;top:calc(70px + env(safe-area-inset-top));text-align:center;font-size:14px;text-shadow:0 1px 5px #000;transition:opacity .6s;pointer-events:none}
+#exB{position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));background:#0a7359;border-color:#34d399;font-weight:700;min-height:52px}
+#exS{position:fixed;inset:0;z-index:4;background:#000a;display:none;align-items:flex-end}#exS>div{background:#0f172a;border:1px solid #34d399;border-radius:16px 16px 0 0;width:100%;max-height:92%;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom));font-size:15px;line-height:1.6}
+#exS button,#exS label.b{display:block;width:100%;margin-top:8px;padding:13px;text-align:center;background:#1e293b;border:1px solid #475569;border-radius:12px;cursor:pointer}#exS .p{background:#10b981;border-color:#10b981;color:#04130d;font-weight:700}#exS .row{display:flex;gap:7px}#exS .row button{flex:1}#exS button.on{background:#0a7359;border-color:#34d399}#exS .g{display:flex;gap:6px;justify-content:center;margin-top:8px}#exS .g figure{margin:0;flex:1;min-width:0;text-align:center;font-size:13px;color:#cbd5e1}#exS .g img{width:100%;max-height:34vh;object-fit:contain;border-radius:8px;background:#000}#exS textarea{width:100%;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:10px;padding:9px;font:inherit;margin-top:8px}#exS small{color:#cbd5e1;font-size:13px;display:block}
 .mask{position:fixed;background:#000b;pointer-events:none}
 </style>
 </head>
@@ -23,12 +26,14 @@ button.on{background:#0a7359;border-color:#34d399}
 <canvas id="v" aria-label="المكان من جوه"></canvas>
 <div id="masks"></div>
 <div id="top"><button id="back" aria-label="رجوع">✕</button><b id="ttl"></b><button id="snd" aria-pressed="false" aria-label="صوت المكان">🔈</button><button id="gyr" aria-pressed="false" aria-label="لف بحركة الموبايل">📱</button><button id="shot" aria-label="صوّر">📸</button></div>
+<button id="exB" style="display:none">📐 الزاوية المظبوطة</button>
+<div id="exS" role="dialog" aria-label="الزاوية المظبوطة"><div></div></div>
 <div id="hint">اسحب على الشاشة عشان تبص حواليك، وحرّك الدايرة عشان تمشي</div>
 <div id="joy" aria-hidden="true"><i></i></div>
 <div id="bar"><div class="r" id="shots"></div><div class="r" id="mode"></div><div class="r" id="atm"></div></div>
 <div id="msg" role="status">⏳ بجهّز المكان…</div>
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="doll-dict.js"></script><script src="three.min.js"></script><script src="place3d.js"></script><script src="walk.js"></script>
+<script src="doll-dict.js"></script><script src="three.min.js"></script><script src="place3d.js"></script><script src="exact.js"></script><script src="walk.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 </body>
 </html>
