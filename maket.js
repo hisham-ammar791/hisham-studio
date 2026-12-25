@@ -73,7 +73,7 @@ function apply(o){const s=S(),rep=[],col=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:
  s.props=PR;fixFree(R,PR,rep);PR.forEach(p=>{delete p.free;delete p._r});rep.push(...check());s.look0=o.look||'';return rep}
 /* ================= الفحص الهندسي ================= */
 const rect=(p,m)=>{const d=PROPS[p.type],q=Math.abs(Math.round((p.rot||0)/90))%2,w=(q?d.d:d.w)/2+(m||0),h=(q?d.w:d.d)/2+(m||0);return [p.x-w,p.x+w,p.z-h,p.z+h]},hit=(a,b)=>a[0]<b[1]-.01&&a[1]>b[0]+.01&&a[2]<b[3]-.01&&a[3]>b[2]+.01;
-const low=p=>!(p.y>1.9)&&!p.on;
+const low=p=>!(p.y>1.9)&&!p.on&&!(PROPS[p.type].h<=.03);/* الدواسة بنمشي عليها، ما بتسدّش باب */
 /* المساحة قدام كل باب */
 const doors=R=>R.flatMap(r=>r.out?[]:r.open.filter(o=>o.type!=='window').map(o=>{const w=R2W[o.wall],c=pos(r,w,opAt(w,o.at),.45),al=w==='front'||w==='back',a=(o.dw||o.w)/2;return {r,o,w,q:al?[c[0]-a,c[0]+a,c[1]-.45,c[1]+.45]:[c[0]-.45,c[0]+.45,c[1]-a,c[1]+a]}}));
 function fixFree(R,PR,rep){const D=doors(R),done=PR.filter(p=>!p.free&&low(p));for(const p of PR.filter(q=>q.free)){const r=p._r,d=PROPS[p.type],seat=/chair|كرسي/.test(p.type+d.ar+(d.base||'')),ok=(x,z)=>{const t={type:p.type,rot:p.rot,x,z},a=rect(t);if(a[0]<r.x-r.w/2+.05||a[1]>r.x+r.w/2-.05||a[2]<r.z-r.d/2+.05||a[3]>r.z+r.d/2-.05)return false;return !D.some(q=>q.r===r&&hit(a,q.q))&&!done.some(q=>{const b=rect(q,seat&&(PROPS[q.type].s||['table','desk','counter'].includes(q.type))?-.2:0);return hit(a,b)})};
@@ -114,10 +114,9 @@ const GR='#0a4a38',WD='#b98552',SHOP={look:'modern Egyptian pharmacy, cream wall
  items:[{name:'حيطة المعمل البارزة',type:'column',wall:'front',at:2.44,w:1.6,h:3.2,d:1.3,color:'#d9c9b6'},{name:'باب المعمل',type:'innerdoor',x:2.35,f:2.2,face:'back'},
  {name:'رفوف الأدوية ورا الكاونتر',type:'litshelf',wall:'front',at:-.92,count:4,gap:0,w:.92,h:2.15,d:.36,color:GR},{name:'لوحة خضرا مضيئة',type:'signpanel',wall:'front',at:-.92,y:2.25,w:2.9,h:.86,d:.1,color:GR},
  {name:'شريط أخضر شمال',type:'custom',wall:'front',at:-2.7,y:2.25,w:.35,h:.9,d:.05,color:GR},{name:'شريط أخضر يمين',type:'custom',wall:'front',at:1.05,y:2.25,w:.35,h:.9,d:.05,color:GR},
- {name:'رفوف الشمال',type:'litshelf',wall:'left',at:.2,count:6,gap:0,w:1.02,h:2.3,color:WD},{name:'رفوف اليمين',type:'litshelf',wall:'right',at:.68,count:5,gap:0,w:1.02,h:2.3,color:WD},
- {name:'كاونتر الصيدلية',type:'shopcounter',x:-.75,f:1.35,face:'back',w:2.9,h:1.08,d:.72,color:GR},{name:'كمبيوتر كاشير',type:'monitor',on:'كاونتر الصيدلية',at:-.85},{name:'كمبيوتر كاشير ٢',type:'monitor',on:'كاونتر الصيدلية',at:.95},{name:'طابعة الفواتير',type:'custom',on:'كاونتر الصيدلية',at:.1,w:.2,h:.14,d:.2,color:'#17191c'},
- {name:'فوتيه أخضر',type:'sofa',x:-2.05,f:.35,face:'back',w:.78,h:.86,d:.74,color:'#1b6b55'},{name:'دواسة خضرا',type:'mat',x:-.55,f:.3,face:'back',w:1.6,d:.8,color:'#0b4a3a'},
- {name:'ستاند عرض أدوية',type:'gondola',x:1.55,f:-.95,face:'right',w:1.7,h:1.3,d:.6,color:WD},
+ {name:'رفوف الأدوية شمال',type:'litshelf',wall:'left',at:.2,count:6,gap:0,w:1.02,h:2.3,color:WD},{name:'رفوف العناية والتجميل يمين',type:'litshelf',wall:'right',at:.68,count:5,gap:0,w:1.02,h:2.3,color:WD},
+ {name:'كاونتر الصيدلية',type:'shopcounter',x:-.6,f:1.35,face:'back',w:3.1,h:1.08,d:.72,color:GR},{name:'كمبيوتر كاشير',type:'monitor',on:'كاونتر الصيدلية',at:-.85},{name:'كمبيوتر كاشير ٢',type:'monitor',on:'كاونتر الصيدلية',at:.95},{name:'طابعة الفواتير',type:'custom',on:'كاونتر الصيدلية',at:.1,w:.2,h:.14,d:.2,color:'#17191c'},
+ {name:'فوتيه أخضر',type:'sofa',x:-2.0,f:-.3,face:'back',w:.78,h:.86,d:.74,color:'#1b6b55'},{name:'دواسة خضرا',type:'mat',x:0,f:-2.75,face:'back',w:1.8,d:.9,color:'#0b4a3a'},
  {name:'لمبة معلقة شمال',type:'pendant',x:-1.8,f:.75},{name:'لمبة معلقة يمين',type:'pendant',x:.45,f:.75},{name:'تكييف سقف',type:'cassette',x:-.7,f:.0},
- {name:'زرع شمال الواجهة',type:'plant',x:-1.95,f:-3.2,w:.5,h:1.15,d:.5,color:'#3f7d3a'},{name:'زرع يمين الواجهة',type:'plant',x:1.95,f:-3.2,w:.5,h:1.15,d:.5,color:'#3f7d3a'}]};
+ {name:'زرع جنب الفوتيه',type:'plant',x:-2.45,f:-1.55,w:.5,h:1.1,d:.5,color:'#3f7d3a'}]};
 return {SHOP,SYS,req,apply,check,shots,wallsTxt,spec,parse,look,over,eye}};

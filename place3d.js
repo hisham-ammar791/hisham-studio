@@ -118,7 +118,7 @@ function outside(){if(out0)return;const x0=Math.min(...rooms.map(r=>r.x-r.w/2)),
 function items(){const byId={},H0=p=>{const F=p.on&&byId[p.on];return F?((M.customs||{})[F.type]||PD[F.type]||{h:.75}).h+(F.y||0):p.y||0};(M.props||[]).forEach(p=>byId[p.id]=p);
  for(const p of M.props||[]){const cu=(M.customs||{})[p.type],d=Object.assign({w:.5,h:.5,d:.5,col:'#94a3b8'},PD[p.type]||{},cu||{}),k=(cu&&cu.base)||(p.type.startsWith('c_')?'custom':p.type),G=build(k,d,d.ar||'');const F=p.on&&byId[p.on];G.position.set(F?F.x+(p.ox||0):p.x,H0(p),F?F.z+(p.oz||0):p.z);G.rotation.y=(p.rot||0)*DEG;if(p.k)G.scale.setScalar(p.k);G.userData.pid=p.id;world.add(G);
   const y=G.position.y;if(!p.on&&y<.05&&!/سجاد|دواسة/.test(d.ar||'')){const b=new T.Mesh(new T.PlaneGeometry(d.w*1.55,d.d*1.55),blobM);b.rotation.set(-Math.PI/2,0,(p.rot||0)*DEG);b.position.set(p.x,.011,p.z);b.renderOrder=1;world.add(b)}
-  if(!p.on&&y<1.5&&d.h>.12){const a=(p.rot||0)*DEG,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),hw=(d.w*c+d.d*s)/2,hd=(d.w*s+d.d*c)/2;block.push([p.x-hw,p.x+hw,p.z-hd,p.z+hd])}}}
+  if(!p.on&&y<1.5&&d.h>.12){const a=(p.rot||0)*DEG,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),hw=(d.w*c+d.d*s)/2,hd=(d.w*s+d.d*c)/2;block.push([p.x-hw,p.x+hw,p.z-hd,p.z+hd,y+d.h])}}}
 return {rnd,rr,has,col,shade,lum,tex,MM,mat,uv,rb,add,B,cyl,clocks,flick,bulbs,litWin,build,block,doorsW,rooms,out0,lampPos,extSide,
  get world(){return world},get bbox(){return bbox},get sunN(){return sunN},
  /* المكان كله مرة واحدة */
