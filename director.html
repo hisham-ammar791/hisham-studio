@@ -83,6 +83,7 @@ body.big #jy.on{display:block}
 <main>
 <div class="c m" id="help" style="display:none">رتّب المشهد بالدمى قبل ما تولّد: حط الشخصيات، اختار الوضعية والكاميرا والإضاءة، وصوّر «صورة البداية» و«صورة النهاية». الصفحة بتكتبلك برومبتين: برومبت الصورة (اللحظة قبل الحركة) وبرومبت الحركة بالترتيب، وتقدر تبعت صورة اللقطة مرجع لـ ChatGPT أو Seedance. المسرح مقفول في الأول: اللمس بيختار دمية بس. تحت المسرح اختار «🧍 حرّك الدمية» أو «🎥 حرّك الكاميرا»، واسحب أو استخدم الأسهم خطوة خطوة. الشرايط بتتحرك بالسحب يمين وشمال أو بـ + و −، ولمسة واحدة مش بتغيّرها. من «🎭 الأفعال» اكتب أو اختار: كريم ينام على السرير ويشاهد التلفزيون، والدمى والقطع بتتظبط لوحدها. كل حاجة بتتحفظ على الجهاز ده بس.</div>
 
+<div id="verNew" style="display:none;margin:8px 0"></div>
 <div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
 <div class="c" id="gemBar" style="border-color:#10b981"><b>🤖 مخرج جيميناي</b><div class="m">اكتب المشهد بالعربي: عدد الأشخاص وأسماؤهم وأماكنهم والأشياء والحركة والكاميرا. جيميناي يظبط الدمى والأشياء والكروكي، ويراجع نفسه. بعدها اكتب أي تعديل.</div>
@@ -142,7 +143,12 @@ body.big #jy.on{display:block}
  <div class="m">📌 = الدمى في الوضع ده من أول كادر. ▶️ = من وضعهم الحالي للوضع ده، وبيصوّر البداية والنهاية.</div>
  <div class="row"><label style="display:flex;align-items:center;gap:6px;flex:1"><input type="checkbox" id="fitX" style="width:20px;height:20px"> 🎯 وسّع الكادر لو حاجة خرجت</label><button class="sm" id="playX" type="button" style="display:none">🔁 شوف الحركة</button><button class="sm" id="clrX" type="button">🧹 امسح السطور</button></div>
  <pre id="actRep" class="m" style="display:none;white-space:pre-wrap;font-family:inherit;margin:6px 0;border:1px solid var(--border);border-radius:10px;padding:8px"></pre>
- <div id="stT" style="display:none"></div>
+ <div id="stT"></div>
+ <h3 style="margin-top:12px">🎥 حركة الكاميرا</h3>
+ <div class="row"><label>حركة واحدة للقطة كلها<select id="move"></select></label></div>
+ <div class="row" id="mvStRow" style="display:none"><label>الكاميرا تبدأ تتحرك<select id="mvSt"></select></label></div>
+ <button id="cmGo" type="button" style="width:100%;border-color:#10b981">🎥 اقتراح المصوّر</button>
+ <div id="cmBox" role="status" style="display:none;border:1px solid #10b981;border-radius:10px;padding:9px;margin:6px 0;font-size:13.5px;line-height:1.7"></div>
  <h3 style="margin-top:12px">📖 دليل الأفعال (دوس يتنفّذ)</h3>
  <label class="m">مين؟</label><div class="chips" id="dWho"></div>
  <input type="text" id="dQ" placeholder="🔎 دوّر على فعل: ينام، يضرب، يطبخ…" style="margin:8px 0">
@@ -227,10 +233,8 @@ body.big #jy.on{display:block}
  <div class="m">كل زرار 📤 بيفتح لك اختيار: تنسخ بس عشان تلصق في نفس المحادثة، أو تفتح ChatGPT بالصور والبرومبت مع بعض، أو تحفظ الصور في الموبايل وترفعها بنفسك. البرومبت بيتنسخ في كل الحالات.</div>
 
  <h3 style="margin-top:12px">2) الحركة بالترتيب</h3>
- <div class="row"><label>المدة<select id="dur"></select></label><label>حركة الكاميرا<select id="move"></select></label></div>
- <div class="row" id="mvStRow" style="display:none"><label>الكاميرا تبدأ تتحرك<select id="mvSt"></select></label></div>
- <button id="cmGo" type="button" style="width:100%;border-color:#10b981">🎥 اقتراح المصوّر</button>
- <div id="cmBox" role="status" style="display:none;border:1px solid #10b981;border-radius:10px;padding:9px;margin:6px 0;font-size:13.5px;line-height:1.7"></div>
+ <div class="row"><label>المدة<select id="dur"></select></label></div>
+ <div class="m">🎥 حركة الكاميرا واقتراح المصوّر بقوا في تبويب «🎭 الأفعال» تحت أوقات الحركات.</div>
  <div id="steps"></div>
  <div class="m" style="margin-top:8px">🎭 حركات الدمى بالكلام والدليل بقت في تبويب «🎭 الأفعال».</div>
  <div class="warn" id="warn"></div>
@@ -1061,7 +1065,7 @@ $('skMode').onchange=e=>{S.sketch.mode=e.target.value;skChanged()};
 const nz=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
 /* ===== 🎭 منفّذ الأفعال: بيفهم الجملة من الدليل (doll-dict.js) وينفّذها على الدمى والقطع ===== */
 const DD=window.DOLL,norm=t=>String(t||'').replace(/(^|\s)([وف]?)على(?=\s|$)/g,'$1$2#on').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[،,؛;.!؟?]|\sثم\s/g,' | ').replace(/\s+/g,' ').trim();
-const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),SUF='(?:وا|ون|ان|ين|ا|و|ه|ها|هم)?$',CAMLN=/^(?:ال)?(?:لقطه|كادر|كلوز|زووم|زوم|كاميرا)(?:\s|$)/,isCam=x=>CAMLN.test(norm(x)),BLOOD=/^(?:[وفل])?(?:ال|[بل])?(?:دم|دمه|دماء|دمو|نزيف|يسيل|ينزف|بينزف)$/;
+const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),SUF='(?:وا|ون|ان|ين|ا|و|ه|ها|هم)?$',CAMLN=/^(?:ال)?(?:لقطه|كادر|كلوز|زووم|زوم|كاميرا)(?:\s|$)/,LIQ=/^(?:(?:نري|نشوف|يظهر|تظهر)\s)?(?:ال)?(?:سايل|سا[اىيبن]?ل|ماء|مياه|ميه|دم|دماء|خيط)(?:\s|$)/,isCam=x=>CAMLN.test(norm(x))||LIQ.test(norm(x)),BLOOD=/^(?:[وفل])?(?:ال|[بل])?(?:دم|دمه|دماء|دمو|نزيف|يسيل|ينزف|بينزف)$/;
 /* كل كلمة فعل: 3 نفس الكلمة، 2 بتصريف (بينام، هتنام، ينامون)، 1 ماضي */
 const VX=[];DD.VERBS.forEach(v=>v[2].split('|').forEach(k=>{const w=norm(k.replace(/(^|\s)علي(?=\s)/g,'$1على')).split(' ');VX.push({v,w,k,rx:w.map((x,i)=>i===0&&x[0]==='ي'&&x.length>2?[new RegExp('^([وف]?)[بهحس]?[يتنا]'+reEsc(x.slice(1))+SUF),x.length>3?new RegExp('^([وف]?)[ب]?'+reEsc(x.slice(1))+'(?:وا|ت)?$'):null]:[new RegExp('^([وف]?)(?:ال|[بل])?'+reEsc(x)+'(?:ه|ها|ين)?$')])})}));
 const OX=[];DD.OBJS.forEach(o=>o[1].split('|').forEach(k=>OX.push({o,w:norm(k).split(' ').map(x=>new RegExp('^([وف]?)(ال|لل|بال|عال|[بل])?'+reEsc(x.replace(/^ال/,''))+'(?:ه|ها|هم|ي)?$')),n:norm(k).length})));
@@ -1069,7 +1073,7 @@ const PREP=[['on',/^[وف]?(#on|علي|عليه|عليها|فوق|فوقه|فو�
 const isSurf=t=>PROPS[t]&&(PROPS[t].s||['table','desk','counter'].includes(t));
 const lev=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
 /* كلمة عامة مكان الاسم = الدمية المختارة (أو صاحب السطر اللي قبله) */
-const GEN=/^(و?(هو|هي)|ارضا|ارض|الارض|(ال)?(صيدليه|اوضه|غرفه|بيت|مكان|شقه)|ملابسه|هدومه|جيبه|(ال)?(راجل|رجل|ست|سيده|شخص|ولد|بنت|دميه|شخصيه|شاب|بطل)|خلي|خليه|خليها|عايز|عايزه|وهو|وهي|بعدها|بعدين|فجاه|يا)$/;let defSub=-1;
+const GEN=/^(و?(هو|هي)|ارضا|ارض|الارض|(ال)?(صيدليه|اوضه|غرفه|بيت|مكان|شقه)|للخلف|الخلف|للوراء|بالحركه|وجه|وش|راس|بره|ملابسه|هدومه|جيبه|(ال)?(راجل|رجل|ست|سيده|شخص|ولد|بنت|دميه|شخصيه|شاب|بطل)|خلي|خليه|خليها|عايز|عايزه|وهو|وهي|بعدها|بعدين|فجاه|يا)$/;let defSub=-1;
 function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a.name),i]).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);
  for(const[n,i]of acts)s=(' '+s+' ').replace(new RegExp('(\\s)(لل|[وفلب])?'+reEsc(n)+'(?=\\s)','g'),(m,a,p)=>a+'@'+i+(p||'')).trim();
  /* الاتنين / هما: اللي كان بيتحرك الأول وبعده التاني */
@@ -1220,10 +1224,17 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
  if(grd)en+=', kneeling over '+n+' on the ground';
  if(!ctx.quiet){c.en=who+' '+en.replace(/\s+/g,' ').trim();ctx.fixed=new Set(c.subs.map(i=>S.actors[i].id))}return c.en}
 
+/* سطر ← أفعال، مع تصحيح الغلطة الإملائية القريبة */
+function readLine(line){let p=parseLine(line),fx='';{const w=p.bad.find(w=>/^[وف]?[بهح]?[يتن]/.test(w)&&w.length>3&&!BLOOD.test(w)&&near1(w,1.4));if(w&&(!p.cl.length||w.length>4)){const n=near1(w,1.4),q=parseLine(norm(line).split(' ').map(x=>x===w?(/^[وف](?=[يتن])/.test(w)?w[0]:'')+n:x).join(' ').replace(/#on/g,'على'));if(q.cl.length>p.cl.length){p=q;fx='\n   ✏️ فهمت «'+w+'» على إنها «'+n+'»'}}}return{p,fx}}
+/* السطر اللي الدليل ما فهموش: جيميناي يعيد كتابته بأفعال الدليل (لو فيه مفتاح)، والنتيجة بتظهر في الخانة */
+async function aiLines(){const L=linesNow(),bad=L.filter(x=>{if(isCam(x))return false;const p=readLine(x).p;return!p.cl.length||!p.cl[0].subs.length});if(!bad.length||!CORE.gemKey())return;$('actRep').style.display='block';$('actRep').textContent='🤖 جيميناي بيفهم '+(bad.length>1?bad.length+' سطور':'السطر')+' اللي مش في الدليل…';
+ try{const o=gemParse(await CORE.gemRun([`People: ${S.actors.map(a=>a.name).join('، ')}\nAll lines in order:\n${L.join('\n')}\n\nRewrite ONLY these lines:\n${bad.map((x,i)=>i+') '+x).join('\n')}`],null,{sys:false,sysExtra:'You rewrite Egyptian Arabic stage directions for a mannequin app that understands only a fixed verb list. For each given line return one or more short lines, each exactly: <person name> <verb from the list> [other person or object]. Keep the meaning and the doer; never add events. If a line is not a body action of a listed person (a camera note, an object or liquid shot, a mood) return an empty list for it. VERBS: '+DD.VERBS.map(v=>v[2].split('|')[0]).join('، ')+'. OBJECTS: '+DD.OBJS.map(x=>x[1].split('|')[0]).join('، ')+'. Reply JSON only: {"0":["line"],"1":[]}',temp:.1,preview:false,json:true,timeout:45000}));
+  if(JSON.stringify(linesNow())!==JSON.stringify(L))return;let n=0;const out=L.flatMap(x=>{const i=bad.indexOf(x);if(i<0||!Array.isArray(o[i]))return[x];const g=o[i].map(y=>String(y).trim()).filter(y=>{if(!y||y.length>90)return false;const p=readLine(y).p;return p.cl.length&&p.cl[0].subs.length}).slice(0,3);if(!g.length)return[x];n++;return g});if(n){snapHist();S.extra=out.join('\n');$('extraAct').value=S.extra;save();toast('🤖 جيميناي كتب '+n+(n>1?' سطور':' سطر')+' بأفعال الدليل. راجعهم في الخانة',4000)}}catch(e){CORE.log&&CORE.log('lines',e)}}
+
 /* ---------- تنفيذ كل السطور ---------- */
 function execAll(state){const ctx={rep:[],used:[],fixed:new Set(),state},frames=[],xen={},steps=[];defSub=S.actors.findIndex(a=>a.id===S.sel);let ok=0;const lines=(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);ctx.mid=()=>frames.push(JSON.stringify(S.actors));
- for(const line of lines){if(isCam(line)){ctx.rep.push('🎥 '+line+'\n   ده كادر جديد مش حركة، فما دخلش في اللقطة دي. اعمله «🆕 لقطة جديدة» لوحده');continue}
-  let p=parseLine(line),fx='';{const w=p.bad.find(w=>/^[وف]?[بهح]?[يتن]/.test(w)&&w.length>3&&!BLOOD.test(w)&&near1(w,1.4));if(w&&(!p.cl.length||w.length>4)){const n=near1(w,1.4),q=parseLine(norm(line).split(' ').map(x=>x===w?(/^[وف](?=[يتن])/.test(w)?w[0]:'')+n:x).join(' ').replace(/#on/g,'على'));if(q.cl.length>p.cl.length){p=q;fx='\n   ✏️ فهمت «'+w+'» على إنها «'+n+'»'}}}
+ for(const line of lines){if(isCam(line)){ctx.rep.push('🎥 '+line+(LIQ.test(norm(line))?'\n   ده كادر للأرض من غير دمى، فما دخلش هنا. ولّده لقطة لوحدها':'\n   ده كادر جديد مش حركة، فما دخلش في اللقطة دي. اعمله «🆕 لقطة جديدة» لوحده'));continue}
+  const{p,fx}=readLine(line);
   if(!p.cl.length){const g=p.bad.map(w=>[w,near1(w)]).find(x=>x[1]);ctx.rep.push('❌ '+line+(g?'\n   «'+g[0]+'» مش في الدليل. قصدك «'+g[1]+'»؟':'\n   ما لقيتش فعل من الدليل في السطر ده'));continue}
   p.cl.forEach((c,i)=>{if(c.v[0]==='sleep'&&p.cl[i+1]&&p.cl[i+1].v[4].up&&p.cl[i+1].subs[0]===c.subs[0])c.awake=1});
   if(!p.cl[0].subs.length){ctx.rep.push('❌ '+line+'\n   الاسم ده مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '));continue}
@@ -1269,7 +1280,8 @@ const mvEnTxt=()=>{const d=rd1(mvDelay()),m=(MOVES[S.move]||MOVES.still)[1];retu
 function mvUi(){const on=tsOk()&&S.xmode!=='state'&&S.ts.length>1&&!['still','hand'].includes(S.move);$('mvStRow').style.display=on?'':'none';if(!on||document.activeElement===$('mvSt'))return;const e=$('mvSt');e.innerHTML='<option value="0">من أول اللقطة</option>'+S.ts.map((x,i)=>i?`<option value="${i}">مع: ${CORE.esc(x.l)}</option>`:'').join('');e.value=String(mvIdx())}
 let stH='';function stUi(){const b=$('stT');if(!b)return;mvUi();let h='';if(tsOk()&&S.xmode!=='state'){const E=tsEff(),sum=rd1(E.reduce((a,x)=>a+x,0)),rest=rd1(S.dur-sum);
   h='<h3 style="margin-top:10px">⏱️ وقت كل حركة</h3>'+S.ts.map((x,i)=>`<div class="stR"><span>${i+1}. ${CORE.esc(x.l)}</span><button type="button" data-tq="${i}" data-by="-0.5" aria-label="قلّل نص ثانية">−</button><b>${rd1(E[i])} ث</b><button type="button" data-tq="${i}" data-by="0.5" aria-label="زوّد نص ثانية">+</button></div>`).join('')+`<div class="m">مدة اللقطة: <b>${S.dur} ث</b>${rest>=.1?' (آخر '+rest+' ث ثابتين على الوضع الأخير)':''}</div>${S.ts.length>3?'<div class="warn" style="display:block">⚠️ '+S.ts.length+' حركات كتير على لقطة واحدة، ومولّد الفيديو بيتلخبط. الأفضل كل لقطة حركة أو اتنين، وبعدها «🆕 لقطة جديدة».</div>':''}<div class="row"><button class="sm" type="button" data-tplay="1">🔁 شوفها بالأوقات</button>${S.tsc?'<button class="sm" type="button" data-teven="1">↺ قسّم بالتساوي</button>':''}</div>`}
- if(h===stH)return;stH=h;b.innerHTML=h;b.style.display=h?'':'none'}
+ else h='<h3 style="margin-top:10px">⏱️ وقت كل حركة</h3><div class="m">'+(S.xmode==='state'?'📌 الدمى واخدة وضع ثابت، فمفيش أوقات. دوس «▶️ نفّذ كحركة» عشان تظهر.':'اكتب الحركات ودوس «▶️ نفّذ كحركة»، والوقت هيظهر هنا جنب كل سطر.')+'</div>';
+ if(h===stH)return;stH=h;b.innerHTML=h}
 /* ===== 🎥 اقتراح المصوّر: حركة كاميرا واحدة بسبب وتوقيت، ومفيش حاجة بتتغير غير بعد «طبّق» ===== */
 const CM_SYS=()=>`You are a world-class director of photography and film director. Choose ONE camera move for ONE short AI-generated video shot. Reply with one JSON object only: {"move":"<id>","on":"<exact character name or empty>","start":<number of the action when the camera starts moving, 1 = from the beginning>,"why":"<one short sentence in simple Egyptian Arabic: the dramatic reason>","split":"<empty, or one short Egyptian Arabic sentence if this really needs two separate shots>"}
 MOVES: ${Object.entries(MOVES).filter(([k])=>k!=='path').map(([k,m])=>k+' = '+m[1]).join(' ')}
@@ -1400,7 +1412,8 @@ async function runDolls0(state,ex,only){const pre=JSON.stringify(S);
  renderAll();tmDraw();buildPrompts();$('playX').style.display=R.ok?'':'none';if(R.ok)playFr(lastFr);$('extraAct').value=S.extra||'';$('qRep').style.display=failed?'block':'none';$('qRep').textContent=failed;showStage();toast(R.ok?failed?'اتنفّذ جزء، وفيه سطر ما اتفهمش':'اتنفّذ على الدمى ✓':'ما اتنفّذش. السبب تحت المسرح',3000);return!!R.ok}
 $('joinX').onclick=()=>{joinRun();toast('🔗 الحركتين بقوا في لقطة واحدة: البداية من قبل الأولى والنهاية بعد التانية',3500)};
 /* زوّدت سطر تحت سطور اتنفّذت؟ السطر الجديد بس هو اللي يتنفّذ */
-$('runAct').onclick=async()=>{const L=linesNow(),D=(S.extra0||'').split('\n').map(x=>x.trim()).filter(Boolean);if(ranNow()&&D.length&&L.length>D.length&&D.every((x,i)=>x===L[i])){if(await runDolls(false,L.slice(D.length).join('\n'),true))joinRun();else{S.extra=L.join('\n');$('extraAct').value=S.extra;save()}return}runDolls(false)};$('runState').onclick=()=>runDolls(true);$('playX').onclick=()=>playFr(S.xmode!=='state'&&S.fr||lastFr);
+let aiBusy=0;const withAi=async f=>{if(aiBusy||runBusy)return;aiBusy=1;try{await aiLines()}finally{aiBusy=0}return f()};
+$('runAct').onclick=()=>withAi(async()=>{const L=linesNow(),D=(S.extra0||'').split('\n').map(x=>x.trim()).filter(Boolean);if(ranNow()&&D.length&&L.length>D.length&&D.every((x,i)=>x===L[i])){if(await runDolls(false,L.slice(D.length).join('\n'),true))joinRun();else{S.extra=L.join('\n');$('extraAct').value=S.extra;save()}return}return runDolls(false)});$('runState').onclick=()=>withAi(()=>runDolls(true));$('playX').onclick=()=>playFr(S.xmode!=='state'&&S.fr||lastFr);
 $('stT').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tplay){showStage();playFr(S.fr);return}if(!tsOk())return;snapHist();if(b.dataset.teven)tsEven();else{const E=tsEff(),i=+b.dataset.tq,v=Math.max(.5,Math.round((E[i]+ +b.dataset.by)*2)/2);if(rd1(tsSum(E.map(t=>({t})))-E[i]+v)>15){hist.pop();toast('أقصى مدة للقطة ١٥ ثانية');return}S.ts.forEach((x,j)=>x.t=j===i?v:E[j]);tsFit()}save();durOpts();buildPrompts();mrUi()};
 const linesNow=()=>(S.extra||'').split('\n').map(x=>x.trim()).filter(Boolean);
 $('qGo').onclick=async()=>{if(isBig()&&$('qIn').value.trim()){qOpen=0;setTimeout(tmDraw,60)}let t=$('qIn').value.trim();const A=main();if(!t){toast('اكتب الفعل الأول، مثلًا: يجلس على الكرسي');return}if(!A)return;if(!parseLine(t).lead)t=A.name+' '+t;$('qIn').blur();{defSub=S.actors.indexOf(A);const q=parseLine(t),w=!q.cl.length?'ما لقيتش فعل أعرفه في «'+t+'»'+(q.bad.map(near1).find(Boolean)?'. قصدك «'+q.bad.map(near1).find(Boolean)+'»؟':'. شوف الأفعال في تبويب 🎭'):!q.cl[0].subs.length?'«'+(q.bad[0]||'')+'» مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '):'';if(w){$('qRep').style.display='block';$('qRep').textContent='❌ '+w;return}}
@@ -2177,6 +2190,11 @@ if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.e
   const used=new Set(S.props.map(p=>p.type)),cu={};for(const k of used)cu[k]=S.customs&&S.customs[k]||(({w,h,d,col,ar})=>({w,h,d,col,ar}))(PROPS[k]);x.maket={rooms:S.rooms,props:S.props,customs:cu,look:S.placeDesc,light:S.light.id,eye:q.e,mid:w.mid,t:Date.now()};
   x.walls=x.walls||{};x.wallsAuto=x.wallsAuto||{};for(const k in w.o)if(!(x.walls[k]||'').trim()||x.wallsAuto[k]===x.walls[k]){x.walls[k]=w.o[k];x.wallsAuto[k]=w.o[k]}if(!(x.desc||'').trim()&&MH.text)x.desc=MH.text.slice(0,400);x._ts=Date.now();CORE.libSave();CORE.typed&&CORE.typed.flush&&CORE.typed.flush();save();setTimeout(()=>{location.href=MH.back+(MH.back.includes('?')?'&':'?')+'kit='+encodeURIComponent(x.id)},700)}
  asm=S.mkAsm||[];buildPlace();syncProps();ui();if(ed()&&!hist.length)M.over()}
+/* 🆕 النسخة الشغالة قصاد المنشورة: زرار واحد يحدّث (المشهد محفوظ على الموبايل) */
+(()=>{const num=v=>+((/html-pro(\d+)/.exec(v)||[])[1]||0),mine=num(CORE.VER),n=$('verNew');if(!mine||!('serviceWorker'in navigator))return;
+ const chk=()=>fetch('core.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{const live=num((/CORE\.VER='([^']+)'/.exec(x)||[])[1]);if(!(live>mine)||n.firstChild)return;n.style.display='block';n.innerHTML='<button class="p" type="button" style="width:100%;padding:13px">🆕 فيه تحديث (نسخة '+live+')، دوس هنا</button>';
+  n.firstChild.onclick=async()=>{n.firstChild.textContent='⏳ بحدّث…';save();await new Promise(z=>setTimeout(z,400));try{const g=await navigator.serviceWorker.getRegistration();if(g)await g.unregister();const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('hisham-studio-')).map(k=>caches.delete(k)))}catch(e){}location.reload()}}).catch(()=>{});
+ chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 window.DIR={parse:s=>parseLine(s).cl.map(c=>c.v[0]),plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS,go:gemGo,facts:gemFacts,pins:gemPins,lines:()=>gemLines},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>

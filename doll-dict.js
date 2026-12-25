@@ -133,7 +133,7 @@ VERBS:[
  ['sad','talk','يزعل|زعلان|حزين|يحزن','looks sad, head lowered',{up:1,p:'sad'}],
  ['angry','talk','يغضب|غضبان|يتعصب|متعصب','gets angry {tat}',{up:1,p:'angry',b:'face',t:1,tp:'من'}],
  ['afraid','talk','يخاف|خايف|يرتعب|مرعوب','shrinks back in fear{from}',{p:'afraid',b:'face',t:1,tp:'من'}],
- ['shock','talk','يتفاجي|يتصدم|مصدوم|يتخض|يندهش','is shocked, hands to the face',{up:1,p:'shocked'}],
+ ['shock','talk','يتفاجي|يتفاجا|يفاجا|يفاجه|يتفاجه|يفزع|نظرات فزع|نظره فزع|نظرات خوف|نظرات رعب|نظرات صدمه|نظرات ذهول|يتصدم|مصدوم|يتخض|يندهش','is shocked, hands to the face',{up:1,p:'shocked'}],
  ['think','talk','يفكر|سرحان|يسرح','thinks, hand on chin',{up:1,p:'think'}],
  ['point','talk','يشاور|يشير','points at {tobj}',{up:1,p:'point',b:'face',t:1,tp:'على',o:['door','window','tv'],op:'على'}],
  ['wave','talk','يلوح|يعمل باي','waves {tto}',{up:1,p:'wave',b:'face',t:1,tp:'لـ'}],
