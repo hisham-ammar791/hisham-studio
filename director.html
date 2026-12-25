@@ -243,7 +243,7 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <button id="ssNo">إلغاء</button></div></div>
 
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="doll-dict.js"></script><script src="three.min.js"></script>
+<script src="doll-dict.js"></script><script src="maket.js"></script><script src="three.min.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -364,7 +364,8 @@ const NAMES=['أحمد','كريم','منى','سارة','عمو فهيم','د. ه
 
 /* ===== الحالة ===== */
 const SHOTS='hs_director_shots';let HO=null;try{if(/[?&]shot=1/.test(location.search))HO=JSON.parse(localStorage.getItem('hs_dir_handoff')||'null')}catch(e){}
-const KEY=HO?'hs_director_shot':'hs_director_v1';
+let MH=null;try{if(/[?&]maket=1/.test(location.search))MH=JSON.parse(localStorage.getItem('hs_maket_ho')||'null')}catch(e){}
+const KEY=HO?'hs_director_shot':MH?'hs_director_maket':'hs_director_v1';
 let S;
 const fresh=()=>({ratio:'9:16',cam:{az:0,h:1.55,d:4.2,lens:35,tx:0,ty:1.25,tz:0},light:Object.assign({id:'cine'},LIGHTS.cine),place:'none',placeDesc:'',
  actors:[{id:'a1',name:'أحمد',color:COLORS[0],x:-.7,z:0,rot:90,pose:'guard',h:1,head:0,desc:''},{id:'a2',name:'كريم',color:COLORS[1],x:.7,z:0,rot:-90,pose:'guard',h:1,head:0,desc:''}],
@@ -377,11 +378,13 @@ load();
 /* prev = ترتيب آخر لقطة اتعملت بالدمى في نفس المشهد (أماكن الدمى في نهايتها) */
 function shotFresh(prev){const ch=(HO.chars||[]).slice(0,6),r=S&&S.ratio,d=S&&S.dur,f=fresh();S=f;if(r)S.ratio=r;if(d)S.dur=d;
  const def=(L)=>{const n=L.length;const A=L.map((c,i)=>({id:'a'+i+Date.now(),name:c.name,lib:c.id||'',color:COLORS[i%COLORS.length],x:+((i-(n-1)/2)*1.3).toFixed(2),z:0,rot:0,pose:'idle',h:1,head:0,desc:c.look||''}));if(n>1)A.forEach(a=>{a.rot=Math.round(Math.atan2(-a.x,.8-a.z)/DEG)});return A};
- if(prev&&prev.actors){['cam','light','place','placeDesc','props','style'].forEach(k=>{if(prev[k]!==undefined)S[k]=JSON.parse(JSON.stringify(prev[k]))});
+ if(prev&&prev.actors){['cam','light','place','placeDesc','props','rooms','customs','style'].forEach(k=>{if(prev[k]!==undefined)S[k]=JSON.parse(JSON.stringify(prev[k]))});
   const old=JSON.parse(JSON.stringify(prev.actors)),is=(a,c)=>c.id&&a.lib===c.id||a.name===c.name;
   if(ch.length){const keep=old.filter(a=>ch.some(c=>is(a,c))),add=ch.filter(c=>!old.some(a=>is(a,c)));
    def(add).forEach((a,i)=>{let x=1.3;while(keep.some(b=>Math.hypot(b.x-x,b.z)<.7))x+=.8;a.x=+x.toFixed(2);a.id+='n'+i;const used=keep.map(b=>b.color);a.color=COLORS.find(q=>!used.includes(q))||a.color;keep.push(a)});S.actors=keep}else S.actors=old}
  else S.actors=def(ch.length?ch:[{name:'شخصية',id:'',look:''}]);
+ if(HO.maket&&(!prev||prev.place!=='custom')){const m=JSON.parse(JSON.stringify(HO.maket)),e=m.eye||[0,0];S.place='custom';S.rooms=m.rooms;S.props=m.props;S.customs=m.customs||{};S.placeDesc=S.roomDesc=m.look||'';if(m.light&&LIGHTS[m.light])S.light=Object.assign({id:m.light},LIGHTS[m.light]);S.actors.forEach(a=>{a.x=+(a.x+e[0]).toFixed(2);a.z=+(a.z+e[1]).toFixed(2)});S.cam.tx=e[0];S.cam.tz=e[1]}
+ if(HO.maket&&HO.vdir!=null)S.cam.az=((-HO.vdir%360)+540)%360-180;
  const A=S.actors,e=()=>({a:'',v:'',t:'',x:''});S.sel=A[0].id;S.steps={start:Object.assign(e(),{a:A[0].id,t:A[1]?A[1].id:''}),contact:{cut:true},react:e(),doer:e(),witness:e(),end:{auto:true,x:''}}}
 const nrA=t=>String(t||'').replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا');
 const SIZES=[['xclose',/قريب[ةه]\s*جد|extreme close|ماكرو/i,.14],['mclose',/قريب[ةه]\s*متوسط|متوسط[ةه]\s*قريب|medium close/i,.4],['close',/قريب|close/i,.25],['mwide',/متوسط[ةه]\s*واسع|medium.wide/i,.9],['mid',/متوسط|medium/i,.62],['full',/كامل[ةه]|full/i,1.3],['wide',/واسع|عام[ةه]|wide/i,2.2]];
@@ -496,24 +499,24 @@ function syncActors(){
  for(const A of S.actors){let o=actorObjs[A.id];if(o&&(o._n!==A.name||o._c!==A.color||o._h!==(A.hold||''))){scene.remove(o.root);o=null}
   if(!o){o=actorObjs[A.id]=buildActor(A);o._n=A.name;o._c=A.color;o._h=A.hold||''}applyPose(o,A)}
 }
-function buildProp(P){const d=PROPS[P.type];const g=new THREE.Group();const m=mat(d.col);
- if(P.type==='table'||P.type==='desk'){const top=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);top.position.y=d.h;g.add(top);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,d.h,.06),m);l.position.set(a*(d.w/2-.06),d.h/2,b*(d.d/2-.06));g.add(l)})}
- else if(P.type==='chair'){const s=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);s.position.y=.46;g.add(s);const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.45,.05),m);b.position.set(0,.7,-d.d/2+.03);g.add(b);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.46,.04),m);l.position.set(a*(d.w/2-.04),.23,c*(d.d/2-.04));g.add(l)})}
- else if(P.type==='car'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.7,d.d),m);b.position.y=.55;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(d.w*.9,.55,d.d*.5),Object.assign(mat('#9fb3c8'),{transparent:true,opacity:.4}));t.position.set(0,1.15,-.2);g.add(t);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(a*d.w/2,.33,c*1.3);g.add(w)})}
- else if(P.type==='bed'){const B=(w,h,q,x,y,z,c)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),mat(c));b.position.set(x,y,z);g.add(b)};B(d.w,.28,d.d,0,.16,0,'#7a5a3a');B(d.w-.06,.2,d.d-.06,0,.4,0,'#f1f5f9');B(d.w-.04,.03,d.d*.55,0,.505,d.d*.2,d.col);B(d.w,.95,.07,0,.48,-d.d/2,'#6b4f36');B(.55,.09,.32,-.35,.54,-d.d/2+.28,'#ffffff');B(.55,.09,.32,.35,.54,-d.d/2+.28,'#ffffff')}
- else if(P.type==='sofa'){const B=(w,h,q,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),m);b.position.set(x,y,z);g.add(b)};B(d.w,.42,d.d,0,.21,0);B(d.w,.45,.18,0,.62,-d.d/2+.09);B(.16,.2,d.d,-d.w/2+.08,.5,0);B(.16,.2,d.d,d.w/2-.08,.5,0)}
- else if(P.type==='tv'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2+.05;g.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(d.w-.08,d.h-.08,.01),mat('#3b82f6'));s.position.set(0,d.h/2+.05,d.d/2+.006);g.add(s);const st=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,.4),mat('#4b5563'));st.position.y=-.25;st.userData.stand=1;g.add(st)}
- else if(P.type==='window'||P.type==='mirror'){const h=P.type==='window'?1.1:d.h-.2,y=P.type==='window'?1.5:.95,f=new THREE.Mesh(new THREE.BoxGeometry(d.w,h,d.d),mat('#e5e7eb'));f.position.y=y;g.add(f);const s=new THREE.Mesh(new THREE.BoxGeometry(d.w-.12,h-.12,.01),m);s.position.set(0,y,d.d/2+.006);g.add(s)}
- else if(P.type==='tree'){const t=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1.4,10),mat('#7a5a3a'));t.position.y=.7;g.add(t);const l=new THREE.Mesh(new THREE.SphereGeometry(.85,14,12),m);l.position.y=2;g.add(l)}
- else if(P.type==='bike'){[-.52,.52].forEach(z=>{const w=new THREE.Mesh(new THREE.TorusGeometry(.32,.03,8,22),mat('#111'));w.rotation.y=Math.PI/2;w.position.set(0,.34,z);g.add(w)});const B=(w,h,q,y,z,r)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),m);b.position.set(0,y,z);b.rotation.x=r||0;g.add(b)};B(.05,.05,1,.55,0,-.25);B(.05,.5,.05,.65,-.25);B(.16,.05,.26,.9,-.28);B(.05,.62,.05,.7,.45);B(.46,.04,.04,1,.42)}
- else if(P.type==='ball'){const b=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),m);b.position.y=.12;g.add(b)}
- else if(P.type==='shelf'){for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.04,d.d),m);b.position.y=.05+i*.46;g.add(b)}const k=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,.03),m);k.position.set(0,d.h/2,-d.d/2);g.add(k)}
- else{const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2;g.add(b);if(P.type==='bench'){b.scale.y=.2;b.position.y=.4;[-1,1].forEach(a=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.36),m);l.position.set(a*.6,.2,0);g.add(l)})}}
+function buildProp(P){const d=PROPS[P.type],kd=d.base||P.type;const g=new THREE.Group();const m=mat(d.col);
+ if(kd==='table'||kd==='desk'){const top=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);top.position.y=d.h;g.add(top);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,d.h,.06),m);l.position.set(a*(d.w/2-.06),d.h/2,b*(d.d/2-.06));g.add(l)})}
+ else if(kd==='chair'){const s=new THREE.Mesh(new THREE.BoxGeometry(d.w,.06,d.d),m);s.position.y=.46;g.add(s);const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.45,.05),m);b.position.set(0,.7,-d.d/2+.03);g.add(b);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.46,.04),m);l.position.set(a*(d.w/2-.04),.23,c*(d.d/2-.04));g.add(l)})}
+ else if(kd==='car'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.7,d.d),m);b.position.y=.55;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(d.w*.9,.55,d.d*.5),Object.assign(mat('#9fb3c8'),{transparent:true,opacity:.4}));t.position.set(0,1.15,-.2);g.add(t);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(a*d.w/2,.33,c*1.3);g.add(w)})}
+ else if(kd==='bed'){const B=(w,h,q,x,y,z,c)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),mat(c));b.position.set(x,y,z);g.add(b)};B(d.w,.28,d.d,0,.16,0,'#7a5a3a');B(d.w-.06,.2,d.d-.06,0,.4,0,'#f1f5f9');B(d.w-.04,.03,d.d*.55,0,.505,d.d*.2,d.col);B(d.w,.95,.07,0,.48,-d.d/2,'#6b4f36');B(.55,.09,.32,-.35,.54,-d.d/2+.28,'#ffffff');B(.55,.09,.32,.35,.54,-d.d/2+.28,'#ffffff')}
+ else if(kd==='sofa'){const B=(w,h,q,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),m);b.position.set(x,y,z);g.add(b)};B(d.w,.42,d.d,0,.21,0);B(d.w,.45,.18,0,.62,-d.d/2+.09);B(.16,.2,d.d,-d.w/2+.08,.5,0);B(.16,.2,d.d,d.w/2-.08,.5,0)}
+ else if(kd==='tv'){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2+.05;g.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(d.w-.08,d.h-.08,.01),mat('#3b82f6'));s.position.set(0,d.h/2+.05,d.d/2+.006);g.add(s);const st=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,.4),mat('#4b5563'));st.position.y=-.25;st.userData.stand=1;g.add(st)}
+ else if(kd==='window'||kd==='mirror'){const h=kd==='window'?1.1:d.h-.2,y=kd==='window'?1.5:.95,f=new THREE.Mesh(new THREE.BoxGeometry(d.w,h,d.d),mat('#e5e7eb'));f.position.y=y;g.add(f);const s=new THREE.Mesh(new THREE.BoxGeometry(d.w-.12,h-.12,.01),m);s.position.set(0,y,d.d/2+.006);g.add(s)}
+ else if(kd==='tree'){const t=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1.4,10),mat('#7a5a3a'));t.position.y=.7;g.add(t);const l=new THREE.Mesh(new THREE.SphereGeometry(.85,14,12),m);l.position.y=2;g.add(l)}
+ else if(kd==='bike'){[-.52,.52].forEach(z=>{const w=new THREE.Mesh(new THREE.TorusGeometry(.32,.03,8,22),mat('#111'));w.rotation.y=Math.PI/2;w.position.set(0,.34,z);g.add(w)});const B=(w,h,q,y,z,r)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,q),m);b.position.set(0,y,z);b.rotation.x=r||0;g.add(b)};B(.05,.05,1,.55,0,-.25);B(.05,.5,.05,.65,-.25);B(.16,.05,.26,.9,-.28);B(.05,.62,.05,.7,.45);B(.46,.04,.04,1,.42)}
+ else if(kd==='ball'){const b=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),m);b.position.y=.12;g.add(b)}
+ else if(kd==='shelf'){for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,.04,d.d),m);b.position.y=.05+i*.46;g.add(b)}const k=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,.03),m);k.position.set(0,d.h/2,-d.d/2);g.add(k)}
+ else{const b=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),m);b.position.y=d.h/2;g.add(b);if(kd==='bench'){b.scale.y=.2;b.position.y=.4;[-1,1].forEach(a=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.36),m);l.position.set(a*.6,.2,0);g.add(l)})}}
  g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;o.userData.prop=P.id});scene.add(g);return g}
 /* القطعة الصغيرة بتقعد على السطح اللي تحتها، وبتتحرك معاه */
 function propY(P){const d=PROPS[P.type];if(!d||!d.t)return 0;let F=P.on&&S.props.find(p=>p.id===P.on);if(F){P.x=F.x+(P.ox||0);P.z=F.z+(P.oz||0)}else F=S.props.find(p=>{const q=PROPS[p.type];if(p===P||!(q.s||['table','desk','counter'].includes(p.type)))return false;const r=(p.rot||0)*DEG,dx=P.x-p.x,dz=P.z-p.z;return Math.abs(dx*Math.cos(r)-dz*Math.sin(r))<q.w/2&&Math.abs(dx*Math.sin(r)+dz*Math.cos(r))<q.d/2});return F?PROPS[F.type].h+.03:P.type==='tv'?.5:0}
-function syncProps(){for(const id in propObjs){if(!S.props.find(p=>p.id===id)){scene.remove(propObjs[id]);delete propObjs[id]}}
- for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);{const y=propY(P);g.position.set(P.x,y,P.z);g.traverse(o=>{if(o.userData.stand)o.visible=y===.5})}g.rotation.y=(P.rot||0)*DEG}}
+function syncProps(){for(const k in S.customs||{})if(!PROPS[k])PROPS[k]=S.customs[k];S.props=S.props.filter(p=>PROPS[p.type]);for(const id in propObjs){if(!S.props.find(p=>p.id===id)){scene.remove(propObjs[id]);delete propObjs[id]}}
+ for(const P of S.props){let g=propObjs[P.id];if(!g)g=propObjs[P.id]=buildProp(P);{const y=P.y!=null&&!P.on?P.y:propY(P);g.position.set(P.x,y,P.z);g.traverse(o=>{if(o.userData.stand)o.visible=y===.5})}g.rotation.y=(P.rot||0)*DEG}}
 function buildPlace(){scene.remove(placeGroup);placeGroup=new THREE.Group();scene.add(placeGroup);wallObjs=[];const pl=PLACES[S.place]||PLACES.none;if(S.place==='custom')buildRooms(placeGroup);
  floor.material.color.set(pl.floor);
  if(pl.wall){const wm=new THREE.MeshStandardMaterial({color:pl.wall,roughness:.9,side:THREE.DoubleSide});
@@ -534,7 +537,7 @@ function applyLight(){const L=S.light,c=S.cam;hemi.color.set(L.sky);hemi.groundC
 }
 function fovFor(lens){const r=RATIOS[S.ratio]||1;const sensorH=r<1?36:24;return 2*Math.atan(sensorH/(2*lens))/DEG}
 function applyCam(){const c=S.cam;cam.fov=fovFor(c.lens);cam.position.set(c.tx+Math.sin(c.az*DEG)*c.d,c.h,c.tz+Math.cos(c.az*DEG)*c.d);cam.lookAt(c.tx,c.ty,c.tz);cam.updateProjectionMatrix()}
-function size(){const r=RATIOS[S.ratio]||1,W=Math.min(wrap.parentElement.clientWidth,820),maxH=Math.max(260,window.innerHeight*.6);let w=W,h=w/r;if(h>maxH){h=maxH;w=h*r}
+function size(){const r=RATIOS[S.ratio]||1,pe=wrap.parentElement,pc=getComputedStyle(pe),W=Math.min(pe.clientWidth-parseFloat(pc.paddingLeft)-parseFloat(pc.paddingRight),820),maxH=Math.max(260,window.innerHeight*.6);let w=W,h=w/r;if(h>maxH){h=maxH;w=h*r}
  wrap.style.width=w+'px';wrap.style.height=h+'px';R.setSize(w,h,false);cam.aspect=r;drawOv()}
 function drawOv(){const ov=$('ov');ov.innerHTML='';if(S.thirds){for(const p of[33.33,66.66]){ov.insertAdjacentHTML('beforeend',`<div class="g" style="left:${p}%;top:0;bottom:0;width:1px"></div><div class="g" style="top:${p}%;left:0;right:0;height:1px"></div>`)}}
  if(S.safe)ov.insertAdjacentHTML('beforeend','<div class="safe"></div>')}
@@ -1678,7 +1681,7 @@ function placeBounds(){if(S.place==='custom'){const b=roomsBBox();if(b)return{x0
  if(S.place==='room'||S.place==='pharmacy')return{x0:-3.6,x1:3.6,z0:-2.85,z1:4.5,room:1};if(S.place==='street')return{x0:-12,x1:12,z0:-5.2,z1:12};return{x0:-12,x1:12,z0:-12,z1:12}}
 function buildRooms(g){wallObjs=[];const T=.1;
  for(const r of S.rooms||[]){const wm=new THREE.MeshStandardMaterial({color:r.wall||'#d6d0c4',roughness:.9}),fm=new THREE.MeshStandardMaterial({color:r.floor||'#bfae95',roughness:.95});
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(r.w,r.d),fm);fl.rotation.x=-Math.PI/2;fl.position.set(r.x,.005,r.z);fl.receiveShadow=true;g.add(fl);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(r.w,r.d),fm);fl.rotation.x=-Math.PI/2;fl.position.set(r.x,.005,r.z);fl.receiveShadow=true;g.add(fl);if(r.out)continue;
   const H=r.h||2.8;
   for(const side of['back','front','left','right']){const along=side==='back'||side==='front',L=along?r.w:r.d,grp=new THREE.Group(),ops=(r.open||[]).filter(o=>o.wall===side).map(o=>({t:o.type||'door',a:clampN(+o.at||0,-L/2+.2,L/2-.2),w:clampN(+o.w||(o.type==='window'?1.2:.9),.4,L-.2),h:clampN(+o.h||(o.type==='window'?1.2:2.1),.5,H-.1),s:o.type==='window'?clampN(+o.sill||.9,0,H-.6):0})).sort((a,b)=>a.a-b.a);
    const box=(c,len,y0,y1,m)=>{if(len<.02||y1-y0<.02)return;const geo=along?new THREE.BoxGeometry(len,y1-y0,T):new THREE.BoxGeometry(T,y1-y0,len),me=new THREE.Mesh(geo,m||wm);
@@ -1738,7 +1741,7 @@ function planTxt(noPeople){const d=planData(),dir=r=>{const fx=Math.sin(r*DEG),f
  if(!noPeople)d.actors.forEach(a=>L.push(`- ${a.name}: standing spot x=${a.x}, z=${a.z}, facing ${dir(a.rot)} (rot ${a.rot} deg), ${a.pose}, ${a.d} m from the camera.`));
  L.push(`Camera: at x=${d.cp.x}, z=${d.cp.z}, lens height ${d.cp.y} m, ${d.lens}mm lens (horizontal field of view about ${d.hf} deg), tilted ${d.pitch>2?'down '+d.pitch:d.pitch<-2?'up '+(-d.pitch):'level, 0'} deg, frame ${d.ratio}.`);
  return L.join('\n')}
-function planDraw(){const d=planData(),rb=roomBox(),cp=d.cp,xs=[cp.x],zs=[cp.z];
+function planDraw(noCam){const d=planData(),rb=roomBox(),cp=d.cp,xs=noCam?[]:[cp.x],zs=noCam?[]:[cp.z];if(noCam)d.actors=[];
  d.actors.forEach(A=>{xs.push(A.x);zs.push(A.z)});d.props.forEach(P=>{const r=Math.hypot(P.w,P.dd)/2;xs.push(P.x-r,P.x+r);zs.push(P.z-r,P.z+r)});if(rb){xs.push(rb.x0,rb.x1);zs.push(rb.z0)}
  const x0=Math.min(...xs)-1,x1=Math.max(...xs)+1,z0=Math.min(...zs)-1,z1=Math.max(...zs)+1;
  const W=1080,sc=(W-140)/(x1-x0),H=Math.round(Math.min(1700,Math.max(800,(z1-z0)*sc+330))),sc2=Math.min(sc,(H-330)/(z1-z0)),ox=(W-(x1-x0)*sc2)/2,oy=170;
@@ -1764,23 +1767,23 @@ function planDraw(){const d=planData(),rb=roomBox(),cp=d.cp,xs=[cp.x],zs=[cp.z];
  /* الكادر: المخروط اللي الكاميرا شايفاه */
  const az=d.az*DEG,fw=[-Math.sin(az),-Math.cos(az)],hf=hfov(),far=Math.hypot(x1-x0,z1-z0),rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
  const l1=rot(fw,hf),l2=rot(fw,-hf),c0=P(cp.x,cp.z),e1=P(cp.x+l1[0]*far,cp.z+l1[1]*far),e2=P(cp.x+l2[0]*far,cp.z+l2[1]*far);
- g.save();g.beginPath();g.rect(ox,oy,(x1-x0)*sc2,(z1-z0)*sc2);g.clip();g.fillStyle='rgba(56,189,248,.13)';g.beginPath();g.moveTo(c0[0],c0[1]);g.lineTo(e1[0],e1[1]);g.lineTo(e2[0],e2[1]);g.closePath();g.fill();
- g.strokeStyle='rgba(2,132,199,.8)';g.lineWidth=3;g.setLineDash([12,8]);g.beginPath();g.moveTo(e1[0],e1[1]);g.lineTo(c0[0],c0[1]);g.lineTo(e2[0],e2[1]);g.stroke();g.setLineDash([]);g.restore();
+ if(!noCam){g.save();g.beginPath();g.rect(ox,oy,(x1-x0)*sc2,(z1-z0)*sc2);g.clip();g.fillStyle='rgba(56,189,248,.13)';g.beginPath();g.moveTo(c0[0],c0[1]);g.lineTo(e1[0],e1[1]);g.lineTo(e2[0],e2[1]);g.closePath();g.fill();
+ g.strokeStyle='rgba(2,132,199,.8)';g.lineWidth=3;g.setLineDash([12,8]);g.beginPath();g.moveTo(e1[0],e1[1]);g.lineTo(c0[0],c0[1]);g.lineTo(e2[0],e2[1]);g.stroke();g.setLineDash([]);g.restore()}
  d.props.forEach(p=>{const r=p.rot*DEG,co=Math.cos(r),si=Math.sin(r),q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const lx=u*p.w/2,lz=v*p.dd/2;return P(p.x+lx*co+lz*si,p.z-lx*si+lz*co)});
   g.fillStyle=PROPS[p.type].col+'cc';g.strokeStyle='#1f2937';g.lineWidth=3;g.beginPath();q.forEach((pt,i)=>i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]));g.closePath();g.fill();g.stroke();
   const m=P(p.x,p.z);g.font='bold 22px sans-serif';g.fillStyle='#111';g.fillText(p.name,m[0],m[1]-12);g.font='18px sans-serif';g.fillText(p.w+'×'+p.dd+' م',m[0],m[1]+14)});
- S.actors.forEach(A=>{const m=P(A.x,A.z),r=.24*sc2,a=A.rot*DEG,t=P(A.x+Math.sin(a)*.55,A.z+Math.cos(a)*.55);g.fillStyle=A.color;g.strokeStyle='#111';g.lineWidth=3;g.beginPath();g.arc(m[0],m[1],r,0,7);g.fill();g.stroke();
+ if(!noCam)S.actors.forEach(A=>{const m=P(A.x,A.z),r=.24*sc2,a=A.rot*DEG,t=P(A.x+Math.sin(a)*.55,A.z+Math.cos(a)*.55);g.fillStyle=A.color;g.strokeStyle='#111';g.lineWidth=3;g.beginPath();g.arc(m[0],m[1],r,0,7);g.fill();g.stroke();
   g.lineWidth=5;g.beginPath();g.moveTo(m[0],m[1]);g.lineTo(t[0],t[1]);g.stroke();const ah=Math.atan2(t[1]-m[1],t[0]-m[0]);g.beginPath();g.moveTo(t[0],t[1]);g.lineTo(t[0]-14*Math.cos(ah-.5),t[1]-14*Math.sin(ah-.5));g.lineTo(t[0]-14*Math.cos(ah+.5),t[1]-14*Math.sin(ah+.5));g.closePath();g.fillStyle='#111';g.fill();
   g.font='bold 24px sans-serif';const tw=g.measureText(A.name).width+16;g.fillStyle='#111c';g.fillRect(m[0]-tw/2,m[1]-r-40,tw,32);g.fillStyle='#fff';g.fillText(A.name,m[0],m[1]-r-24)});
  /* الكاميرا */
- g.save();g.translate(c0[0],c0[1]);g.rotate(Math.atan2(fw[1],fw[0]));g.fillStyle='#0f172a';g.fillRect(-26,-18,40,36);g.beginPath();g.moveTo(14,-12);g.lineTo(34,-22);g.lineTo(34,22);g.lineTo(14,12);g.closePath();g.fill();g.restore();
+ if(!noCam){g.save();g.translate(c0[0],c0[1]);g.rotate(Math.atan2(fw[1],fw[0]));g.fillStyle='#0f172a';g.fillRect(-26,-18,40,36);g.beginPath();g.moveTo(14,-12);g.lineTo(34,-22);g.lineTo(34,22);g.lineTo(14,12);g.closePath();g.fill();g.restore();
  g.font='bold 22px sans-serif';g.fillStyle='#0f172a';g.fillText('📷 الكاميرا',c0[0],c0[1]+44);
  const near=d.actors.slice().sort((a,b)=>a.d-b.d)[0];if(near){const A=S.actors.find(x=>x.name===near.name),m=P(A.x,A.z);g.strokeStyle='#0284c7';g.lineWidth=2;g.setLineDash([6,6]);g.beginPath();g.moveTo(c0[0],c0[1]);g.lineTo(m[0],m[1]);g.stroke();g.setLineDash([]);
-  g.font='bold 22px sans-serif';g.fillStyle='#0284c7';g.fillText(near.d+' م',(c0[0]+m[0])/2+26,(c0[1]+m[1])/2)}
+  g.font='bold 22px sans-serif';g.fillStyle='#0284c7';g.fillText(near.d+' م',(c0[0]+m[0])/2+26,(c0[1]+m[1])/2)}}
  g.textAlign='right';g.fillStyle='#111';g.font='bold 34px sans-serif';g.fillText('🗺️ المكان من فوق بالأبعاد',W-30,44);
  g.font='24px sans-serif';g.fillStyle='#374151';
- g.fillText('الكاميرا: ارتفاع '+cp.y+' م • عدسة '+d.lens+' مم (زاوية رؤية '+d.hf+'°) • '+(d.pitch>2?'بتبص لتحت '+d.pitch+'°':d.pitch<-2?'بتبص لفوق '+(-d.pitch)+'°':'في مستوى العين')+' • كادر '+d.ratio,W-30,92);
- g.fillText('كل مربع = 1 متر • الأزرق الشفاف = اللي باين في الكادر • السهم = الشخص بيبص فين',W-30,128);
+ if(noCam)g.fillText('كل مربع = 1 متر • البرتقالي = باب • الأزرق = شباك',W-30,92);else g.fillText('الكاميرا: ارتفاع '+cp.y+' م • عدسة '+d.lens+' مم (زاوية رؤية '+d.hf+'°) • '+(d.pitch>2?'بتبص لتحت '+d.pitch+'°':d.pitch<-2?'بتبص لفوق '+(-d.pitch)+'°':'في مستوى العين')+' • كادر '+d.ratio,W-30,92);
+ if(!noCam)g.fillText('كل مربع = 1 متر • الأزرق الشفاف = اللي باين في الكادر • السهم = الشخص بيبص فين',W-30,128);
  return cv}
 function abShots(withDolls){const rb=roomBox(true),pts=S.actors.map(A=>[A.x,A.z]).concat((S.props||[]).map(P=>[P.x,P.z]));
  const b=rb||{x0:Math.min(0,...pts.map(p=>p[0]))-3,x1:Math.max(0,...pts.map(p=>p[0]))+3,z0:Math.min(0,...pts.map(p=>p[1]))-3,z1:Math.max(0,...pts.map(p=>p[1]))+3};
@@ -1884,6 +1887,40 @@ $('extraAct').oninput=e=>{S.extra=e.target.value;save();buildPrompts();if(S.snap
 window.addEventListener('resize',()=>{size();req()});
 $('fitX').checked=!HO;syncActors();syncProps();buildPlace();size();renderAll();tmDraw();loop();
 mrUi();
+/* ================= 🏗️ مصمم المكان: من وصف لمجسم ================= */
+if(MH&&window.MAKET){const M=MAKET({T3:THREE,DEG,PROPS,LIGHTS,S:()=>S,esc:CORE.esc,$,ho:MH,R,scene,cv,actors:()=>actorObjs,light:applyLight,cut:cutaway,size,render,sync:()=>{syncActors()},apply:()=>{applyCam();save();req();tmDraw()}});window.MK=M;
+ ['doneBar','gemBar','mimBar'].forEach(k=>$(k).style.display='none');let last=[],asm=[],busyM=0,undoM=null;const ed=()=>(S.rooms||[]).length&&S.place==='custom';
+ const redraw=()=>{buildPlace();syncProps();syncActors();save();req();renderAll();tmDraw()};
+ const box=document.createElement('div');box.className='c';box.id='mkBar';box.style.borderColor='#10b981';$('doneBar').parentNode.insertBefore(box,$('doneBar'));const foot=document.createElement('div');foot.className='c';foot.id='mkFoot';$('tmPad').after(foot);
+ /* نفس المكان مفتوح قبل كده؟ نكمّل عليه. وإلا نبدأ من المحفوظ أو من فاضي */
+ if(S.mkId!==MH.id){const f=fresh();S=f;S.mkId=MH.id;S.ratio='16:9';S.actors=[Object.assign(f.actors[0],{name:'شخص للمقياس',x:0,z:0,rot:0,pose:'idle'})];S.sel=S.actors[0].id;S.light=Object.assign({id:'day'},LIGHTS.day);if(MH.maket){const m=JSON.parse(JSON.stringify(MH.maket));S.rooms=m.rooms;S.props=m.props;S.customs=m.customs||{};S.place='custom';S.placeDesc=m.look||''}size()}
+ const IC={ok:'✅',fix:'🔧',mid:'⚠️',bad:'❌'},stand=()=>{const e=M.eye(),r=S.rooms[0];Object.assign(S.actors[0],{x:e[0],z:+Math.max(r.z-r.d/2+.5,e[1]-.6).toFixed(2),rot:0})};
+ function ui(){const has=ed(),bad=has?M.check():[],L=last.filter(x=>x[0]==='fix').concat(bad.length?bad:has?[['ok','مفيش عفش داخل في بعضه ولا سادد باب، وكل حاجة جوه الحيطان']]:[]);
+  box.innerHTML=`<b>🏗️ مصمم المكان: «${CORE.esc(MH.name)}»</b><div class="m">${has?'عدّل بالكلام، أو اسحب أي قطعة بإيدك من «🧍 حرّك الدمية». ':'اكتب وصف المكان زي ما هو في دماغك: شكله ومقاسه لو عارفه، وإيه قدامك ويمينك وشمالك ووراك وإنت واقف في نصه. اللي ما تذكرهوش هيتفترض ويتكتبلك.'}</div>
+  <textarea id="mkTxt" rows="${has?2:6}" placeholder="${has?'مثال: كبّر الصالة متر، وانقل الكنبة على حيطة الشمال، وضيف ساعة فوق الباب':'مثال: صيدلية شعبية 5×4. قدامي رفوف دوا بعرض الحيطة وقدامها كاونتر خشب. ورايا واجهة إزاز وباب الشارع. يميني باب المخزن وتلاجة أدوية. شمالي كرسيين انتظار وساعة حيطة.'}">${has?'':CORE.esc(MH.text||'')}</textarea>
+  ${MH.shots&&MH.shots.length&&!has?`<label class="m" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkSh" checked style="width:20px;height:20px"> راعي ${MH.shots.length} لقطة هتتصور في المكان ده</label>`:''}
+  <div class="row">${CORE.gemKey()?`<button class="p" id="mkAi" style="flex:2">🤖 ${has?'عدّل':'ابني'} المجسم</button>`:''}<button ${CORE.gemKey()?'':'class="p"'} id="mkSend" style="flex:2">📤 ابعت لـ ChatGPT أو Claude</button>${undoM?'<button id="mkUndo">↶</button>':''}</div>
+  <details id="mkPaste"><summary class="m" style="cursor:pointer">📥 الصق الرد هنا</summary><textarea id="mkIn" rows="3" dir="ltr"></textarea><button id="mkRead" class="p" style="width:100%">ابني من الرد</button></details><div class="m" id="mkSt" role="status" style="white-space:pre-wrap"></div>
+  ${has?`${asm.length?`<div style="border:1px solid #f59e0b;border-radius:10px;padding:8px;margin-top:6px"><b>🤔 حاجات افترضتها</b>${asm.map(x=>'<div style="font-size:14px">• '+CORE.esc(x)+'</div>').join('')}<div class="m">لو أي واحدة غلط، اكتب الصح فوق.</div></div>`:''}<div style="margin-top:6px"><b>📐 الفحص الهندسي</b>${L.slice(0,9).map(x=>`<div style="font-size:14px">${IC[x[0]]} ${CORE.esc(x[1])}</div>`).join('')}</div>`:''}`;
+  foot.style.display=has?'':'none';foot.innerHTML=`<b>👀 اتفرج من جوه</b><div class="row">${[['front','⬆️ قدام'],['right','➡️ يمين'],['back','⬇️ ورا'],['left','⬅️ شمال']].map(([k,t])=>`<button data-mkv="${k}" style="flex:1;padding:10px 4px">${t}</button>`).join('')}</div><div class="row"><button data-mkv="top" style="flex:1">🦅 من بره</button><button data-mkv="plan" style="flex:1">🗺️ من فوق بالأبعاد</button></div><button class="p" id="mkOk" style="width:100%;margin-top:8px;padding:14px">✅ اعتمد المجسم واحفظ جهاته مع المكان</button><button id="mkX" style="width:100%;margin-top:6px">رجوع من غير حفظ</button>`}
+ const say=t=>{const d=$('mkSt');if(d)d.textContent=t},ask=t=>ed()?`الخطة الحالية:\n${JSON.stringify(M.spec())}\n\nنفّذ التعديل ده بس، ورجّع الخطة كاملة بعد التعديل، وسيب كل حاجة تانية زي ما هي:\n${t}`:M.req(t,$('mkSh')&&$('mkSh').checked?MH.shots:[]);
+ function put(t){const o=M.parse(t),keep=JSON.stringify(S);try{last=M.apply(o)}catch(e){S=JSON.parse(keep);redraw();throw e}undoM=keep;asm=(Array.isArray(o.assumed)?o.assumed:[]).map(String).slice(0,8);S.mkAsm=asm;stand();S.rooms.length&&M.over();redraw();ui();toast('🏗️ المجسم اتبنى: '+S.rooms.length+(S.rooms.length>1?' أوض':' مكان')+' و'+S.props.length+' قطعة',3000)}
+ document.addEventListener('click',async e=>{const b=e.target.closest('#mkBar button,#mkFoot button');if(!b)return;const t=($('mkTxt').value||'').trim();
+  try{if(b.dataset.mkv){const v=b.dataset.mkv;if(v==='plan'){planSheet('🗺️ «'+MH.name+'» من فوق بالأبعاد',[planDraw(true).toDataURL('image/png')],planTxt(true),['floor-plan.png']);return}v==='top'?(stand(),syncActors(),M.over()):M.look(v);showStage();return}
+  if(b.id==='mkUndo'){const c=JSON.stringify(S);S=JSON.parse(undoM);undoM=c;asm=S.mkAsm||[];last=[];redraw();ui();return}
+  if(b.id==='mkRead'){put($('mkIn').value);return}
+  if(b.id==='mkX'){location.href=MH.back;return}
+  if(b.id==='mkOk'){await fin();return}
+  if(!t){toast('اكتب '+(ed()?'التعديل':'وصف المكان')+' الأول');return}
+  if(b.id==='mkSend'){$('mkPaste').open=true;MH.text=ed()?MH.text:t;CORE.send(M.SYS()+'\n\n'+ask(t));return}
+  if(b.id==='mkAi'){if(busyM)return;busyM=1;b.disabled=true;if(!ed())MH.text=t;const run=x=>CORE.gemRun([x],say,{sys:false,sysExtra:M.SYS(),temp:.2,preview:false,speed:'deep',json:true,maxOut:32768});try{let q=ask(t),a=await run(q);try{put(a)}catch(x){say('🔁 الخطة جت ناقصة، بطلبها تاني…');a=await run(q);put(a)}
+    /* لسه فيه غلط هندسي؟ نرجّعه للمصمم مرة واحدة */
+    const bad=last.filter(x=>x[0]==='bad');if(bad.length){say('📐 فيه حاجات مش راكبة، المصمم بيصلّحها…');const u=undoM,n0=bad.length,s0=JSON.stringify(S),l0=last,a0=asm;try{put(await run(`الخطة الحالية:\n${JSON.stringify(M.spec())}\n\nالفحص الهندسي لقى المشاكل دي، صلّحها بس ورجّع الخطة كاملة:\n${bad.map(x=>'- '+x[1]).join('\n')}`));if(last.filter(x=>x[0]==='bad').length>=n0){S=JSON.parse(s0);last=l0;redraw()}}catch(x){}asm=a0;S.mkAsm=asm;undoM=u;ui()}}finally{busyM=0;b.disabled=false}}}
+  catch(x){say('⚠️ '+x.message);b.disabled=false}});
+ async function fin(){const bad=M.check().filter(x=>x[0]==='bad');if(bad.length&&!confirm('لسه فيه مشكلة: '+bad[0][1]+'. تحفظ برضه؟'))return;toast('📸 بصوّر الأربع جهات…',4000);await CORE.libReady();const x=(CORE.lib.places||[]).find(p=>p.id===MH.id);if(!x){toast('⚠️ المكان مش موجود في المكتبة');return}const q=M.shots(),w=M.wallsTxt();x.refs=x.refs||{};for(const k in q.o)x.refs['b_'+k]=await thumb(q.o[k],900);x.refs.b_top=await thumb(planDraw(true).toDataURL('image/png'),900);
+  const used=new Set(S.props.map(p=>p.type)),cu={};for(const k of used)cu[k]=S.customs&&S.customs[k]||(({w,h,d,col,ar})=>({w,h,d,col,ar}))(PROPS[k]);x.maket={rooms:S.rooms,props:S.props,customs:cu,look:S.placeDesc,light:S.light.id,eye:q.e,mid:w.mid,t:Date.now()};
+  x.walls=x.walls||{};x.wallsAuto=x.wallsAuto||{};for(const k in w.o)if(!(x.walls[k]||'').trim()||x.wallsAuto[k]===x.walls[k]){x.walls[k]=w.o[k];x.wallsAuto[k]=w.o[k]}if(!(x.desc||'').trim()&&MH.text)x.desc=MH.text.slice(0,400);x._ts=Date.now();CORE.libSave();CORE.typed&&CORE.typed.flush&&CORE.typed.flush();save();setTimeout(()=>{location.href=MH.back+(MH.back.includes('?')?'&':'?')+'kit='+encodeURIComponent(x.id)},700)}
+ asm=S.mkAsm||[];buildPlace();syncProps();ui();if(ed()&&!hist.length)M.over()}
 window.DIR={parse:s=>parseLine(s).cl.map(c=>c.v[0]),plan:{draw:planDraw,txt:planTxt,ab:abShots,prompts:abPrompts,sheet:abSheet},lock:()=>mimLock,setPhoto:u=>{gemPhoto=u},mim:{apply:mimApply,mirror:mimMirror,merge:mimMerge,ground:mimGround},gem:{safe:gemSafe,apply:gemApply,state:gemState,parse:gemParse,sys:()=>GEM_SYS,go:gemGo,facts:gemFacts,pins:gemPins,lines:()=>gemLines},conv:convPrompt,files:snapFiles,objs:()=>actorObjs,sync:()=>{syncActors();applyCam();scene.updateMatrixWorld()},cam:()=>cam,S:()=>S,buildPrompts,render,POSES,LIGHTS};
 })();
 </script>
