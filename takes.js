@@ -11,7 +11,7 @@ const WHY=[['face','الوش أو الشكل اتغيّر','ارفع صورة ا
  ['place','المكان أو الخلفية اتغيّرت','ارفع مرجع المكان، أو ابدأ من آخر كادر في اللقطة اللي قبلها.'],
  ['phys','حركة مش منطقية أو تشوّه','بطّأ الحركة وقصّر اللقطة، أو ورّي رد الفعل بدل الفعل نفسه.'],
  ['other','سبب تاني','غيّر حاجة واحدة بس في الأمر عشان تعرف إيه اللي فرق.']];
-const why=k=>WHY.find(x=>x[0]===k)||WHY[WHY.length-1],PG=()=>C._page,open=new Set();
+C.TAKE_WHY=WHY;const why=k=>WHY.find(x=>x[0]===k)||WHY[WHY.length-1],PG=()=>C._page,open=new Set();
 const model=()=>C.vt()[1];
 C.takesOf=P=>(P.shots||[]).flatMap((s,i)=>(s.takes||[]).map(t=>Object.assign({i},t)));
 C.takesStats=P=>{const L=C.takesOf(P),ok=L.filter(t=>t.ok).length,W={},M={};L.forEach(t=>{if(!t.ok)W[t.w]=(W[t.w]||0)+1;const m=M[t.m]=M[t.m]||{n:0,ok:0};m.n++;if(t.ok)m.ok++});return {n:L.length,ok,why:Object.entries(W).sort((a,b)=>b[1]-a[1]),models:Object.entries(M).sort((a,b)=>b[1].n-a[1].n)}};

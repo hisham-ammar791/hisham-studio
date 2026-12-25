@@ -317,7 +317,7 @@ function s2(){const P=p(),T=P.shots.reduce((a,s)=>a+(+s.dur||0),0);
  if(F!==null)return focusHTML(F);const nx=Math.max(0,P.shots.findIndex(s=>!s.done)),dn=P.shots.filter(s=>s.done).length;
  return `<div class="c"><div class="hd"><b>🎬 ${n} لقطة • ${T} ثانية${P.sec&&Math.abs(T-P.sec)>Math.max(5,P.sec*.15)?` <span style="color:#fcd34d">(المطلوب ${P.sec})</span>`:''}</b></div>
  <div class="row" style="margin:6px 0"><button class="b g" data-a="send" style="margin:0;flex:2">▶ ${dn?'كمّل التنفيذ: لقطة '+(typeof SLBL==='function'?SLBL(nx):nx+1):'ابدأ التنفيذ'} (${dn}/${n})</button><button class="b bl" data-sb="anim" style="margin:0;flex:1">🎞️ عرض تجريبي</button></div>${CORE.flowAllBtn()}<button class="b" data-a="autoFM" style="border-color:#a78bfa">🎞️ بداية ونهاية للقطات اللي محتاجاها</button>
- <details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">⚙️ المدة والمنصة والاختبار</summary>${CORE.boardBar(P)}</details>
+ ${window.refPlanCard?refPlanCard():''}<details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">⚙️ المدة والمنصة والاختبار</summary>${CORE.boardBar(P)}</details>
  <details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">📥 لصق رد تقسيم جديد</summary>${paste}</details></div>
  ${CORE.sbBar?CORE.sbBar(P).replace('🖼️ الستوري بورد: المشاهد ← الكادرات','🎨 صور الستوري بورد: المشاهد ← الكادرات'):''}
  <div class="row" style="margin:8px 0">${tab('board','🔲 البورد')}${tab('list','📋 كل التفاصيل')}</div>
@@ -455,6 +455,8 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator
 <script src="film-sync.js"></script>
 <script src="film-reply.js"></script>
 <script src="film-refs.js"></script>
+<script src="pick.js"></script>
+<script src="crew.js"></script>
 <script src="film-status.js"></script>
 <script src="mapbtn.js"></script>
 </body>
