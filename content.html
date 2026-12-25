@@ -839,7 +839,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator
 (()=>{const b=document.getElementById('verBtn'),n=document.getElementById('verNew'),t=document.getElementById('verTxt');
  const num=v=>+((/html-pro(\d+)/.exec(v)||[])[1]||0),mine=num(CORE.VER);t.textContent='نسخة '+mine;
  // نمسح نسخة الاستوديو بس: الكاش والتسجيل مشتركين مع حكّاء على نفس العنوان
- const refresh=async()=>{try{const g=await navigator.serviceWorker.getRegistration();if(g)await g.unregister();const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('hisham-studio-')).map(k=>caches.delete(k)))}catch(x){}location.reload()};
+ const refresh=()=>CORE.quickUpdate(t=>{b.textContent=t});
  b.addEventListener('click',e=>{e.preventDefault();b.textContent='⏳ بحدّث…';refresh()});
  // النسخة الشغالة قصاد المنشورة، من غير رقم مكتوب هنا يتنسي
  fetch('core.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{const live=num((/CORE\.VER='([^']+)'/.exec(x)||[])[1]);if(!live||!mine)return;

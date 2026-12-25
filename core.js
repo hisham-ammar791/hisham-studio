@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro169';
+const CORE=window.CORE={};CORE.VER='html-pro170';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -325,13 +325,14 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  const opts=(l,v)=>l.map(a=>`<option value="${a[0]}"${a[0]===(v||'')?' selected':''}>${esc(a[1])}</option>`).join('');
  let body=f('name','الاسم');
  const L=t==='chars'?CB:t==='places'?LB:null;x.refs=x.refs||{};
+ if(L)body+=`<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><img data-rimg="img" alt="" ${x.img?`src="${x.img}"`:''} width="84" height="84" style="object-fit:cover;border-radius:12px;flex:none;${x.img?'':'display:none'}"><label class="b g" style="flex:1;margin:0;padding:13px;text-align:center;cursor:pointer"><span data-rlbl>📷 ${x.img?'غيّر':'ارفع'} صورة ${t==='chars'?'الشخصية':'المكان'}</span><input type="file" accept="image/*" data-rup="img" hidden></label></div>`;
  if(id&&L)body+=`<details style="margin-top:8px;border:1px solid #f59e0b;border-radius:10px;padding:8px"><summary style="font-weight:700">🗣️ رأيي: عدّل ${t==='chars'?'الشخصية':'المكان'} كله بكلامي</summary><div class="m">اكتب اللي عايز يتغير بكلامك العادي (مثال: بدون صديري والجلابية بيج سادة). التطبيق يرجّع الملف كله معدّل في كل الخانات اللي ليها علاقة، ويشيل أي ذكر قديم بيتعارض.</div>
   <textarea data-op rows="3" placeholder="رأيي…">${esc(x.op||'')}</textarea><button class="b g" data-ex="opdo" style="width:100%">✅ نفّذ رأيي (يتطبق على كل الأوامر فورًا)</button><div style="display:flex;gap:6px"><button class="b bl" data-ex="opcopy" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="opsend">📤 ابعته</button></div>
   <textarea data-bp2 rows="3" placeholder="الصق رد التطبيق هنا"></textarea><button class="b g" data-ex="opapply" style="width:100%">✓ نفّذ رأيي على كل الخانات</button></details>`;
  const gen=L?`<details style="margin-top:8px;border:1px solid #10b981;border-radius:10px;padding:8px"${id?'':' open'}><summary style="font-weight:700">✨ ${t==='chars'?'كوّن الشخصية':'صمّم المكان'} أو اوصفها من صورة</summary><div class="m">اكتب الفكرة، ابعت الأمر لـ ChatGPT، والصق الرد هنا فيملا الخانات لوحده.</div>
   <textarea data-e="seed" rows="3" placeholder="${t==='chars'?'مثال: صيدلي مصري خمسيني طيب وساخر، 3D بأسلوب أفلام الرسوم، بيلبس بالطو أبيض ونضارة':'مثال: صيدلية شعبية صغيرة في المنصورة بالليل، كاونتر خشب ورفوف دوا'}">${esc(x.seed||'')}</textarea>
   <div style="display:flex;gap:6px"><button class="b bl" data-ex="bible" style="flex:1">📋 انسخ الأمر</button><button class="b" data-ex="bible!">📤 ابعته</button></div>
-  <button class="b bl" data-ex="imgdesc" style="width:100%">🔍 اوصف من الصورة الرئيسية (ابعت الصورة والأمر)</button><div class="m" style="font-size:12px">ارفع الصورة الرئيسية من «المراجع المعتمدة»، ابعتها مع الأمر لأي تطبيق تختاره، والصق الرد تحت. الخانات بتتملي وتقدر تعدّلها قبل الحفظ.</div>
+  <button class="b bl" data-ex="imgdesc" style="width:100%">🔍 اوصف من الصورة الرئيسية (ابعت الصورة والأمر)</button><div class="m" style="font-size:12px">ارفع الصورة من الزرار اللي فوق، ابعتها مع الأمر لأي تطبيق تختاره، والصق الرد تحت. الخانات بتتملي وتقدر تعدّلها قبل الحفظ.</div>
   <textarea data-bp rows="3" placeholder="الصق رد ChatGPT هنا"></textarea><button class="b g" data-ex="parse" style="width:100%">✍️ املا الخانات من الرد</button></details>`:'';
  const refs=L?`<details style="margin-top:8px;border:1px solid #38bdf8;border-radius:10px;padding:8px"><summary style="font-weight:700">🖼️ المراجع المعتمدة (${(x.img?1:0)+Object.keys(x.refs).filter(k=>x.refs[k]).length}/${(t==='chars'?CREF:PREF).length})</summary>${C.libARsel()}<div class="m">الرئيسية كفاية في الغالب. أي مرجع إضافي بيتبعت ومعاه الرئيسية علشان يطلع نفس ${t==='chars'?'الشخصية':'المكان'}. لما الصورة تعجبك ارفعها في خانتها واضغط حفظ.</div>
   <div style="border:1px dashed #38bdf8;border-radius:10px;padding:8px;margin:6px 0"><b style="font-size:13px">✏️ عدّل الصورة الرئيسية</b><div class="m" style="font-size:12px">ارفع الصورة في «الرئيسية» الأول، اكتب التعديل، وابعتها لتطبيق الصور. الباقي بيفضل زي ما هو. لما ترجع بالنتيجة ارفعها في «الرئيسية» واضغط حفظ.</div><textarea data-edtx rows="2" placeholder="مثال: غيّر لون البالطو لأزرق، وضيف نضارة، وسيب باقي الملامح زي ما هي"></textarea><button class="b bl" data-ex="imgedit" style="width:100%">✏️ ابعت الصورة مع التعديل</button></div>
@@ -356,7 +357,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
  document.body.appendChild(o);
  const audBox=()=>{const b=o.querySelector('[data-aud]');if(!b)return;C.idb.get('voice:'+x.id).then(v=>{if(v&&v.blob){b.innerHTML=`<audio controls src="${URL.createObjectURL(v.blob)}" style="width:100%"></audio><div class="m">${esc(v.name||'')}</div><button class="b" data-ex="aexp" style="margin:0">📤 تصدير العينة</button> <button class="b r" data-ex="adel" style="margin:0">✕ امسح العينة</button>`}else b.innerHTML='<div class="m">مفيش عينة.</div>'})};audBox();
  o.addEventListener('change',async e=>{const d=e.target.dataset;if(d.eimg!==undefined&&e.target.files[0]){x.img=await C.shrinkImg(e.target.files[0],t==='frames'?900:560);C.toast('اتحطت الصورة ✓ اضغط حفظ')}
-  if(d.rup&&e.target.files[0]){const v=await C.shrinkImg(e.target.files[0],d.rup==='img'?720:640);if(!v){C.toast('الصورة ما اتقرتش');return}if(d.rup==='img')x.img=v;else x.refs[d.rup]=v;const im=o.querySelector('[data-rimg="'+d.rup+'"]');if(im){im.src=v;im.style.display=''}C.toast('اتحطت ✓ اضغط حفظ')}
+  if(d.rup&&e.target.files[0]){const v=await C.shrinkImg(e.target.files[0],d.rup==='img'?720:640);if(!v){C.toast('الصورة ما اتقرتش');return}if(d.rup==='img')x.img=v;else x.refs[d.rup]=v;o.querySelectorAll('[data-rimg="'+d.rup+'"]').forEach(im=>{im.src=v;im.style.display=''});C.toast('اتحطت ✓ اضغط حفظ')}
   if(d.aup!==undefined&&e.target.files[0]){const f=e.target.files[0];if(f.size>15e6){C.toast('الملف كبير (أكتر من 15 ميجا)');return}await C.idb.set('voice:'+x.id,{blob:f,name:f.name,type:f.type});x.hasAudio=true;audBox();C.toast('اتحفظت العينة ✓ اضغط حفظ')}});
  o.onclick=e=>{const b=e.target.closest('[data-ex]');if(e.target===o){o.remove();return}if(!b)return;const a=b.dataset.ex;
   o.querySelectorAll('[data-e]').forEach(el=>x[el.dataset.e]=el.value);x.chars=[...o.querySelectorAll('[data-fc]')].filter(c=>c.checked).map(c=>c.dataset.fc);
@@ -364,7 +365,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   if(a==='opdo'){const opn=(o.querySelector('[data-op]').value||'').trim();x.op=opn;x.dna='';C.libSave();C.toast(opn?'اتنفّذ ✓ رأيك دلوقتي في كل أمر شيت وأمر لقطة':'اتمسح الرأي',4000);return}
   if(a==='opcopy'||a==='opsend'){const opn=(o.querySelector('[data-op]').value||'').trim();if(!opn){alert('اكتب رأيك الأول');return}x.op=opn;C.libSave();const tx=C.opinionPrompt(t,x,opn);a==='opsend'?C.send(tx):C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
   if(a==='imgedit'){const ed=((o.querySelector('[data-edtx]')||{}).value||'').trim();if(!x.img){alert('ارفع الصورة الرئيسية الأول');return}if(!ed){alert('اكتب التعديل المطلوب');return}C.sendFiles('Edit the attached image. Apply ONLY this change (in Arabic, translate faithfully): '+ed+'\nKeep everything else exactly identical: same face identity, proportions, style, lighting, background, framing and image size. Do not redesign anything. No text, no watermark.',[C.dataFile(x.img,'edit-'+(x.name||'ref'))]);return}
-  if(a==='imgdesc'){if(!x.img){alert('ارفع الصورة الرئيسية (Master) الأول من «المراجع المعتمدة»');return}C.sendFiles(C.imgDescPrompt(t,x),[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
+  if(a==='imgdesc'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}C.sendFiles(C.imgDescPrompt(t,x),[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
   if(a==='bible'||a==='bible!'){const tx=(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')C.send(tx);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
   if(a==='parse'||a==='opapply'){const v=(o.querySelector(a==='opapply'?'[data-bp2]':'[data-bp]').value||'').replace(/\r/g,'');if(!v.trim()){alert('الصق رد ChatGPT الأول');return}const LL=(t==='chars'?CB:LB).slice().sort((p,q)=>q[1].length-p[1].length);let cur=null,n=0;const got={};
    v.split('\n').forEach(l=>{const c=l.replace(/\*\*/g,'').replace(/^\s*[-•*#]+\s*/,'');const m=LL.find(([,lb])=>c.trim().startsWith(lb)&&/^\s*(?:\([^)]*\))?\s*[:：]/.test(c.trim().slice(lb.length)));if(m){cur=m[0];got[cur]=c.replace(/^[^:：]*[:：]\s*/,'').trim();n++}else if(cur&&c.trim())got[cur]+=' '+c.trim()});
@@ -2222,3 +2223,11 @@ const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mtext;if(!k||!cur)return;cur[k]=e.target.value;const br=C.CONTACTS.includes(k)&&cur.brandSel!==''&&cur.brands&&cur.brands[+cur.brandSel];if(br)br[k]=e.target.value;C._page&&C._page.st.save()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mcmd]');if(!b||!cur)return;const t=C.montagePrompt(cur);if(b.dataset.mcmd==='send')C.send(t);else C.copy(t,'اتنسخ أمر المونتاج ✓ الصقه في Claude مع الملفات')});
 })();
+
+/* 🔄 تحديث سريع: ينزّل اللي اتغير بس، ويفتح الجديد أول ما يجهز. من غير مسح النسخة المحفوظة */
+window.CORE.quickUpdate=async function(say){say=say||(()=>{});try{const g=await navigator.serviceWorker.getRegistration();if(!g)throw 0;
+  const done=new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',()=>r('ok'),{once:true}));
+  await g.update();const w=g.installing||g.waiting;if(!w){location.reload();return}say('⏳ بينزّل اللي اتغير بس…');
+  const bad=new Promise(r=>w.addEventListener('statechange',()=>{if(w.state==='redundant')r('bad')}));
+  const x=await Promise.race([done,bad,new Promise(r=>setTimeout(()=>r('late'),90000))]);
+  if(x==='ok'){location.reload();return}say('⚠️ التحديث ما كملش. اتأكد من النت ودوس تاني بعد دقيقة')}catch(e){say('⚠️ مفيش نت أو التحديث مش متاح دلوقتي. جرّب تاني')}};
