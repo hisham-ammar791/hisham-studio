@@ -3,7 +3,7 @@
 (async function(){
 const C=CORE,T=THREE,$=id=>document.getElementById(id),DEG=Math.PI/180,_cm=(()=>{const m=THREE.ColorManagement;if(m){if('enabled' in m)m.enabled=true;if('legacyMode' in m)m.legacyMode=false}})(),msg=t=>{$('msg').innerHTML=t;$('msg').style.display=t?'':'none'};
 let H=null;try{H=JSON.parse(localStorage.getItem('hs_walk')||'null')}catch(e){}const back=()=>{C._leaving=true;location.href=(H&&H.back)||'library.html?tab=places'};$('back').onclick=back;
-await C.libReady();const X=H&&(C.lib.places||[]).find(p=>p.id===H.id),M=X&&(H.maket||X.maket),V=k=>(X.refs||{})['v_'+k],real=!!X&&['n','e','s','w'].every(V);
+await C.libReady();const X=H&&((C.lib.places||[]).find(p=>H.id&&p.id===H.id)||(H.maket&&!H.id?{id:'',name:H.name||'المكان',refs:{}}:null)),M=X&&(H.maket||X.maket),V=k=>(X.refs||{})['v_'+k],real=!!X&&['n','e','s','w'].every(V);
 if(!X||!M&&!real){msg('المكان ده لسه مالوش مجسم.<br>ابنيه الأول من المكتبة ← الأماكن ← 🧭 جهات المكان.<br><br><button onclick="history.back()">رجوع</button>');return}
 $('ttl').textContent=X.name;
 const cv=$('v');let R;try{R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){msg('⚠️ الموبايل ده مش قادر يشغّل العرض المجسم.<br><br><button onclick="history.back()">رجوع</button>');return}
