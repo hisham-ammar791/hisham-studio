@@ -28,6 +28,8 @@ async function fit(u,ratio,W){const im=await load(u),c=document.createElement('c
 function grad(c,W,H){const t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d');g.filter='blur(.6px)';g.drawImage(c,0,0,W,H);const d=g.getImageData(0,0,W,H).data,o=new Float32Array(W*H);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=(y*W+x)*4;let m=0;for(let k=0;k<3;k++)m=Math.max(m,Math.hypot(d[i+4+k]-d[i-4+k],d[i+W*4+k]-d[i-W*4+k]));o[y*W+x]=m}
  /* أعلى نقطة في الجيران: سماح بكسلين */
  const n=new Float32Array(W*H);for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){let m=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)m=Math.max(m,o[(y+a)*W+x+b]);n[y*W+x]=m}return n}
+/* حد مش باين في المجسم نفسه (أبيض على أبيض) ما ينفعش نحاسب الصورة عليه */
+function clean(E,c){const g=grad(c,E.W,E.H);for(let i=0;i<E.e.length;i++)if(E.e[i]&&g[i]<26)E.e[i]=0;return E}
 function match(E,c){const {e,W,H}=E,g=grad(c,W,H),P=[];for(let y=4;y<H-4;y++)for(let x=4;x<W-4;x++)if(e[y*W+x])P.push([x,y]);const sc=(dx,dy,F)=>{let s=0,n=0;for(const[x,y]of P){if(F&&!F(x,y))continue;const a=x+dx,b=y+dy;if(a<3||b<3||a>=W-3||b>=H-3)continue;s+=Math.min(1,g[b*W+a]/60);n++}return n?s/n:0},off=F=>{const L=[[14,0],[-14,0],[0,14],[0,-14],[11,11],[-11,-11],[11,-11],[-11,11]].map(([a,b])=>sc(a,b,F));return L.reduce((a,b)=>a+b)/L.length},rel=F=>{const a=sc(0,0,F),b=off(F);return (a-b)/Math.max(.12,1-b)};
  const bad=[],C3=3,all=rel();for(let r=0;r<C3;r++)for(let k=0;k<C3;k++){const F=(x,y)=>Math.floor(x*C3/W)===k&&Math.floor(y*C3/H)===r,n=P.filter(p=>F(...p)).length;if(n<40)continue;const v=rel(F);if(v<Math.max(.22,all*.55))bad.push([k,r,v])}return {score:all,bad}}
 /* إيه اللي باين في الكادر وفين: بعدّ نقط كل قطعة */
@@ -59,4 +61,4 @@ const fixP=(ratio,bad,L)=>`The attached Image 1 is the exact 3D model frame, Ima
 Areas that do not line up:
 ${bad.map(([k,r])=>{const q=L.filter(o=>o.q&&o.q[r*3+k]>.08).sort((a,b)=>b.q[r*3+k]-a.q[r*3+k]).map(o=>o.en&&o.en!==o.n?o.en+' ('+o.n+')':o.n);return '- '+zone((k+.5)/3,(r+.5)/3)+' of the frame'+(q.length?': '+[...new Set(q)].slice(0,5).join(', '):'')}).join('\n')||'- the whole frame: camera angle and object positions'}
 Same camera, same crop, same number of objects. Do not redesign anything. Return one image only.`;
-return {raw,gray,ids,edges,fit,match,list,group,prompt,fixP,ZA,LT}})();
+return {clean,raw,gray,ids,edges,fit,match,list,group,prompt,fixP,ZA,LT}})();
