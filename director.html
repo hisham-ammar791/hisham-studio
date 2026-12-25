@@ -138,6 +138,8 @@ body.big #jy.on{display:block}
   <details id="fine" style="margin:6px 0"><summary class="m" style="cursor:pointer">🦴 تعديل دقيق للجسم (كل مفصل لوحده)</summary><div id="joints"></div><button class="sm" id="jReset">↺ رجّع الوضعية الأصلية</button></details>
   <label class="m">الشكل واللبس (عربي أو إنجليزي، بيتاخد من المكتبة لو ربطت الشخصية)</label>
   <input type="text" id="aDesc" placeholder="مثلًا: صيدلي شاب بالبالطو الأبيض ونظارة">
+  <label class="m" style="display:block;margin-top:6px">✏️ تغيير في المشهد ده بس (المكتبة ما بتتغيرش)</label>
+  <textarea id="aOv" class="ar" rows="2" style="min-height:52px;font-size:14px" placeholder="مثلًا: من غير بالطو، قميص أزرق وكمامة"></textarea>
   <div class="row"><button class="sm" id="aDel" style="border-color:#ef4444">🗑 حذف الدمية</button></div>
  </div>
 </div>
@@ -639,7 +641,7 @@ function libChar(A){try{return A.lib&&CORE.lib&&(CORE.lib.chars||[]).find(c=>c.i
 function convData(which){const snap=S['snap'+which],acts=snap?snap.actors:S.actors;const keep=S.actors;S.actors=acts;syncActors();applyCam();scene.updateMatrixWorld();
  let no=1;const refNo={};for(const A of acts){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img))refNo[A.id]=++no}
  const sorted=acts.slice().sort((x,y)=>proj(x,1.2).x-proj(y,1.2).x);
- const rows=sorted.map(A=>{const c=libChar(A),p=POSES[A.pose]||POSES.idle,ex=extra(A);return{name:A.name,look:(A.desc||c&&c.look||'').trim(),band:bandName(A.color)[1],fp:framePos(A),fc:facing(A),pose:p.en+ex[0],body:bodyTxt(A)[0],ref:refNo[A.id]||0,sheet:!!(c&&c.sheet&&refNo[A.id])}});
+ const rows=sorted.map(A=>{const c=libChar(A),p=POSES[A.pose]||POSES.idle,ex=extra(A);return{name:A.name,look:(A.desc||c&&c.look||'').trim(),band:bandName(A.color)[1],fp:framePos(A),fc:facing(A),pose:p.en+ex[0],body:bodyTxt(A)[0],ref:refNo[A.id]||0,sheet:!!(c&&c.sheet&&refNo[A.id]),ov:(A.ov||'').trim()}});
  const lay=layoutTxt(acts)[0];S.actors=keep;syncActors();req();
  const sk=S.sketch&&S.sketch.mode==='img'&&hasSketch()?no+1:0,pr=which==='A'&&mimRef&&mimPoseOK?(sk||no)+1:0;
  return{rows,lay,sk,pr,refs:rows.filter(r=>r.ref).sort((x,y)=>x.ref-y.ref),pl:(S.placeDesc||(PLACES[S.place]||{}).en||'').trim(),lt:lightTxt()[0],ss:shotSize()[0],an:angle()[0],ln:lensTxt()[0]}}
@@ -649,7 +651,7 @@ function convPrompt(which){const d=convData(which),n=d.rows.length;
  if(d.refs.some(r=>r.sheet))imgs.push(CORE.SHEETNOTE);
  if(d.pr)imgs.push(`Image ${d.pr}: real pose reference photo. The mannequins in Image 1 match the people in this photo from left to right. Copy from it each person's exact body pose: lean, twist, arm and leg positions, hand contact with objects, head turn and where they look. Do not copy faces, hair, clothes or the room from it; appearance and setting come from the other images and the text.`);
  if(d.sk)imgs.push(`Image ${d.sk}: top-down floor-plan sketch of the room. Use it only to understand where furniture and people stand. It is not the camera view and must not appear in the result.`);
- const chars=d.rows.map((r,i)=>`${i+1}. The mannequin with the ${r.band} chest band (${r.fp[0]}) becomes ${r.name}.\n   Appearance: ${r.ref?`match Image ${r.ref} exactly (face, hair, clothes), do not invent a different look`:(r.look||'as described, keep consistent')}${r.ref&&r.look?'. Notes: '+r.look:''}.\n   Pose: ${r.pose}, ${r.fc[0]}.\n   Body detail: ${r.body}.`);
+ const chars=d.rows.map((r,i)=>`${i+1}. The mannequin with the ${r.band} chest band (${r.fp[0]}) becomes ${r.name}.\n   Appearance: ${r.ref?`match Image ${r.ref} exactly (face, hair, clothes), do not invent a different look`:(r.look||'as described, keep consistent')}${r.ref&&r.look?'. Notes: '+r.look:''}.${r.ov?'\n   INTENTIONAL CHANGE for this scene only (Arabic, translate faithfully; it overrides the reference image and the notes, keep the same face): '+r.ov+'.':''}\n   Pose: ${r.pose}, ${r.fc[0]}.\n   Body detail: ${r.body}.`);
  return [`TASK: Convert the attached mannequin render into ${style}, ${ratioTxt()} format. The mannequin render is a layout and pose guide only.`,
  `ATTACHED IMAGES\n${imgs.join('\n')}`,
  `KEEP EXACTLY FROM IMAGE 1\n- Exactly ${n} ${n>1?'people':'person'}: no extra people, none missing.\n- Their positions in the frame, who is nearer to the camera and who is farther, relative size and spacing.\n- Every body pose and facing direction exactly as listed below. Do not improve, straighten or reinterpret a pose, even if it looks unusual.\n- Camera: ${d.ss}, ${d.an}, ${d.ln}. Same framing and crop.`,
@@ -896,7 +898,7 @@ function chips(el,items,cur,fn){el.innerHTML='';for(const[k,t]of items){const b=
 function renderLists(){
  const L=$('aList');L.innerHTML='';for(const A of S.actors){const d=document.createElement('div');d.className='act'+(A.id===S.sel?' sel':'');d.innerHTML=`<i style="background:${A.color}"></i><b>${CORE.esc(A.name)}</b><span class="m">${POSES[A.pose].ar}${A.j&&Object.keys(A.j).length?' (معدّلة)':''}</span>`;d.onclick=()=>{S.sel=A.id;S.selProp=null;renderAll();req();tmDraw()};L.appendChild(d)}
  const A=main();$('aEdit').style.display=A?'block':'none';
- if(A){$('aName').value=A.name;$('aColor').value=A.color;$('aRot').value=A.rot;$('aH').value=A.h||1;$('aHead').value=A.head||0;$('aDesc').value=A.desc||'';
+ if(A){$('aName').value=A.name;$('aColor').value=A.color;$('aRot').value=A.rot;$('aH').value=A.h||1;$('aHead').value=A.head||0;$('aDesc').value=A.desc||'';if(document.activeElement!==$('aOv'))$('aOv').value=A.ov||'';
   picUi();const ls=$('aLib');ls.innerHTML='<option value="">— بدون ربط —</option>'+((CORE.lib&&CORE.lib.chars)||[]).map(c=>`<option value="${c.id}"${c.id===A.lib?' selected':''}>${CORE.esc(c.name)}</option>`).join('');
   chips($('poses'),Object.entries(POSES).filter(([k,p])=>!p.x||k===A.pose).map(([k,p])=>[k,p.ar]),A.pose,k=>{A.pose=k;A.j={};A.on='';A.onId='';syncActors();if(k==='sit'&&seatFix()){toast('🪑 اتحط كرسي تحت الدمية');save();req();renderAll()}});
   const jb=$('joints');const pv=poseOf(A);jb.innerHTML=JOINTS.map(([k,t,mn,mx])=>`<label class="m" style="display:block">${t} <b data-jv="${k}">${Math.round(pv[k]||0)}°</b><input type="range" data-j="${k}" min="${mn}" max="${mx}" step="1" value="${pv[k]||0}"></label>`).join('');
@@ -953,6 +955,10 @@ $('aColor').oninput=e=>{const A=main();if(A){A.color=e.target.value;syncActors()
 $('aRot').oninput=e=>{const A=main();if(A){A.rot=+e.target.value;syncActors();save();req()}};
 $('aH').oninput=e=>{const A=main();if(A){A.h=+e.target.value;syncActors();save();req()}};
 $('aHead').oninput=e=>{const A=main();if(A){A.head=+e.target.value;syncActors();save();req()}};
+/* التغيير بيتحط على الدمية في البداية والنهاية والخطوات، وفي كل لقطات المشهد المقسّم */
+function setOv(id,name,v){const f=L=>(L||[]).forEach(x=>{if(x.id===id||norm(x.name)===norm(name)){if(v)x.ov=v;else delete x.ov}});f(S.actors);if(S.snapA)f(S.snapA.actors);if(S.snapB)f(S.snapB.actors);const js=j=>{const L=JSON.parse(j);f(L);return JSON.stringify(L)};if(S.fr)S.fr=S.fr.map(js);if(lastFr&&lastFr.length)lastFr=S.fr||lastFr.map(js);
+ try{SC.shots.forEach((x,i)=>{if(!x.state||i===SC.cur)return;const o=JSON.parse(x.state);f(o.actors);if(o.snapA)f(o.snapA.actors);if(o.snapB)f(o.snapB.actors);if(o.fr)o.fr=o.fr.map(js);x.state=JSON.stringify(o)});if(SC.shots.length)scSave()}catch(e){}}
+$('aOv').onchange=e=>{const A=main();if(!A)return;setOv(A.id,A.name,e.target.value.trim());save();buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A');toast(e.target.value.trim()?'✏️ هيتطبق على المشهد ده بس':'رجع للأصل ✓',2500)};
 $('aDesc').oninput=e=>{const A=main();if(A){A.desc=e.target.value;save();req()}};
 /* صورة الشخصية: بتتحفظ في المكتبة، والدمية بتتربط بيها، وبتتبعت مع الدمى لـ ChatGPT */
 function picUi(){const A=main();if(!A)return;const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPic').style.objectPosition=c&&c.sheet?'0 30%':'';$('aPicM').textContent=im?(c.sheet?'✅ كاركتر شيت معتمد.':'💡 الأحسن تعمل لها كاركتر شيت من 📚 المكتبة ← ✏️.'):c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
@@ -2275,6 +2281,8 @@ $('scList').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b||scBusy||run
 $('newShot').addEventListener('click',()=>{if(SC.cur>=0){scStore();SC.cur=-1;scSave();setTimeout(scDraw,0)}},true);
 if(HO||MH)$('scBar').style.display='none';else CORE.idb.get(SCK).then(o=>{if(o&&Array.isArray(o.shots)&&o.shots.length&&!SC.shots.length){SC=o;$('scTxt').value=o.text||'';$('scBar').open=true;scDraw()}else if(o&&o.text)$('scTxt').value=o.text});
 
+/* جاي من لقطة: التغيير بيتكتب في الاستوديو، واللوحة بتطبّقه */
+if(HO){(HO.chars||[]).forEach(c=>{const A=S.actors.find(a=>a.lib===c.id||norm(a.name)===norm(c.name));if(A&&'ov' in c&&(A.ov||'')!==(c.ov||''))setOv(A.id,A.name,c.ov||'')});$('aOv').readOnly=true;$('aOv').placeholder='غيّرها من «✏️ تغييرات هنا بس» في الاستوديو';save();renderAll()}
 /* 🆕 النسخة الشغالة قصاد المنشورة: زرار واحد يحدّث (المشهد محفوظ على الموبايل) */
 (()=>{const num=v=>+((/html-pro(\d+)/.exec(v)||[])[1]||0),mine=num(CORE.VER),n=$('verNew');if(!mine||!('serviceWorker'in navigator))return;
  const chk=()=>fetch('core.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{const live=num((/CORE\.VER='([^']+)'/.exec(x)||[])[1]);if(!(live>mine)||n.firstChild)return;n.style.display='block';n.innerHTML='<button class="p" type="button" style="width:100%;padding:13px">🆕 فيه تحديث (نسخة '+live+')، دوس هنا</button>';
