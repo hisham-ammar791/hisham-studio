@@ -172,8 +172,9 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div style="border:1px solid #10b981;border-radius:10px;padding:8px;margin-top:8px"><b>🏗️ ابني المكان من وصف أو صور</b><div class="m">اكتب وصف المكان، أو ارفع صوره (لحد 4)، أو الاتنين مع بعض. لشقة كاملة: صورة لكل أوضة واكتب «شقة: صالة + أوضة نوم + مطبخ».</div>
   <textarea id="bpTxt" rows="4" placeholder="مثال: صيدلية 4.5×6. ورايا باب الشارع. قدامي في الآخر مكتب الصيدلي ووراه رفوف أدوية. يميني رفوف وفي آخرها باب المعمل. شمالي رفوف إكسسوار."></textarea>
   <input type="file" id="bpFile" accept="image/*" multiple hidden><div class="row"><button id="bpUp" style="flex:1">📷 صور المكان</button><button id="bpClr" style="display:none;flex:none" aria-label="امسح الصور">🗑️</button></div>
-  <div class="m" id="bpHint" role="status" style="margin-top:6px">ابنيه بـ:</div><div class="row"><button class="p" id="bpGo" style="flex:1">🤖 جيميناي هنا</button><button class="p" id="bpSend" style="flex:1">📤 ChatGPT أو Claude</button></div>
-  <details id="bpArt"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">🎨 مفيش صورة؟ اعمل واحدة الأول</summary><div class="m">البرومبت بيطلب الأربع جهات في صورة واحدة. ① ابعت البرومبت لـ ChatGPT أو جيميناي. ② احفظ الصورة اللي تطلع على الموبايل. ③ ارفعها في «📥 الرد اللي رجعلك» تحت، ودوس «ابني المكان من الرد».</div><button id="bpImg" style="width:100%">📤 ابعت برومبت الصورة</button></details>
+  <button id="bpGo" class="p" style="width:100%;margin-top:8px;padding:13px">🤖 ابنيه هنا بجيميناي على طول</button>
+  <div class="m" id="bpHint" role="status" style="margin-top:8px">أو اطلبه من ChatGPT:</div><div class="row"><button id="bpBoth" class="p" style="flex:1 1 100%;padding:13px">🎨📐 صور كل الزوايا ومن فوق + الوصف JSON</button><button id="bpImg" style="flex:1">🎨 صور بس</button><button id="bpSend" style="flex:1">📐 JSON بس</button></div>
+  <div class="m">6 لقطات في صورة واحدة: قدام، يمين، ورا، شمال، من فوق، وزاوية عالية. والـ JSON هو اللي الاستوديو بيبني منه بالمقاسات.</div>
   <div id="bpPaste" style="border:1px solid #38bdf8;border-radius:10px;padding:8px;margin-top:10px"><b>📥 الرد اللي رجعلك</b><div class="m">ارفع الصورة اللي طلعت، أو الصق الكلام اللي رجع، أو الاتنين.</div>
    <input type="file" id="bpRFile" accept="image/*" multiple hidden><div class="row"><button id="bpRUp" style="flex:1">🖼️ ارفع صورة الرد</button><button id="bpRClr" style="display:none;flex:none" aria-label="امسح صورة الرد">🗑️</button></div><div id="bpRTh" class="row"></div>
    <textarea id="bpIn" rows="4" dir="auto" placeholder="الصق هنا الوصف أو الخطة اللي رجعت من ChatGPT أو جيميناي"></textarea><button class="p" id="bpRead" style="width:100%;margin-top:6px;padding:13px">🏗️ ابني المكان من الرد</button></div>
@@ -1705,6 +1706,7 @@ ROOMS: the first room is the room in the first photo, centered at x=0, z=0, with
 Opening "at" = meters from the wall's center: along +x for back/front walls, along +z for left/right walls. Types: door, window (with sill height), gap (open archway).
 PROPS (only these types; width x height x depth m; rot 0 = its front faces +z, 180 faces -z, 90 faces +x): ${Object.entries(PROPS).map(([k,p])=>k+' '+p.w+'x'+p.h+'x'+p.d+' ('+p.ar+')').join(', ')}. Put furniture against the walls where the photo shows it (e.g. shelves on the back wall have z = back wall + depth/2), never overlapping. Doors and windows go in the room's "open" list, never in props.
 DIRECTIONS in Arabic notes: قدامي / في الآخر = the "back" wall (-z); ورايا / باب الشارع when entering = the "front" wall (+z); يميني / يمين = the "right" wall (+x); شمالي / شمال = the "left" wall (-x). A person described at a desk at the far end faces the entrance (rot 0) with the desk between them and the entrance. Mention every item the notes ask for; never drop one.
+If a photo is a grid of 6 panels (3 columns x 2 rows) of one place: row 1 looks at the "back" wall, the "right" wall, the "front" wall; row 2 is the "left" wall, a straight top-down view (back wall at the top, right wall on the right), and a high corner view. Take positions and proportions from the top-down panel, and heights and items from the others.
 If a photo is a 2x2 grid of one place: top-left looks at the "back" wall, top-right at the "right" wall, bottom-left at the "front" wall, bottom-right at the "left" wall.
 SCHEMA: {"say":"one short Egyptian-Arabic sentence","placeDesc":"one English line describing the look: style, materials, colors, lighting","rooms":[{"name":"Arabic name","x":0,"z":0,"w":5,"d":4,"h":2.8,"wall":"#d8d2c6","floor":"#c2b49c","open":[{"wall":"left","type":"door","at":0.5,"w":0.9,"h":2.1}]}],"props":[{"type":"shelf","x":0,"z":-1.8,"rot":0}]}`;
 function bpApply(o){snapHist();const num=(v,d,a,b)=>{v=+v;return isFinite(v)?clampN(v,a,b):d},rep=[];
@@ -1728,7 +1730,7 @@ function roomUI(){const el=$('roomList');if(!el)return;if(S.place!=='custom'||!(
  el.querySelectorAll('input[data-ri]').forEach(inp=>inp.onchange=()=>{const r=S.rooms[+inp.dataset.ri],v=clampN(+inp.value||r[inp.dataset.rk],1,20);snapHist();r[inp.dataset.rk]=+v.toFixed(2);buildPlace();gemSafe();gemSketch();save();req()})}
 let bpFilesArr=[];
 $('bpUp').onclick=()=>$('bpFile').click();
-const bpCount=()=>{const n=bpFilesArr.length;$('bpUp').textContent=n?'📷 '+(n===1?'صورة':n===2?'صورتين':n+' صور')+' ✓':'📷 صور المكان';$('bpClr').style.display=n?'':'none';$('bpHint').textContent=n?'✅ الصورة وصلت. مش لازم تكتب حاجة، دوس «🤖 جيميناي هنا» وهيبني اللي فيها:':'ابنيه بـ:'};
+const bpCount=()=>{const n=bpFilesArr.length;$('bpUp').textContent=n?'📷 '+(n===1?'صورة':n===2?'صورتين':n+' صور')+' ✓':'📷 صور المكان';$('bpClr').style.display=n?'':'none';$('bpHint').textContent=n?'✅ الصورة وصلت. دوس «🤖 ابنيه هنا» وهيبني اللي فيها، أو اطلب الخطة من ChatGPT:':'أو اطلبه من ChatGPT:'};
 $('bpFile').onchange=e=>{const a=[...(e.target.files||[])];if(a.length)bpFilesArr=a.slice(0,4);if(a.length>4)toast('اتاخد أول 4 صور بس');bpCount();e.target.value=''};
 $('bpClr').onclick=()=>{bpFilesArr=[];bpCount()};
 /* الوصف بيفضل محفوظ لو الموبايل قفل الصفحة وإنت في تطبيق تاني */
@@ -1745,17 +1747,22 @@ $('bpRFile').onchange=e=>{const a=[...(e.target.files||[])];if(a.length)bpRArr=a
 $('bpRead').onclick=async()=>{let v=$('bpIn').value.trim();const F=bpRArr.slice(),err=t=>{const rp=$('bpRep');rp.style.display='block';rp.textContent='❌ '+t;rp.scrollIntoView({block:'center'})};
  if(!v&&!F.length)try{v=(await navigator.clipboard.readText()).trim();$('bpIn').value=v}catch(e){}
  if(!v&&!F.length){toast('ارفع صورة الرد أو الصق الكلام الأول');return}
- if(/\{/.test(v)&&/"?rooms"?\s*:/.test(v)){try{let o;try{o=gemParse(v)}catch(e){throw new Error('الخطة مش كاملة. انسخها كلها من أول { لآخر } والصقها تاني.')}bpDone(o);$('bpIn').value='';bpKeep();$('bpRep').scrollIntoView({block:'center'})}catch(e){err(e.message)}return}
- if(!CORE.gemKey()){err('الصورة أو الوصف محتاجين حد يقراهم ويحوّلهم لمقاسات. يا إما تحط مفتاح جيميناي المجاني، يا إما تدوس «📤 ChatGPT أو Claude» فوق وتلصق الخطة اللي ترجع هنا.');CORE.agentKeyBox();return}
+ if(/\{/.test(v)&&/"?rooms"?\s*:/.test(v)){try{let o;try{o=gemParse(v)}catch(e){throw new Error('الخطة مش كاملة. انسخها كلها من أول { لآخر } والصقها تاني.')}bpDone(o);if(F.length)$('bpRep').textContent+='\nℹ️ اتبنى من الخطة لأن مقاساتها جاهزة، والصورة للشكل بس.';$('bpIn').value='';bpKeep();$('bpRep').scrollIntoView({block:'center'})}catch(e){err(e.message)}return}
+ if(!CORE.gemKey()){err('الصورة أو الوصف محتاجين حد يقراهم ويحوّلهم لمقاسات. يا إما تحط مفتاح جيميناي المجاني، يا إما تدوس «📐 JSON بس» فوق وتلصق الخطة اللي ترجع هنا.');CORE.agentKeyBox();return}
  const t=$('bpTxt').value.trim();await bpBuild(F,[t,v&&v!==t&&'Detailed description that came back: '+v].filter(Boolean).join('\n'),$('bpRead'));$('bpRep').scrollIntoView({block:'center'})};
-$('bpImg').onclick=()=>{const t=$('bpTxt').value.trim();if(!t){toast('اكتب وصف المكان الأول فوق');$('bpTxt').focus();return}
- CORE.send((CORE.libRole?CORE.libRole('place'):'')+`Create ONE square image: a 2x2 grid of four photorealistic photos of the SAME single place, all taken from its exact center at eye level (1.6 m), 24mm lens, level horizon, thin white lines between them.
-Top-left: looking straight at the far wall (what the notes call قدامي / في الآخر).
-Top-right: turned 90 degrees right, looking at the right wall (يميني).
-Bottom-left: turned 180 degrees, looking at the entrance wall behind (ورايا).
-Bottom-right: turned 270 degrees, looking at the left wall (شمالي).
+const bpGrid=t=>`Create ONE landscape image (3:2): a grid of 6 equal panels, 3 columns x 2 rows, thin white lines between them, all showing the SAME single place.
+Row 1, left: photo from the exact center of the place at eye level (1.6 m), looking straight at the far wall (what the notes call قدامي / في الآخر).
+Row 1, middle: same spot, turned 90 degrees right, looking at the right wall (يميني).
+Row 1, right: same spot, turned 180 degrees, looking at the entrance wall behind (ورايا).
+Row 2, left: same spot, turned 270 degrees, looking at the left wall (شمالي).
+Row 2, middle: the same place from directly above with the ceiling removed, straight down, no perspective: far wall at the top of the panel, entrance at the bottom, right wall on the right, left wall on the left. Whole floor visible in its true proportions.
+Row 2, right: high corner view from above the entrance side, ceiling removed, showing the whole room and how everything sits together.
 The place (Egyptian Arabic notes, follow every item and its side exactly): ${t}
-Every item appears only on its own wall. Same materials, colors, light and ceiling in all four photos. Show the floor and where furniture touches it, so real sizes can be read. No people, no readable text, no logos, no watermark.`)};
+The four eye-level panels use a 24mm lens and a level horizon. Every item keeps the same wall, position, size, material and color in all 6 panels, and the number of items is the same from above as from inside. Same light everywhere. Show where furniture touches the floor. No people, no readable text, no labels, no logos, no watermark.`;
+const bpNeed=()=>{const t=$('bpTxt').value.trim();if(!t){toast('اكتب وصف المكان الأول فوق');$('bpTxt').focus()}else bpKeep();return t};
+$('bpImg').onclick=()=>{const t=bpNeed();if(t)CORE.send((CORE.libRole?CORE.libRole('place'):'')+bpGrid(t))};
+/* الاتنين في رسالة واحدة: الخطة الأول لأن توليد الصورة بيقفل الرد */
+$('bpBoth').onclick=async()=>{const t=bpNeed();if(!t)return;const f=bpFilesArr.slice();await CORE.sendFiles('You have TWO deliverables in this one reply, in this order. Do both, do not ask questions.\n\n=== PART 1: THE PLAN (text) ===\n'+GEM_PLACE.replace('Reply with ONE JSON object only.','Write ONE JSON object inside one code block.')+'\n\n'+bpAsk(f.length,t)+'\n\n=== PART 2: THE IMAGE ===\nRight after the code block, generate the image with your image tool (do not just describe it, do not write a prompt for it). It must match the plan of part 1: same openings, same furniture, same sides.\n'+bpGrid(t),f)};
 $('bpGo').onclick=async()=>{const t=$('bpTxt').value.trim();let files=bpFilesArr.slice();
  if(!files.length&&(gemPhoto||mimURL)){const b=await fetch(gemPhoto||mimURL).then(r=>r.blob()).catch(()=>null);if(b)files=[b]}
  if(!files.length&&!t){toast('ارفع صورة للمكان أو اكتب وصفه');return}if(!CORE.gemKey()){CORE.agentKeyBox();return}
