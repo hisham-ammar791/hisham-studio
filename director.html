@@ -171,9 +171,10 @@ h3{font-size:14.5px;margin:4px 0 6px;color:#e2e8f0}
  <div id="propEdit" style="display:none" class="row"><label>لف القطعة<input type="range" id="pRot" min="-180" max="180" step="5"></label><button class="sm" id="pDel" style="border-color:#ef4444">🗑</button></div>
  <div style="border:1px solid #10b981;border-radius:10px;padding:8px;margin-top:8px"><b>🏗️ ابني المكان من وصف أو صور</b><div class="m">اكتب وصف المكان، أو ارفع صوره (لحد 4)، أو الاتنين مع بعض. لشقة كاملة: صورة لكل أوضة واكتب «شقة: صالة + أوضة نوم + مطبخ».</div>
   <textarea id="bpTxt" rows="4" placeholder="مثال: صيدلية 4.5×6. ورايا باب الشارع. قدامي في الآخر مكتب الصيدلي ووراه رفوف أدوية. يميني رفوف وفي آخرها باب المعمل. شمالي رفوف إكسسوار."></textarea>
-  <input type="file" id="bpFile" accept="image/*" multiple hidden><div class="row"><button id="bpUp" style="flex:1">📷 صور المكان</button><button id="bpClr" style="display:none;flex:none" aria-label="امسح الصور">🗑️</button></div>
+  <input type="file" id="bpFile" accept="image/*" multiple hidden><div class="row"><button id="bpUp" style="flex:1">📷 صور المكان</button><button id="bpClr" style="display:none;flex:none" aria-label="امسح الصور">🗑️</button></div><div id="bpTh" class="row"></div>
   <button id="bpGo" class="p" style="width:100%;margin-top:8px;padding:13px">🤖 ابنيه هنا بجيميناي على طول</button>
   <div class="m" id="bpHint" role="status" style="margin-top:8px">أو اطلبه من ChatGPT:</div><div class="row"><button id="bpBoth" class="p" style="flex:1 1 100%;padding:13px">🎨📐 صور كل الزوايا ومن فوق + الوصف JSON</button><button id="bpImg" style="flex:1">🎨 صور بس</button><button id="bpSend" style="flex:1">📐 JSON بس</button></div>
+  <div id="bpAgain" style="display:none;border:1px solid #f59e0b;border-radius:10px;padding:8px;margin-top:8px"><div class="m">الأمر وصل من غير الصور؟ ابعت الصور لوحدها، ولما ChatGPT يفتح الصق الأمر جنبها (بيتنسخ لوحده) وابعت.</div><div class="row"><button id="bpOnly" style="flex:1">🖼️ ابعت الصور لوحدها</button><button id="bpCopy" style="flex:1">📋 انسخ الأمر تاني</button></div></div>
   <div class="m">6 لقطات في صورة واحدة: قدام، يمين، ورا، شمال، من فوق، وزاوية عالية. والـ JSON هو اللي الاستوديو بيبني منه بالمقاسات.</div>
   <div id="bpPaste" style="border:1px solid #38bdf8;border-radius:10px;padding:8px;margin-top:10px"><b>📥 الرد اللي رجعلك</b><div class="m">ارفع الصورة اللي طلعت، أو الصق الكلام اللي رجع، أو الاتنين.</div>
    <input type="file" id="bpRFile" accept="image/*" multiple hidden><div class="row"><button id="bpRUp" style="flex:1">🖼️ ارفع صورة الرد</button><button id="bpRClr" style="display:none;flex:none" aria-label="امسح صورة الرد">🗑️</button></div><div id="bpRTh" class="row"></div>
@@ -1728,22 +1729,33 @@ function roomUI(){const el=$('roomList');if(!el)return;if(S.place!=='custom'||!(
  setTimeout(()=>{const w=$('bdWalk');if(w)w.onclick=boardWalk});
  el.innerHTML='<button class="p" id="bdWalk" style="width:100%;margin-top:8px;padding:14px;font-size:17px">🚶 ادخل المكان وعيش جوه</button>'+'<label class="m" style="display:block;margin-top:6px">📏 مقاسات الأوض (متر) — عدّل وهيتبني على طول</label>'+S.rooms.map((r,i)=>`<div class="row" style="align-items:center"><b style="min-width:70px">${CORE.esc(r.name)}</b>${['w','d','h'].map(k=>`<label class="m">${k==='w'?'العرض':k==='d'?'العمق':'الارتفاع'}<input type="number" step="0.1" min="1" max="20" data-ri="${i}" data-rk="${k}" value="${r[k]}" style="width:64px"></label>`).join('')}</div>`).join('');
  el.querySelectorAll('input[data-ri]').forEach(inp=>inp.onchange=()=>{const r=S.rooms[+inp.dataset.ri],v=clampN(+inp.value||r[inp.dataset.rk],1,20);snapHist();r[inp.dataset.rk]=+v.toFixed(2);buildPlace();gemSafe();gemSketch();save();req()})}
-let bpFilesArr=[];
+let bpFilesArr=[],bpRArr=[];
 $('bpUp').onclick=()=>$('bpFile').click();
-const bpCount=()=>{const n=bpFilesArr.length;$('bpUp').textContent=n?'📷 '+(n===1?'صورة':n===2?'صورتين':n+' صور')+' ✓':'📷 صور المكان';$('bpClr').style.display=n?'':'none';$('bpHint').textContent=n?'✅ الصورة وصلت. دوس «🤖 ابنيه هنا» وهيبني اللي فيها، أو اطلب الخطة من ChatGPT:':'أو اطلبه من ChatGPT:'};
-$('bpFile').onchange=e=>{const a=[...(e.target.files||[])];if(a.length)bpFilesArr=a.slice(0,4);if(a.length>4)toast('اتاخد أول 4 صور بس');bpCount();e.target.value=''};
-$('bpClr').onclick=()=>{bpFilesArr=[];bpCount()};
+/* الصور بتتصغّر وتتحفظ، فما بتضيعش لو الموبايل قفل الصفحة وإنت في ChatGPT */
+const bpStore=(k,a)=>{try{Promise.resolve(CORE.idb.set(k,a.map(f=>({n:f.name,b:f})))).catch(()=>{})}catch(e){}};
+const bpLoad=async k=>{try{return((await CORE.idb.get(k))||[]).filter(x=>x&&x.b&&x.b.size).map(x=>new File([x.b],x.n||'photo.jpg',{type:x.b.type||'image/jpeg'}))}catch(e){return[]}};
+const bpThumbs=(id,a)=>{const h=$(id);h.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));h.innerHTML='';a.forEach(f=>{const i=new Image();i.src=URL.createObjectURL(f);i.alt='';i.style.cssText='height:90px;max-width:23%;object-fit:cover;border-radius:8px';h.appendChild(i)})};
+let bpLast='',bpLastF=[];
+/* صور المكان الأول، ولو فاضية ناخد الصور المرفوعة في كارت الرد */
+const bpPhotos=()=>{if(bpFilesArr.length)return bpFilesArr.slice();if(bpRArr.length)toast('هبعت الصور اللي في كارت الرد');return bpRArr.slice()};
+const bpShare=async(t,f)=>{bpLast=t;bpLastF=f;$('bpAgain').style.display=f.length?'':'none';await CORE.sendFiles(t,f)};
+$('bpOnly').onclick=async()=>{await CORE.copy(bpLast,'اتنسخ الأمر ✓ الصقه مع الصور');try{if(navigator.canShare&&navigator.canShare({files:bpLastF})){await CORE.rawShare({files:bpLastF});return}}catch(e){if(e&&e.name==='AbortError')return}CORE.pkgWeb(bpLast,bpLastF)};
+$('bpCopy').onclick=()=>CORE.copy(bpLast,'اتنسخ الأمر ✓ الصقه في المحادثة');
+const bpCount=()=>{bpThumbs('bpTh',bpFilesArr);const n=bpFilesArr.length;$('bpUp').textContent=n?'📷 '+(n===1?'صورة':n===2?'صورتين':n+' صور')+' ✓':'📷 صور المكان';$('bpClr').style.display=n?'':'none';$('bpHint').textContent=n?'✅ الصورة وصلت. دوس «🤖 ابنيه هنا» وهيبني اللي فيها، أو اطلب الخطة من ChatGPT:':'أو اطلبه من ChatGPT:'};
+$('bpFile').onchange=async e=>{const a=[...(e.target.files||[])];e.target.value='';if(!a.length)return;if(a.length>4)toast('اتاخد أول 4 صور بس');bpFilesArr=a.slice(0,4);$('bpUp').textContent='⏳ بجهّز الصور…';bpFilesArr=await CORE.jpgFiles(bpFilesArr);bpStore('bp_files',bpFilesArr);bpCount()};
+$('bpClr').onclick=()=>{bpFilesArr=[];bpStore('bp_files',[]);bpCount()};
+bpLoad('bp_files').then(a=>{if(a.length&&!bpFilesArr.length){bpFilesArr=a;bpCount()}});bpLoad('bp_rfiles').then(a=>{if(a.length&&!bpRArr.length){bpRArr=a;bpRDraw()}});
 /* الوصف بيفضل محفوظ لو الموبايل قفل الصفحة وإنت في تطبيق تاني */
 {const K='hs_bp_txt';try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v){$('bpTxt').value=v.t||'';$('bpIn').value=v.r||''}}catch(e){}
  window.bpKeep=()=>{try{localStorage.setItem(K,JSON.stringify({t:$('bpTxt').value,r:$('bpIn').value}))}catch(e){}};for(const k of['bpTxt','bpIn'])$(k).addEventListener('input',bpKeep)}
 const bpAsk=(n,t)=>(n?n+' photo(s) of the place are attached, the first one is the main room. ':'')+(t?'Director notes: '+t:'Build the place in the photos.');
 const bpDone=o=>{const rp=$('bpRep');rp.style.display='block';rp.textContent=bpApply(o).join('\n')+'\n🚶 دوس «ادخل المكان وعيش جوه» تحت وامشي فيه.\nℹ️ حاجة في جهة غلط؟ عدّل الوصف وابني تاني، أو اسحب القطعة بإيدك.';toast('اتبنى المكان ✓',2500)};
-$('bpSend').onclick=async()=>{const t=$('bpTxt').value.trim(),f=bpFilesArr.slice();if(!f.length&&!t){toast('اكتب وصف المكان أو ارفع صورته الأول');return}
- bpKeep();await CORE.sendFiles(GEM_PLACE+'\n\n'+bpAsk(f.length,t)+'\n\nThis is a text task: do NOT generate, draw or edit any image. Reply with the JSON object only, inside one code block.',f)};
+$('bpSend').onclick=async()=>{const t=$('bpTxt').value.trim(),f=bpPhotos();if(!f.length&&!t){toast('اكتب وصف المكان أو ارفع صورته الأول');return}
+ bpKeep();await bpShare(GEM_PLACE+'\n\n'+bpAsk(f.length,t)+'\n\nThis is a text task: do NOT generate, draw or edit any image. Reply with the JSON object only, inside one code block.',f)};
 /* الرد: خطة جاهزة = بناء فوري من غير نت. صورة أو وصف = جيميناي يقراهم ويبني */
-let bpRArr=[];const bpRDraw=()=>{const n=bpRArr.length;$('bpRUp').textContent=n?'🖼️ '+(n===1?'الصورة وصلت':n===2?'صورتين':n+' صور')+' ✓':'🖼️ ارفع صورة الرد';$('bpRClr').style.display=n?'':'none';const h=$('bpRTh');h.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));h.innerHTML='';bpRArr.forEach(f=>{const i=new Image();i.src=URL.createObjectURL(f);i.alt='صورة الرد';i.style.cssText='height:110px;max-width:48%;object-fit:cover;border-radius:8px';h.appendChild(i)})};
-$('bpRUp').onclick=()=>$('bpRFile').click();$('bpRClr').onclick=()=>{bpRArr=[];bpRDraw()};
-$('bpRFile').onchange=e=>{const a=[...(e.target.files||[])];if(a.length)bpRArr=a.slice(0,4);if(a.length>4)toast('اتاخد أول 4 صور بس');bpRDraw();e.target.value=''};
+const bpRDraw=()=>{const n=bpRArr.length;$('bpRUp').textContent=n?'🖼️ '+(n===1?'الصورة وصلت':n===2?'صورتين':n+' صور')+' ✓':'🖼️ ارفع صورة الرد';$('bpRClr').style.display=n?'':'none';bpThumbs('bpRTh',bpRArr)};
+$('bpRUp').onclick=()=>$('bpRFile').click();$('bpRClr').onclick=()=>{bpRArr=[];bpStore('bp_rfiles',[]);bpRDraw()};
+$('bpRFile').onchange=async e=>{const a=[...(e.target.files||[])];e.target.value='';if(!a.length)return;if(a.length>4)toast('اتاخد أول 4 صور بس');bpRArr=await CORE.jpgFiles(a.slice(0,4));bpStore('bp_rfiles',bpRArr);bpRDraw()};
 $('bpRead').onclick=async()=>{let v=$('bpIn').value.trim();const F=bpRArr.slice(),err=t=>{const rp=$('bpRep');rp.style.display='block';rp.textContent='❌ '+t;rp.scrollIntoView({block:'center'})};
  if(!v&&!F.length)try{v=(await navigator.clipboard.readText()).trim();$('bpIn').value=v}catch(e){}
  if(!v&&!F.length){toast('ارفع صورة الرد أو الصق الكلام الأول');return}
@@ -1760,10 +1772,10 @@ Row 2, right: high corner view from above the entrance side, ceiling removed, sh
 ${t?'The place (Egyptian Arabic notes, follow every item and its side exactly): '+t:'The place is the one in the attached photo(s): keep it exactly the same, and design what the photos do not show to match it.'}
 The four eye-level panels use a 24mm lens and a level horizon. Every item keeps the same wall, position, size, material and color in all 6 panels, and the number of items is the same from above as from inside. Same light everywhere. Show where furniture touches the floor. No people, no readable text, no labels, no logos, no watermark.`;
 /* وصف بس، أو صور بس، أو الاتنين: نفس المطلوب بالظبط */
-const bpNeed=()=>{const t=$('bpTxt').value.trim(),f=bpFilesArr.slice();if(!t&&!f.length){toast('اكتب وصف المكان أو ارفع صورته الأول');$('bpTxt').focus();return null}bpKeep();return{t,f}};
-$('bpImg').onclick=async()=>{const n=bpNeed();if(n)await CORE.sendFiles((CORE.libRole?CORE.libRole('place'):'')+bpGrid(n.t),n.f)};
+const bpNeed=()=>{const t=$('bpTxt').value.trim(),f=bpPhotos();if(!t&&!f.length){toast('اكتب وصف المكان أو ارفع صورته الأول');$('bpTxt').focus();return null}bpKeep();return{t,f}};
+$('bpImg').onclick=async()=>{const n=bpNeed();if(n)await bpShare((CORE.libRole?CORE.libRole('place'):'')+bpGrid(n.t),n.f)};
 /* الاتنين في رسالة واحدة: الخطة الأول لأن توليد الصورة بيقفل الرد */
-$('bpBoth').onclick=async()=>{const n=bpNeed();if(!n)return;const{t,f}=n;await CORE.sendFiles('You have TWO deliverables in this one reply, in this order. Do both, do not ask questions.\n\n=== PART 1: THE PLAN (text) ===\n'+GEM_PLACE.replace('Reply with ONE JSON object only.','Write ONE JSON object inside one code block.')+'\n\n'+bpAsk(f.length,t)+'\n\n=== PART 2: THE IMAGE ===\nRight after the code block, generate the image with your image tool (do not just describe it, do not write a prompt for it). It must match the plan of part 1: same openings, same furniture, same sides.\n'+bpGrid(t),f)};
+$('bpBoth').onclick=async()=>{const n=bpNeed();if(!n)return;const{t,f}=n;await bpShare('You have TWO deliverables in this one reply, in this order. Do both, do not ask questions.\n\n=== PART 1: THE PLAN (text) ===\n'+GEM_PLACE.replace('Reply with ONE JSON object only.','Write ONE JSON object inside one code block.')+'\n\n'+bpAsk(f.length,t)+'\n\n=== PART 2: THE IMAGE ===\nRight after the code block, generate the image with your image tool (do not just describe it, do not write a prompt for it). It must match the plan of part 1: same openings, same furniture, same sides.\n'+bpGrid(t),f)};
 $('bpGo').onclick=async()=>{const t=$('bpTxt').value.trim();let files=bpFilesArr.slice();
  if(!files.length&&(gemPhoto||mimURL)){const b=await fetch(gemPhoto||mimURL).then(r=>r.blob()).catch(()=>null);if(b)files=[b]}
  if(!files.length&&!t){toast('ارفع صورة للمكان أو اكتب وصفه');return}if(!CORE.gemKey()){CORE.agentKeyBox();return}
