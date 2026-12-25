@@ -639,13 +639,14 @@ function libChar(A){try{return A.lib&&CORE.lib&&(CORE.lib.chars||[]).find(c=>c.i
 function convData(which){const snap=S['snap'+which],acts=snap?snap.actors:S.actors;const keep=S.actors;S.actors=acts;syncActors();applyCam();scene.updateMatrixWorld();
  let no=1;const refNo={};for(const A of acts){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img))refNo[A.id]=++no}
  const sorted=acts.slice().sort((x,y)=>proj(x,1.2).x-proj(y,1.2).x);
- const rows=sorted.map(A=>{const c=libChar(A),p=POSES[A.pose]||POSES.idle,ex=extra(A);return{name:A.name,look:(A.desc||c&&c.look||'').trim(),band:bandName(A.color)[1],fp:framePos(A),fc:facing(A),pose:p.en+ex[0],body:bodyTxt(A)[0],ref:refNo[A.id]||0}});
+ const rows=sorted.map(A=>{const c=libChar(A),p=POSES[A.pose]||POSES.idle,ex=extra(A);return{name:A.name,look:(A.desc||c&&c.look||'').trim(),band:bandName(A.color)[1],fp:framePos(A),fc:facing(A),pose:p.en+ex[0],body:bodyTxt(A)[0],ref:refNo[A.id]||0,sheet:!!(c&&c.sheet&&refNo[A.id])}});
  const lay=layoutTxt(acts)[0];S.actors=keep;syncActors();req();
  const sk=S.sketch&&S.sketch.mode==='img'&&hasSketch()?no+1:0,pr=which==='A'&&mimRef&&mimPoseOK?(sk||no)+1:0;
  return{rows,lay,sk,pr,refs:rows.filter(r=>r.ref).sort((x,y)=>x.ref-y.ref),pl:(S.placeDesc||(PLACES[S.place]||{}).en||'').trim(),lt:lightTxt()[0],ss:shotSize()[0],an:angle()[0],ln:lensTxt()[0]}}
 function convPrompt(which){const d=convData(which),n=d.rows.length;
  const style={real:'a photorealistic cinematic film still',['3d']:'a high-quality 3D animated film still with expressive stylized characters',cartoon:'a clean 2D cartoon illustration',ref:'a still in exactly the same art style as the attached character reference images'}[$('style').value||'real'];
- const imgs=['Image 1: mannequin render. It is the guide for poses, positions, camera and lighting.'].concat(d.refs.map(r=>`Image ${r.ref}: reference photo of ${r.name} (face, hair, clothing).`));
+ const imgs=['Image 1: mannequin render. It is the guide for poses, positions, camera and lighting.'].concat(d.refs.map(r=>`Image ${r.ref}: ${r.sheet?`character sheet of ${r.name}: ONE person shown three times (large face, full body front, full body back)`:`reference photo of ${r.name} (face, hair, clothing)`}.`));
+ if(d.refs.some(r=>r.sheet))imgs.push(CORE.SHEETNOTE);
  if(d.pr)imgs.push(`Image ${d.pr}: real pose reference photo. The mannequins in Image 1 match the people in this photo from left to right. Copy from it each person's exact body pose: lean, twist, arm and leg positions, hand contact with objects, head turn and where they look. Do not copy faces, hair, clothes or the room from it; appearance and setting come from the other images and the text.`);
  if(d.sk)imgs.push(`Image ${d.sk}: top-down floor-plan sketch of the room. Use it only to understand where furniture and people stand. It is not the camera view and must not appear in the result.`);
  const chars=d.rows.map((r,i)=>`${i+1}. The mannequin with the ${r.band} chest band (${r.fp[0]}) becomes ${r.name}.\n   Appearance: ${r.ref?`match Image ${r.ref} exactly (face, hair, clothes), do not invent a different look`:(r.look||'as described, keep consistent')}${r.ref&&r.look?'. Notes: '+r.look:''}.\n   Pose: ${r.pose}, ${r.fc[0]}.\n   Body detail: ${r.body}.`);
@@ -954,10 +955,10 @@ $('aH').oninput=e=>{const A=main();if(A){A.h=+e.target.value;syncActors();save()
 $('aHead').oninput=e=>{const A=main();if(A){A.head=+e.target.value;syncActors();save();req()}};
 $('aDesc').oninput=e=>{const A=main();if(A){A.desc=e.target.value;save();req()}};
 /* صورة الشخصية: بتتحفظ في المكتبة، والدمية بتتربط بيها، وبتتبعت مع الدمى لـ ChatGPT */
-function picUi(){const A=main();if(!A)return;const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPicM').textContent=im?'':c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
+function picUi(){const A=main();if(!A)return;const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPic').style.objectPosition=c&&c.sheet?'0 30%':'';$('aPicM').textContent=im?(c.sheet?'✅ كاركتر شيت معتمد.':'💡 الأحسن تعمل لها كاركتر شيت من 📚 المكتبة ← ✏️.'):c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
 $('aUp').onclick=()=>$('aFile').click();
 $('aFile').onchange=async e=>{const f=e.target.files[0],A=main();e.target.value='';if(!f||!A)return;const v=await CORE.shrinkImg(f,720);if(!v){toast('الصورة ما اتقرتش');return}
- let c=libChar(A);if(!c)c=CORE.lib.chars.find(x=>nz(x.name).trim()===nz(A.name).trim());if(c&&c.img&&!confirm('تغيّر صورة «'+c.name+'» في المكتبة؟'))return;
+ let c=libChar(A);if(!c)c=CORE.lib.chars.find(x=>nz(x.name).trim()===nz(A.name).trim());if(c&&c.img&&!confirm(c.sheet?'«'+c.name+'» ليها كاركتر شيت معتمد. تستبدله بالصورة دي؟':'تغيّر صورة «'+c.name+'» في المكتبة؟'))return;if(c&&c.sheet){c.refs=c.refs||{};c.refs.prev=c.img;c.sheet=0}
  if(!c){c={id:'c'+Date.now(),name:A.name,look:A.desc||'',chars:[],refs:{},works:[]};CORE.lib.chars.push(c)}c.img=v;c._ts=Date.now();if(!CORE.libSave())return;S.actors.forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.snapA)S.snapA.actors.concat(S.snapB?S.snapB.actors:[]).forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.fr)S.fr=S.fr.map(j=>{const L=JSON.parse(j);L.forEach(x=>{if(x.id===A.id)x.lib=c.id});return JSON.stringify(L)});save();renderAll();buildPrompts();toast('✅ اتحفظت صورة «'+c.name+'» في المكتبة',3000)};
 $('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
 $('jReset').onclick=()=>{const A=main();if(!A)return;snapHist();A.j={};syncActors();save();req();renderLists()};
