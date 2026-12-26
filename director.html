@@ -1168,7 +1168,9 @@ const doorFree=(x,z,rad)=>S.props.every(P=>{if(P.type!=='door')return true;const
 const w2=d=>Math.max(d.w,d.d)/2;
 /* باب وشباك الأوضة المبنية: الفعل يروح لهم بدل ما يحط باب جديد في نص المكان */
 const openPs=type=>S.place==='custom'&&(type==='door'||type==='window')?(S.rooms||[]).flatMap((r,i)=>(r.open||[]).map((o,j)=>({o,j})).filter(q=>(q.o.type||'door')===type).map(({o,j})=>{const w=o.wall,a=+o.at||0;return{id:'op'+i+'_'+j,vir:1,type,x:r2(w==='left'?r.x-r.w/2:w==='right'?r.x+r.w/2:r.x+a),z:r2(w==='back'?r.z-r.d/2:w==='front'?r.z+r.d/2:r.z+a),rot:{back:0,front:180,left:90,right:-90}[w]}})):[];
-const findP=(type,A)=>S.props.filter(p=>p.type===type).concat(openPs(type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
+/* «الكاونتر» في المكان المبني = كاونتر التصميم نفسه */
+const isA=(p,type)=>p.type===type||type==='counter'&&PROPS[p.type]&&/كاونتر/.test(PROPS[p.type].ar||PROPS[p.type].name||'');
+const findP=(type,A)=>S.props.filter(p=>isA(p,type)).concat(openPs(type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
 /* القطعة الجديدة ما تتحطش بين الدمية والكاميرا: لو باصص للكاميرا نلفّه بالجنب ناحية نص الكادر */
 const sideR=(A,k)=>{const d=wrapA((A.rot||0)-S.cam.az);if(Math.abs(d)>50&&Math.abs(d)<130)return A.rot;const r=camRight(),u=(A.x-S.cam.tx)*r[0]+(A.z-S.cam.tz)*r[1];return wrapA(S.cam.az+(u>.05?-1:1)*(k||62))};
 /* موجودة؟ استخدمها. مش موجودة؟ حطها في مكان فاضي قريب */
@@ -2303,8 +2305,15 @@ const scN=L=>L.reduce((a,l)=>a+Math.max(1,readLine(l).p.cl.length),0);
 function scPeople(names){const seen=[];names.map(x=>String(x||'').trim()).filter(Boolean).forEach(n=>{if(!seen.some(m=>norm(m)===norm(n)))seen.push(n)});const has=n=>S.actors.find(a=>norm(a.name)===norm(n)),need=seen.slice(0,6);
  for(const n of need){let A=has(n);if(!A){A=S.actors.find(a=>!a.lib&&NAMES.includes(a.name)&&!need.some(m=>norm(m)===norm(a.name)));if(A)A.name=n;else if(S.actors.length<6){$('addA').onclick();A=S.actors[S.actors.length-1];A.name=n}else continue}
   if(!A.lib){const c=((CORE.lib&&CORE.lib.chars)||[]).find(c=>norm(c.name)===norm(n));if(c){A.lib=c.id;if(!A.desc)A.desc=c.look||''}}}
- if(need.length)S.actors=S.actors.filter(a=>need.some(m=>norm(m)===norm(a.name))||a.lib||!NAMES.includes(a.name));if(!main()&&S.actors[0])S.sel=S.actors[0].id;syncActors();save();renderAll();return seen.length>6}
+ if(need.length)S.actors=S.actors.filter(a=>need.some(m=>norm(m)===norm(a.name)));if(!main()&&S.actors[0])S.sel=S.actors[0].id;syncActors();save();renderAll();return seen.length>6}
 /* من غير جيميناي: الفعل المتصل لنفس الشخص مع بعض، والضرب والوقوع لوحدهم */
+/* تصحيح كتابة المشهد: «عموفهين» = عمو فهيم، «بخرج» = يخرج، «س يدخل عليه ص» = ص يدخل لحد س */
+function scFix(text){const names=[...new Set(S.actors.map(a=>a.name).concat(((CORE.lib&&CORE.lib.chars)||[]).map(c=>c.name)).filter(Boolean))].sort((a,b)=>b.length-a.length),flat=x=>norm(x).replace(/\s+/g,'');
+ return text.split('\n').map(line=>{const T=line.split(/\s+/).filter(Boolean),out=[];
+  for(let i=0;i<T.length;){let hit=null;for(const n of names){const t=flat(n),L=n.split(/\s+/).length;if(t.length<6)continue;for(const k of L>1?[L,1]:[1]){if(i+k>T.length)continue;const w=T.slice(i,i+k).join(' ');for(const pre of['',w[0]]){if(pre&&!/[وفلب]/.test(pre))continue;const c=flat(w.slice(pre.length));if(c[0]===t[0]&&Math.abs(c.length-t.length)<=1&&lev(c,t)<=1){hit={n:pre+n,k};break}}if(hit)break}if(hit)break}
+   if(hit){out.push(hit.n);i+=hit.k}else{out.push(T[i].replace(/^([وف]?)ب(?=(?:خرج|دخل|مسك|ضرب|رمي|قعد|مشي|طلع)$)/,'$1ي'));i++}}
+  let l=out.join(' ');for(const x of names){const m=l.match(new RegExp('^'+reEsc(x)+' (?:يدخل|بيدخل|دخل) (?:عليه|علية|عليها) (.+)$'));if(m){const y=names.find(n=>norm(m[1]).startsWith(norm(n)));if(y){l=y+' يدخل ويمشي لحد '+x+m[1].slice(y.length);break}}}
+  return l}).join('\n')}
 function scRule(text){const Q=[],t=text.replace(/[(«"“]([^)»"”]+)[)»"”]/g,(m,x)=>{Q.push(x.trim());return' ⟦'+(Q.length-1)+'⟧ '}),U=[];let last=S.actors[0]?S.actors[0].name:'';
  for(let u of t.split(/[\n.؛;!؟?]+|\s+(?:و?بعدين|ثم|و?بعدها|و?بعد كده)\s+/)){const q=[...u.matchAll(/⟦(\d+)⟧/g)].map(m=>Q[+m[1]]);u=u.replace(/⟦\d+⟧/g,' ').replace(/^[\s،,:]*(?:و?بعدين|ثم|و?بعدها|و?بعد كده)\s+/,'').replace(/\s+/g,' ').replace(/^[\s،,:]+|[\s،,:]+$/g,'');
   if(!u){if(q.length&&U.length)U[U.length-1].say.push(...q.map(t=>({who:last,t})));continue}
@@ -2342,14 +2351,14 @@ function scLoad(o){S=Object.assign(fresh(),o);window._fullA=window._fullB=null;$
 async function scPrep(i){const x=SC.shots[i],pv=i?SC.shots[i-1].state:x.state,o=pv?JSON.parse(pv):JSON.parse(JSON.stringify(S));if(i)o.actors=scEnd(pv);else if(pv&&o.snapA)o.actors=o.snapA.actors;
  if(!i)o.actors.forEach(a=>{if(a.pose==='guard'){a.pose='idle';a.j={}}});const f=fresh();for(const k in f.steps)if('v'in f.steps[k])f.steps[k]={a:'',v:'',t:'',x:''};
  Object.assign(o,{snapA:null,snapB:null,extra:'',extra0:'',xen:{},xkill:0,xmode:'',steps:f.steps,move:'still',camB:null,camPick:null,mref:null,fr:null,ts:null,tsc:0,mvSt:0,mvL:'',camOn:'',dur:x.dur,say:(x.say||[]).length?x.say:null});SC.cur=-1;scLoad(o);
- const fx=$('fitX').checked;let ok=false;try{const go=x.lines.some(scMove),fr=x.frame&&!(go&&['close','mcu','medium'].includes(x.frame))?x.frame:x.frame?'full':'';if(fr){gemLines.frame={f:fr,on:x.on||[],h:0,keep:0};gemFrame({});applyCam()}$('fitX').checked=!['close','mcu','medium'].includes(fr);ok=await runDolls(false,x.lines.join('\n'))}finally{$('fitX').checked=fx;gemLines.frame=null}
+ const fx=$('fitX').checked;let ok=false;try{const go=x.lines.some(scMove),fr=x.frame&&!(go&&['close','mcu','medium'].includes(x.frame))?x.frame:x.frame||S.place==='custom'?'full':'';/* في المكان المبني الكاميرا من الجنب، عشان اللي واقف ما يغطيش اللي ورا الكاونتر */if(S.place==='custom'&&S.actors.length>1&&!S.cam.az)S.cam.az=14;if(fr){gemLines.frame={f:fr,on:x.on||[],h:0,keep:0};gemFrame({});applyCam()}$('fitX').checked=!['close','mcu','medium'].includes(fr);ok=await runDolls(false,x.lines.join('\n'))}finally{$('fitX').checked=fx;gemLines.frame=null}
  x.err=$('actRep').textContent.split('\n').filter(l=>/^(❌|⚠️)/.test(l)).join('\n');if(!ok){x.state=null;return false}S.say=o.say;hist.length=redoH.length=0;SC.cur=i;x.state=JSON.stringify(S);save();return true}
 const scDrop=i=>{for(let k=i;k<SC.shots.length;k++)SC.shots[k].state=null;if(SC.cur>=i)SC.cur=-1};
 async function scOpen(i,all){if(scBusy||runBusy)return;scBusy=1;scStore();try{const x=SC.shots[i];if(x.state&&!all){SC.cur=i;scLoad(JSON.parse(x.state));scSay('👉 لقطة '+(i+1)+' مفتوحة على اللوحة.')}
   else{let k=SC.shots.findIndex(q=>!q.state);for(;k>=0&&k<=i;k++){if(SC.shots[k].state)continue;scSay('🎬 بجهّز لقطة '+(k+1)+' من '+SC.shots.length+'…');if(!await scPrep(k)){scSay('❌ لقطة '+(k+1)+' ما اتنفّذتش. ضمها للي قبلها، أو عدّل كلامها في المشهد وقسّم تاني.');return}}
    if(all&&i){SC.cur=0;scLoad(JSON.parse(SC.shots[0].state))}playing++;syncActors();req();scSay(all?'✅ كل اللقطات جاهزة، ولقطة 1 مفتوحة. دوس على أي لقطة تفتحها.':'✅ لقطة '+(i+1)+' جاهزة على اللوحة.')}
   if(!all)showStage()}finally{scBusy=0;scSave();scDraw()}}
-$('scGo').onclick=async()=>{if(!CORE.gemKey()){/* رد ChatGPT ممكن ييجي مترقّم */$('scTxt').value=$('scTxt').value.replace(/```\w*/g,'').replace(/^\s*(?:\d+\s*[.)\-]|[-*•])\s*/gm,'').replace(/\*\*/g,'').trim()}const before=SC.shots;await scSplit();if(SC.shots!==before&&SC.shots.length){const b=$('scList').querySelector('[data-sc="all"]');if(b)b.click()}};$('scTxt').onchange=()=>{SC.text=$('scTxt').value;scSave()};
+$('scGo').onclick=async()=>{if(!CORE.gemKey()){/* رد ChatGPT ممكن ييجي مترقّم */$('scTxt').value=$('scTxt').value.replace(/```\w*/g,'').replace(/^\s*(?:\d+\s*[.)\-]|[-*•])\s*/gm,'').replace(/\*\*/g,'').trim()}$('scTxt').value=scFix($('scTxt').value);const where=await scPlace($('scTxt').value),before=SC.shots;await scSplit();if(SC.shots!==before&&SC.shots.length){const b=$('scList').querySelector('[data-sc="all"]');if(b){b.click();for(let i=0;i<100&&scBusy;i++)await new Promise(r=>setTimeout(r,100));if(where)scSay($('scSt').textContent+'\n'+where)}}};$('scTxt').onchange=()=>{SC.text=$('scTxt').value;scSave()};
 $('scList').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b||scBusy||runBusy)return;const k=b.dataset.sc,i=+b.dataset.i,x=SC.shots[i];
  if(k==='all'){scOpen(SC.shots.length-1,1);return}if(k==='open'){scOpen(i).then(()=>{if(SC.cur===i)seeMove()});return}scStore();
  if(k==='redo'){if(SC.shots.slice(i).some(q=>q.state)&&!confirm('لقطة '+(i+1)+' واللي بعدها هيتجهّزوا من جديد، وتعديلاتك فيهم هتروح. نكمّل؟'))return;const keep=i?null:x.state;scDrop(i);if(keep){const o=JSON.parse(keep);if(o.snapA)o.actors=o.snapA.actors;scLoad(o)}scOpen(i);return}
@@ -2363,9 +2372,15 @@ $('newShot').addEventListener('click',()=>{if(SC.cur>=0){scStore();SC.cur=-1;scS
 if(HO||MH)$('scBar').style.display='none';else CORE.idb.get(SCK).then(o=>{if(o&&Array.isArray(o.shots)&&o.shots.length&&!SC.shots.length){SC=o;$('scTxt').value=o.text||'';$('scBar').open=true;scDraw()}else if(o&&o.text)$('scTxt').value=o.text});
 
 /* 📚 مكان جاهز من المكتبة: الماكيت يتحط والدمى تقف جواه */
+/* مكان محفوظ من المكتبة على اللوحة */
+function useMaket(x){snapHist();const m=JSON.parse(JSON.stringify(x.maket)),e2=m.eye||[0,0];S.place='custom';S.libPlace=x.id;S.rooms=m.rooms;S.props=m.props;S.customs=m.customs||{};for(const k in S.customs)PROPS[k]=S.customs[k];S.placeDesc=S.roomDesc=m.look||'';if(m.light&&LIGHTS[m.light])S.light=Object.assign({id:m.light},LIGHTS[m.light]);
+  const cx=S.actors.reduce((a,q)=>a+q.x,0)/(S.actors.length||1),cz=S.actors.reduce((a,q)=>a+q.z,0)/(S.actors.length||1);S.actors.forEach(a=>{a.on='';a.x=+(a.x-cx+e2[0]).toFixed(2);a.z=+(a.z-cz+e2[1]).toFixed(2)});S.cam.tx=e2[0];S.cam.tz=e2[1];S.snapA=S.snapB=null;S.fr=S.ts=null;buildPlace();syncProps();syncActors();save();req();renderAll();tmDraw();buildPrompts();}
+/* المشهد في الصيدلية ← تصميم صيدليتك من المكتبة، ولو مفيش فصيدلية Dr/H الجاهزة */
+async function scPlace(text){if(MH||HO||!/صيدلي[ةه]|pharmacy/i.test(text)||S.place==='custom'&&(S.rooms||[]).length)return'';await CORE.libReady();
+ const L=(CORE.lib.places||[]).filter(x=>x.maket),x=L.find(q=>/صيدلي|pharmacy|dr\W?h/i.test(q.name||''));
+ try{if(x){useMaket(x);return'🏗️ على اللوحة: «'+x.name+'» من مكتبتك.'}bpDone(JSON.parse(JSON.stringify(mkE().SHOP)));return'🏗️ على اللوحة: صيدلية Dr/H الجاهزة.'}catch(e){CORE.log&&CORE.log('scene place',e);return''}}
 if(!MH)CORE.libReady().then(()=>{const L=(CORE.lib.places||[]).filter(x=>x.maket);if(!L.length)return;$('libPl').style.display='';const dr=()=>{$('libPlL').innerHTML=L.map(x=>`<button type="button" data-lp="${CORE.esc(x.id)}" class="${S.libPlace===x.id&&S.place==='custom'?'on':''}">🏗️ ${CORE.esc((x.name||'').slice(0,34))}</button>`).join('')};dr();
- $('libPlL').onclick=e=>{const b=e.target.closest('[data-lp]');if(!b)return;const x=L.find(q=>q.id===b.dataset.lp),had=(S.props||[]).length||S.place==='custom';if(had&&!confirm('المكان والقطع اللي على اللوحة هيتبدّلوا بـ«'+x.name+'». نكمّل؟'))return;snapHist();const m=JSON.parse(JSON.stringify(x.maket)),e2=m.eye||[0,0];S.place='custom';S.libPlace=x.id;S.rooms=m.rooms;S.props=m.props;S.customs=m.customs||{};for(const k in S.customs)PROPS[k]=S.customs[k];S.placeDesc=S.roomDesc=m.look||'';if(m.light&&LIGHTS[m.light])S.light=Object.assign({id:m.light},LIGHTS[m.light]);
-  const cx=S.actors.reduce((a,q)=>a+q.x,0)/(S.actors.length||1),cz=S.actors.reduce((a,q)=>a+q.z,0)/(S.actors.length||1);S.actors.forEach(a=>{a.on='';a.x=+(a.x-cx+e2[0]).toFixed(2);a.z=+(a.z-cz+e2[1]).toFixed(2)});S.cam.tx=e2[0];S.cam.tz=e2[1];S.snapA=S.snapB=null;S.fr=S.ts=null;buildPlace();syncProps();syncActors();save();req();renderAll();tmDraw();buildPrompts();dr();toast('🏗️ «'+x.name+'» اتحط على اللوحة',2500)}});
+ $('libPlL').onclick=e=>{const b=e.target.closest('[data-lp]');if(!b)return;const x=L.find(q=>q.id===b.dataset.lp),had=(S.props||[]).length||S.place==='custom';if(had&&!confirm('المكان والقطع اللي على اللوحة هيتبدّلوا بـ«'+x.name+'». نكمّل؟'))return;useMaket(x);dr();toast('🏗️ «'+x.name+'» اتحط على اللوحة',2500)}});
 /* جاي من لقطة: التغيير بيتكتب في الاستوديو، واللوحة بتطبّقه */
 if(HO){(HO.chars||[]).forEach(c=>{const A=S.actors.find(a=>a.lib===c.id||norm(a.name)===norm(c.name));if(A&&'ov' in c&&(A.ov||'')!==(c.ov||''))setOv(A.id,A.name,c.ov||'')});$('aOv').readOnly=true;$('aOv').placeholder='غيّرها من «✏️ تغييرات هنا بس» في الاستوديو';save();renderAll()}
 /* 🆕 النسخة الشغالة قصاد المنشورة: زرار واحد يحدّث (المشهد محفوظ على الموبايل) */
