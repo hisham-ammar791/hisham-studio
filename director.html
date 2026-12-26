@@ -639,7 +639,10 @@ function extra(A){const e=[],a=[],hd=A.head||0,h=A.h||1;
  return[e.length?', '+e.join(', '):'',a.length?'، '+a.join('، '):'']}
 const CNAME=[['#f5b942','yellow','الأصفر'],['#38bdf8','light blue','اللبني'],['#f472b6','pink','البمبي'],['#4ade80','green','الأخضر'],['#a78bfa','purple','البنفسجي'],['#fb923c','orange','البرتقالي']];
 function bandName(c){let best=CNAME[0],bd=1e9;const[r,g,b]=hx(c);for(const x of CNAME){const[q,w,e]=hx(x[0]),d=(r-q)**2+(g-w)**2+(b-e)**2;if(d<bd){bd=d;best=x}}return best}
-function libChar(A){try{return A.lib&&CORE.lib&&(CORE.lib.chars||[]).find(c=>c.id===A.lib)||null}catch(e){return null}}
+/* الشخصية بتتعرف من الربط أو من الاسم، وصورتها تيجي من المكتبة لوحدها (ولو الاسم متسجل مرتين، اللي ليها صورة) */
+function libChar(A){try{if(A.nolib||!CORE.lib)return null;const L=CORE.lib.chars||[],k=t=>String(t||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim(),bare=t=>k(t).split(' ').filter(w=>!/^(عمو|عم|دكتور|دكتوره|د|استاذ|استاذه|الاستاذ|حاج|الحاج|حاجه|الحاجه|طنط|خالو|مدام|انسه|مستر|مهندس|شيخ|الشيخ)$/.test(w)).join(' '),c=L.find(x=>x.id===A.lib);if(c&&c.img)return c;const n=k(c?c.name:A.name);let same=L.filter(x=>k(x.name)===n);if(!same.length){const b=bare(n),m=b.length>1?L.filter(x=>bare(x.name)===b):[];if(new Set(m.map(x=>k(x.name))).size===1)same=m}return same.find(x=>x.img)||c||same[0]||null}catch(e){return null}}
+function autoLink(){let ch=0;for(const A of S.actors){const c=libChar(A);if(c&&A.lib!==c.id){A.lib=c.id;if(!A.desc)A.desc=c.look||'';ch=1}}if(ch)save()}
+function allPics(){let box=$('aPics');if(!box){box=document.createElement('div');box.id='aPics';box.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';$('aPicM').after(box)}box.innerHTML=S.actors.map(A=>{const c=libChar(A);return '<div style="width:86px;text-align:center;font-size:12px">'+(c&&c.img?'<img src="'+CORE.esc(c.img)+'" style="width:86px;height:86px;object-fit:contain;border-radius:8px;background:#fff">':'<div style="width:86px;height:86px;border:1px dashed #64748b;border-radius:8px;display:flex;align-items:center;justify-content:center">من غير صورة</div>')+CORE.esc(A.name)+'</div>'}).join('')}
 function convData(which){const snap=S['snap'+which],acts=snap?snap.actors:S.actors;const keep=S.actors;S.actors=acts;syncActors();applyCam();scene.updateMatrixWorld();
  let no=1;const refNo={};for(const A of acts){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img))refNo[A.id]=++no}
  const sorted=acts.slice().sort((x,y)=>proj(x,1.2).x-proj(y,1.2).x);
@@ -951,7 +954,7 @@ function applyScenePreset(k){const P=SCENE_PRESETS[k];if(!P)return;snapHist();
 {const sp=$('scenePre');Object.keys(SCENE_PRESETS).forEach(k=>{const b=document.createElement('button');b.className='sm';b.textContent=SCENE_PRESETS[k].ar;b.onclick=()=>applyScenePreset(k);sp.appendChild(b)})}
 $('lookEach').onclick=()=>{if(S.actors.length<2)return;snapHist();const[a,b]=S.actors;a.rot=Math.round(Math.atan2(b.x-a.x,b.z-a.z)/DEG);b.rot=Math.round(Math.atan2(a.x-b.x,a.z-b.z)/DEG);
  for(const c of S.actors.slice(2)){const cx=(a.x+b.x)/2,cz=(a.z+b.z)/2;c.rot=Math.round(Math.atan2(cx-c.x,cz-c.z)/DEG)}syncActors();save();req();renderLists()};
-$('aName').oninput=e=>{const A=main();if(A){A.name=e.target.value||'—';syncActors();save();req();renderSteps()}};
+$('aName').oninput=e=>{const A=main();if(A){A.name=e.target.value||'—';A.lib='';A.nolib=0;syncActors();save();req();renderSteps()}};
 $('aName').onchange=()=>setTimeout(renderLists,250);/* بعد اللمسة، عشان اختيار دمية تانية ما يضيعش */
 $('aColor').oninput=e=>{const A=main();if(A){A.color=e.target.value;syncActors();save();req()}};
 $('aRot').oninput=e=>{const A=main();if(A){A.rot=+e.target.value;syncActors();save();req()}};
@@ -963,12 +966,12 @@ function setOv(id,name,v){const f=L=>(L||[]).forEach(x=>{if(x.id===id||norm(x.na
 $('aOv').onchange=e=>{const A=main();if(!A)return;setOv(A.id,A.name,e.target.value.trim());save();buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A');toast(e.target.value.trim()?'✏️ هيتطبق على المشهد ده بس':'رجع للأصل ✓',2500)};
 $('aDesc').oninput=e=>{const A=main();if(A){A.desc=e.target.value;save();req()}};
 /* صورة الشخصية: بتتحفظ في المكتبة، والدمية بتتربط بيها، وبتتبعت مع الدمى لـ ChatGPT */
-function picUi(){const A=main();if(!A)return;const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPic').style.objectPosition=c&&c.sheet?'0 30%':'';$('aPicM').textContent=im?(c.sheet?'✅ كاركتر شيت معتمد.':'💡 الأحسن تعمل لها كاركتر شيت من 📚 المكتبة ← ✏️.'):c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
+function picUi(){const A=main();if(!A)return;autoLink();allPics();const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPic').style.objectPosition=c&&c.sheet?'0 30%':'';$('aPicM').textContent=im?(c.sheet?'✅ كاركتر شيت معتمد.':'💡 الأحسن تعمل لها كاركتر شيت من 📚 المكتبة ← ✏️.'):c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
 $('aUp').onclick=()=>$('aFile').click();
 $('aFile').onchange=async e=>{const f=e.target.files[0],A=main();e.target.value='';if(!f||!A)return;const v=await CORE.shrinkImg(f,720);if(!v){toast('الصورة ما اتقرتش');return}
  let c=libChar(A);if(!c)c=CORE.lib.chars.find(x=>nz(x.name).trim()===nz(A.name).trim());if(c&&c.img&&!confirm(c.sheet?'«'+c.name+'» ليها كاركتر شيت معتمد. تستبدله بالصورة دي؟':'تغيّر صورة «'+c.name+'» في المكتبة؟'))return;if(c&&c.sheet){c.refs=c.refs||{};c.refs.prev=c.img;c.sheet=0}
  if(!c){c={id:'c'+Date.now(),name:A.name,look:A.desc||'',chars:[],refs:{},works:[]};CORE.lib.chars.push(c)}c.img=v;c._ts=Date.now();if(!CORE.libSave())return;S.actors.forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.snapA)S.snapA.actors.concat(S.snapB?S.snapB.actors:[]).forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.fr)S.fr=S.fr.map(j=>{const L=JSON.parse(j);L.forEach(x=>{if(x.id===A.id)x.lib=c.id});return JSON.stringify(L)});save();renderAll();buildPrompts();toast('✅ اتحفظت صورة «'+c.name+'» في المكتبة',3000)};
-$('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
+$('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';A.nolib=A.lib?0:1;const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
 $('jReset').onclick=()=>{const A=main();if(!A)return;snapHist();A.j={};syncActors();save();req();renderLists()};
 $('style').onchange=e=>{S.style=e.target.value;save();if(S.snapA)$('pConv').value=convPrompt('A')};
 try{CORE.libReady&&CORE.libReady().then(()=>renderLists())}catch(e){}
