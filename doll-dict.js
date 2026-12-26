@@ -65,6 +65,7 @@ PROPS:{
  cassette:{ar:'تكييف سقف',en:'ceiling cassette air conditioner',w:.9,h:.06,d:.9,col:'#f3f4f5',ce:1},
  mat:{ar:'دواسة',en:'floor mat',w:1.4,h:.02,d:.75,col:'#0b4a3a'},
  column:{ar:'حيطة بارزة',en:'projecting wall block',w:1,h:3,d:1,col:'#e6dccf',wl:1},
+ labcurtain:{ar:'باب معمل بستارة',en:'inner doorway fully covered by a plain floor-length fabric curtain on a metal rod, no wooden door',w:1.05,h:2.25,d:.14,col:'#0f5c46',f:1,wl:1},
  innerdoor:{ar:'باب داخلي مقفول',en:'closed inner door with frosted glass',w:.95,h:2.15,d:.08,col:'#f1ece3',f:1,wl:1},
  bed:{ar:'سرير',en:'bed',w:1.5,h:.5,d:2.1,col:'#7da2c9'},
  tv:{ar:'تلفزيون',en:'TV',w:1.15,h:.68,d:.07,col:'#111827',t:1,f:1},
