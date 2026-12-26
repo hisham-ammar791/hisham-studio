@@ -2160,7 +2160,7 @@ $('cvB').onclick=()=>{if(!needSnap('B'))return;const t=convPrompt('B');$('pConv'
 $('cpImg').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة البداية',$('pImg').value+(S.snapA?EXN():''),S.snapA?()=>snapFiles('A',true):null)};
 $('cpImgB').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة النهاية',$('pImgB').value+(S.snapB?EXN():''),S.snapB?()=>snapFiles('B',true):null)};
 /* 🚀 للتنفيذ: اللقطة والفيديو وأمر المنصة من مكان واحد */
-$('exShot').onclick=async()=>{if(!S.snapA)await snap('A');$('shA').click()};
+$('exShot').onclick=async()=>{if(!S.snapA)await snap('A');$('cpImg').click()};
 $('exVid').onclick=()=>{document.querySelector('#tabs [data-p=shot]').click();$('mrRec').scrollIntoView({block:'center'});$('mrRec').click()};
 $('exFlow').onclick=()=>{buildPrompts();const d=S.dur<=4?4:S.dur<=6?6:8;CORE.copy('GOOGLE FLOW, Frames to Video, '+S.ratio+', '+d+' seconds.\nStart frame: the attached image of the real characters in the start pose.'+(S.snapB?'\nEnd frame: the attached image of the same characters in the end pose.':'')+'\n\n'+$('pMot').value,'اتنسخ أمر Flow ✓ ارفع صورة البداية بالشخصيات'+(S.snapB?' والنهاية':'')+' والصقه')};
 $('exSeed').onclick=()=>{buildPrompts();const v=mrBlob&&mrFresh();CORE.copy('SEEDANCE, '+S.ratio+', '+mrDur()+' seconds.\nUse the attached image of the real characters as the first frame.\n\n'+(v?refTxt()+'\n\n':'')+$('pMot').value,v?'اتنسخ أمر Seedance ✓ ارفع معاه صورة البداية وفيديو الحركة':'اتنسخ أمر Seedance ✓ (من غير فيديو حركة: صدّره الأول لو عايزه مرجع)')};
