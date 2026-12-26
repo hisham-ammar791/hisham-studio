@@ -61,7 +61,7 @@ PROPS:{
  gondola:{ar:'ستاند عرض وشين',en:'low double-sided display gondola',w:1.2,h:1.35,d:.6,col:'#b98552',f:1},
  signpanel:{ar:'لوحة حيطة مضيئة',en:'backlit wall panel',w:2.6,h:.85,d:.1,col:'#0f5c46',wl:1},
  monitor:{ar:'كمبيوتر كاشير',en:'cashier monitor',w:.5,h:.42,d:.2,col:'#111827',t:1},
- pendant:{ar:'لمبة معلقة',en:'black pendant lamp',w:.34,h:.95,d:.34,col:'#17191c',ce:1},
+ pendant:{ar:'لمبة معلقة',en:'black metal dome pendant lamp with yellow inside',w:.4,h:.85,d:.4,col:'#17191c',ce:1},
  cassette:{ar:'تكييف سقف',en:'ceiling cassette air conditioner',w:.9,h:.06,d:.9,col:'#f3f4f5',ce:1},
  mat:{ar:'دواسة',en:'floor mat',w:1.4,h:.02,d:.75,col:'#0b4a3a'},
  column:{ar:'حيطة بارزة',en:'projecting wall block',w:1,h:3,d:1,col:'#e6dccf',wl:1},
