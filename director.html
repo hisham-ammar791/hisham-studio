@@ -1209,7 +1209,8 @@ function onSurf(id,surf,A,c,where){let P=findP(id,A);if(P&&P.on&&(!surf||(S.prop
  if(!F){const q=where||spot(surf||'table',A.x+FW(A.rot)[0],A.z+FW(A.rot)[1],A.rot+180,[A.id]);F=addProp(surf||'table',q.x,q.z,q.rot);c.rep.push('   ➕ حطيت '+PROPS[surf||'table'].ar)}
  if(P){P.on=F.id;P.x=F.x;P.z=F.z;P.rot=F.rot;syncProps()}else{P=addProp(id,F.x,F.z,F.rot,{on:F.id});c.rep.push('   ➕ حطيت '+PROPS[id].ar+' على ال'+PROPS[F.type].ar)}return P}
 /* يقعد قدام مكتب أو ترابيزة: كرسي في وشها */
-function sitAt(A,F,c,back){const d=PROPS[F.type],k=back?-1:1;let q=at(F,k*(d.d/2+.28));if(!inB(q.x,q.z))q=at(F,-k*(d.d/2+.28));let C=S.props.find(p=>p.type==='chair'&&Math.hypot(p.x-q.x,p.z-q.z)<.45);const r=ang(q,F);if(!C){C=addProp('chair',q.x,q.z,r);c.rep.push('   ➕ حطيت كرسي '+(back?'ورا':'قدام')+' ال'+d.ar)}A.x=C.x;A.z=C.z;A.rot=r;setP(A,'sit');seatOn(A,C)}
+/* في المكان المبني «ورا الكاونتر» = الناحية البعيدة عن وسط المكان، مهما كان الكاونتر متلف إزاي */
+function sitAt(A,F,c,back){const d=PROPS[F.type];let k=back?-1:1;if(back&&S.place==='custom'&&isA(F,'counter')){const b=roomsBBox();if(b){const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,far=v=>{const p=at(F,v*(d.d/2+.28));return Math.hypot(p.x-cx,p.z-cz)};k=far(1)>far(-1)?1:-1}}let q=at(F,k*(d.d/2+.28));if(!inB(q.x,q.z))q=at(F,-k*(d.d/2+.28));let C=S.props.find(p=>p.type==='chair'&&Math.hypot(p.x-q.x,p.z-q.z)<.45);const r=ang(q,F);if(!C){C=addProp('chair',q.x,q.z,r);c.rep.push('   ➕ حطيت كرسي '+(back?'ورا':'قدام')+' ال'+d.ar)}A.x=C.x;A.z=C.z;A.rot=r;setP(A,'sit');seatOn(A,C)}
 
 /* ---------- تنفيذ فعل واحد ---------- */
 function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.slice(1);let T=c.t.length?S.actors[c.t[0]]:null;const main=c.it.find(x=>!x.b&&(o.o||[]).includes(x.id))||c.it.find(x=>!x.b)||null,tool=c.it.find(x=>HOLD[x.id]&&(x.b||x.kind!=='p'));
