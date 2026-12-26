@@ -88,6 +88,7 @@ body.big #jy.on{display:block}
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
 <div class="c" id="scBar" style="border-color:#38bdf8"><b style="font-size:16px">✍️ اكتب المشهد هنا مرة واحدة</b>
  <div class="m">بكلامك العادي، والحوار بين قوسين. دوس «▶️ جهّز المشهد» وهو يقسّم ويجهّز كل اللقطات.</div>
+ <label style="display:flex;align-items:center;gap:8px;margin:6px 0"><b>📍 المكان</b><select id="scPl" style="flex:1;min-width:0"><option value="">تلقائي من كلام المشهد</option></select></label>
  <textarea id="scTxt" class="ar" style="min-height:120px;font-size:14px" placeholder="مثال: دكتور اتش قاعد ورا الكاونتر. عمو فهيم يدخل ويزعق (فين الدوا بتاعي؟). دكتور اتش يقذف علبة دوا على فهيم."></textarea>
  <button class="p" id="scGo" type="button" style="width:100%;padding:13px">▶️ جهّز المشهد</button>
  <button type="button" id="exAsk" style="width:100%;margin-top:6px">✨ مش فاهمني؟ ابعته لـ ChatGPT</button>
@@ -923,7 +924,7 @@ function renderAll(){renderLists();syncUI();try{stUi()}catch(e){}try{roomUI()}ca
  chips($('lenses'),[[18,'18 واسعة'],[24,'24'],[35,'35 طبيعية'],[50,'50'],[85,'85 بورتريه'],[135,'135 مقرّبة']],S.cam.lens,k=>{S.cam.lens=k});
  chips($('lightPre'),Object.entries(LIGHTS).map(([k,l])=>[k,l.ar]),S.light.id,k=>{S.light=Object.assign({id:k},LIGHTS[k])});
  const L=S.light;$('kSide').value=L.side;$('kSideV').textContent=L.side+'°';$('kEl').value=L.el;$('kElV').textContent=L.el+'°';$('kCol').value=L.col;$('kInt').value=L.k;$('fill').value=L.fill;$('rim').value=L.rim;$('rCol').value=L.rc;
- chips($('places'),Object.entries(PLACES).map(([k,p])=>[k,p.ar]),S.place,k=>{if(k==='custom'){if(!(S.rooms||[]).length){toast('ابني المكان الأول من كارت «🏗️ ابني المكان من وصف أو صور»');return}S.place=k;S.placeDesc=S.roomDesc||'';$('placeDesc').value=S.placeDesc;buildPlace();return}S.place=k;S.placeDesc=PLACES[k].en;$('placeDesc').value=S.placeDesc;buildPlace()});
+ chips($('places'),Object.entries(PLACES).map(([k,p])=>[k,p.ar]),S.place,k=>{if(k!=='custom')S.libPlace='';if(k==='custom'){if(!(S.rooms||[]).length){toast('ابني المكان الأول من كارت «🏗️ ابني المكان من وصف أو صور»');return}S.place=k;S.placeDesc=S.roomDesc||'';$('placeDesc').value=S.placeDesc;buildPlace();return}S.place=k;S.placeDesc=PLACES[k].en;$('placeDesc').value=S.placeDesc;buildPlace()});
  $('placeDesc').value=S.placeDesc||'';
  const pb=$('propBtns');pb.innerHTML='';for(const[k,p]of Object.entries(PROPS)){const b=document.createElement('button');b.textContent='➕ '+p.ar;b.onclick=()=>{snapHist();const t=S.cam;S.props.push({id:'p'+Date.now(),type:k,x:+(t.tx+(Math.random()-.5)).toFixed(2),z:+(t.tz-1.2).toFixed(2),rot:0});S.selProp=S.props[S.props.length-1].id;syncProps();save();req();renderLists()};pb.appendChild(b)}
  const mvs=$('move');if(!mvs.options.length)for(const[k,m]of Object.entries(MOVES))mvs.add(new Option(m[0],k));mvs.value=S.move;durOpts();
@@ -1021,7 +1022,7 @@ function capture(){const ns=S.showNames;S.showNames=false;syncActors();const ov=
 function thumb(url,w){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=im.height/im.width;c.width=w;c.height=Math.round(w*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res('');im.src=url})}
 /* 📐 خريطة العمق من نفس كاميرا الصورة، وصورة المكان الحقيقي للخامات: بيروحوا لوحدهم آخر المرفقات */
 function depthNow(){try{const ns=S.showNames;S.showNames=false;syncActors();applyCam();applyLight();cutaway();const w=cv.width,h=cv.height,k=Math.min(1,1280/Math.max(w,h)),W=Math.round(w*k),H=Math.round(h*k),gv=grid.visible;grid.visible=false;const z=EXACT.raw({T:THREE,R,scene,cam,w:W,h:H});grid.visible=gv;S.showNames=ns;syncActors();req();return EXACT.gray(z,W,H)}catch(e){return ''}}
-function placePic(){const x=S.libPlace&&S.place==='custom'&&((CORE.lib||{}).places||[]).find(p=>p.id===S.libPlace);if(!x)return '';const k='nwse'[((Math.round((S.cam.az||0)/90)%4)+4)%4],r=x.refs||{};return r['v_'+k]||x.img||r.v_n||''}
+function placePic(){const x=S.libPlace&&((CORE.lib||{}).places||[]).find(p=>p.id===S.libPlace);if(!x)return '';const k='nwse'[((Math.round((S.cam.az||0)/90)%4)+4)%4],r=x.refs||{};return r['v_'+k]||x.img||r.v_n||''}
 const EXN=()=>'\n\nEXTRA GUIDES (the last attached images)\n- depth-map: grayscale depth of exactly the same frame as Image 1 (white = near, black = far). Use it to keep the distances, sizes and overlaps of Image 1. It must not appear in the result.'+(placePic()?'\n- place-photo: the real place. Take only its materials, colors, products and light. Image 1 still decides the camera and where everything stands.':'');
 async function snap(which){const url=capture();window['_dep'+which]=depthNow();const small=await thumb(url,360);const st={actors:JSON.parse(JSON.stringify(S.actors)),img:small,sig:snapSig()};S['snap'+which]=st;window['_full'+which]=url;save();renderAll();buildPrompts();try{$('pConv').value=convPrompt(which)}catch(e){}toast(which==='A'?'اتصوّرت صورة البداية ✓':'اتصوّرت صورة النهاية ✓')}
 $('capA').onclick=()=>snap('A');$('capB').onclick=()=>snap('B');
@@ -2376,7 +2377,19 @@ if(HO||MH)$('scBar').style.display='none';else CORE.idb.get(SCK).then(o=>{if(o&&
 function useMaket(x){snapHist();const m=JSON.parse(JSON.stringify(x.maket)),e2=m.eye||[0,0];S.place='custom';S.libPlace=x.id;S.rooms=m.rooms;S.props=m.props;S.customs=m.customs||{};for(const k in S.customs)PROPS[k]=S.customs[k];S.placeDesc=S.roomDesc=m.look||'';if(m.light&&LIGHTS[m.light])S.light=Object.assign({id:m.light},LIGHTS[m.light]);
   const cx=S.actors.reduce((a,q)=>a+q.x,0)/(S.actors.length||1),cz=S.actors.reduce((a,q)=>a+q.z,0)/(S.actors.length||1);S.actors.forEach(a=>{a.on='';a.x=+(a.x-cx+e2[0]).toFixed(2);a.z=+(a.z-cz+e2[1]).toFixed(2)});S.cam.tx=e2[0];S.cam.tz=e2[1];S.snapA=S.snapB=null;S.fr=S.ts=null;buildPlace();syncProps();syncActors();save();req();renderAll();tmDraw();buildPrompts();}
 /* المشهد في الصيدلية ← تصميم صيدليتك من المكتبة، ولو مفيش فصيدلية Dr/H الجاهزة */
-async function scPlace(text){if(MH||HO||!/صيدلي[ةه]|pharmacy/i.test(text)||S.place==='custom'&&(S.rooms||[]).length)return'';await CORE.libReady();
+function scUse(id){const shop=()=>bpDone(JSON.parse(JSON.stringify(mkE().SHOP))),x=id!=='shop'&&(CORE.lib.places||[]).find(q=>q.id===id);if(id!=='shop'&&!x)return'';
+ snapHist();let msg;
+ if(!x){S.libPlace='';shop();msg='🏗️ على اللوحة: صيدلية Dr/H الجاهزة.'}
+ else if(x.maket){useMaket(x);msg='🏗️ على اللوحة: «'+x.name+'» من مكتبتك.'}
+ else{const t=(x.name||'')+' '+(x.desc||''),ph=/صيدلي|pharmacy|dr\W?h/i.test(t);if(ph)shop();else{S.place=wPlace(t)||'room';S.rooms=[];S.props=[];S.customs={}}S.libPlace=x.id;S.placeDesc=x.desc||x.look||x.name;S.snapA=S.snapB=null;S.fr=S.ts=null;buildPlace();syncProps();msg='🖼️ «'+x.name+'»: '+(placePic()?'صورته ووصفه هيتبعتوا':'وصفه هيتبعت')+' مع اللقطة'+(ph?'، والمجسم صيدلية Dr/H.':'. مالوش مجسم، فاللوحة عليها مكان عام.')}
+ save();req();renderAll();buildPrompts();return msg}
+/* 📍 اختيار المكان من المكتبة، زي الشخصيات */
+const PLK='hs_dir_place',plFill=()=>{const e=$('scPl'),v=e.value||localStorage.getItem(PLK)||'';e.innerHTML='<option value="">تلقائي من كلام المشهد</option><option value="shop">🏗️ صيدلية Dr/H الجاهزة</option>'+(CORE.lib.places||[]).filter(x=>x.name).map(x=>`<option value="${CORE.esc(x.id)}">${x.maket?'🏗️':'🖼️'} ${CORE.esc(x.name.slice(0,40))}</option>`).join('');e.value=[...e.options].some(o=>o.value===v)?v:''};
+if(!MH&&!HO)CORE.libReady().then(plFill);
+$('scPl').onpointerdown=$('scPl').onfocus=()=>{if(document.activeElement!==$('scPl'))plFill()};
+$('scPl').onchange=async()=>{const v=$('scPl').value;try{localStorage.setItem(PLK,v)}catch(e){}if(!v||scBusy||runBusy)return;await CORE.libReady();const m=scUse(v);if(m){scSay(m+(SC.shots.length?'\nدوس «▶️ جهّز المشهد» عشان اللقطات تتجهّز فيه.':''));toast(m,3500)}};
+async function scPlace(text){const pick=$('scPl').value;if(!MH&&!HO&&pick){await CORE.libReady();try{return scUse(pick)}catch(e){CORE.log&&CORE.log('scene place',e);return''}}
+ if(MH||HO||!/صيدلي[ةه]|pharmacy/i.test(text)||S.place==='custom'&&(S.rooms||[]).length)return'';await CORE.libReady();
  const L=(CORE.lib.places||[]).filter(x=>x.maket),x=L.find(q=>/صيدلي|pharmacy|dr\W?h/i.test(q.name||''));
  try{if(x){useMaket(x);return'🏗️ على اللوحة: «'+x.name+'» من مكتبتك.'}bpDone(JSON.parse(JSON.stringify(mkE().SHOP)));return'🏗️ على اللوحة: صيدلية Dr/H الجاهزة.'}catch(e){CORE.log&&CORE.log('scene place',e);return''}}
 if(!MH)CORE.libReady().then(()=>{const L=(CORE.lib.places||[]).filter(x=>x.maket);if(!L.length)return;$('libPl').style.display='';const dr=()=>{$('libPlL').innerHTML=L.map(x=>`<button type="button" data-lp="${CORE.esc(x.id)}" class="${S.libPlace===x.id&&S.place==='custom'?'on':''}">🏗️ ${CORE.esc((x.name||'').slice(0,34))}</button>`).join('')};dr();
