@@ -176,7 +176,7 @@ VERBS:[
  ['put','day','يحط|يضع','puts {o} down{surf}',{p:'work',b:'put',o:['cup','book','plate','medicine','bag','phone'],op:''}],
  ['pick','day','ياخد|يلتقط|يشيل من الارض|يتناول من الارض','picks up {o}',{p:'pick',b:'take',o:['ball','bag','book','box','phone'],op:''}],
  ['carryobj','day','يشيل|يحمل','carries {o}',{p:'hold2',b:'carry',t:1,o:['box','bag','plate'],op:'',def2:'box'}],
- ['throw','day','يرمي|يقذف|يحدف|يلقي','throws {o}{att}',{p:'throwp',b:'face',t:1,tp:'على',hold:'ball',o:['bottle','ball','book','cup'],op:''}],
+ ['throw','day','يرمي|يقذف|يحدف|يلقي','throws {o}{att}',{up:1,p:'throwp',b:'face',t:1,tp:'على',hold:'ball',o:['bottle','ball','book','cup'],op:''}],
  ['draw','day','يطلع من جيبه|يطلع من هدومه|يطلع|يسحب|يشهر|يستل','pulls out {o}',{up:1,p:'give',b:'hold',o:['gun','knife','phone','money','key'],op:'',def:'phone'}],
  ['cough','day','يكح|يسعل|يعطس','coughs into the fist',{up:1,p:'cough'}],
  ['hold','day','يمسك|ماسك','holds {o}',{up:1,p:'give',b:'hold',t:1,o:['cup','phone','book','bag','flower','stick'],op:''}],
