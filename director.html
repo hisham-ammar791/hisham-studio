@@ -639,7 +639,10 @@ function extra(A){const e=[],a=[],hd=A.head||0,h=A.h||1;
  return[e.length?', '+e.join(', '):'',a.length?'، '+a.join('، '):'']}
 const CNAME=[['#f5b942','yellow','الأصفر'],['#38bdf8','light blue','اللبني'],['#f472b6','pink','البمبي'],['#4ade80','green','الأخضر'],['#a78bfa','purple','البنفسجي'],['#fb923c','orange','البرتقالي']];
 function bandName(c){let best=CNAME[0],bd=1e9;const[r,g,b]=hx(c);for(const x of CNAME){const[q,w,e]=hx(x[0]),d=(r-q)**2+(g-w)**2+(b-e)**2;if(d<bd){bd=d;best=x}}return best}
-function libChar(A){try{return A.lib&&CORE.lib&&(CORE.lib.chars||[]).find(c=>c.id===A.lib)||null}catch(e){return null}}
+/* الشخصية بتتعرف من الربط أو من الاسم، وصورتها تيجي من المكتبة لوحدها (ولو الاسم متسجل مرتين، اللي ليها صورة) */
+function libChar(A){try{if(A.nolib||!CORE.lib)return null;const L=CORE.lib.chars||[],k=t=>String(t||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim(),bare=t=>k(t).split(' ').filter(w=>!/^(عمو|عم|دكتور|دكتوره|د|استاذ|استاذه|الاستاذ|حاج|الحاج|حاجه|الحاجه|طنط|خالو|مدام|انسه|مستر|مهندس|شيخ|الشيخ)$/.test(w)).join(' '),c=L.find(x=>x.id===A.lib);if(c&&c.img)return c;const n=k(c?c.name:A.name);let same=L.filter(x=>k(x.name)===n);if(!same.length){const b=bare(n),m=b.length>1?L.filter(x=>bare(x.name)===b):[];if(new Set(m.map(x=>k(x.name))).size===1)same=m}return same.find(x=>x.img)||c||same[0]||null}catch(e){return null}}
+function autoLink(){let ch=0;for(const A of S.actors){const c=libChar(A);if(c&&A.lib!==c.id){A.lib=c.id;if(!A.desc)A.desc=c.look||'';ch=1}}if(ch)save()}
+function allPics(){let box=$('aPics');if(!box){box=document.createElement('div');box.id='aPics';box.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';$('aPicM').after(box)}box.innerHTML=S.actors.map(A=>{const c=libChar(A);return '<div style="width:86px;text-align:center;font-size:12px">'+(c&&c.img?'<img src="'+CORE.esc(c.img)+'" style="width:86px;height:86px;object-fit:contain;border-radius:8px;background:#fff">':'<div style="width:86px;height:86px;border:1px dashed #64748b;border-radius:8px;display:flex;align-items:center;justify-content:center">من غير صورة</div>')+CORE.esc(A.name)+'</div>'}).join('')}
 function convData(which){const snap=S['snap'+which],acts=snap?snap.actors:S.actors;const keep=S.actors;S.actors=acts;syncActors();applyCam();scene.updateMatrixWorld();
  let no=1;const refNo={};for(const A of acts){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img))refNo[A.id]=++no}
  const sorted=acts.slice().sort((x,y)=>proj(x,1.2).x-proj(y,1.2).x);
@@ -951,7 +954,7 @@ function applyScenePreset(k){const P=SCENE_PRESETS[k];if(!P)return;snapHist();
 {const sp=$('scenePre');Object.keys(SCENE_PRESETS).forEach(k=>{const b=document.createElement('button');b.className='sm';b.textContent=SCENE_PRESETS[k].ar;b.onclick=()=>applyScenePreset(k);sp.appendChild(b)})}
 $('lookEach').onclick=()=>{if(S.actors.length<2)return;snapHist();const[a,b]=S.actors;a.rot=Math.round(Math.atan2(b.x-a.x,b.z-a.z)/DEG);b.rot=Math.round(Math.atan2(a.x-b.x,a.z-b.z)/DEG);
  for(const c of S.actors.slice(2)){const cx=(a.x+b.x)/2,cz=(a.z+b.z)/2;c.rot=Math.round(Math.atan2(cx-c.x,cz-c.z)/DEG)}syncActors();save();req();renderLists()};
-$('aName').oninput=e=>{const A=main();if(A){A.name=e.target.value||'—';syncActors();save();req();renderSteps()}};
+$('aName').oninput=e=>{const A=main();if(A){A.name=e.target.value||'—';A.lib='';A.nolib=0;syncActors();save();req();renderSteps()}};
 $('aName').onchange=()=>setTimeout(renderLists,250);/* بعد اللمسة، عشان اختيار دمية تانية ما يضيعش */
 $('aColor').oninput=e=>{const A=main();if(A){A.color=e.target.value;syncActors();save();req()}};
 $('aRot').oninput=e=>{const A=main();if(A){A.rot=+e.target.value;syncActors();save();req()}};
@@ -963,12 +966,12 @@ function setOv(id,name,v){const f=L=>(L||[]).forEach(x=>{if(x.id===id||norm(x.na
 $('aOv').onchange=e=>{const A=main();if(!A)return;setOv(A.id,A.name,e.target.value.trim());save();buildPrompts();if(S.snapA)$('pConv').value=convPrompt('A');toast(e.target.value.trim()?'✏️ هيتطبق على المشهد ده بس':'رجع للأصل ✓',2500)};
 $('aDesc').oninput=e=>{const A=main();if(A){A.desc=e.target.value;save();req()}};
 /* صورة الشخصية: بتتحفظ في المكتبة، والدمية بتتربط بيها، وبتتبعت مع الدمى لـ ChatGPT */
-function picUi(){const A=main();if(!A)return;const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPic').style.objectPosition=c&&c.sheet?'0 30%':'';$('aPicM').textContent=im?(c.sheet?'✅ كاركتر شيت معتمد.':'💡 الأحسن تعمل لها كاركتر شيت من 📚 المكتبة ← ✏️.'):c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
+function picUi(){const A=main();if(!A)return;autoLink();allPics();const c=libChar(A),im=c&&c.img;$('aPic').style.display=im?'':'none';if(im&&$('aPic').src!==im)$('aPic').src=im;$('aUp').textContent=im?'📷 غيّر صورة الشخصية':'📷 ارفع صورة الشخصية';$('aPic').style.objectPosition=c&&c.sheet?'0 30%':'';$('aPicM').textContent=im?(c.sheet?'✅ كاركتر شيت معتمد.':'💡 الأحسن تعمل لها كاركتر شيت من 📚 المكتبة ← ✏️.'):c?'⚠️ «'+c.name+'» من غير صورة، فـ ChatGPT هيخترع شكلها.':'هتتحفظ في المكتبة باسم «'+A.name+'».'}
 $('aUp').onclick=()=>$('aFile').click();
 $('aFile').onchange=async e=>{const f=e.target.files[0],A=main();e.target.value='';if(!f||!A)return;const v=await CORE.shrinkImg(f,720);if(!v){toast('الصورة ما اتقرتش');return}
  let c=libChar(A);if(!c)c=CORE.lib.chars.find(x=>nz(x.name).trim()===nz(A.name).trim());if(c&&c.img&&!confirm(c.sheet?'«'+c.name+'» ليها كاركتر شيت معتمد. تستبدله بالصورة دي؟':'تغيّر صورة «'+c.name+'» في المكتبة؟'))return;if(c&&c.sheet){c.refs=c.refs||{};c.refs.prev=c.img;c.sheet=0}
  if(!c){c={id:'c'+Date.now(),name:A.name,look:A.desc||'',chars:[],refs:{},works:[]};CORE.lib.chars.push(c)}c.img=v;c._ts=Date.now();if(!CORE.libSave())return;S.actors.forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.snapA)S.snapA.actors.concat(S.snapB?S.snapB.actors:[]).forEach(x=>{if(x.id===A.id)x.lib=c.id});if(S.fr)S.fr=S.fr.map(j=>{const L=JSON.parse(j);L.forEach(x=>{if(x.id===A.id)x.lib=c.id});return JSON.stringify(L)});save();renderAll();buildPrompts();toast('✅ اتحفظت صورة «'+c.name+'» في المكتبة',3000)};
-$('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
+$('aLib').onchange=e=>{const A=main();if(!A)return;snapHist();A.lib=e.target.value||'';A.nolib=A.lib?0:1;const c=libChar(A);if(c){A.name=c.name;if(!A.desc)A.desc=c.look||''}syncActors();save();req();renderAll()};
 $('jReset').onclick=()=>{const A=main();if(!A)return;snapHist();A.j={};syncActors();save();req();renderLists()};
 $('style').onchange=e=>{S.style=e.target.value;save();if(S.snapA)$('pConv').value=convPrompt('A')};
 try{CORE.libReady&&CORE.libReady().then(()=>renderLists())}catch(e){}
@@ -1100,8 +1103,11 @@ const PREP=[['on',/^[وف]?(#on|علي|عليه|عليها|فوق|فوقه|فو�
 const isSurf=t=>PROPS[t]&&(PROPS[t].s||['table','desk','counter'].includes(t));
 const lev=(a,b)=>{const m=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]!==b[j-1]));return m[a.length][b.length]};
 /* كلمة عامة مكان الاسم = الدمية المختارة (أو صاحب السطر اللي قبله) */
-const GEN=/^(و?(هو|هي)|ارضا|ارض|الارض|(ال)?(صيدليه|اوضه|غرفه|بيت|مكان|شقه)|للخلف|الخلف|للوراء|بالحركه|وجه|وش|راس|بره|ملابسه|هدومه|جيبه|(ال)?(راجل|رجل|ست|سيده|شخص|ولد|بنت|دميه|شخصيه|شاب|بطل)|خلي|خليه|خليها|عايز|عايزه|وهو|وهي|بعدها|بعدين|فجاه|يا)$/;let defSub=-1;
+const GEN=/^(و?(هو|هي)|ارضا|ارض|الارض|(ال)?(صيدليه|اوضه|غرفه|بيت|مكان|شقه)|للخلف|الخلف|للوراء|بالحركه|وجه|وش|راس|بره|ملابسه|هدومه|جيبه|(ال)?(راجل|رجل|ست|سيده|شخص|ولد|بنت|دميه|شخصيه|شاب|بطل)|خلي|خليه|خليها|عايز|عايزه|وهو|وهي|بعدها|بعدين|ف[جح]ا(ء)?ه|يا)$/;let defSub=-1;
+const TITLE=/^(عمو|عم|دكتور|دكتوره|د|استاذ|استاذه|الاستاذ|حاج|الحاج|حاجه|الحاجه|طنط|خالو|مدام|انسه|مستر|مهندس|شيخ|الشيخ)$/;
 function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a.name),i]).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length);
+ /* الاسم من غير اللقب: «فهيم» = عمو فهيم، «إتش» = دكتور إتش (لو مش مشترك بين دميتين) */
+ {const sh=acts.map(([n,i])=>[n.split(' ').filter(w=>!TITLE.test(w)).join(' '),i,n]).filter(([x,i,n])=>x.length>1&&x!==n);for(const[x,i]of sh)if(sh.filter(y=>y[0]===x).length===1&&!acts.some(y=>y[0]===x))acts.push([x,i]);acts.sort((a,b)=>b[0].length-a[0].length)}
  for(const[n,i]of acts)s=(' '+s+' ').replace(new RegExp('(\\s)(لل|[وفلب])?'+reEsc(n)+'(?=\\s)','g'),(m,a,p)=>a+'@'+i+(p||'')).trim();
  /* الاتنين / هما: اللي كان بيتحرك الأول وبعده التاني */
  if(S.actors.length>1){let sn=0;s=s.split(' ').map(w=>{if(w[0]==='@')sn=1;if(!/^[وف]?(?:(?:ال)?(?:اتنين|اثنين|اتنان|اثنان)|هما|كلاهما)$/.test(w))return w;if(sn)return'';sn=1;const f=S.actors[defSub]?defSub:0,g=S.actors.findIndex((x,i)=>i!==f);return'@'+f+' @'+g+'و'}).filter(Boolean).join(' ')}
@@ -1122,7 +1128,8 @@ function parseLine(line){let s=norm(line);const acts=S.actors.map((a,i)=>[norm(a
  V.forEach((vi,q)=>{const prev=q?V[q-1]:-1,nx=q<V.length-1?V[q+1]:out.length,seg=out.slice(prev+1,vi);let subs=[];
   if(!q)subs=seg.filter(x=>x.k==='a').map(x=>x.i);
   else{let j=vi-1;if(!out[vi].c&&j>prev&&out[j].k==='a'&&!/^(ل|لل|ب)$/.test(out[j].p)){subs=[out[j].i];taken.add(j);while(/و/.test(out[j].p)&&out[j-1]&&out[j-1].k==='a'&&j-1>prev&&out.slice(prev+1,j-1).some(x=>x.k==='a'||x.k==='|')){j--;subs.unshift(out[j].i);taken.add(j)}}}
-  let after=null;if(!subs.length&&!q){after=out.findIndex((x,i)=>i>vi&&i<nx&&x.k==='a'&&!/^(ل|لل|ب)$/.test(x.p)&&!(out[i-1].k==='p'));if(after>=0){subs=[out[after].i];taken.add(after)}}
+  let after=null;if(!subs.length&&!q){after=out.findIndex((x,i)=>i>vi&&i<nx&&x.k==='a'&&!/^(ل|لل|ب)$/.test(x.p)&&!(out[i-1].k==='p'));if(after>=0&&out[vi].v[0]==='throw'&&defSub>=0&&out[after].i!==defSub&&out.slice(after+1,nx).some(x=>x.k==='o'&&x.b||x.k==='?'&&/^ب/.test(x.w)))after=-1;
+   if(after>=0){subs=[out[after].i];taken.add(after)}}
   if(!subs.length)subs=last.length?last:S.actors.length===1?[0]:defSub>=0&&!seg.some(x=>x.k==='?'&&!GEN.test(x.w))?(auto=1,[defSub]):[];const inh=q&&subs===last;last=subs;cl.push({v:out[vi].v,subs,vi,nx,inh})});
  cl.forEach(c=>{c.t=[];c.it=[];let pend='';for(let i=c.vi+1;i<c.nx;i++){const x=out[i];if(x.k==='|'){pend='';continue}if(x.k==='c'){c.cam=1;continue}if(x.k==='w'){c.wall=1;pend='';continue}
    if(x.k==='p'){if(x.s&&c.it.length&&['front','beside','behind'].includes(x.p)){c.it[c.it.length-1].rel=x.p;pend=''}else pend=x.p;continue}
@@ -1160,7 +1167,7 @@ const findP=(type,A)=>S.props.filter(p=>p.type===type).concat(openPs(type)).sort
 /* القطعة الجديدة ما تتحطش بين الدمية والكاميرا: لو باصص للكاميرا نلفّه بالجنب ناحية نص الكادر */
 const sideR=(A,k)=>{const d=wrapA((A.rot||0)-S.cam.az);if(Math.abs(d)>50&&Math.abs(d)<130)return A.rot;const r=camRight(),u=(A.x-S.cam.tx)*r[0]+(A.z-S.cam.tz)*r[1];return wrapA(S.cam.az+(u>.05?-1:1)*(k||62))};
 /* موجودة؟ استخدمها. مش موجودة؟ حطها في مكان فاضي قريب */
-function ens(type,A,c,rot,front){let P=findP(type,A);if(P)return P;if(type==='counter')A.rot=sideR(A,88);else if(type==='desk'||type==='table')rot=S.cam.az+180+28;const f=FW(A.rot||0),far=PROPS[type].f||PROPS[type].wl?1.7:type==='bed'||type==='chair'||type==='sofa'||type==='bench'?0:1;
+function ens(type,A,c,rot,front){let P=findP(type,A)||(type==='desk'?findP('counter',A):type==='counter'?findP('desk',A):null);if(P)return P;if(type==='counter')A.rot=sideR(A,88);else if(type==='desk'||type==='table')rot=S.cam.az+180+28;const f=FW(A.rot||0),far=PROPS[type].f||PROPS[type].wl?1.7:type==='bed'||type==='chair'||type==='sofa'||type==='bench'?0:1;
  const q=spot(type,A.x+f[0]*far,A.z+f[1]*far,rot!=null?rot:(PROPS[type].f?(A.rot||0)+180:A.rot||0),[A.id],front);P=addProp(type,q.x,q.z,q.rot);c.rep.push('   ➕ حطيت '+PROPS[type].ar);return P}
 function setP(A,pose,j){A.pose=pose;A.j=Object.assign({},j||{});const p=POSES[pose];if(!p.lay&&p.g&&!(A.j||{}).up){syncActors();const o=actorObjs[A.id];if(o)mimGround(o,A)}}
 const low=A=>A.on||['sit','floor','drive','sleep','prop'].includes(A.pose),lying=A=>!!(POSES[A.pose]||{}).lay;
@@ -1180,7 +1187,7 @@ function placeRel(A,P,rel,person){const d=person?{w:.5,d:.4}:PROPS[P.type],g=per
 function nearWall(A){const L=(S.place==='custom'?(S.rooms||[]).filter(r=>!r.out):[]),r=L.find(q=>Math.abs(A.x-q.x)<=q.w/2&&Math.abs(A.z-q.z)<=q.d/2)||L[0],b=r?{x0:r.x-r.w/2,x1:r.x+r.w/2,z0:r.z-r.d/2,z1:r.z+r.d/2}:S.place==='room'||S.place==='pharmacy'?{x0:-4,x1:4,z0:-3.2,z1:99}:null;if(!b)return null;const W=[['back',0,A.z-b.z0],['front',180,b.z1-A.z],['left',90,A.x-b.x0],['right',-90,b.x1-A.x]].sort((p,q)=>p[2]-q[2]);
  for(const[w,rot]of W)for(const o of[0,.5,-.5,1,-1,1.5,-1.5]){const al=w==='back'||w==='front',x=al?clampN2(A.x+o,b.x0+.35,b.x1-.35):w==='left'?b.x0+.3:b.x1-.3,z=al?(w==='back'?b.z0+.3:b.z1-.3):clampN2(A.z+o,b.z0+.35,b.z1-.35);const op=r&&(r.open||[]).some(k=>k.wall===w&&Math.abs((al?x-r.x:z-r.z)-(+k.at||0))<(k.w||.9)/2+.3);if(!op&&clear(x,z,.22,[A.id]))return{x:r2(x),z:r2(z),rot}}return null}
 function onSurf(id,surf,A,c,where){let P=findP(id,A);if(P&&P.on&&(!surf||(S.props.find(p=>p.id===P.on)||{}).type===surf))return P;
- let F=surf?findP(surf,A):S.props.filter(p=>isSurf(p.type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
+ let F=surf?findP(surf,A)||(surf==='desk'?findP('counter',A):surf==='counter'?findP('desk',A):null):S.props.filter(p=>isSurf(p.type)).sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];
  if(!F){const q=where||spot(surf||'table',A.x+FW(A.rot)[0],A.z+FW(A.rot)[1],A.rot+180,[A.id]);F=addProp(surf||'table',q.x,q.z,q.rot);c.rep.push('   ➕ حطيت '+PROPS[surf||'table'].ar)}
  if(P){P.on=F.id;P.x=F.x;P.z=F.z;P.rot=F.rot;syncProps()}else{P=addProp(id,F.x,F.z,F.rot,{on:F.id});c.rep.push('   ➕ حطيت '+PROPS[id].ar+' على ال'+PROPS[F.type].ar)}return P}
 /* يقعد قدام مكتب أو ترابيزة: كرسي في وشها */
@@ -1231,7 +1238,7 @@ function doClause(c,ctx){const v=c.v,o=v[4],A=S.actors[c.subs[0]],oth=c.subs.sli
  else if(b==='at'){const id=main?main.id:o.def||'desk';if(id==='laptop'||id==='desk'||id==='table'){const LP=id==='laptop'?onSurf('laptop',main&&main.on||'desk',A,ctx).on:'',F=LP?S.props.find(p=>p.id===LP):ens(id,A,ctx);if(A.pose!=='sit'||Math.hypot(A.x-F.x,A.z-F.z)>1.1){if(A.on)leave(A);sitAt(A,F,ctx)}upper(A,o.p);oen='the '+PROPS[F.type].en}
   else{const P=ens(id,A,ctx);toProp(A,P,.4);setP(A,o.p);oen='the '+PROPS[id].en}}
  else if(b==='put'){const id=main&&PROPS[main.id]?main.id:'cup',P=onSurf(id,main&&main.on||'',A,ctx),F=S.props.find(p=>p.id===P.on);if(!A.on){toProp(A,F,.36);setP(A,o.p)}else upper(A,o.p);oen='the '+PROPS[id].en;surf=' on the '+PROPS[F.type].en}
- else if(b==='take'){const id=main&&PROPS[main.id]?main.id:'bag';let P=findP(id,A);if(!P){const f=FW(A.rot),q=spot(id,A.x+f[0]*.55,A.z+f[1]*.55,A.rot,[A.id]);P=addProp(id,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' على الأرض')}const F=P.on&&S.props.find(p=>p.id===P.on);if(F){toProp(A,F,.36);setP(A,'give')}else{goTo(A,P,.5);A.rot=ang(A,P);setP(A,o.p)}oen='the '+PROPS[id].en}
+ else if(b==='take'){const id=main&&PROPS[main.id]?main.id:'bag';let P=findP(id,A);if(!P&&main&&main.on)P=onSurf(id,main.on,A,ctx);if(!P){const f=FW(A.rot),q=spot(id,A.x+f[0]*.55,A.z+f[1]*.55,A.rot,[A.id]);P=addProp(id,q.x,q.z,q.rot);ctx.rep.push('   ➕ حطيت '+PROPS[id].ar+' على الأرض')}const F=P.on&&S.props.find(p=>p.id===P.on);if(F){toProp(A,F,.36);setP(A,'give')}else{goTo(A,P,.5);A.rot=ang(A,P);setP(A,o.p)}oen='the '+PROPS[id].en}
  else if(b==='carry'){if(T){goTo(A,T,.3);setP(A,'carry');setP(T,'carried');T.rot=wrapA(A.rot+180);const q=at(A,.25);T.x=q.x;T.z=q.z;oen=T.name}else{A.hold=tool?tool.id:'box';setP(A,o.p);oen=HOLD[A.hold].en}}
  else if(b==='hold'){if(T){goTo(A,T,.65);A.rot=ang(A,T);setP(A,'give');oen=T.name}else{A.hold=tool?tool.id:'cup';upper(A,o.p);oen=HOLD[A.hold].en}}
  else if(b==='ball'){let P=findP('ball',A);if(!P){const q=at(A,.75);P=addProp('ball',q.x,q.z,0);ctx.rep.push('   ➕ حطيت كورة')}else{goTo(A,P,.75);A.rot=ang(A,P)}setP(A,o.p)}
@@ -1267,7 +1274,7 @@ function execAll(state){const ctx={rep:[],used:[],fixed:new Set(),state},frames=
   if(!p.cl[0].subs.length){ctx.rep.push('❌ '+line+'\n   الاسم ده مش على اللوحة. الموجودين: '+S.actors.map(a=>a.name).join('، '));continue}
   const at0=ctx.rep.length,e=[],f0=frames.length;for(const c of p.cl){if(!c.subs.length)continue;ctx.quiet=0;const r=doClause(c,ctx);if(r){const pc=e.length&&c.subs.join()===e.sj,sn=c.subs.map(i=>S.actors[i].name).join(' and ')+' ';e.push((e.length?(pc&&c.v[4].up?' and ':', then '):'')+(pc&&r.indexOf(sn)===0?r.slice(sn.length):r));e.sj=c.subs.join();ok++;frames.push(JSON.stringify(S.actors))}}
   if(e.length){const ds=p.cl[p.cl.length-1].subs[0];if(ds>=0)defSub=ds;ctx.rep.splice(at0,0,'✅ '+line+fx+(p.auto?' (الفاعل: '+S.actors[p.cl[0].subs[0]].name+')':''));xen[line]=e.join('');steps.push({l:line,n:frames.length-f0})}
-  const un=p.bad.filter(w=>!/^(وهو|وهي|هو|هي|كان|بعدها|بعدين|فجاه|بسرعه|ببطء|بشده|الارض|ثم|و|يا|ده|دي)$/.test(w)&&!GEN.test(w)&&!BLOOD.test(w));if(p.bad.some(w=>BLOOD.test(w)))ctx.rep.push('   🩸 الدم مش بيتكتب في البرومبت عشان منصات الفيديو ممكن ترفض اللقطة');if(un.length)ctx.rep.push('   ℹ️ كلمات مش في الدليل واتسابت: '+un.join('، ')+(near1(un[0])?' (قصدك «'+near1(un[0])+'»؟)':''))}
+  const un=p.bad.filter(w=>!/^(وهو|وهي|هو|هي|كان|بعدها|بعدين|ف[جح]ا(ء)?ه|(ب|ال|بال)?علبه|بسرعه|ببطء|بشده|الارض|ثم|و|يا|ده|دي)$/.test(w)&&!GEN.test(w)&&!BLOOD.test(w));if(p.bad.some(w=>BLOOD.test(w)))ctx.rep.push('   🩸 الدم مش بيتكتب في البرومبت عشان منصات الفيديو ممكن ترفض اللقطة');if(un.length)ctx.rep.push('   ℹ️ كلمات مش في الدليل واتسابت: '+un.join('، ')+(near1(un[0])?' (قصدك «'+near1(un[0])+'»؟)':''))}
  S.xen=xen;S.xkill=ctx.kill?1:0;return{rep:ctx.rep,frames,ok,steps}}
 /* حد في الوضع الأخير مستخبي ورا قطعة؟ */
 function hidBy(){applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld(true);const o=cam.position.clone(),L=[];for(const A of S.actors){if(A.onId)continue;const pt=new THREE.Vector3(A.x,lying(A)?.2:['mount','kneel','crouch','floor'].includes(A.pose)?.7:1.2,A.z),dir=pt.clone().sub(o),far=dir.length(),rc=new THREE.Raycaster(o,dir.normalize(),.1,Math.max(.2,far-.3));for(const P of S.props){const m=propObjs[P.id];if(m&&rc.intersectObject(m,true).some(h=>h.object.isMesh)){L.push([A.name,PROPS[P.type].ar]);break}}}
