@@ -86,13 +86,23 @@ body.big #jy.on{display:block}
 <div id="verNew" style="display:none;margin:8px 0"></div>
 <div class="c" id="doneBar" style="border-color:#f5b942"><div class="row"><button class="p" id="doneBtn" style="flex:1">✅ خلصت التصميم</button><button id="newShot">🆕 لقطة جديدة</button></div>
  <div class="m">رتّب الدمى والكاميرا والإضاءة، وبعدين دوس ✅. الاستوديو بيصوّر البداية (والنهاية لو حرّكت الدمى بعد البداية) ويجهّز البرومبتات ويفتحلك الإرسال لـ ChatGPT.</div></div>
-<div class="c" id="scBar" style="border-color:#38bdf8"><b style="font-size:16px">✍️ اكتب المشهد هنا مرة واحدة</b>
- <div class="m">بكلامك العادي، والحوار بين قوسين. دوس «▶️ جهّز المشهد» وهو يقسّم ويجهّز كل اللقطات.</div>
- <label style="display:flex;align-items:center;gap:8px;margin:6px 0"><b>📍 المكان</b><select id="scPl" style="flex:1;min-width:0"><option value="">تلقائي من كلام المشهد</option></select></label>
+<div class="c" id="scBar" style="border-color:#38bdf8"><b style="font-size:16px">🧩 ابني المشهد بالاختيارات</b>
+ <div class="m">اختار مين، وبيعمل إيه، ومع مين، ودوس «➕ أضف وشوف».</div>
+ <label style="display:flex;align-items:center;gap:8px;margin:6px 0"><b>📍 المكان</b><select id="scPl" style="flex:1;min-width:0"><option value="">تلقائي</option></select></label>
+ <div id="bld"><div id="bldList"></div>
+ <div style="border:1px dashed var(--border);border-radius:12px;padding:8px;margin-top:6px">
+ <select id="bWho" aria-label="مين" style="width:100%;margin-bottom:6px"></select>
+ <select id="bAct" aria-label="بيعمل إيه" style="width:100%;margin-bottom:6px"></select>
+ <select id="bTo" aria-label="مع مين" style="width:100%;margin-bottom:6px"></select>
+ <input type="text" id="bSay" placeholder="💬 بيقول إيه؟ (اختياري)" style="width:100%;margin-bottom:6px">
+ <button type="button" class="p" id="bAdd" style="width:100%;padding:13px">➕ أضف وشوف</button></div>
+ <div class="row"><button type="button" id="bShot" style="flex:1">➕ لقطة جديدة</button><button type="button" id="bClr" class="sm">🗑️ امسح المشهد</button></div></div>
+ <details id="scType" style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">✍️ أو اكتب المشهد بالكلام</summary>
  <textarea id="scTxt" class="ar" style="min-height:120px;font-size:14px" placeholder="مثال: دكتور اتش قاعد ورا الكاونتر. عمو فهيم يدخل ويزعق (فين الدوا بتاعي؟). دكتور اتش يقذف علبة دوا على فهيم."></textarea>
  <button class="p" id="scGo" type="button" style="width:100%;padding:13px">▶️ جهّز المشهد</button>
  <button type="button" id="exAsk" style="width:100%;margin-top:6px">✨ مش فاهمني؟ ابعته لـ ChatGPT</button>
  <div class="m">بعدها امسح الخانة، الصق الرد فيها، ودوس «▶️ جهّز المشهد».</div>
+ </details>
  <div id="scSt" class="m" role="status" style="white-space:pre-wrap;margin-top:6px"></div><div id="scList"></div></div>
 <div class="c" id="gemBar" style="border-color:#10b981"><b>🤖 مخرج جيميناي</b><div class="m">اكتب المشهد بالعربي: عدد الأشخاص وأسماؤهم وأماكنهم والأشياء والحركة والكاميرا. جيميناي يظبط الدمى والأشياء والكروكي، ويراجع نفسه. بعدها اكتب أي تعديل.</div>
  <div class="row"><select id="gemN" style="flex:0 0 auto"><option value="">عدد الأشخاص: تلقائي</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
@@ -2370,7 +2380,37 @@ async function scOpen(i,all){if(scBusy||runBusy)return;scBusy=1;scStore();try{co
   else{let k=SC.shots.findIndex(q=>!q.state);for(;k>=0&&k<=i;k++){if(SC.shots[k].state)continue;scSay('🎬 بجهّز لقطة '+(k+1)+' من '+SC.shots.length+'…');if(!await scPrep(k)){scSay('❌ لقطة '+(k+1)+' ما اتنفّذتش. ضمها للي قبلها، أو عدّل كلامها في المشهد وقسّم تاني.');return}}
    if(all&&i){SC.cur=0;scLoad(JSON.parse(SC.shots[0].state))}playing++;syncActors();req();scSay(all?'✅ كل اللقطات جاهزة، ولقطة 1 مفتوحة. دوس على أي لقطة تفتحها.':'✅ لقطة '+(i+1)+' جاهزة على اللوحة.')}
   if(!all)showStage()}finally{scBusy=0;scSave();scDraw()}}
-$('scGo').onclick=async()=>{if(!CORE.gemKey()){/* رد ChatGPT ممكن ييجي مترقّم */$('scTxt').value=$('scTxt').value.replace(/```\w*/g,'').replace(/^\s*(?:\d+\s*[.)\-]|[-*•])\s*/gm,'').replace(/\*\*/g,'').trim()}$('scTxt').value=scFix($('scTxt').value);const where=await scPlace($('scTxt').value),before=SC.shots;await scSplit();if(SC.shots!==before&&SC.shots.length){const b=$('scList').querySelector('[data-sc="all"]');if(b){b.click();for(let i=0;i<100&&scBusy;i++)await new Promise(r=>setTimeout(r,100));if(where)scSay($('scSt').textContent+'\n'+where)}}};$('scTxt').onchange=()=>{SC.text=$('scTxt').value;scSave()};
+/* 🧩 بناء المشهد بالاختيارات: من غير تخمين من الكلام */
+const BACT=[/*[الاسم في القايمة، السطر، محتاج شخص]*/['قاعد ورا الكاونتر (من الأول)','{s} قاعد ورا الكاونتر'],['واقف مكانه','{s} يقف'],['يقعد ورا الكاونتر','{s} يقعد ورا الكاونتر'],['يقوم يقف','{s} يقوم'],['يدخل من الباب','{s} يدخل'],['يدخل ويمشي لحد…','{s} يدخل ويمشي لحد {t}',1],['يمشي لحد…','{s} يمشي لحد {t}',1],['يبص على…','{s} يبص على {t}',1],['يتكلم مع…','{s} يتكلم مع {t}',1],['يزعق في…','{s} يزعق في {t}',1],['يشاور على…','{s} يشاور على {t}',1],['يسلّم على…','{s} يسلم على {t}',1],['يحضن…','{s} يحضن {t}',1],['يدي علبة دوا لـ…','{s} يدي {t} علبة دوا',1],['يرمي علبة دوا على…','{s} يقذف {t} بعلبة دواء',1],['يزق…','{s} يزق {t}',1],['يضرب…','{s} يضرب {t}',1],['يطلّع مسدس','{s} يخرج مسدس'],['يهدد بالمسدس…','{s} يهدد {t} بالمسدس',1],['يرفع إيده','{s} يرفع ايده'],['يضحك','{s} يضحك'],['يزعل','{s} يزعل'],['يتفاجئ','{s} يتفاجئ'],['يخاف','{s} يخاف'],['يرجع لورا','{s} يرجع لورا'],['يقع على الأرض','{s} يقع'],['يخرج من الباب','{s} يخرج من الباب']];
+const BK='hs_dir_bld';let BD=[[]];try{const o=JSON.parse(localStorage.getItem(BK));if(Array.isArray(o)&&o.length)BD=o}catch(e){}
+const bSave=()=>{try{localStorage.setItem(BK,JSON.stringify(BD))}catch(e){}},bUsed=()=>BD.some(x=>x.length);
+function bNames(){return[...new Set(((CORE.lib&&CORE.lib.chars)||[]).map(c=>c.name).concat(BD.flat().flatMap(r=>[r.s,r.t]),S.actors.map(a=>a.name),['دكتور إتش','عمو فهيم']).filter(Boolean))]}
+function bFill(){const n=bNames();for(const[id,first]of[['bWho','👤 مين؟'],['bTo','👥 مع مين؟']]){const e=$(id),v=e.value;e.innerHTML=`<option value="">${first}</option>`+n.map(x=>`<option>${CORE.esc(x)}</option>`).join('')+'<option value="+">➕ اسم جديد…</option>';e.value=n.includes(v)?v:''}
+ const a=$('bAct'),v=a.value;a.innerHTML='<option value="">🎬 بيعمل إيه؟</option>'+BACT.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('');a.value=v;$('bTo').style.display=(BACT[+a.value]||[])[2]&&a.value!==''?'':'none'}
+function bDraw(){$('bldList').innerHTML=BD.map((sh,i)=>`<div style="border:1px solid ${i===BD.length-1?'var(--accent)':'var(--border)'};border-radius:12px;padding:8px;margin:6px 0"><div class="row" style="margin:0"><b style="flex:1">لقطة ${i+1}</b>${sh.length?`<button type="button" class="sm" data-b="play" data-i="${i}">▶️ شوف</button>`:''}${BD.length>1?`<button type="button" class="sm" data-b="shot" data-i="${i}" aria-label="امسح اللقطة">✖</button>`:''}</div>`+(sh.length?sh.map((r,j)=>`<div class="row" style="margin:4px 0"><span style="flex:1">• ${CORE.esc(r.l)}${r.say?' 💬 «'+CORE.esc(r.say)+'»':''}</span><button type="button" class="sm" data-b="del" data-i="${i}" data-j="${j}" aria-label="امسح السطر">✖</button></div>`).join(''):'<div class="m">فاضية. ضيف حركة من تحت.</div>')+'</div>').join('');$('scList').style.display=bUsed()?'none':'';bFill()}
+/* بيجهّز كل اللقطات من الأول، ويفتح اللقطة المطلوبة ويشغّلها */
+async function bRun(k){if(scBusy||runBusy)return;const L=BD.filter(x=>x.length);bSave();bDraw();if(!L.length){SC={text:'',shots:[],cur:-1};scSave();scDraw();return}
+ SC.cur=-1;await CORE.libReady();const need=[...new Set(L.flat().flatMap(r=>[r.s,r.t]).filter(Boolean))];
+ S.actors.forEach((a,i)=>{a.on='';a.onId='';a.pose='idle';a.j={};a.hold='';a.x=r2((i-(S.actors.length-1)/2)*1.1);a.z=0;a.rot=0});const over=scPeople(need);
+ const pick=$('scPl').value;if(pick||!(S.place==='custom'&&(S.rooms||[]).length))scUse(pick||'shop');
+ /* اللي مش ورا الكاونتر يبدأ قدامه، مش جنب اللي قاعد وراه */
+ {const P=findP('counter',{x:0,z:0});if(P){let n=0;S.actors.forEach(a=>{const r=L.flat().find(r=>r.s===a.name);if(r&&/ورا الكاونتر/.test(r.l))return;a.x=r2(P.x+[0,1,-1,1.9,-1.9,.5][n++]);a.z=r2(P.z+1.4);a.rot=180})}}
+ S.extra=S.extra0='';S.snapA=S.snapB=null;S.fr=S.ts=null;
+ SC={text:'',cur:-1,shots:L.map(sh=>{const lines=sh.map(r=>r.l),say=sh.filter(r=>r.say).map(r=>({who:r.s,t:r.say}));return{part:'',lines,say,frame:'',on:[],why:'',dur:scDur(lines.length,say)}})};
+ await scOpen(SC.shots.length-1,1);const i=Math.max(0,Math.min(k,L.length-1));await scOpen(i);if(SC.cur===i)seeMove();
+ const bad=SC.shots.findIndex(x=>!x.state);scSay(bad>=0?'❌ لقطة '+(bad+1)+' فيها حركة ما اتنفّذتش. امسح آخر سطر فيها وجرّب غيره.':'✅ '+SC.shots.length+(SC.shots.length>1?' لقطات جاهزة':' لقطة جاهزة')+(over?'\n⚠️ اللوحة بتشيل 6 أشخاص بس.':''))}
+const bShotAt=i=>BD.slice(0,i).filter(x=>x.length).length;
+$('bAct').onchange=()=>bFill();
+$('bWho').onchange=$('bTo').onchange=e=>{const el=e.target;if(el.value!=='+')return;const n=(prompt('اسم الشخصية؟')||'').trim();el.value='';if(!n)return;const o=new Option(n,n);el.add(o,1);el.value=n};
+$('bAdd').onclick=()=>{if(scBusy||runBusy)return;const w=$('bWho').value,i=$('bAct').value,A=BACT[+i],t=A&&A[2]?$('bTo').value:'';if(!w||i===''){toast('اختار مين وبيعمل إيه');return}if(A[2]&&(!t||t===w)){toast('اختار مع مين (غير نفسه)');return}
+ BD[BD.length-1].push({s:w,t,l:A[1].replace('{s}',w).replace('{t}',t),say:$('bSay').value.trim()});$('bSay').value='';$('bAct').value='';bRun(bShotAt(BD.length-1))};
+$('bShot').onclick=()=>{if(!BD[BD.length-1].length){toast('ضيف حركة في اللقطة دي الأول');return}BD.push([]);bSave();bDraw()};
+$('bClr').onclick=()=>{if(bUsed()&&!confirm('امسح المشهد كله؟'))return;BD=[[]];bRun(0)};
+$('bldList').onclick=async e=>{const b=e.target.closest('[data-b]');if(!b||scBusy||runBusy)return;const k=b.dataset.b,i=+b.dataset.i;
+ if(k==='play'){const n=bShotAt(i);if(SC.shots[n]&&SC.shots[n].state){await scOpen(n);seeMove()}else bRun(n);return}
+ if(k==='del')BD[i].splice(+b.dataset.j,1);else{if(BD[i].length&&!confirm('امسح لقطة '+(i+1)+'؟'))return;BD.splice(i,1);if(!BD.length)BD=[[]]}bRun(bShotAt(i))};
+if(!MH&&!HO){bDraw();CORE.libReady().then(bDraw)}else $('bld').style.display='none';
+$('scGo').onclick=async()=>{BD=[[]];bSave();bDraw();if(!CORE.gemKey()){/* رد ChatGPT ممكن ييجي مترقّم */$('scTxt').value=$('scTxt').value.replace(/```\w*/g,'').replace(/^\s*(?:\d+\s*[.)\-]|[-*•])\s*/gm,'').replace(/\*\*/g,'').trim()}$('scTxt').value=scFix($('scTxt').value);const where=await scPlace($('scTxt').value),before=SC.shots;await scSplit();if(SC.shots!==before&&SC.shots.length){const b=$('scList').querySelector('[data-sc="all"]');if(b){b.click();for(let i=0;i<100&&scBusy;i++)await new Promise(r=>setTimeout(r,100));if(where)scSay($('scSt').textContent+'\n'+where)}}};$('scTxt').onchange=()=>{SC.text=$('scTxt').value;scSave()};
 $('scList').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b||scBusy||runBusy)return;const k=b.dataset.sc,i=+b.dataset.i,x=SC.shots[i];
  if(k==='all'){scOpen(SC.shots.length-1,1);return}if(k==='open'){scOpen(i).then(()=>{if(SC.cur===i)seeMove()});return}scStore();
  if(k==='redo'){if(SC.shots.slice(i).some(q=>q.state)&&!confirm('لقطة '+(i+1)+' واللي بعدها هيتجهّزوا من جديد، وتعديلاتك فيهم هتروح. نكمّل؟'))return;const keep=i?null:x.state;scDrop(i);if(keep){const o=JSON.parse(keep);if(o.snapA)o.actors=o.snapA.actors;scLoad(o)}scOpen(i);return}
@@ -2395,7 +2435,7 @@ function scUse(id){const shop=()=>bpDone(JSON.parse(JSON.stringify(mkE().SHOP)))
  else{const t=(x.name||'')+' '+(x.desc||''),ph=/صيدلي|pharmacy|dr\W?h/i.test(t);if(ph)shop();else{S.place=wPlace(t)||'room';S.rooms=[];S.props=[];S.customs={}}S.libPlace=x.id;S.placeDesc=x.desc||x.look||x.name;S.snapA=S.snapB=null;S.fr=S.ts=null;buildPlace();syncProps();msg='🖼️ «'+x.name+'»: '+(placePic()?'صورته ووصفه هيتبعتوا':'وصفه هيتبعت')+' مع اللقطة'+(ph?'، والمجسم صيدلية Dr/H.':'. مالوش مجسم، فاللوحة عليها مكان عام.')}
  save();req();renderAll();buildPrompts();return msg}
 /* 📍 اختيار المكان من المكتبة، زي الشخصيات */
-const PLK='hs_dir_place',plFill=()=>{const e=$('scPl'),v=e.value||localStorage.getItem(PLK)||'';e.innerHTML='<option value="">تلقائي من كلام المشهد</option><option value="shop">🏗️ صيدلية Dr/H الجاهزة</option>'+(CORE.lib.places||[]).filter(x=>x.name).map(x=>`<option value="${CORE.esc(x.id)}">${x.maket?'🏗️':'🖼️'} ${CORE.esc(x.name.slice(0,40))}</option>`).join('');e.value=[...e.options].some(o=>o.value===v)?v:''};
+const PLK='hs_dir_place',plFill=()=>{const e=$('scPl'),v=e.value||localStorage.getItem(PLK)||'';e.innerHTML='<option value="">تلقائي</option><option value="shop">🏗️ صيدلية Dr/H الجاهزة</option>'+(CORE.lib.places||[]).filter(x=>x.name).map(x=>`<option value="${CORE.esc(x.id)}">${x.maket?'🏗️':'🖼️'} ${CORE.esc(x.name.slice(0,40))}</option>`).join('');e.value=[...e.options].some(o=>o.value===v)?v:''};
 if(!MH&&!HO)CORE.libReady().then(plFill);
 $('scPl').onpointerdown=$('scPl').onfocus=()=>{if(document.activeElement!==$('scPl'))plFill()};
 $('scPl').onchange=async()=>{const v=$('scPl').value;try{localStorage.setItem(PLK,v)}catch(e){}if(!v||scBusy||runBusy)return;await CORE.libReady();const m=scUse(v);if(m){scSay(m+(SC.shots.length?'\nدوس «▶️ جهّز المشهد» عشان اللقطات تتجهّز فيه.':''));toast(m,3500)}};
