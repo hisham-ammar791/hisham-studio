@@ -98,6 +98,9 @@ export class Actor{
       const A=g>0?'R':'L',h=sm(u/.22)*sm((.8-u)/.25);this.aim('DEF-upper_arm'+A,'DEF-forearm'+A,V(-g*.5,-.85,.1),h,q.ry);this.aim('DEF-forearm'+A,'DEF-hand'+A,V(-g*.05,-1,-.02),h,q.ry)}
     const gr=THREE.MathUtils.lerp(p?.grab?1:0,s.grab?1:0,p?sm((t-s.t0)/.3):1);if(gr>0&&this.w){const o=this.w.ac[s.tg]||this.w.other(this),e=o.at(t),c=V(e.x,1.36*o.k,e.z),sd=V(Math.cos(q.ry),0,-Math.sin(q.ry));
       for(const S of['L','R']){const T=c.clone().addScaledVector(sd,S==='L'?.13:-.13),f=this.b['DEF-upper_arm'+S].getWorldPosition(V()),d=T.clone().sub(f);d.y-=.16;this.aim('DEF-upper_arm'+S,'DEF-forearm'+S,d,gr,0);this.aim('DEF-forearm'+S,'DEF-hand'+S,T.sub(this.b['DEF-forearm'+S].getWorldPosition(V())),gr,0)}}
+    /* يمد إيده يدفع الباب وهو معدّي */
+    const D_=L.door;if(D_&&!D_.in&&(s.path||s.to)){const side=p_=>(p_.x-D_.x)*D_.n[0]+(p_.z-D_.z)*D_.n[1],u=side(q),v=(q.x-D_.x)*D_.n[1]-(q.z-D_.z)*D_.n[0],au=Math.abs(u),toward=Math.abs(side(this.at(t+.12)))<au;
+      if(Math.abs(v)<1.1){const k_=au<.5?1:toward?cl((1.35-au)/.6):cl((.9-au)/.4);if(k_>0){this.aim('DEF-upper_armR','DEF-forearmR',V(-.12,-.12,1),k_,q.ry);this.aim('DEF-forearmR','DEF-handR',V(.02,.12,1),k_,q.ry)}}}
     const tk=/Talking/.test(s.clip)||s.talk?Math.abs(Math.sin(t*10.7)*Math.sin(t*3.9+1)):0,F={open:tk,wide:0,mood:0,brow:0,tilt:0};
     if(s.g){const e=t-s.t0,w=sm(e/.32)*sm((s.dur-e)/.3);const K=this.kit(q.ry,w);if(s.up||s.gun)K.reach=()=>{};GEST[s.g](K,e,F,s)}this.face(F);
     const pr=s.prop&&t-s.t0>.18&&s.dur-(t-s.t0)>.12?s.prop:null;for(const n in this.props)this.props[n].visible=n===pr;
@@ -217,7 +220,7 @@ function dress(a){const L=a.look,m=(c,o={})=>new THREE.MeshStandardMaterial({col
   const mk=(...L)=>{const q=new THREE.Group();for(const[geo,c,x=0,y=0,z=0]of L){const o=new THREE.Mesh(geo,m(c,{side:THREE.DoubleSide}));o.position.set(x,y,z);o.castShadow=true;q.add(o)}q.visible=false;return q},B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),Y=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,16);
   a.props={pen:mk([Y(.006,.004,.15),'#1b1b1f']),paper:mk([B(.16,.22,.003),'#ffffff',0,.06,0],[B(.11,.006,.005),'#5b6b7a',0,.12,0],[B(.11,.006,.005),'#5b6b7a',0,.09,0],[B(.11,.006,.005),'#5b6b7a',0,.06,0]),phone:mk([B(.075,.15,.012),'#1c2026']),cup:mk([Y(.04,.032,.1),'#e8f0f2'],[Y(.036,.036,.004),'#7a4a2b',0,.05,0]),food:mk([B(.1,.05,.07),'#d9a35a'],[B(.104,.014,.074),'#5d9a3c']),bottle:mk([Y(.035,.035,.11),'#8a5a22'],[Y(.016,.016,.03),'#ffffff',0,.07,0],[Y(.0362,.0362,.05),'#ffffff']),med:mk([B(.12,.08,.05),'#ffffff'],[B(.122,.025,.052),'#0f7f78']),cash:mk([B(.15,.075,.012),'#6fa37a']),cloth:mk([B(.17,.02,.13),'#f0b429'])}}
 /* ---------- الأوامر ---------- */
-const WALK={walk:['Walk_Loop',.95],slow:['Walk_Loop',.55],fast:['Walk_Loop',1.6],run:['Jog_Fwd_Loop',3.4],jog:['Jog_Fwd_Loop',2.9],sneak:['Crouch_Fwd_Loop',.95]};
+const WALK={walk:['Walk_Loop',1.15],slow:['Walk_Loop',.7],fast:['Walk_Loop',1.7],run:['Jog_Fwd_Loop',3.4],jog:['Jog_Fwd_Loop',2.9],sneak:['Crouch_Fwd_Loop',.95]};
 export class World{
   constructor(){this.cmds=[];this.ac={}}
   list(){return Object.values(this.ac)}
@@ -290,7 +293,7 @@ export class World{
       case'shake':case'hug':case'give':{const G=c.do,X=VERBS[c.v]?.x||{};t=this.meet(a,t,G==='hug'?.42:.95);if(G!=='give'&&o.last.seated)t=Math.max(t,this.stand(o,Math.max(o.end,t)));t=Math.max(t,o.end);const f=this.face(a,o,t);if(!a.last.seated)a.rest(t,{ry:f,gun:0});if(!o.last.seated)o.rest(t,{ry:f+Math.PI,gun:0});t+=.45;
         if(G==='give'){this.gest(a,t,'give',1.5,X.p||'med');this.gest(o,t+.55,'take',1.7,X.p||'med');return t+2.3}const d=G==='hug'?2.6:2.2;this.gest(a,t,G,d);this.gest(o,t,G,d);return t+d}
       case'throw':{t=Math.max(t,o.end);const f=this.face(a,o,t);if(!a.last.seated)a.rest(t,{ry:f,gun:0});t+=.35;const st=a.last.seated;
-        const pr=c.p||'med';this.gest(a,t,'windup',.7,pr);const rel=t+.7;this.gest(a,rel,'fling',.6);
+        const pr=c.p||'med';this.gest(a,t,'pick',1.2,pr);t+=1.2;this.gest(a,t,'windup',.7,pr);const rel=t+.7;this.gest(a,rel,'fling',.6);
         const p=a.at(rel),q=o.at(rel),D=Math.hypot(q.x-p.x,q.z-p.z)||1,u=[(q.x-p.x)/D,(q.z-p.z)/D],d=Math.min(1.2,Math.max(.7,D/2.6)),low=o.last.seated?.45:0;
         a.flies.push({t0:rel,d,pr,from:[p.x+u[0]*.35,1.45*a.k-(st?.45:0),p.z+u[1]*.35],to:[q.x-u[0]*.15,1.2*o.k-low,q.z-u[1]*.15],down:[q.x-u[0]*.5,.04,q.z-u[1]*.5]});
         const hit=rel+d;if(!o.last.seated){o.add({t0:hit,dur:dur.Hit_Chest,clip:'Hit_Chest',ry:f+Math.PI,fade:.08});o.rest(hit+dur.Hit_Chest,{ry:f+Math.PI})}return hit+.6}
@@ -327,7 +330,7 @@ export class World{
       else if(c.do==='talk')k=talk++%2&&d<3.5&&o!==a?'two':'close';
       else if(/^(vault|roll|fall)$/.test(c.do))k='side';
       else if(/^(punch|ko|slap|kick|shove|grab|shake|hug|give|throw|shoot|hands)$/.test(c.do))k='two';
-      else if(c.do==='gun')k='low';
+      else if(c.do==='gun')k=o!==a?'two':'close';
       else if(c.do==='g')k=cat===4||cat===5?'high':cat===6?'two':VERBS[c.v].x.st?'wide':'close';
       const last=A[A.length-1];if(last.c===k&&last.who===c.who)continue;if(A.length>1&&t-last.t<1.25)continue;
       if(t<.05)A[0]={t:0,c:k,who:c.who};else A.push({t,c:k,who:c.who})}
@@ -353,8 +356,8 @@ export function buildScene(rn){
   if(L.chair?.own){const g=new THREE.Group(),H=SEAT.h,m=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.7,...o}),b=(w,h,d,x,y,z,mt)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o)},k=m('#26333f'),r=m('#8a9097',{metalness:.6,roughness:.4});b(.48,.07,.46,0,H-.035,0,k);b(.46,.5,.06,0,H+.4,-.27,k);b(.05,H-.1,.05,0,(H-.05)/2,0,r);b(.5,.04,.06,0,.04,0,r);b(.06,.04,.5,0,.04,0,r);g.position.set(L.chair.p[0],0,L.chair.p[1]);g.rotation.y=L.ry;S.add(g)}
   return{S,ceil,hang,lamps,leaves}}
 /* الباب يفتح لما حد يقرّب، ويفضل مفتوح شوية ورا اللي عدّى، وبعدها يقفل لوحده. محسوب من الوقت، فبيطلع نفسه في كل إعادة */
-const nearDoor=(w,d,t)=>t>=0&&w.list().some(a=>{const g=a.segs[a.idx(t)];if(!g.path&&!g.to)return false;const q=a.at(t),u=(q.x-d.x)*d.n[0]+(q.z-d.z)*d.n[1],v=(q.x-d.x)*d.n[1]-(q.z-d.z)*d.n[0];return Math.abs(u)<1.5&&Math.abs(v)<1.1});
-export function swingDoors(w,view,t){for(const q of view.leaves){const d=q.userData.leaf;let k=0;for(let u=-.7;u<=3.4&&k<1;u+=.1)if(nearDoor(w,d,t-u))k=Math.max(k,u<0?1+u/.7:u<2.5?1:1-(u-2.5)/.9);q.rotation.y=d.shut+(d.open-d.shut)*sm(k)}}
+const nearDoor=(w,d,t)=>t>=0&&w.list().some(a=>{const g=a.segs[a.idx(t)];if(!g.path&&!g.to)return false;const q=a.at(t),u=(q.x-d.x)*d.n[0]+(q.z-d.z)*d.n[1],v=(q.x-d.x)*d.n[1]-(q.z-d.z)*d.n[0];return Math.abs(u)<.8&&Math.abs(v)<1.1});
+export function swingDoors(w,view,t){for(const q of view.leaves){const d=q.userData.leaf;let k=0;for(let u=0;u<=3.4&&k<1;u+=.1)if(nearDoor(w,d,t-u))k=Math.max(k,u<.35?.25+u*2.14:u<2.5?1:1-(u-2.5)/.9);q.rotation.y=d.shut+(d.open-d.shut)*sm(k)}}
 /* ---------- الكاميرات: محسوبة من مكان الكاونتر والباب، وما بتخرجش بره الحيطان ---------- */
 const v2=(p,y)=>V(p[0],y,p[1]),inRoom=(p,l)=>{const r=L.rooms.find(q=>Math.abs(l.x-q.x)<=q.w/2&&Math.abs(l.z-q.z)<=q.d/2)||L.room,q=p.clone(),bad=()=>Math.abs(q.x-r.x)>r.w/2-.3||Math.abs(q.z-r.z)>r.d/2-.3||BL.some(b=>b[4]>q.y-.1&&q.x>b[0]-.15&&q.x<b[1]+.15&&q.z>b[2]-.15&&q.z<b[3]+.15);for(let i=0;i<500&&bad();i++)q.lerp(V(l.x,q.y,l.z),.005);q.y=Math.min(q.y,L.H-.3);return q};
 const C3=(p,l,f)=>({p:inRoom(p,l),l,f});
