@@ -129,7 +129,7 @@ function parseShots(t){const re=new RegExp(HDR.source,'gim'),idx=[];let m;while(
   const g=(...ks)=>{for(const k of ks){const l=lines.find(x=>new RegExp('^[\\-•\\s]*'+k+'\\s*[:：]').test(x));if(l)return l.replace(/^[^:：]*[:：]\s*/,'').trim()}return ''};
   const none=v=>/^\s*(بدون|لا يوجد|لا شيء|لا|none|-|—)(\s*(حوار|كلام|تغيير))?\s*[.)(]*\s*$/i.test(v||'')?'':(v||'');
   let dur=num(h[0]||'');if(!dur)dur=4;
-  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلام المنطوق','الكلام','الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),start:g('البداية'),fn:g('الوظيفة الدرامية','الوظيفة'),props:g('الأغراض المرجعية','الأغراض','الغرض'),restr:g('القيود'),act:g('الفعل'),sec2:none(g('ثانوي')),end:g('النهاية'),env:none(g('البيئة')),sfx:none(g('الصوت','المؤثرات')),dmove:pick(CORE.DMOVES,g('حركة الكاميرا')),dlens:pick(CORE.DLENS,g('العدسة')),emo:emoOf(g('الإحساس','الإحساسات')),img:'',done:false,...(k>0&&/^\s*تام/.test(g('استمرارية','الاستمرارية'))?{contLock:true,imgMode:'last'}:{})}})}
+  return {dur:Math.max(1,Math.min(15,dur)),lyric:none(h[1]||g('الكلام المنطوق','الكلام','الكلمات','الأغنية')),desc:g('المشهد','ماذا يحدث','الوصف'),cam:g('الكاميرا'),move:g('الحركة'),light:g('الإضاءة','الاضاءة'),sc:num(g('رقم المشهد')),look:none(g('تغيير الشكل','تغيير اللبس','تغيير الملامح')),start:g('البداية'),fn:g('الوظيفة الدرامية','الوظيفة'),props:g('الأغراض المرجعية','الأغراض','الغرض'),restr:g('القيود'),act:g('الفعل'),sec2:none(g('ثانوي')),end:g('النهاية'),env:none(g('البيئة')),sfx:none(g('الصوت','المؤثرات')),dmove:pick(CORE.DMOVES,g('حركة الكاميرا')),dlens:pick(CORE.DLENS,g('العدسة')),emo:emoOf(g('الإحساس','الإحساسات')),img:'',done:false,...(k>0&&/^\s*تام/.test(g('استمرارية','الاستمرارية'))?{contLock:true,imgMode:'last'}:{}),...(CORE.schParse?CORE.schParse(g):{})}})}
 /* من الكلام للاختيار: «تقرّب بطيء» → push */
 function pick(L,v){v=(v||'').replace(/[«»"()]/g,'').trim();if(!v||!L)return '';const xs=L.filter(x=>x[0]).sort((a,b)=>b[1].length-a[1].length);
  const x=xs.find(y=>v.includes(y[1]))||xs.find(y=>y[1].includes(v))||xs.find(y=>y[1].split(/\s+/).some(w=>w.length>2&&v.includes(w)));return x?x[0]:''}
@@ -233,9 +233,9 @@ const DURV=i=>`SHOT DURATION: exactly ${+(p().shots[i]||{}).dur||4} seconds.\n\n
  PR.imgsLabel=i=>{const L=imgList(i);return L.length?'🖼️ أمر '+L.map(k=>NM[k]).join(' + '):'🖼️ أمر صورة البداية (اختياري: اللقطة بتكمّل من اللي قبلها)'};
  PR.imgsP=i=>{let L=imgList(i);if(!L.length)L=['start'];
   const endTxt=k=>{const sh=p().shots,nx=sh[i+1];return CORE.endImgP(i)+(k==='mid'?'\nالصورة دي هي نهاية اللقطة '+(i+1)+' وفي نفس الوقت بداية اللقطة '+(i+2)+(nx&&(nx.desc||'').trim()?' («'+nx.desc.trim().slice(0,160)+'»)':'')+'، فلازم تكون لحظة ثابتة ومتزنة تصلح الاتنين.':'')};
-  const body=k=>(k==='start'?_ti(i):endTxt(k)).split(DURI(i)).join('').split(ITEAM).join('');
-  if(L.length===1)return DURI(i)+ITEAM+body(L[0]);
-  return DURI(i)+ITEAM+'المطلوب '+L.length+' صور منفصلة للقطة '+(i+1)+' بالترتيب ده: '+L.map(k=>NM[k]).join('، ثم ')+'. اعمل كل صورة لوحدها (مش كولاج ولا صورة مقسومة)، بنفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو اللحظة.\n\n'+L.map((k,n)=>'===== الصورة '+(n+1)+': '+NM[k]+' =====\n'+body(k)).join('\n\n')}}
+  const body=k=>k==='start'?PR.imgP(i):endTxt(k);
+  if(L.length===1)return body(L[0]);
+  return 'المطلوب '+L.length+' صور منفصلة للقطة '+(i+1)+' بالترتيب ده: '+L.map(k=>NM[k]).join('، ثم ')+'. اعمل كل صورة لوحدها (مش كولاج ولا صورة مقسومة)، بنفس الشخصيات واللبس والمكان والإضاءة والأسلوب بالظبط، والمتغير بس هو اللحظة.\n\n'+L.map((k,n)=>'===== الصورة '+(n+1)+': '+NM[k]+' =====\n'+body(k)).join('\n\n')}}
 /* ---------- العرض ---------- */
 function lookAt(i){return [lookOwn(i),CORE.ovAt(p(),i)].filter(Boolean).join('، ')}
 function lookOwn(i){const sh=p().shots;if(sh[i]&&(sh[i].look||'').trim())return sh[i].look.trim();for(let j=i-1;j>=0;j--){const x=sh[j];if((x.look||'').trim())return x.lookKeep?x.look.trim():''}return ''}
@@ -285,7 +285,7 @@ function hasFields(v){return new RegExp('(^|[\\s.،])('+['الكاميرا','ا�
 function splitShot(i,v){const P=p(),o=P.shots[i];v=(v||'').trim();if(!o||!hasFields(v))return false;
  v=v.replace(new RegExp('\\s*(?<![؀-ۿ])('+SPL.join('|')+')\\s*[:：]','g'),'\n$1:').trim();
  let txt=v;const H=new RegExp(HDR.source,'im');if(!H.test(v))txt='لقطة 1 | '+(o.dur||4)+' | '+(o.lyric||'بدون')+'\n'+(/^المشهد\s*:/.test(v)?v:'المشهد: '+v);else{const k=v.search(H);txt=v.slice(k).replace(/^([^\n]*?)\s*\n?المشهد:/,'$1\nالمشهد:')}
- const x=parseShots(txt)[0];if(!x||!x.desc||x.desc===v)return false;['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','contLock','refC','refP','bgChg'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});['fn','props','restr'].forEach(q=>{if(!x[q]&&o[q])x[q]=o[q]});
+ const x=parseShots(txt)[0];if(!x||!x.desc||x.desc===v)return false;['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','contLock','refC','refP','bgChg'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});['fn','props','restr','size','ang','pos','gz','emoT','hit','spk','who','ask','ansT'].forEach(q=>{if(!x[q]&&o[q])x[q]=o[q]});
  st.snap('قبل توزيع الخانات',true);P.shots[i]=x;ED.delete(i);st.save();render();toast('✓ اتوزّع الكلام على خانات اللقطة '+(i+1),3500);return true}
 
 const VIEW=(s,i)=>!ED.has(i)&&!!String(s.desc||'').trim();
@@ -461,6 +461,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator
 <script src="seam.js"></script>
 <script src="crew.js"></script>
 <script src="film-status.js"></script>
-<script src="mapbtn.js"></script>
+<script src="scheme.js"></script><script src="mapbtn.js"></script>
 </body>
 </html>

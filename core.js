@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro199';
+const CORE=window.CORE={};CORE.VER='html-pro200';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -974,15 +974,18 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
 /* ================= 🌐 ترجمة تلقائية للإنجليزي ================= */
 (function(){
 const C=window.CORE,TK='hs_trc';let cache={};try{cache=JSON.parse(localStorage.getItem(TK)||'{}')}catch(e){}
-const AR=/[؀-ۿ]/;
+const AR=/[؀-ۿ]/;window.addEventListener('click',e=>{if(C.schGate)C.schGate(e)},true);/* قبل أي مستمع تاني: بوابة أسئلة السكيم */
 const tf=(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||7000);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 async function g1(q){try{const r=await tf('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q='+encodeURIComponent(q));if(r.ok){const j=await r.json();const t=(j[0]||[]).map(x=>x[0]||'').join('').trim();if(t)return t}}catch(e){}
  try{const r=await tf('https://api.mymemory.translated.net/get?langpair=ar|en&q='+encodeURIComponent(q.slice(0,480)));const j=await r.json();return (j&&j.responseData&&j.responseData.translatedText)||''}catch(e){return ''}}
 async function tr(q){q=q.trim();if(!q||!AR.test(q))return q;if(cache[q])return cache[q];const t=await g1(q);if(t){cache[q]=t;try{const k=Object.keys(cache);if(k.length>1500)k.slice(0,500).forEach(x=>delete cache[x]);localStorage.setItem(TK,JSON.stringify(cache))}catch(e){}}return t||null}
 /* الكلام المنطوق يفضل بلغته الأصلية؛ الباقي يترجم */
 const KEEP=/^(الحوار|الكلام المنطوق|الكلمات المغناة في اللقطة|التعليق الصوتي على اللقطة[^:]*)\s*[:：]\s*/;
-C.toEn=async function(txt){const lines=String(txt).split('\n'),out=new Array(lines.length);let fail=0,next=0;
+C.toEn=async function(txt){txt=String(txt);if(/^\[FORMAT\]/.test(txt))txt=C.schTagAll?C.schTagAll(txt):txt;const lines=txt.split('\n'),out=new Array(lines.length);let fail=0,next=0;
  async function one(i){const l=lines[i];if(!AR.test(l)){out[i]=l;return}
+  /* السكيم: الكلام المنطوق يفضل زي ما هو، واسم الخانة بالإنجليزي ما يتترجمش */
+  const sy=l.match(/^([A-Z][A-Z0-9 ]{2,24}(?: \([^)]*\))?|[^":\n]{2,40}) (says|sings): ".*"$/);if(sy){const w=AR.test(sy[1])?await tr(sy[1]):sy[1];out[i]=(w||sy[1])+l.slice(sy[1].length);return}
+  const lb=l.match(/^(\s*(?:\[[A-Z][A-Z +&/]*\]\s*|CHAR\d+ = |[A-Z][A-Z0-9 ()+&/'-]{1,60}:\s*|\d{1,2}\.\s+|- ))(?=.*[؀-ۿ])(.+)$/);if(lb){const t=await tr(lb[2]);if(t)out[i]=lb[1]+t;else{out[i]=l;fail++}return}
   const m=l.match(KEEP);if(m){const lab=await tr(m[1]);out[i]=(lab||'Spoken line')+' (keep spoken exactly in the original language): "'+l.slice(m[0].length).trim()+'"';return}
   const t=await tr(l);if(t)out[i]=t;else{out[i]=l;fail++}}
  const worker=async()=>{while(next<lines.length)await one(next++)};
@@ -1626,7 +1629,7 @@ const dollOff=s=>{const d=s.dolls,a=d.at,x=k=>!!a&&(s[k]||'')!==(a[k]||'');retur
 C.dollPose=function(P,i,w){const s=P&&(P.shots||[])[i],d=s&&s.dolls;let t=d&&(w==='b'?d.poseB:d.poseA);if(!t)return '';const off=dollOff(s);if(off.cam)t=t.replace(/\nCamera: [^\n]*/,'');if(off.light)t=t.replace(/\nLighting: [^\n]*/,'');
  const kp=['لوضعيات','لأماكن',!off.cam&&'زاوية الكاميرا',!off.light&&'اتجاه الضوء'].filter(Boolean).map(x=>/^ل/.test(x)?'ا'+x:x).join(' و');
  return '\n🎬 الوضعية من لوحة الإخراج (التزم بيها بالظبط). صورة الدمى المرفقة هي المرجع في '+kp+' بس، مش في الشكل أو اللبس:\n'+t+'\nممنوع تظهر دمى أو أحزمة ملونة أو أسماء في الصورة.\n'};
-C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+(dollOff(s).move&&d.mvEn?d.mot.split(d.mvEn+' ').join(''):d.mot)+'\n':''};
+C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+(dollOff(s).move&&d.mvEn?d.mot.split(d.mvEn+' ').join('').replace(/^MOVE: .*\n/mg,''):d.mot)+'\n':''};
 C.dollFile=function(s,w){const d=s&&s.dolls,u=d&&d[w];return u?C.dataFile(u,'pose-mannequins-'+(w==='b'?'end':'start')):null};
 C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';
  return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+((s.endDesc||'').trim()?' («'+s.endDesc.trim()+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
@@ -2277,7 +2280,7 @@ CORE.sfxPrompt=function(kind,body){return `أنت مصمم صوت ومهندس �
 CORE.pubPack=function(kind,body){return `أنت مسؤول نشر ومحتوى محترف. لـ ${kind} ده جهّز حزمة النشر: (1) 5 عناوين بديلة بأنماط مختلفة (سؤال، رقم، غموض، فائدة، قصة) بدون كذب أو مبالغة. (2) فكرة صورة مصغرة واحدة: العنصر الرئيسي، نص من 3 كلمات كحد أقصى، التباين، وكيف تتولد في ChatGPT ثم تكتمل في Canva. (3) وصف من 3 أسطر، أول سطر منها هو الهوك. (4) 8 هاشتاجات متنوعة. (5) أول تعليق مثبّت يفتح نقاشًا. (6) أنسب وقت نشر للمنصة وليه.\nقواعد: لا ادعاءات بدون مصدر، ولا وعود طبية أو مالية، والنص بالعامية المصرية الواضحة.\n\nالعمل:\n"""\n${body}\n"""`};
 
 /* 🧩 رد التقسيم لو التطبيق لزق البنود في سطر واحد: كل بند يرجع لسطره قبل القراءة */
-window.CORE.splitInline=t=>String(t||'').replace(/[ \t|]+(?=(?:\*\*)?(?:رقم المشهد|(?<!رقم )المشهد|الصوت|الكاميرا|الحركة|الإضاءة|الاضاءة|تغيير الشكل|تغيير اللبس|تغيير الملامح)(?:\*\*)?[ \t]*(?:\*\*)?[ \t]*[:：])/g,'\n');
+window.CORE.splitInline=t=>String(t||'').replace(/(?<!حركة|زاوية|زاويه)[ \t|]+(?=(?:\*\*)?(?:رقم المشهد|الشخصيات في الكادر|حجم اللقطة|زاوية الكاميرا|حركة الكاميرا|مكان كل شخصية|النظرات|إحساس كل شخصية|الأفعال|وضع البداية|وضع النهاية|التلامس|أسئلة لهشام|(?<!رقم )المشهد|الصوت|الكاميرا|الحركة|الإضاءة|الاضاءة|تغيير الشكل|تغيير اللبس|تغيير الملامح)(?:\*\*)?[ \t]*(?:\*\*)?[ \t]*[:：])/g,'\n');
 
 /* ✂️ أمر المونتاج لـ Claude: السكريبت واللقطات بتوقيتها وأماكن الصوت والموسيقى */
 (function(){

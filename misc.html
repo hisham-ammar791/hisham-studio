@@ -78,7 +78,7 @@ input,textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px
 </div>
 <button class="b" id="clr" style="width:100%">🧹 طلب جديد</button>
 </main>
-<script src="copyopt.js"></script><script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script><script src="scheme.js"></script>
 <script>
 (function(){const C=CORE,$=id=>document.getElementById(id);
 const TOOLS={
@@ -136,7 +136,8 @@ THE PROMPT MUST COVER, in this order, in rich concrete visual language:
 7) Quality details (textures, realism level) and what to avoid
 Rules: no vague words like "beautiful" or "amazing" alone; every phrase must be visual and specific. Correct anatomy, no extra fingers, no distorted faces, no misspelled text, no watermark.
 
-Return ONLY the final prompt, nothing else. No explanations, no options, no headings.`;
+WRITE IT AS ORGANIZED LINES, one item per line, no paragraph: [FORMAT] [STYLE] [SUBJECT + CLOTHES] [PLACE] [LIGHT] [PROPS] SIZE: ANGLE: FRAME (who or what is left, right, front, back): LENS: EMOTION: LOOK (who looks at what): POSE: [RULES] nothing that is not written may appear.
+DO NOT GUESS: if anything important is unclear, return ONLY short numbered questions in Egyptian Arabic, and write the prompt after my answers. Otherwise return ONLY the final prompt, nothing else.`;
  const D=Math.max(1,parseInt(s.dur)||8),aud={fx:'Natural sound effects and ambience that match the action (describe them).',music:'Background music only (describe genre, tempo and mood), no speech.',dlg:'Spoken line, said exactly as written, in '+s.lang+', lip-synced, by the correct person: "'+(s.dlg||'')+'". Plus matching ambience.',none:'No audio.'}[s.aud];
  return `You are a world-class team: film director, cinematographer, lighting designer, editor and sound engineer, working at the level of the best international productions.
 
@@ -150,19 +151,12 @@ Duration: exactly ${D} seconds total. Aspect ratio: ${AR[s.ar]}.
 Audio: ${aud}
 ${extra}
 
-THE PROMPT MUST INCLUDE ALL OF THESE, in this order:
-1) PRESERVATION: describe precisely what is in the image (every person: face, age, hair, skin tone, outfit and colors, accessories; the place; objects; colors; lighting; framing; style) and state that all of it stays exactly the same throughout: same identity, faces, outfits, background, lighting and style. Nothing new appears unless the request asks for it.
-2) DIRECTOR'S VISION: the emotional intent of the shot in one line (what the viewer should feel), the dramatic beat, and the performance direction (facial expression, eyes, gestures, body language, timing of reactions; natural acting, not exaggerated unless comedy is requested).
-3) ACTION TIMELINE: second by second (e.g. 0–2s, 2–5s…), natural and physically plausible, one main action at a time, with a clear ending pose or moment.
-4) CAMERA: shot size and angle, lens (mm) and depth of field, and ONE precise camera movement named exactly (e.g. slow dolly-in, handheld subtle, orbit left, crane up, locked-off) with its speed and when it starts and stops.
-5) LIGHTING: key light source and direction, quality (soft/hard), color temperature, contrast, practical lights in the scene, and how the light behaves during the shot; it must stay consistent with the image.
-6) COLOR AND LOOK: color grade, palette, film look or style, texture.
-7) SOUND: ${s.aud==='none'?'no audio.':'the audio described above, plus precise sound effects synced to actions, ambience of the place, and music mood/tempo if any; spoken lines exactly as written.'}
-8) RHYTHM: pacing of the shot (calm, building, sudden) matching the emotion.
-9) AVOID: morphing, face or outfit changes, flicker, extra limbs, distorted hands, warped text, sudden cuts, watermark.
+${CORE.SCHREQ}
+The [CAST + WARDROBE], [PLACE] and [LIGHT] lines must describe exactly what is in the attached image, and all of it stays the same. LENS, light behavior and color grade are your decision as cinematographer; story facts are not.
+AVOID line at the end: morphing, face or outfit changes, flicker, extra limbs, distorted hands, warped text, sudden cuts, watermark.
 If ${D} seconds is longer than this tool can generate in one clip, split it into consecutive parts (PART 1, PART 2…), each within the tool's limit, each starting from the last frame of the previous part, with the same preservation block repeated in every part.
 
-Return ONLY the final prompt (or the parts), nothing else. No explanations, no options.`}
+If something is unclear, return ONLY your numbered questions. Otherwise return ONLY the final prompt (or the parts), nothing else.`}
 const files=()=>img?[C.dataFile(img,(imgName||'image').replace(/\.[^.]+$/,''))]:[];
 $('ask').onclick=()=>{if(md==='vid'&&!img&&!confirm('مفيش صورة. أكتب برومبت فيديو من الوصف بس؟'))return;if(!$('req').value.trim()&&!img){alert('اكتب طلبك أو ارفع صورة');return}save();C.sendFiles(meta(),files())};
 $('cpAsk').onclick=()=>C.copy(meta(),'اتنسخ الطلب ✓ الصقه في Gemini أو ChatGPT'+(img?' مع الصورة':''));
