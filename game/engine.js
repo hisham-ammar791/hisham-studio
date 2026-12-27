@@ -311,8 +311,29 @@ export class World{
         if(c.do==='ko'){o.add({t0:hit,dur:dur.Death01,clip:'Death01',ry:bk,fade:.12});o.add({t0:hit+dur.Death01-.01,dur:0,hold:1,clip:'Death01',ph:dur.Death01-.05,fade:0})}else{o.add({t0:hit,dur:dur.Hit_Head,clip:'Hit_Head',ry:bk,fade:.08});o.rest(hit+dur.Hit_Head,{ry:bk})}return t+dur[n]}
     }return t}
   build(){this.list().forEach(a=>{a.w=this;a.tg=null;a.reset()});this.cams=[{t:0,c:'wide'}];let e=0;
-    for(const c of this.cmds){if(c.cam){if(!this.ac[c.who])c.who=this.list()[0].id;this.cams=this.cams.filter(x=>x.t<c.t);this.cams.push({t:c.t,c:c.cam,who:c.who,to:c.to,dur:c.dur||(camDur(c.cam)?camDur(c.cam)*({calm:1.6,fast:.5}[this.style]||1):undefined)});continue}delete c.no;if(!this.ac[c.who]){c.no='الشخصية دي مش موجودة';c.start=c.t||0;continue}c.start=Math.max(this.ac[c.who].end,c.t||0);this.run(c)}
+    const asked=[],acts=[];let open=null;
+    for(const c of this.cmds){if(c.cam){if(!this.ac[c.who])c.who=this.list()[0].id;if(open)open.end=c.t;open=null;if(c.cam==='auto')continue;
+        open={t:c.t,c:c.cam,who:c.who,to:c.to,end:1e9,keep:c.keep,dur:c.dur||(camDur(c.cam)?camDur(c.cam)*({calm:1.6,fast:.5}[this.style]||1):undefined)};asked.push(open);continue}delete c.no;if(!this.ac[c.who]){c.no='الشخصية دي مش موجودة';c.start=c.t||0;continue}c.start=Math.max(this.ac[c.who].end,c.t||0);this.run(c);if(c.no)continue;acts.push(c);
+      /* الكاميرا المطلوبة تفضل للفعل اللي بعدها (وكلامه)، وبعدين ترجع تلقائية. «تثبت» تفضل لحد ما يطلب غيرها */
+      if(open&&open.c!=='still'&&!open.keep){if(!open.first){open.first=c;open.end=this.ac[c.who].end}else if(c.do==='talk'&&c.who===open.first.who)open.end=this.ac[c.who].end;else{open.end=Math.min(open.end,c.start);open=null}}}
+    this.cams=this.direct(asked,acts);
     for(const a of this.list())if(a.segs.length>1)e=Math.max(e,a.end+.6);this.act=e;const lc=this.cams[this.cams.length-1];this.end=Math.max(e,camDur(lc.c)?lc.t+(lc.dur||camDur(lc.c))+.3:0);return this.end}
+  /* المخرج التلقائي: لقطة لكل فعل، من غير قطع أسرع من ثانية وربع */
+  direct(asked,acts){const A=[{t:0,c:'wide',who:this.list()[0]?.id}];let talk=0;
+    for(const c of [...acts].sort((x,y)=>x.start-y.start)){const t=c.start,a=this.ac[c.who],o=(c.to_&&this.ac[c.to_])||this.other(a);if(asked.some(u=>t>=u.t-.05&&t<u.end-.05))continue;
+      const p=a.at(t+.5),q=o.at(t+.5),d=Math.hypot(p.x-q.x,p.z-q.z),cat=VERBS[c.v]?.cat;let k='wide';
+      if(/^(go|goto|customer|approach|chase|exit|pace|leaveCounter|sit|fetch|tidy)$/.test(c.do))k='follow';
+      else if(c.do==='talk')k=talk++%2&&d<3.5&&o!==a?'two':'close';
+      else if(/^(vault|roll|fall)$/.test(c.do))k='side';
+      else if(/^(punch|ko|slap|kick|shove|grab|shake|hug|give|throw|shoot|hands)$/.test(c.do))k='two';
+      else if(c.do==='gun')k='low';
+      else if(c.do==='g')k=cat===4||cat===5?'high':cat===6?'two':VERBS[c.v].x.st?'wide':'close';
+      const last=A[A.length-1];if(last.c===k&&last.who===c.who)continue;if(A.length>1&&t-last.t<1.25)continue;
+      if(t<.05)A[0]={t:0,c:k,who:c.who};else A.push({t,c:k,who:c.who})}
+    /* طلبات هشام فوق التلقائي، وبعد ما تخلص نرجع لآخر لقطة تلقائية */
+    for(const u of asked){const back=[...A].reverse().find(x=>x.t<=u.end)||A[0];for(let i=A.length-1;i>=0;i--)if(A[i].t>=u.t-.05&&A[i].t<u.end-.05)A.splice(i,1);A.push({t:u.t,c:u.c,who:u.who,to:u.to,dur:u.dur});
+      if(u.end<1e8&&!A.some(x=>Math.abs(x.t-u.end)<.05)&&!asked.some(v=>v!==u&&Math.abs(v.t-u.end)<.05)&&acts.some(c=>c.start>=u.end-.05)){const nx=A.find(x=>x.t>=u.end&&x.t<u.end+1.25);if(nx)nx.t=u.end;else A.push({...back,t:u.end,g:undefined})}A.sort((x,y)=>x.t-y.t)}
+    return A}
   camAt(t){let r=this.cams[0];for(const c of this.cams)if(c.t<=t+1e-4)r=c;return r}
 }
 /* ---------- رسم المكان بنفس محرك «ادخل المكان» ---------- */
@@ -403,12 +424,12 @@ export async function load(M,cast){await boot();setPlace(M);const w=new World(),
     const a=w.ac[q.id]=new Actor(q.id,q.name,(LOOKS[q.look]||LOOKS.man)[1],st),{gw,mid}=grip;
     a.obj.scale.setScalar(1);a.obj.updateMatrixWorld(true);a.gun.position.copy(mid).add(V(0,0,-.02));a.gun.updateMatrix();a.gun.matrix.premultiply(gw);a.gun.matrix.decompose(a.gun.position,a.gun.quaternion,a.gun.scale);a.gunHand.add(a.gun);a.gun.visible=false;for(const n in a.props){a.props[n].position.copy(a.gun.position);a.gunHand.add(a.props[n])}a.obj.scale.setScalar(a.k)});
   w.info={spd,SEAT,dur};w.L=L;return w}
-export const DEMO=()=>[
+export const DEMO=()=>([
   {cam:'wide',t:0},{who:'h',do:'write',t:.2},{cam:'door',t:1.2},{who:'f',do:'customer',t:.8},{cam:'wide',t:4.6},
   {cam:'ots',who:'f',t:7.6},{who:'f',do:'talk',dur:2,t:7.6},{cam:'close',who:'h',t:9.6},{who:'h',do:'talk',dur:1.6,t:9.6},
   {cam:'wide',t:11.2},{cam:'follow',who:'h',t:12.5},{who:'h',do:'leaveCounter',t:11.3},{who:'f',do:'look',t:14.2},
   {who:'f',do:'go',to:W(-.3,2.3),mode:'run',t:15.6},{who:'f',do:'vault',flow:1},{who:'f',do:'exit',mode:'run',x:-1.6},
   {who:'h',do:'go',to:W(-.1,2.1),mode:'run',t:16.6},{who:'h',do:'vault',flow:1},{who:'h',do:'exit',mode:'run',x:-.8},
-  {cam:'side',t:15.5},{cam:'door',t:18.5}];
+  {cam:'side',t:15.5},{cam:'door',t:18.5}]).map(c=>c.cam?{...c,keep:1}:c);
 export{GEST};
 export const blocks=()=>BL;
