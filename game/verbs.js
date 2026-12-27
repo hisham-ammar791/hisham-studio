@@ -110,6 +110,7 @@ function pick(T,same){let b=null,bs=0;for(const v of VERBS)for(const k of v.K){l
 export function search(q){const n=norm(q);if(!n)return VERBS;const f=find(q),r=VERBS.filter(v=>[v.n,...v.keys].some(k=>norm(k).includes(n)||norm(k).includes(n.replace(/^(بي|ي|ب)/,''))));return f?[f,...r.filter(v=>v!==f)]:r}
 /* قاموس الكاميرا: [الأمر، اسم الزرار، كلمات (regex بعد التوحيد)، المدة بالثواني للحركات] — الأدق الأول */
 export const CAMV=[
+['auto','تلقائية','تلقاي|اوتوماتيك|اتوماتيك'],
 ['pov','بعين الشخصية','وجهه نظر|بعين|بعيون(?= )|من عين'],
 ['zoomout','زووم لبره','(زو+م|تبعد|تبتعد|ترجع|يبعد|تطلع|تفتح).*(بره|لورا|للخلف|للوراء|بعيد|اوت)|تبعد|تبتعد|زو+م اوت',2.4],
 ['eyes','على العينين','(عين|عيون|عنيه|عينيه)'],
