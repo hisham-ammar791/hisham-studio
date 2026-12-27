@@ -30,7 +30,7 @@ const push=c=>{const pr=w.cmds.filter(x=>x.do).at(-1);c.t=!c.cam&&with_&&pr?pr.s
 const vb=()=>{const f=$('fq').value.trim(),l=(f?search(f):VERBS.filter(v=>v.cat===cat)).filter(has);btns('ac',l.map(v=>[lab(v),v.i]),k=>push({who,to_:tg,do:VERBS[k].do,v:+k,mode}));if(!l.length)$('ac').textContent='الفعل ده لسه مش في القاموس'};
 const whoB=()=>{btns('who',w.list().map(a=>[a.name,a.id]),k=>{who=k;whoB()});const o=w.list().filter(a=>a.id!==who);if(!o.some(a=>a.id===tg))tg=o[0]?.id;$('tb').hidden=o.length<2;btns('tg',o.map(a=>[a.name,a.id]),k=>tg=k)};
 btns('ct',CATS.map((c,i)=>[c,i]),k=>{cat=+k;$('fq').value='';vb()});$('fq').oninput=()=>{vb();sync()};
-btns('wh',[['بعد اللي قبلها',''],['في نفس الوقت','1']],k=>with_=!!k);btns('md',[['يمشي','walk'],['يهرول','jog'],['يجري','run'],['يتخفّى','sneak']],k=>mode=k);
+btns('wh',[['بعد اللي قبلها',''],['في نفس الوقت','1']],k=>with_=!!k);btns('md',[['مشي طبيعي','walk'],['مشي سريع','fast'],['مشي بطيء','slow'],['يجري','run'],['يتخفّى','sneak']],k=>mode=k);
 btns('cm',CAMV.map(v=>[v.n,v.c]),k=>push({cam:k,who}));
 btns('sy',[['عادية',''],['هادية','calm'],['سريعة','fast'],['مهزوزة','shaky']],k=>{W().style=w.style=k;w.build();save();needs()});
 /* ---------- بناء المكان والشخصيات ---------- */

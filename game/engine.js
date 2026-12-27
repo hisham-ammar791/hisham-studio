@@ -104,8 +104,8 @@ export class Actor{
     this.gun.visible=!!s.gun&&(t-s.t0>.25||!!p?.gun);
     /* العلبة الطايرة: من الإيد لصدر التاني، وبعدين تقع على الأرض */
     let F_=null;for(const f of this.flies)if(t>=f.t0)F_=f;if(this.box)this.box.visible=!!F_;
-    if(F_){if(!this.box){this.box=this.props.med.clone();this.obj.add(this.box)}const b=this.box,e=t-F_.t0,air=e<F_.d,k=cl(air?e/F_.d:(e-F_.d)/.4),A_=air?F_.from:F_.to,B_=air?F_.to:F_.down;
-      const w=V(A_[0]+(B_[0]-A_[0])*k,A_[1]+(B_[1]-A_[1])*(air?k:k*k)+(air?.35*4*k*(1-k):0),A_[2]+(B_[2]-A_[2])*k);this.obj.updateMatrixWorld(true);b.position.copy(this.obj.worldToLocal(w));b.scale.setScalar(1.4/this.k);b.quaternion.identity();if(air||k<1)b.rotation.set(e*9,e*5,0);b.visible=true}}
+    if(F_){if(this.box&&this.boxP!==F_.pr){this.obj.remove(this.box);this.box=null}if(!this.box){this.boxP=F_.pr;this.box=this.props[F_.pr].clone();this.obj.add(this.box)}const b=this.box,e=t-F_.t0,air=e<F_.d,k=cl(air?e/F_.d:(e-F_.d)/.4),A_=air?F_.from:F_.to,B_=air?F_.to:F_.down;
+      const w=V(A_[0]+(B_[0]-A_[0])*k,A_[1]+(B_[1]-A_[1])*(air?k:k*k)+(air?.35*4*k*(1-k):0),A_[2]+(B_[2]-A_[2])*k);this.obj.updateMatrixWorld(true);b.position.copy(this.obj.worldToLocal(w));b.scale.setScalar(1.8/this.k);b.quaternion.identity();if(air||k<1)b.rotation.set(e*9,e*5,0);b.visible=true}}
   aim(a,b,dir,w,ry){if(w<=0)return;const A=this.b[a],B=this.b[b],pa=A.getWorldPosition(V()),pb=B.getWorldPosition(V());
     const want=dir.clone().normalize().applyAxisAngle(V(0,1,0),ry),q=new THREE.Quaternion().setFromUnitVectors(pb.sub(pa).normalize(),want);
     const wq=A.getWorldQuaternion(new THREE.Quaternion()),pq=A.parent.getWorldQuaternion(new THREE.Quaternion()).invert(),t=pq.multiply(q.multiply(wq));A.quaternion.slerp(t,w);A.updateMatrixWorld(true)}
@@ -126,6 +126,7 @@ export class Actor{
 const S_=Math.sin,both=(k,x,y,z,b='C',o)=>{k.reach('L',k[b](x,y,z),1,o);k.reach('R',k[b](-x,y,z),1,o)};
 const table=(k,x,z,y=0)=>k.C(x,(k.seat?-.12:-.2)+y,z);
 const GEST={
+  lift:(k,e,F)=>{F.brow=.1;k.nod(-.08);k.reach('R',k.C(-.2,.18,.38))},
   windup:(k,e,F)=>{F.tilt=.4;F.brow=-.08;k.twist(-.35);k.reach('R',k.H(-.28,.1,-.18),1,1)},
   fling:(k,e,F)=>{F.open=.4;F.tilt=.4;const s=cl(e/.18);k.twist(-.3+.55*s);k.bend(.12*s);k.reach('R',k.C(-.14,.28-.2*s,.25+.4*s),1,1)},
   smile:(k,e,F)=>{F.mood=1;F.brow=.12;k.roll(.08)},
@@ -214,9 +215,9 @@ function dress(a){const L=a.look,m=(c,o={})=>new THREE.MeshStandardMaterial({col
   a.gun=g;a.gunHand=h;
   /* حاجات في الإيد */
   const mk=(...L)=>{const q=new THREE.Group();for(const[geo,c,x=0,y=0,z=0]of L){const o=new THREE.Mesh(geo,m(c,{side:THREE.DoubleSide}));o.position.set(x,y,z);o.castShadow=true;q.add(o)}q.visible=false;return q},B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),Y=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,16);
-  a.props={pen:mk([Y(.006,.004,.15),'#1b1b1f']),paper:mk([B(.16,.22,.003),'#ffffff',0,.06,0],[B(.11,.006,.005),'#5b6b7a',0,.12,0],[B(.11,.006,.005),'#5b6b7a',0,.09,0],[B(.11,.006,.005),'#5b6b7a',0,.06,0]),phone:mk([B(.075,.15,.012),'#1c2026']),cup:mk([Y(.04,.032,.1),'#e8f0f2'],[Y(.036,.036,.004),'#7a4a2b',0,.05,0]),food:mk([B(.1,.05,.07),'#d9a35a'],[B(.104,.014,.074),'#5d9a3c']),med:mk([B(.12,.08,.05),'#ffffff'],[B(.122,.025,.052),'#0f7f78']),cash:mk([B(.15,.075,.012),'#6fa37a']),cloth:mk([B(.17,.02,.13),'#f0b429'])}}
+  a.props={pen:mk([Y(.006,.004,.15),'#1b1b1f']),paper:mk([B(.16,.22,.003),'#ffffff',0,.06,0],[B(.11,.006,.005),'#5b6b7a',0,.12,0],[B(.11,.006,.005),'#5b6b7a',0,.09,0],[B(.11,.006,.005),'#5b6b7a',0,.06,0]),phone:mk([B(.075,.15,.012),'#1c2026']),cup:mk([Y(.04,.032,.1),'#e8f0f2'],[Y(.036,.036,.004),'#7a4a2b',0,.05,0]),food:mk([B(.1,.05,.07),'#d9a35a'],[B(.104,.014,.074),'#5d9a3c']),bottle:mk([Y(.035,.035,.11),'#8a5a22'],[Y(.016,.016,.03),'#ffffff',0,.07,0],[Y(.0362,.0362,.05),'#ffffff']),med:mk([B(.12,.08,.05),'#ffffff'],[B(.122,.025,.052),'#0f7f78']),cash:mk([B(.15,.075,.012),'#6fa37a']),cloth:mk([B(.17,.02,.13),'#f0b429'])}}
 /* ---------- الأوامر ---------- */
-const WALK={walk:['Walk_Loop',1.35],run:['Jog_Fwd_Loop',4.3],jog:['Jog_Fwd_Loop',2.9],sneak:['Crouch_Fwd_Loop',.95]};
+const WALK={walk:['Walk_Loop',.95],slow:['Walk_Loop',.55],fast:['Walk_Loop',1.6],run:['Jog_Fwd_Loop',3.4],jog:['Jog_Fwd_Loop',2.9],sneak:['Crouch_Fwd_Loop',.95]};
 export class World{
   constructor(){this.cmds=[];this.ac={}}
   list(){return Object.values(this.ac)}
@@ -276,7 +277,7 @@ export class World{
       case'roll':{t=this.stand(a,t);const q=a.at(t);let to=null;for(let d=2.4;d>.7&&!to;d-=.4)for(const g of[0,.8,-.8,1.6,-1.6,2.4,-2.4,3.1]){const h=q.ry+g,p=[q.x+Math.sin(h)*d,q.z+Math.cos(h)*d];if(los([q.x,q.z],p)&&free(...p)){to=p;q.ry=h;break}}to??=[q.x,q.z];a.rest(t,{ry:q.ry});t+=.3;a.add({t0:t,dur:dur.Roll/1.25,rate:1.25,to,ry:q.ry,clip:'Roll',fade:.12});t+=dur.Roll/1.25;a.rest(t,{gun:0});return t}
       case'talk':{const d=c.dur||2.4;a.add({t0:t,say:c.say,...(c.mood?{g:c.mood,talk:1}:{}),dur:d,loop:1,clip:a.last.seated?'Sitting_Talking_Loop':a.last.gun?'Pistol_Idle_Loop':'Idle_Talking_Loop',seated:a.last.seated,seat:a.last.seat,gun:a.last.gun,up:a.last.up});a.rest(t+d);return t+d}
       /* ---------- أوامر القاموس ---------- */
-      case'g':{const X=VERBS[c.v].x;if(X.st)t=this.stand(a,t);if(X.f&&!a.last.seated){a.rest(t,{ry:this.face(a,o,t),gun:0});t+=.35}return this.gest(a,t,X.g,c.dur||X.d,X.p)}
+      case'g':{const X={...VERBS[c.v].x};if(c.p)X.p=c.p;if(X.st)t=this.stand(a,t);if(X.f&&!a.last.seated){a.rest(t,{ry:this.face(a,o,t),gun:0});t+=.35}return this.gest(a,t,X.g,c.dur||X.d,X.p)}
       case'step':{const X=VERBS[c.v].x;const sat=a.last.seated;t=this.stand(a,t);const h=a.at(t).ry,dx=X.x*Math.cos(h)+X.z*Math.sin(h),dz=-X.x*Math.sin(h)+X.z*Math.cos(h);t=this.clear(a,t,[dx,dz]);const q=a.at(t),esc=!free(q.x,q.z),u=o.at(Math.max(t,o.end));let D=0;for(let d=.1;d<=X.d+.001;d+=.05){const p=[q.x+dx*d,q.z+dz*d];if(!free(...p)&&!(esc&&X.x&&d<.6)||Math.hypot(p[0]-u.x,p[1]-u.z)<.5&&Math.hypot(q.x-u.x,q.z-u.z)>.5)break;D=d}
         if(D<.25||!free(q.x+dx*D,q.z+dz*D)){c.no=X.z<0?(sat||esc?'الكرسي وراه، مفيش مكان يرجع':'وراه حاجة، مفيش مكان يرجع'):X.z>0?'قدامه حاجة، مفيش مكان يتقدم':'مفيش مكان في الناحية دي';return t}const v=.95;a.add({t0:t,dur:D/v,to:[q.x+dx*D,q.z+dz*D],ry:q.ry,clip:'Walk_Loop',loop:1,rate:(X.z<0?-1:1)*v/spd.Walk_Loop,gun:0,fade:.2});a.rest(t+D/v,{ry:q.ry,gun:0});return t+D/v}
       case'enter':{const D=L.door,p=[D.x-D.n[0]*1.5,D.z-D.n[1]*1.5];return this.go(a,t,nearestFree(...p),c.mode||'walk')}
@@ -289,9 +290,9 @@ export class World{
       case'shake':case'hug':case'give':{const G=c.do,X=VERBS[c.v]?.x||{};t=this.meet(a,t,G==='hug'?.42:.95);if(G!=='give'&&o.last.seated)t=Math.max(t,this.stand(o,Math.max(o.end,t)));t=Math.max(t,o.end);const f=this.face(a,o,t);if(!a.last.seated)a.rest(t,{ry:f,gun:0});if(!o.last.seated)o.rest(t,{ry:f+Math.PI,gun:0});t+=.45;
         if(G==='give'){this.gest(a,t,'give',1.5,X.p||'med');this.gest(o,t+.55,'take',1.7,X.p||'med');return t+2.3}const d=G==='hug'?2.6:2.2;this.gest(a,t,G,d);this.gest(o,t,G,d);return t+d}
       case'throw':{t=Math.max(t,o.end);const f=this.face(a,o,t);if(!a.last.seated)a.rest(t,{ry:f,gun:0});t+=.35;const st=a.last.seated;
-        this.gest(a,t,'windup',.6,'med');const rel=t+.6;this.gest(a,rel,'fling',.6);
-        const p=a.at(rel),q=o.at(rel),D=Math.hypot(q.x-p.x,q.z-p.z)||1,u=[(q.x-p.x)/D,(q.z-p.z)/D],d=Math.min(.8,Math.max(.35,D/4.5)),low=o.last.seated?.45:0;
-        a.flies.push({t0:rel,d,from:[p.x+u[0]*.35,1.45*a.k-(st?.45:0),p.z+u[1]*.35],to:[q.x-u[0]*.15,1.2*o.k-low,q.z-u[1]*.15],down:[q.x-u[0]*.5,.04,q.z-u[1]*.5]});
+        const pr=c.p||'med';this.gest(a,t,'windup',.7,pr);const rel=t+.7;this.gest(a,rel,'fling',.6);
+        const p=a.at(rel),q=o.at(rel),D=Math.hypot(q.x-p.x,q.z-p.z)||1,u=[(q.x-p.x)/D,(q.z-p.z)/D],d=Math.min(1.2,Math.max(.7,D/2.6)),low=o.last.seated?.45:0;
+        a.flies.push({t0:rel,d,pr,from:[p.x+u[0]*.35,1.45*a.k-(st?.45:0),p.z+u[1]*.35],to:[q.x-u[0]*.15,1.2*o.k-low,q.z-u[1]*.15],down:[q.x-u[0]*.5,.04,q.z-u[1]*.5]});
         const hit=rel+d;if(!o.last.seated){o.add({t0:hit,dur:dur.Hit_Chest,clip:'Hit_Chest',ry:f+Math.PI,fade:.08});o.rest(hit+dur.Hit_Chest,{ry:f+Math.PI})}return hit+.6}
       case'fetch':case'tidy':{const q=a.at(t);t=this.stand(a,t);const s=this.shelf(a,t);if(!s){c.no='مفيش رف قريب';return t}t=this.go(a,t,s.p,c.mode||'walk',s.ry);a.last.ry=s.ry;t=this.gest(a,t+.2,c.do==='fetch'?'pick':'tidy',c.do==='fetch'?1.6:3.2,'med');return t}
       case'slap':case'kick':{t=this.near(a,this.stand(a,t),c.do==='kick'?.95:.68);t=Math.max(t,o.end);const f=this.face(a,o,t),bk=f+Math.PI;a.rest(t,{ry:f,gun:0});o.rest(t,{ry:bk,gun:0,up:0});t+=.4;const D=c.do==='kick'?.95:.8,hit=t+D*.45,n=c.do==='kick'?'Hit_Chest':'Hit_Head';this.gest(a,t,c.do,D);o.add({t0:hit,dur:dur[n],clip:n,ry:bk,fade:.08});o.rest(hit+dur[n],{ry:bk});return t+D}

@@ -92,6 +92,7 @@ const D=[
 [7,'ينزّل إيديه','down','ينزل ايده|ينزل ايديه|ينزل يديه|نزل ايدك|نزل ايديك'],
 [0,'يقعد','sit','يقعد|يجلس|جالس|قاعد|جلس|يقعد علي كرسي'],
 [4,'يرمي عليه علبة','throw','يرمي|يحدف|يقذف|يطوح|يرميه|يحدفه|يرمي عليه'],
+[4,'يرفع العلبة','g','يرفع علبه|يرفع زجاجه|يرفع ازازه|يمسك علبه|يمسك زجاجه|يمسك ازازه',{g:'lift',d:2.2,p:'med'}],
 ];
 export const VERBS=D.map(([c,n,o,k,x={}],i)=>({i,cat:c,n,do:o,keys:k.split('|'),x}));
 /* ---------- فهم الكلام المكتوب ---------- */
@@ -139,6 +140,8 @@ const TITLE=/^(عمو|عم|دكتور|دكتوره|د|استاذ|استاذه|ا
 export function names(cast){const T=cast.map(c=>norm(c.name).split(' ').filter(Boolean).map(w=>w.length>4&&w.startsWith('ال')?w.slice(2):w)),core=T.map(t=>t.filter(w=>!TITLE.test(w)));
   return cast.map((c,i)=>{const k=[];for(const w of core[i]){let n=Math.min(3,w.length);const others=core.filter((_,j)=>j!==i).flat();while(n<w.length&&others.some(o=>o.startsWith(w.slice(0,n))))n++;k.push(w.slice(0,n))}for(const w of T[i])if(TITLE.test(w)&&w.length>2&&!T.some((t,j)=>j!==i&&t.some(o=>o.startsWith(w)||w.startsWith(o)&&o.length>2)))k.push(w);return{id:c.id,keys:k.length?k:T[i]}})}
 /* names: [{id,keys:[..]}] ← النتيجة: سطر سطر، ومعاه اللي اتفهم واللي ما اتفهمش */
+/* سرعة المشي من الكلام */
+const speed=x=>{const n=' '+norm(x)+' ';return/ [وف]?[هب]?[يتا]?(جري|هرب) /.test(n)?'run':/ (يتسلل|يتسحب) /.test(n)?'sneak':/ (ببطء|بالراحه|براحه|بهدوء|بتمهل|بطيء|بطيءه) /.test(n)?'slow':/ (بسرعه|مسرع|مستعجل|سريع) /.test(n)?'fast':/ طبيعي /.test(n)?'walk':''};
 export function read(text,names,place={}){let cur=names[0].id,mood=null;const out=[];
   const who=s=>{const n=' '+norm(s)+' ',r=[];for(const a of names){let p=-1;for(const k of a.keys){const q=n.search(new RegExp(' [وفبل]?(?:ال)?'+k));if(q>=0&&(p<0||q<p))p=q}if(p>=0)r.push([p,a.id])}return r.sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
   const strip=s=>{let n=' '+norm(s)+' ';for(const a of names)for(const k of a.keys)n=n.replace(new RegExp(' [وفبل]?(?:ال)?'+k+'[^ ]*','g'),' ');return n.replace(/ (عمو|عم|دكتور|الدكتور|دكتوره|الدكتوره|استاذ|مدام|د) /g,' ')};
@@ -158,9 +161,13 @@ export function read(text,names,place={}){let cur=names[0].id,mood=null;const ou
     let body=strip(head);if(place.cname==='المكتب')body=body.replace(/ (ال)?مكتب(ه)? /g,' الكاونتر ');
     const O=(place.objs||[]).map(n=>({n,t:toks(n)[0]})).filter(o=>o.t),tgt=on.find(x=>x!==cur)||(ids.length?ids:who(nh)).find(x=>x!==cur);
     const cl=body.trim().split(/ (?:ثم|وبعدين|بعدين|وبعدها) | (?=و[يب][^ ]{2,})/).map(x=>x.trim()).filter(x=>toks(x).length);
-    for(const x of cl){const X=toks(x),ob=!/كاونتر/.test(x)&&O.find(o=>X.some(w=>same(w,o.t)||loose(w,o.t)));if(ob&&/(^| )[وف]?ب?([يتا]روح|[يتا]مشي|[يتا]قف|[يتا]قرب|[يتا]قترب|[يتا]وصل|[يتا]صل|[يتا]جري|[يتا]تجه|واقف|واقفه|[يتا]هرب|[يتا]فتح|[يتا]ستخبي|[يتا]دخل) /.test(x+' ')&&!/كرسي/.test(ob.n)){R.cmds.push({who:cur,do:'goto',on:ob.n,...(/[يتا]جري|[يتا]هرب|بسرعه/.test(x)?{mode:'run'}:/يتسلل|يتسحب/.test(x)?{mode:'sneak'}:{})});continue}
-      const v=find(x);if(!v){R.bad.push(x);continue}if(v.do==='talk'){if(!say)continue;continue}if(v.x.g&&/^(?:و)?ب/.test(norm(x))&&!/^بي/.test(norm(x))&&toks(x).length===1){mood=v;R.mood=v.n;continue}
-      const c={who:cur,do:v.do,v:v.i};if(tgt)c.to_=tgt;if(v.do==='sit'&&!v.x.behind&&ob&&!/كرسي/.test(ob.n))c.on=ob.n;if(/ (ب?[يتا]جري|جري|بسرعه) /.test(' '+x+' ')&&!/chase/.test(v.do))c.mode='run';if(/ (يتسلل|يتسحب|بهدوء) /.test(' '+x+' '))c.mode='sneak';R.cmds.push(c)}
+    for(const x of cl){const X=toks(x),ob=!/كاونتر/.test(x)&&O.find(o=>X.some(w=>same(w,o.t)||loose(w,o.t)));if(ob&&/(^| )[وف]?ب?([يتا]روح|[يتا]مشي|[يتا]قف|[يتا]قرب|[يتا]قترب|[يتا]وصل|[يتا]صل|[يتا]جري|[يتا]تجه|واقف|واقفه|[يتا]هرب|[يتا]فتح|[يتا]ستخبي|[يتا]دخل) /.test(x+' ')&&!/كرسي/.test(ob.n)){R.cmds.push({who:cur,do:'goto',on:ob.n,...(speed(x)?{mode:speed(x)}:{})});continue}
+      /* الرمي بأي صيغة: رمى، يرميها، ويقذفها، بقذف، هيحدفه */
+      const nx=' '+norm(x)+' ',thr=/ [وف]?[هبح]?[يتا]?(قذف|رمي|حدف|طوح)(ها|ه|هم)? /.test(nx);
+      const v=thr?VERBS.find(v=>v.do==='throw'):find(x);if(!v){R.bad.push(x);continue}if(v.do==='talk'){if(!say)continue;continue}if(v.x.g&&/^(?:و)?ب/.test(norm(x))&&!/^بي/.test(norm(x))&&toks(x).length===1){mood=v;R.mood=v.n;continue}
+      const c={who:cur,do:v.do,v:v.i};if(tgt)c.to_=tgt;if(/زجاجه|ازازه/.test(norm(head))){if(v.do==='throw'||v.x.g==='lift')c.p='bottle'}
+      /* «يرفع الزجاجة ويقذفها»: الرفع جزء من الرمية */
+      if(v.do==='throw'){const l=R.cmds.at(-1);if(l&&l.who===cur&&l.do==='g'&&VERBS[l.v].x.g==='lift')R.cmds.pop()}if(v.do==='sit'&&!v.x.behind&&ob&&!/كرسي/.test(ob.n))c.on=ob.n;const sp=speed(x);if(sp&&v.do!=='chase')c.mode=sp;R.cmds.push(c)}
     if(say){R.cmds.push({who:cur,do:'talk',say:say[1].trim(),dur:Math.max(1.5,say[1].trim().split(/\s+/).length/2),mood:mood?.x.g});mood=null}
     if(!R.cmds.length&&!R.mood&&!R.bad.length&&!cl.length&&ids.length)R.speaker=1}
   /* كاميرا «فوق الكتف» من غير اسم: تبقى من ورا اللي هيتكلم بعدها */
