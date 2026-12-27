@@ -69,7 +69,7 @@ export class Actor{
     this.obj=clone(proto);this.mix=new THREE.AnimationMixer(this.obj);this.acts={};this.b={};
     this.obj.traverse(o=>{if(o.isBone)this.b[o.name]=o;if(o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true}});
     dress(this);this.obj.scale.setScalar(this.k);this.reset()}
-  reset(){this.segs=[{t0:0,dur:0,clip:this.start.seated?'Sitting_Idle_Loop':'Idle_Loop',loop:1,p:this.start.p,ry:this.start.ry,fade:0,seated:!!this.start.seated,seat:this.start.seat,hold:1}]}
+  reset(){this.flies=[];this.segs=[{t0:0,dur:0,clip:this.start.seated?'Sitting_Idle_Loop':'Idle_Loop',loop:1,p:this.start.p,ry:this.start.ry,fade:0,seated:!!this.start.seated,seat:this.start.seat,hold:1}]}
   get last(){return this.segs[this.segs.length-1]}
   get end(){const s=this.last;return s.t0+(s.hold?0:s.dur)}
   posOf(s,t){const u=cl((t-s.t0)/(s.dur||1));
@@ -101,7 +101,11 @@ export class Actor{
     const tk=/Talking/.test(s.clip)||s.talk?Math.abs(Math.sin(t*10.7)*Math.sin(t*3.9+1)):0,F={open:tk,wide:0,mood:0,brow:0,tilt:0};
     if(s.g){const e=t-s.t0,w=sm(e/.32)*sm((s.dur-e)/.3);const K=this.kit(q.ry,w);if(s.up||s.gun)K.reach=()=>{};GEST[s.g](K,e,F,s)}this.face(F);
     const pr=s.prop&&t-s.t0>.18&&s.dur-(t-s.t0)>.12?s.prop:null;for(const n in this.props)this.props[n].visible=n===pr;
-    this.gun.visible=!!s.gun&&(t-s.t0>.25||!!p?.gun)}
+    this.gun.visible=!!s.gun&&(t-s.t0>.25||!!p?.gun);
+    /* العلبة الطايرة: من الإيد لصدر التاني، وبعدين تقع على الأرض */
+    let F_=null;for(const f of this.flies)if(t>=f.t0)F_=f;if(this.box)this.box.visible=!!F_;
+    if(F_){if(!this.box){this.box=this.props.med.clone();this.obj.add(this.box)}const b=this.box,e=t-F_.t0,air=e<F_.d,k=cl(air?e/F_.d:(e-F_.d)/.4),A_=air?F_.from:F_.to,B_=air?F_.to:F_.down;
+      const w=V(A_[0]+(B_[0]-A_[0])*k,A_[1]+(B_[1]-A_[1])*(air?k:k*k)+(air?.35*4*k*(1-k):0),A_[2]+(B_[2]-A_[2])*k);this.obj.updateMatrixWorld(true);b.position.copy(this.obj.worldToLocal(w));b.scale.setScalar(1.4/this.k);b.quaternion.identity();if(air||k<1)b.rotation.set(e*9,e*5,0);b.visible=true}}
   aim(a,b,dir,w,ry){if(w<=0)return;const A=this.b[a],B=this.b[b],pa=A.getWorldPosition(V()),pb=B.getWorldPosition(V());
     const want=dir.clone().normalize().applyAxisAngle(V(0,1,0),ry),q=new THREE.Quaternion().setFromUnitVectors(pb.sub(pa).normalize(),want);
     const wq=A.getWorldQuaternion(new THREE.Quaternion()),pq=A.parent.getWorldQuaternion(new THREE.Quaternion()).invert(),t=pq.multiply(q.multiply(wq));A.quaternion.slerp(t,w);A.updateMatrixWorld(true)}
@@ -122,6 +126,8 @@ export class Actor{
 const S_=Math.sin,both=(k,x,y,z,b='C',o)=>{k.reach('L',k[b](x,y,z),1,o);k.reach('R',k[b](-x,y,z),1,o)};
 const table=(k,x,z,y=0)=>k.C(x,(k.seat?-.12:-.2)+y,z);
 const GEST={
+  windup:(k,e,F)=>{F.tilt=.4;F.brow=-.08;k.twist(-.35);k.reach('R',k.H(-.28,.1,-.18),1,1)},
+  fling:(k,e,F)=>{F.open=.4;F.tilt=.4;const s=cl(e/.18);k.twist(-.3+.55*s);k.bend(.12*s);k.reach('R',k.C(-.14,.28-.2*s,.25+.4*s),1,1)},
   smile:(k,e,F)=>{F.mood=1;F.brow=.12;k.roll(.08)},
   laugh:(k,e,F)=>{const s=S_(e*19);F.open=.55+.35*Math.abs(s);F.wide=1;F.brow=.18;k.bend(-.08+.05*s);k.nod(-.16+.05*s);k.reach('R',k.C(-.03,-.1+.012*s,.2))},
   roar:(k,e,F)=>{const s=S_(e*17),b=S_(e*2.1);F.open=.95;F.wide=1.2;F.brow=.25;k.bend(b>0?-.28*b:.55*-b);k.nod(b>0?-.35*b:.1);k.rot('DEF-spine003',1,0,0,.04*s);both(k,.08,-.22+.012*s,.2)},
@@ -218,10 +224,13 @@ export class World{
   others(a){return this.list().filter(x=>x!==a)}
   stand(a,t){if(!a.last.seated)return t;const D=dur.Sitting_Exit;a.add({t0:t,dur:D,clip:'Sitting_Exit',seated:false,fade:.15});a.rest(t+D);return t+D}
   /* الاتنين ما يعدّوش جوه بعض: يلف حواليه لو واقف، ويستنى لحظة لو بيتحرك */
-  go(a,t,to,mode='walk',face=null,rest=true){t=this.stand(a,t);const e=a.at(t),os=this.others(a),raw=Array.isArray(to[0]),A=[e.x,e.z],end=raw?to[to.length-1]:to,of=os.map(o=>{const q=o.at(Math.max(o.end,t));return[q.x,q.z,.55]});
+  go(a,t,to,mode='walk',face=null,rest=true){t=this.stand(a,t);const e=a.at(t),os=this.others(a),raw=Array.isArray(to[0]);let A=[e.x,e.z];const end=raw?to[to.length-1]:to,of=os.map(o=>{const q=o.at(Math.max(o.end,t));return[q.x,q.z,.55]});
     const[clip,v]=WALK[mode],R=.44;
     const hit1=(o,p,t0)=>{const n=plen(p)/v,E=p[p.length-1];for(let k=0;k<n;k+=.1){const q=pat(p,k*v),u=o.at(t0+k);if(Math.hypot(q[0]-u.x,q[1]-u.z)<R&&Math.hypot(A[0]-u.x,A[1]-u.z)>R&&u.y<.05)return true}for(let k=t0+n;rest&&k<=Math.max(o.end,t0+n)+.1;k+=.15){const u=o.at(k);if(Math.hypot(E[0]-u.x,E[1]-u.z)<R)return true}return false},hit=(p,t0)=>os.some(o=>hit1(o,p,t0));
-    let path=raw?to:findPath(A,to),wait=0;if(!path)return t;
+    let path=raw?to:findPath(A,to),wait=0;
+    /* الكاونتر قافل الطريق: ينط من فوقه بدل ما يعدي من جواه */
+    if(!path&&!this.vaulting&&L.counter&&this.behind(e)!==this.behind({x:end[0],z:end[1]})){t=this.over(a,t);const n=a.at(t);A=[n.x,n.z];path=findPath(A,to)}
+    if(!path)return t;
     if(hit(path,t)){let best=1e9;const T=[[0,0]];if(rest)for(let k=0;k<8;k++)T.push([Math.cos(k*Math.PI/4)*.7,Math.sin(k*Math.PI/4)*.7]);
       for(const D of T)for(const cx of[null,of]){if(raw&&!cx&&!D[0]&&!D[1]){for(let w=.25;w<=5;w+=.25)if(!hit(to,t+w)){if(w<best){best=w;var bp=to;wait=w}break}continue}
         const e2=[end[0]+D[0],end[1]+D[1]];if((D[0]||D[1])&&!free(...e2))continue;dyn=cx;let p=null;try{p=findPath(A,e2)}finally{dyn=null}if(!p)continue;const c0=(plen(p)-plen(path))/v+(D[0]||D[1]?.8:0);if(c0>=best)continue;
@@ -230,6 +239,10 @@ export class World{
     if(wait){if(!a.last.hold)a.rest(t);t+=wait}
     const Q=plen(path);if(Q<.12){if(face!=null)a.rest(t,{ry:face});return t+.4}
     a.add({t0:t,dur:Q/v,path,v,clip,fade:.25,gun:0});t+=Q/v;if(rest)a.rest(t,{gun:0,...(mode==='sneak'?{clip:'Crouch_Idle_Loop'}:{}),...(face!=null?{ry:face}:{})});return t+(rest?.35:0)}
+  /* لو واقف لازق في الكرسي أو الكاونتر: ياخد خطوة لأقرب مكان فاضي في نفس الناحية الأول */
+  clear(a,t,dir){const q=a.at(t);if(free(q.x,q.z))return t;const bh=this.behind(q),p=nearestFree(q.x,q.z,(X,Z)=>this.behind({x:X,z:Z})===bh&&(!dir||(X-q.x)*dir[0]+(Z-q.z)*dir[1]>-.05)),D=Math.hypot(p[0]-q.x,p[1]-q.z);if(D<.02||D>1.2)return t;
+    a.add({t0:t,dur:D/.9,to:p,ry:q.ry,clip:'Walk_Loop',loop:1,fade:.15});a.rest(t+D/.9,{ry:q.ry});return t+D/.9}
+  over(a,t){this.vaulting=1;t=this.run({who:a.id,do:'vault',t});this.vaulting=0;return t}
   behind(q){if(!L.counter)return false;const[s,n]=toL(q.x,q.z);return n<0&&Math.abs(s)<L.hw+1.6&&n>-(L.hd+3)}
   near(a,t,gap=.72){const o=this.other(a),q=o.at(Math.max(t,o.end)),p=a.at(t),d=Math.hypot(q.x-p.x,q.z-p.z);if(o.last.seated)this.stand(o,Math.max(o.end,t));if(d<gap+.12&&d>gap-.15)return t;const path=findPath([p.x,p.z],[q.x,q.z]);if(!path)return t;const K=Math.max(.1,plen(path)-gap),c=[];for(let k=0;k<K;k+=.1)c.push(pat(path,k));c.push(pat(path,K));return this.go(a,t,c,'jog')}
   /* حركة تمثيل فوق الوقوف أو القعاد */
@@ -244,8 +257,9 @@ export class World{
       case'customer':{if(!L.spots.length)return this.go(a,t,[L.room.x,L.room.z],c.mode);const used=this.list().filter(x=>x!==a).map(x=>x.at(Math.max(t,x.end))),s=L.spots.find(s=>free(...s)&&!used.some(u=>Math.hypot(u.x-s[0],u.z-s[1])<.7))||L.spots[0];return this.go(a,t,s,c.mode||'walk',L.ry+Math.PI)}
       case'sit':{const BH=c.behind||(!c.on&&VERBS[c.v]?.x.behind),busy=q=>this.others(a).some(x=>x.last.seat===q.id&&x.last.seated),all=L.seats.filter(q=>c.on?q.name===c.on:BH?q.behind:1),cur=L.seats.find(q=>q.id===a.last.seat);if(a.last.seated&&(!c.on&&!BH||all.includes(cur)))return t;
         if(!all.length){c.no=BH?'مفيش كرسي ورا '+(L.cname||'الكاونتر'):'مفيش كرسي في المكان ده';return t}const av=all.filter(q=>!busy(q));if(!av.length){c.no='الكرسي مشغول، قوّم اللي قاعد الأول';return t}t=this.stand(a,t);
-        const p=a.at(t);let b=null;for(const C of av){const f=[Math.sin(C.ry),Math.cos(C.ry)],st=[C.p[0]+f[0]*SEAT.back*a.k,C.p[1]+f[1]*SEAT.back*a.k],sd=[f[1],-f[0]],cand=[[st[0]+f[0]*.2,st[1]+f[1]*.2]];for(const g of[1,-1])cand.push([C.p[0]+sd[0]*.56*g+f[0]*.12,C.p[1]+sd[1]*.56*g+f[1]*.12]);
-          let near=cand.filter(q=>free(...q));if(!near.length)near=[nearestFree(...st)];for(const q of near){const h=findPath([p.x,p.z],q);if(!h)continue;const l=plen(h)+(C.behind&&!BH&&!c.on?3:0);if(!b||l<b.l)b={l,q,C,st}}}
+        const side=q=>this.behind({x:q[0],z:q[1]}),seek=()=>{const p=a.at(t);let b=null;for(const C of av){const cs=side(C.p),f=[Math.sin(C.ry),Math.cos(C.ry)],st=[C.p[0]+f[0]*SEAT.back*a.k,C.p[1]+f[1]*SEAT.back*a.k],sd=[f[1],-f[0]],cand=[[st[0]+f[0]*.2,st[1]+f[1]*.2]];for(const g of[1,-1])cand.push([C.p[0]+sd[0]*.56*g+f[0]*.12,C.p[1]+sd[1]*.56*g+f[1]*.12]);
+          let near=cand.filter(q=>free(...q)&&side(q)===cs);if(!near.length)near=[nearestFree(...st,(X,Z)=>side([X,Z])===cs)].filter(q=>side(q)===cs);for(const q of near){const h=findPath([p.x,p.z],q);if(!h)continue;const l=plen(h)+(C.behind&&!BH&&!c.on?3:0);if(!b||l<b.l)b={l,q,C,st}}}return b};
+        let b=seek();if(!b&&av.some(C=>side(C.p)!==this.behind(a.at(t)))){t=this.over(a,t);b=seek()}
         if(!b){c.no='مش عارف أوصل للكرسي';return t}const{C,st}=b;t=this.go(a,t,b.q,c.mode||'walk',null,false);const e=a.at(t),D=Math.max(.05,Math.hypot(e.x-st[0],e.z-st[1]));a.add({t0:t,dur:D/1.1,path:[[e.x,e.z],st],v:1.1,clip:'Walk_Loop'});t+=D/1.1;a.rest(t,{ry:C.ry});t+=.45;
         a.add({t0:t,dur:dur.Sitting_Enter,clip:'Sitting_Enter',seated:true,seat:C.id,ry:C.ry,fade:.2});t+=dur.Sitting_Enter;a.rest(t,{ry:C.ry,seat:C.id});return t}
       case'goto':{const all=L.objs.filter(x=>x.name===c.on);if(!all.length){c.no='«'+c.on+'» مش في المكان ده';return t}const p=a.at(t);let b=null;for(const O of all){const sd=[O.f[1],-O.f[0]];let ok=false;for(const g of[.38,.6,.9]){for(const[u,v]of[[0,O.d/2+g],[O.w/2+g,0],[-O.w/2-g,0],[0,-O.d/2-g]]){const q=[O.p[0]+sd[0]*u+O.f[0]*v,O.p[1]+sd[1]*u+O.f[1]*v];if(!free(...q))continue;const h=findPath([p.x,p.z],q);if(!h)continue;ok=true;const l=plen(h)+(v>0?0:1.2);if(!b||l<b.l)b={l,q,O}}if(ok)break}}
@@ -263,17 +277,22 @@ export class World{
       case'talk':{const d=c.dur||2.4;a.add({t0:t,say:c.say,...(c.mood?{g:c.mood,talk:1}:{}),dur:d,loop:1,clip:a.last.seated?'Sitting_Talking_Loop':a.last.gun?'Pistol_Idle_Loop':'Idle_Talking_Loop',seated:a.last.seated,seat:a.last.seat,gun:a.last.gun,up:a.last.up});a.rest(t+d);return t+d}
       /* ---------- أوامر القاموس ---------- */
       case'g':{const X=VERBS[c.v].x;if(X.st)t=this.stand(a,t);if(X.f&&!a.last.seated){a.rest(t,{ry:this.face(a,o,t),gun:0});t+=.35}return this.gest(a,t,X.g,c.dur||X.d,X.p)}
-      case'step':{const X=VERBS[c.v].x;const sat=a.last.seated;t=this.stand(a,t);const q=a.at(t),esc=!free(q.x,q.z),dx=X.x*Math.cos(q.ry)+X.z*Math.sin(q.ry),dz=-X.x*Math.sin(q.ry)+X.z*Math.cos(q.ry),u=o.at(Math.max(t,o.end));let D=0;for(let d=.1;d<=X.d+.001;d+=.05){const p=[q.x+dx*d,q.z+dz*d];if(!free(...p)&&!(esc&&X.x&&d<.6)||Math.hypot(p[0]-u.x,p[1]-u.z)<.5&&Math.hypot(q.x-u.x,q.z-u.z)>.5)break;D=d}
+      case'step':{const X=VERBS[c.v].x;const sat=a.last.seated;t=this.stand(a,t);const h=a.at(t).ry,dx=X.x*Math.cos(h)+X.z*Math.sin(h),dz=-X.x*Math.sin(h)+X.z*Math.cos(h);t=this.clear(a,t,[dx,dz]);const q=a.at(t),esc=!free(q.x,q.z),u=o.at(Math.max(t,o.end));let D=0;for(let d=.1;d<=X.d+.001;d+=.05){const p=[q.x+dx*d,q.z+dz*d];if(!free(...p)&&!(esc&&X.x&&d<.6)||Math.hypot(p[0]-u.x,p[1]-u.z)<.5&&Math.hypot(q.x-u.x,q.z-u.z)>.5)break;D=d}
         if(D<.25||!free(q.x+dx*D,q.z+dz*D)){c.no=X.z<0?(sat||esc?'الكرسي وراه، مفيش مكان يرجع':'وراه حاجة، مفيش مكان يرجع'):X.z>0?'قدامه حاجة، مفيش مكان يتقدم':'مفيش مكان في الناحية دي';return t}const v=.95;a.add({t0:t,dur:D/v,to:[q.x+dx*D,q.z+dz*D],ry:q.ry,clip:'Walk_Loop',loop:1,rate:(X.z<0?-1:1)*v/spd.Walk_Loop,gun:0,fade:.2});a.rest(t+D/v,{ry:q.ry,gun:0});return t+D/v}
       case'enter':{const D=L.door,p=[D.x-D.n[0]*1.5,D.z-D.n[1]*1.5];return this.go(a,t,nearestFree(...p),c.mode||'walk')}
       case'approach':return this.meet(a,t,.85);
       case'spin':{t=this.stand(a,t);const q=a.at(t);a.add({t0:t,dur:1.1,ry:q.ry,spin:Math.PI*2,clip:'Walk_Loop',loop:1,rate:.7});a.rest(t+1.1,{ry:q.ry});return t+1.1}
       case'away':t=this.stand(a,t);a.rest(t,{ry:this.face(a,o,t)+Math.PI});return t+.5;
       case'hop':{t=this.stand(a,t);const q=a.at(t);a.add({t0:t,dur:.62,ry:q.ry,hop:.36,clip:'Jump_Loop',loop:1,fade:.12});a.add({t0:t+.62,dur:.5,clip:'Jump_Land',ph:.05,ry:q.ry,fade:.1});a.rest(t+1.12);return t+1.12}
-      case'pace':{t=this.stand(a,t);const q=a.at(t);let to=null;for(const g of[1.57,-1.57,.8,-.8,0,3.14]){for(let d=2;d>=1&&!to;d-=.25){const p=[q.x+Math.sin(q.ry+g)*d,q.z+Math.cos(q.ry+g)*d];if(los([q.x,q.z],p)&&free(...p))to=p}if(to)break}if(!to){c.no='المكان ضيق على التمشية';return t}for(const p of[to,[q.x,q.z],to,[q.x,q.z]])t=this.go(a,t,p,'walk',null,false);a.rest(t,{ry:q.ry});return t+.4}
+      case'pace':{t=this.stand(a,t);t=this.clear(a,t);const q=a.at(t);let to=null;for(const g of[1.57,-1.57,.8,-.8,0,3.14]){for(let d=2;d>=1&&!to;d-=.25){const p=[q.x+Math.sin(q.ry+g)*d,q.z+Math.cos(q.ry+g)*d];if(los([q.x,q.z],p)&&free(...p))to=p}if(to)break}if(!to){c.no='المكان ضيق على التمشية';return t}for(const p of[to,[q.x,q.z],to,[q.x,q.z]])t=this.go(a,t,p,'walk',null,false);a.rest(t,{ry:q.ry});return t+.4}
       case'fall':{t=this.stand(a,t);const q=a.at(t);a.add({t0:t,dur:dur.Death01,clip:'Death01',ry:q.ry,fade:.15});a.add({t0:t+dur.Death01-.01,dur:0,hold:1,clip:'Death01',ph:dur.Death01-.05,ry:q.ry,fade:0});return t+dur.Death01}
       case'shake':case'hug':case'give':{const G=c.do,X=VERBS[c.v]?.x||{};t=this.meet(a,t,G==='hug'?.42:.95);if(G!=='give'&&o.last.seated)t=Math.max(t,this.stand(o,Math.max(o.end,t)));t=Math.max(t,o.end);const f=this.face(a,o,t);if(!a.last.seated)a.rest(t,{ry:f,gun:0});if(!o.last.seated)o.rest(t,{ry:f+Math.PI,gun:0});t+=.45;
         if(G==='give'){this.gest(a,t,'give',1.5,X.p||'med');this.gest(o,t+.55,'take',1.7,X.p||'med');return t+2.3}const d=G==='hug'?2.6:2.2;this.gest(a,t,G,d);this.gest(o,t,G,d);return t+d}
+      case'throw':{t=Math.max(t,o.end);const f=this.face(a,o,t);if(!a.last.seated)a.rest(t,{ry:f,gun:0});t+=.35;const st=a.last.seated;
+        this.gest(a,t,'windup',.6,'med');const rel=t+.6;this.gest(a,rel,'fling',.6);
+        const p=a.at(rel),q=o.at(rel),D=Math.hypot(q.x-p.x,q.z-p.z)||1,u=[(q.x-p.x)/D,(q.z-p.z)/D],d=Math.min(.8,Math.max(.35,D/4.5)),low=o.last.seated?.45:0;
+        a.flies.push({t0:rel,d,from:[p.x+u[0]*.35,1.45*a.k-(st?.45:0),p.z+u[1]*.35],to:[q.x-u[0]*.15,1.2*o.k-low,q.z-u[1]*.15],down:[q.x-u[0]*.5,.04,q.z-u[1]*.5]});
+        const hit=rel+d;if(!o.last.seated){o.add({t0:hit,dur:dur.Hit_Chest,clip:'Hit_Chest',ry:f+Math.PI,fade:.08});o.rest(hit+dur.Hit_Chest,{ry:f+Math.PI})}return hit+.6}
       case'fetch':case'tidy':{const q=a.at(t);t=this.stand(a,t);const s=this.shelf(a,t);if(!s){c.no='مفيش رف قريب';return t}t=this.go(a,t,s.p,c.mode||'walk',s.ry);a.last.ry=s.ry;t=this.gest(a,t+.2,c.do==='fetch'?'pick':'tidy',c.do==='fetch'?1.6:3.2,'med');return t}
       case'slap':case'kick':{t=this.near(a,this.stand(a,t),c.do==='kick'?.95:.68);t=Math.max(t,o.end);const f=this.face(a,o,t),bk=f+Math.PI;a.rest(t,{ry:f,gun:0});o.rest(t,{ry:bk,gun:0,up:0});t+=.4;const D=c.do==='kick'?.95:.8,hit=t+D*.45,n=c.do==='kick'?'Hit_Chest':'Hit_Head';this.gest(a,t,c.do,D);o.add({t0:hit,dur:dur[n],clip:n,ry:bk,fade:.08});o.rest(hit+dur[n],{ry:bk});return t+D}
       case'shoot':{if(!a.last.gun)t=this.run({who:c.who,do:'gun',t});a.add({t0:t,dur:dur.Pistol_Shoot,clip:'Pistol_Shoot',gun:1,fade:.08});a.rest(t+dur.Pistol_Shoot,{gun:1});return t+dur.Pistol_Shoot}
