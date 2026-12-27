@@ -64,7 +64,7 @@ X.FMT=KIND=>`\n\n📐 سكيم اللقطة (إلزامي): زوّد السطو�
 زاوية الكاميرا: واحد من (${X.ANG.map(x=>x[1]).join(' / ')})
 مكان كل شخصية: الاسم: واحد من (${X.POS.map(x=>x[1]).join(' / ')})، وافصل بفاصلة
 النظرات: الاسم: بيبص لمين أو على إيه
-${KIND==='film'?'':'إحساس كل شخصية: الاسم: إحساس واحد\n'}الأفعال: 1) الاسم + فعل واحد 2) الاسم + فعل واحد
+${KIND==='film'?'':'إحساس كل شخصية: الاسم: إحساس واحد\nحركة الكاميرا: اختيار واحد بالظبط من ('+(C.DMOVES||[]).filter(x=>x[0]).map(x=>x[1]).join(' / ')+')\nالعدسة: اختيار واحد بالظبط من ('+(C.DLENS||[]).filter(x=>x[0]).map(x=>x[1]).join(' / ')+')\n'}الأفعال: 1) الاسم + فعل واحد 2) الاسم + فعل واحد
 ${KIND==='film'?'':'وضع البداية: ...\nوضع النهاية: ...\nالأغراض: مين ماسك إيه\nالصوت: المؤثرات\n'}التلامس: قبل / بعد / بدون
 أسئلة لهشام: أي حاجة مش مذكورة في النص ومحتاجة قراره، أو «مفيش»
 قواعد السكيم:
@@ -211,6 +211,7 @@ const pairs=(v,f)=>{const o={},A=allCh(p());blank(v).split(/[،,؛;\n]|\s\/\s/).
 C.schParse=g=>{const o={},z=(k,v)=>{if(v&&(typeof v!=='object'||Object.keys(v).length))o[k]=v};z('who',blank(g('الشخصيات في الكادر')));z('size',pick(X.SIZE,g('حجم اللقطة')));z('ang',pick(X.ANG,g('زاوية الكاميرا')));z('pos',pairs(g('مكان كل شخصية'),v=>pick(X.POS,v)||(/قدام/.test(v)?(/يمين/.test(v)?'fr':'fl'):/يمين/.test(v)?'r':/شمال|يسار/.test(v)?'l':/نص|وسط/.test(v)?'c':/ورا|عمق|خلف/.test(v)?'b':'')));
  z('gz',pairs(g('النظرات'),v=>/كاميرا/.test(v)?'cam':v.replace(/^(بيبص|يبص|ينظر|بتبص)\s*(لـ|ل(?=\s)|على|إلى|الى|في)?\s*/,'')));const e=pairs(g('إحساس كل شخصية'),v=>v),em={},et={};Object.entries(e).forEach(([n,v])=>{const k=pick(C.DEMO,v);if(k)em[n]=k;else et[n]=v});if(KIND!=='film'||!blank(g('الإحساس')))z('emo',em);z('emoT',et);
  if(KIND!=='film'){z('act',blank(g('الأفعال')));z('start',blank(g('وضع البداية')));z('end',blank(g('وضع النهاية')));z('props',blank(g('الأغراض')))}else{const a=blank(g('الأفعال'));if(a)o.act=a}
+ if(KIND!=='film'){z('dmove',pick(C.DMOVES,g('حركة الكاميرا')));z('dlens',pick(C.DLENS,g('العدسة')))}
  const h=g('التلامس');if(/قبل/.test(h))o.hit='before';else if(/بعد/.test(h))o.hit='after';const q=blank(g('أسئلة لهشام'));if(q&&!/^(مفيش|بدون|لا يوجد)/.test(q))o.ask=q;return o};
 const oX=C.splitExtra;C.splitExtra=P=>oX(P)+X.FMT(KIND);
 /* ---------- الأسئلة على الشاشة ---------- */
