@@ -91,13 +91,14 @@ const D=[
 [7,'يرفع إيديه','hands','يرفع ايده|يرفع ايديه|يرفع يديه|يرفع يده|يستسلم|ايديك فوق'],
 [7,'ينزّل إيديه','down','ينزل ايده|ينزل ايديه|ينزل يديه'],
 [0,'يقعد','sit','يقعد|يجلس|جالس|قاعد|جلس|يقعد علي كرسي'],
+[4,'يرمي عليه علبة','throw','يرمي|يحدف|يقذف|يطوح|يرميه|يحدفه|يرمي عليه'],
 ];
 export const VERBS=D.map(([c,n,o,k,x={}],i)=>({i,cat:c,n,do:o,keys:k.split('|'),x}));
 /* ---------- فهم الكلام المكتوب ---------- */
-export const norm=s=>s.replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[^\u0621-\u064A0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+export const norm=s=>s.replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/كونتر|كاونتير|كنتر|كوانتر/g,'كاونتر').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[^\u0621-\u064A0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const SKIP=new Set('من الي علي في عن ثم بعض حتي الى بـ هو هي قد كان ال'.split(' ').map(norm));
 /* أشكال الكلمة: من غير «ال» و«و» وحرف المضارعة («بيضحك» و«بخرج» و«هيضحك») */
-const forms=w=>{const o=new Set([w]);for(const p of['و','ف','ل','ب','ه','ح'])if(w.length>3&&w[0]===p)o.add(w.slice(1));for(const x of[...o]){if(x.startsWith('ال')&&x.length>4)o.add(x.slice(2));if(x.startsWith('ل')&&x[1]==='ل'&&x.length>4)o.add(x.slice(2))}for(const x of[...o])if(/^[يبتن]/.test(x)&&x.length>3)o.add('~'+x.slice(1));return o};
+const forms=w=>{const o=new Set([w]);for(const p of['و','ف','ل','ب','ه','ح'])if(w.length>3&&w[0]===p)o.add(w.slice(1));for(const x of[...o]){if(x.startsWith('ال')&&x.length>4)o.add(x.slice(2));if(x.startsWith('ل')&&x[1]==='ل'&&x.length>4)o.add(x.slice(2))}for(const x of[...o])if(/^[يبتنا]/.test(x)&&x.length>3&&!x.startsWith('ال'))o.add('~'+x.slice(1));return o};
 const same=(a,b)=>{for(const x of a)if(b.has(x))return true;return false};
 const toks=s=>norm(s).split(' ').filter(w=>w&&!SKIP.has(w)).map(forms);
 for(const v of VERBS)v.K=[v.n,...v.keys].map(k=>({t:toks(k.replace(/\(.*\)/,'')),L:norm(k).length}));
@@ -142,7 +143,8 @@ export function read(text,names,place={}){let cur=names[0].id,mood=null;const ou
   const strip=s=>{let n=' '+norm(s)+' ';for(const a of names)for(const k of a.keys)n=n.replace(new RegExp(' [وفبل]?(?:ال)?'+k+'[^ ]*','g'),' ');return n.replace(/ (عمو|عم|دكتور|الدكتور|دكتوره|الدكتوره|استاذ|مدام|د) /g,' ')};
   for(const raw of text.split(/\n+/)){const line=raw.replace(/^\s*[\d٠-٩]+\s*[-.):]*\s*/,'').trim();if(!line)continue;const R={line,cmds:[],bad:[]};out.push(R);
     const say=line.match(/[(«"“](.+?)[)»"”]\s*$/);let head=say?line.slice(0,say.index):line;
-    const ids=who(head);if(ids.length)cur=/ (عليه|عليها|له) /.test(' '+norm(head)+' ')&&ids.length>1?ids[ids.length-1]:ids[0];
+    const ids=who(head),H=' '+norm(head)+' ',on=names.filter(a=>a.keys.some(k=>new RegExp(' (علي|ناحيه|وش) (?:(?:عمو|عم|دكتور|الدكتور|مدام|استاذ) )?(?:ال)?'+k).test(H))).map(a=>a.id),subj=ids.filter(i=>!on.includes(i));
+    if(subj.length)cur=/ (عليه|عليها|له) /.test(H)&&subj.length>1?subj[subj.length-1]:subj[0];else if(on.includes(cur))cur=names.find(a=>!on.includes(a.id))?.id||cur;
     const nh=norm(head);if(/كامير|اكمير|كمير/.test(nh)||/^(زو+م|كلوز|لقطه|بان) /.test(nh+' ')){
       /* الجزء اللي بعد الكاميرا لو فيه فعل للشخصية: «تتابع فهيم وهو بيدخل» */
       const W=nh.split(' ');let k=W.findIndex((x,i)=>i&&/^(وهو|وهي|وهما)$/.test(x));let act='';if(k>0){act=W.slice(k+1).join(' ')}else{k=W.findIndex((x,i)=>i&&/^(ب?ي|جالس|قاعد|واقف)/.test(x)&&!/^(يقرب|يتابع|يتبع|يبعد|يلف|يمين|يد|يده)/.test(x)&&find(W.slice(i).join(' ')));if(k>0)act=W.slice(k).join(' ')}
@@ -150,11 +152,11 @@ export function read(text,names,place={}){let cur=names[0].id,mood=null;const ou
       if(!c&&!act){R.bad.push(cam)}else{const C={cam:c?c.c:'wide',who:cid[0]||cur};if(C.cam==='pan'&&cid[1])C.to=cid[1];if(/ببطء|براحه|بهدوء|بالراحه/.test(cam))C.dur=(c?.d||2)*1.8;if(/بسرعه|فجاه|مره واحده/.test(cam))C.dur=.5;R.cmds.push(C);if(!cid.length&&C.cam==='ots')R.ots=1}
       head=act;const ai=who(act);if(ai.length)cur=ai[0];else if(cid.length)cur=cid[0]}
     let body=strip(head);if(place.cname==='المكتب')body=body.replace(/ (ال)?مكتب(ه)? /g,' الكاونتر ');
-    const O=(place.objs||[]).map(n=>({n,t:toks(n)[0]})).filter(o=>o.t),tgt=(ids.length?ids:who(nh)).find(x=>x!==cur);
+    const O=(place.objs||[]).map(n=>({n,t:toks(n)[0]})).filter(o=>o.t),tgt=on.find(x=>x!==cur)||(ids.length?ids:who(nh)).find(x=>x!==cur);
     const cl=body.trim().split(/ (?:ثم|وبعدين|بعدين|وبعدها) | (?=و[يب][^ ]{2,})/).map(x=>x.trim()).filter(x=>toks(x).length);
-    for(const x of cl){const X=toks(x),ob=!/كاونتر/.test(x)&&O.find(o=>X.some(w=>same(w,o.t)||loose(w,o.t)));if(ob&&/(^| )[وف]?ب?([يت]روح|[يت]مشي|[يت]قف|[يت]قرب|[يت]قترب|[يت]وصل|[يت]صل|[يت]جري|[يت]تجه|واقف|واقفه|[يت]هرب|[يت]فتح|[يت]ستخبي|[يت]دخل) /.test(x+' ')&&!/كرسي/.test(ob.n)){R.cmds.push({who:cur,do:'goto',on:ob.n,...(/[يت]جري|[يت]هرب|بسرعه/.test(x)?{mode:'run'}:/يتسلل|يتسحب/.test(x)?{mode:'sneak'}:{})});continue}
+    for(const x of cl){const X=toks(x),ob=!/كاونتر/.test(x)&&O.find(o=>X.some(w=>same(w,o.t)||loose(w,o.t)));if(ob&&/(^| )[وف]?ب?([يتا]روح|[يتا]مشي|[يتا]قف|[يتا]قرب|[يتا]قترب|[يتا]وصل|[يتا]صل|[يتا]جري|[يتا]تجه|واقف|واقفه|[يتا]هرب|[يتا]فتح|[يتا]ستخبي|[يتا]دخل) /.test(x+' ')&&!/كرسي/.test(ob.n)){R.cmds.push({who:cur,do:'goto',on:ob.n,...(/[يتا]جري|[يتا]هرب|بسرعه/.test(x)?{mode:'run'}:/يتسلل|يتسحب/.test(x)?{mode:'sneak'}:{})});continue}
       const v=find(x);if(!v){R.bad.push(x);continue}if(v.do==='talk'){if(!say)continue;continue}if(v.x.g&&/^(?:و)?ب/.test(norm(x))&&!/^بي/.test(norm(x))&&toks(x).length===1){mood=v;R.mood=v.n;continue}
-      const c={who:cur,do:v.do,v:v.i};if(tgt)c.to_=tgt;if(v.do==='sit'&&!v.x.behind&&ob&&!/كرسي/.test(ob.n))c.on=ob.n;if(/ (ب?[يت]جري|جري|بسرعه) /.test(' '+x+' ')&&!/chase/.test(v.do))c.mode='run';if(/ (يتسلل|يتسحب|بهدوء) /.test(' '+x+' '))c.mode='sneak';R.cmds.push(c)}
+      const c={who:cur,do:v.do,v:v.i};if(tgt)c.to_=tgt;if(v.do==='sit'&&!v.x.behind&&ob&&!/كرسي/.test(ob.n))c.on=ob.n;if(/ (ب?[يتا]جري|جري|بسرعه) /.test(' '+x+' ')&&!/chase/.test(v.do))c.mode='run';if(/ (يتسلل|يتسحب|بهدوء) /.test(' '+x+' '))c.mode='sneak';R.cmds.push(c)}
     if(say){R.cmds.push({who:cur,do:'talk',say:say[1].trim(),dur:Math.max(1.5,say[1].trim().split(/\s+/).length/2),mood:mood?.x.g});mood=null}
     if(!R.cmds.length&&!R.mood&&!R.bad.length&&!cl.length&&ids.length)R.speaker=1}
   /* كاميرا «فوق الكتف» من غير اسم: تبقى من ورا اللي هيتكلم بعدها */
