@@ -299,7 +299,7 @@ body.big #jy.on{display:block}
  <button id="ssSave">💾 احفظ الصور في الموبايل<small>وبعدين ترفعها من المعرض في نفس المحادثة وتلصق البرومبت</small></button>
  <button id="ssNo">إلغاء</button></div></div>
 
-<script src="copyopt.js"></script><script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script><script src="scheme.js"></script>
 <script src="doll-dict.js"></script><script src="maket.js"></script><script src="three.min.js"></script><script src="place3d.js"></script><script src="exact.js"></script>
 <script>
 (function(){
@@ -731,6 +731,11 @@ function fightRule(){const FP=['mount','guard','punch','push','stagger','fallen'
  if(/glove|weapon|knife|stick|bat\b|gun|helmet|قفاز|جلف|سلاح|سكين|مطو|عصاي|عصا|مسدس|خوذ|ملاكم/.test(txt))return'';
  return'Everyone is bare-handed and in ordinary everyday clothes: no gloves, no boxing gloves, no weapons, no protective gear or special equipment.'}
 function goreRule(){return S.xkill||S.actors.some(a=>['dead','hurt'].includes(a.pose))?'Non-graphic staging: no blood, no visible wounds, no gore; the impact itself is implied, not shown.':''}
+/* 📐 السكيم: مكان كل واحد وبيبص فين متاخدين من الدمى نفسها، مش تخمين */
+function schFacts(){const keep=S.actors,L=S.snapA?S.snapA.actors:keep;S.actors=L;syncActors();applyCam();cam.updateMatrixWorld();scene.updateMatrixWorld();
+ const A=L.slice().sort((a,b)=>proj(a,1.2).x-proj(b,1.2).x),look=a=>{const vx=Math.sin((a.rot||0)*DEG),vz=Math.cos((a.rot||0)*DEG),t=A.filter(b=>b!==a).map(b=>{const x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||1;return[b,(x*vx+z*vz)/d]}).filter(q=>q[1]>.9).sort((p,q)=>q[1]-p[1])[0];return a.name+' '+facing(a)[0]+(t&&Math.abs(a.head||0)<20?', facing '+t[0].name:'')+(Math.abs(a.head||0)>=20?', head turned to their '+(a.head>0?'left':'right'):'')};
+ const r={frame:A.map(a=>a.name+' '+framePos(a)[0]).join('; '),look:A.map(look).join('; '),cast:A.map(a=>{const c=libChar(a),d=(a.desc||c&&c.look||'').trim().replace(/\s*\n\s*/g,' ');return a.name+': '+(d?d+'. ':'')+'Same face and clothes as in the attached first frame'+((a.ov||'').trim()?'. Intentional change: '+a.ov.trim():'')}).join('\n'),props:A.filter(a=>HOLD[a.hold]).map(a=>a.name+' holds '+HOLD[a.hold].en+' in the right hand').join('; ')};
+ S.actors=keep;syncActors();return r}
 function buildPrompts(){
  setTimeout(mrUi,0);stUi();
  if(S.move==='path'){if(S.camB)MOVES.path[1]=pathTxt()[0];else S.move='still'}
@@ -738,21 +743,21 @@ function buildPrompts(){
  const st=stateDesc(S.snapA,false);
  const img=`${ratioTxt()} cinematic film still, ${ss[0]}, ${an[0]}, ${ln[0]}. ${st[0]}${place?' Setting: '+place+'.':''} Lighting: ${lt[0]}. ${fightRule()?fightRule()+' ':''}${goreRule()?goreRule()+' ':''}Frozen moment right before the action begins: nobody is moving yet, no motion blur, no text.`;
  const arImg=`🖼️ الصورة: ${ss[1]}، ${an[1]}، ${ln[1]}.\n${st[1]}${pl.ar&&S.place!=='none'?'\nالمكان: '+pl.ar+'.':''}\nالإضاءة: ${lt[1]}.\nاللحظة قبل الحركة، محدش بيتحرك لسه.${fightRule()?'\n🥊 الكل بإيده فاضية وبلبس عادي: من غير قفازات ولا أسلحة ولا معدات، إلا لو كتبت غير كده.':''}`;
- const mv0=MOVES[S.move]||MOVES.still,lines=[],arl=[],movers=new Set();let lip=null,hit=false,events=0;
+ const mv0=MOVES[S.move]||MOVES.still,lines=[],arl=[],AC=[],DG=[],movers=new Set();let SC='',cutN=0;let lip=null,hit=false,events=0;
  const one=(k)=>{const s=S.steps[k]||{},A=ACTS[s.v||''];if(!s.a||!A||!s.v)return null;const t=nm(s.t)||'the other person';
   let e=A.en.replace('{a}',nm(s.a)).replace('{t}',t);if(s.x)e+=', '+s.x.trim();if(A.mv)movers.add(s.a);if(A.lip)lip=s.a;if(A.hit)hit=true;events++;
   return[e+'.',`${nm(s.a)} ${A.ar}${A.t&&s.t?' '+nm(s.t):''}${s.x?' ('+s.x+')':''}.`]};
- const r1=one('start');if(r1){lines.push(r1[0]);arl.push('١. '+r1[1])}
+ const r1=one('start');if(r1){lines.push(r1[0]);AC.push(r1[0]);arl.push('١. '+r1[1])}
  const split=hit&&S.steps.contact.cut!==false;let cutAt=lines.length;
  const md=split?0:rd1(mvDelay()),mv=md?[mv0[0]+'، ثابتة أول '+md+' ث وبعدين تتحرك',mvEnTxt()]:mv0;
- if(split){lines.push('The shot ends just before contact; the impact is not shown, only heard on the cut.');arl.push('٢. اللقطة بتقف قبل التلامس بلحظة، والضربة بتتسمع على القطع.');cutAt=lines.length}
+ if(split){lines.push('The shot ends just before contact; the impact is not shown, only heard on the cut.');arl.push('٢. اللقطة بتقف قبل التلامس بلحظة، والضربة بتتسمع على القطع.');cutAt=lines.length;cutN=AC.length}
  else if(hit){lines.push('Contact happens quickly and clearly.');arl.push('٢. التلامس بيبان بسرعة.')}
- [['react','٣. '],['doer','٤. '],['witness','٥. ']].forEach(([k,n])=>{const r=one(k);if(r){lines.push(r[0]);arl.push(n+r[1])}});
+ [['react','٣. '],['doer','٤. '],['witness','٥. ']].forEach(([k,n])=>{const r=one(k);if(r){lines.push(r[0]);AC.push(r[0]);arl.push(n+r[1])}});
  const xl=(S.extra||'').split('\n').map(x=>x.trim()).filter(x=>x&&!isCam(x));
  const xe=x=>(S.xen||{})[x]||x.replace(/[.،]+$/,'');
- if(xl.length&&S.xmode==='state'){lines.push('Already true from the first frame and continuing through the shot: '+xl.map(xe).join('; ')+'. This simply continues naturally; no new action starts, nobody changes place.');arl.push('📌 من أول اللقطة: '+xl.join('، و'))}
- else if(xl.length){const sp=split?null:tsSpans(xl);lines.push('Then, in this exact order'+(sp?' and timing':'')+': '+xl.map((x,i)=>(i+1)+') '+(sp&&sp[i]?'['+sp[i][0]+'s to '+sp[i][1]+'s] ':'')+xe(x)).join('; ')+'.');if(xl.some(x=>/punch|slap|kick|stab|shoot|strangl|kill|attack|hits|push|shove|drives the head/i.test(xe(x))))lines.push('Any hit is cut just before contact: the impact is implied and heard, not shown.');arl.push('✍️ حركاتك: '+xl.map((x,i)=>x+(sp&&sp[i]?' (من '+sp[i][0]+' لـ '+sp[i][1]+' ث)':'')).join('، ثم '))}
- if(S.say&&S.say.length){lines.push('Spoken dialogue in Egyptian Arabic, lip-synced to the speaker only, everyone else keeps their mouth closed: '+S.say.map(x=>x.who+' says "'+x.t+'"').join('; then ')+'.');arl.push('💬 '+S.say.map(x=>x.who+': «'+x.t+'»').join('، وبعدها '))}
+ if(xl.length&&S.xmode==='state'){SC='Already true from the first frame, and it simply continues: '+xl.map(xe).join('; ')+'.';lines.push('Already true from the first frame and continuing through the shot: '+xl.map(xe).join('; ')+'. This simply continues naturally; no new action starts, nobody changes place.');arl.push('📌 من أول اللقطة: '+xl.join('، و'))}
+ else if(xl.length){const sp=split?null:tsSpans(xl);xl.forEach((x,i)=>AC.push((sp&&sp[i]?'['+sp[i][0]+'-'+sp[i][1]+'s] ':'')+String(xe(x)).replace(/\.$/,'')+'.'));lines.push('Then, in this exact order'+(sp?' and timing':'')+': '+xl.map((x,i)=>(i+1)+') '+(sp&&sp[i]?'['+sp[i][0]+'s to '+sp[i][1]+'s] ':'')+xe(x)).join('; ')+'.');if(xl.some(x=>/punch|slap|kick|stab|shoot|strangl|kill|attack|hits|push|shove|drives the head/i.test(xe(x))))lines.push('Any hit is cut just before contact: the impact is implied and heard, not shown.');arl.push('✍️ حركاتك: '+xl.map((x,i)=>x+(sp&&sp[i]?' (من '+sp[i][0]+' لـ '+sp[i][1]+' ث)':'')).join('، ثم '))}
+ if(S.say&&S.say.length){S.say.forEach(x=>DG.push(x.who+' says: "'+x.t+'"'));lines.push('Spoken dialogue in Egyptian Arabic, lip-synced to the speaker only, everyone else keeps their mouth closed: '+S.say.map(x=>x.who+' says "'+x.t+'"').join('; then ')+'.');arl.push('💬 '+S.say.map(x=>x.who+': «'+x.t+'»').join('، وبعدها '))}
  let endEn='',endAr='';
  if(S.steps.end.auto&&S.snapB){const d=stateDesc(S.snapB,true);endEn='Ending state: '+d[0];endAr='٦. الوضع الأخير: '+d[1].replace(/\n/g,' ')}
  if(S.steps.end.x){endEn+=(endEn?' ':'Ending state: ')+S.steps.end.x.trim()+'.';endAr+=(endAr?' ':'٦. الوضع الأخير: ')+S.steps.end.x}
@@ -760,10 +765,11 @@ function buildPrompts(){
  if(lip){lines.push(`Only ${nm(lip)}'s mouth moves while speaking; everyone else keeps their mouth closed and reacts with eyes and body.`);arl.push(`👄 شفايف ${nm(lip)} بس اللي بتتحرك، والباقيين بقهم مقفول.`)}
  const tail=' Keep identities, wardrobe and lighting consistent. Stable motion, natural physics.'+(fightRule()?' '+fightRule():'')+(goreRule()?' '+goreRule():'');
  let mot,ar;
- if(split&&lines.length>cutAt){const dA=2,dB=Math.max(2,S.dur);
-  mot=`SHOT A (${dA}s): ${mv[1]} Starting exactly from the first frame. ${lines.slice(0,cutAt).join(' ')}${tail}
-
-SHOT B (${dB}s): ${mv[1]} Same location, lighting and positions, starting a split second after the impact. ${lines.slice(cutAt).join(' ')}${tail}`;
+ const SF=schFacts(),SX=CORE.sch,SB=(no,t0,t1,o)=>SX.block(Object.assign({scene:SC,size:ss[0],angle:an[0],frame:SF.frame,lens:ln[0],move:mv[1],gaze:SF.look},o),no,t0,t1),
+  SH=d=>`[FORMAT] ${d} seconds, ${ratioTxt()}, real-time speed. Start exactly from the attached first frame.\n[STYLE] same art style as the attached first frame\n[CAST + WARDROBE]\n${SF.cast}\n${place?'[PLACE] '+place+'\n':''}[LIGHT] ${lt[0]}\n${SF.props?'[PROPS] '+SF.props+'\n':''}\n`,
+  SR=one=>'\n'+SX.RULES({one})+(fightRule()?'\n- '+fightRule():'')+(goreRule()?'\n- '+goreRule():''),EN1=endEn.replace(/^Ending state: /,'');
+ if(split&&AC.length>=cutN){const dA=2,dB=Math.max(2,S.dur);
+  mot=SH(dA+dB)+SB('A',0,dA,{start:'exactly the attached first frame',acts:AC.slice(0,cutN),end:SX.CUTB,sound:'the impact is heard exactly on the cut'})+'\n'+SB('B',dA,dA+dB,{scene:'',start:SX.CUTA+'. Same place, light and positions',acts:AC.slice(cutN),end:EN1,say:DG})+SR(0);
   const ia=arl.findIndex(x=>x.startsWith('٢.'))+1;
   ar=arImg+`
 
@@ -772,7 +778,7 @@ SHOT B (${dB}s): ${mv[1]} Same location, lighting and positions, starting a spli
 `+arl.slice(0,ia).join('\n')+`
 لقطة ب (${dB} ثواني): بتبدأ بعد الضربة بلحظة
 `+arl.slice(ia).join('\n');}
- else{mot=`${S.dur}-second shot. ${mv[1]} Starting exactly from the first frame. ${lines.join(' ')}${tail}`;
+ else{mot=SH(S.dur)+SB(1,0,S.dur,{start:'exactly the attached first frame',acts:AC,end:EN1,say:DG})+SR(1);
   ar=arImg+`
 
 🎬 الحركة (${S.dur} ثواني، الكاميرا ${mv[0]}):
@@ -780,7 +786,7 @@ SHOT B (${dB}s): ${mv[1]} Same location, lighting and positions, starting a spli
  $('pImg').value=img;$('pMot').value=mot;$('pAr').value=ar;
  if(S.snapB){const sb=stateDesc(S.snapB,true);$('pImgB').value=`${ratioTxt()} cinematic film still, ${ss[0]}, ${an[0]}, ${ln[0]}. ${sb[0]}${place?' Setting: '+place+'.':''} Lighting: ${lt[0]}. Final frame of the shot: the action has just finished, everyone holds this end position, no motion blur, no text.`;$('imgBWrap').style.display='block'}else{$('pImgB').value='';$('imgBWrap').style.display='none'}
  // تحذيرات قواعد «معركة»
- const w=[];if(movers.size>2)w.push(`في ${movers.size} بيتحركوا في نفس اللقطة. خليهم اتنين بس، والباقي ثابت أو في لقطة لوحده.`);
+ const w=[];if(!/غضب|زعل|حزن|حزين|خوف|خايف|توتر|قلق|فرح|مبسوط|سخر|هادي|هدوء|مندهش|صدم|يضحك|يبتسم|يعيط|عصبي/.test([S.extra,...Object.values(S.steps).map(x=>x&&x.x||'')].join(' ')))w.push('إحساس الشخصيات مش مكتوب، والذكاء الاصطناعي هيخمّنه. اكتبه في الملاحظات، مثال: فهيم غضبان.');if(movers.size>2)w.push(`في ${movers.size} بيتحركوا في نفس اللقطة. خليهم اتنين بس، والباقي ثابت أو في لقطة لوحده.`);
  if(!split&&events>=3&&S.dur<=4)w.push('خطوات كتير على لقطة '+S.dur+' ثواني. قسّمها: لقطة للضربة (خطوة 1) ولقطة لردود الأفعال والوضع الأخير.');
  if(events>=3&&S.dur<=2)w.push('لقطة ثانيتين تشيل حدث واحد بس.');
  if(hit&&S.steps.contact.cut===false)w.push('إظهار التلامس بيشوّه الإيدين غالبًا. الأفضل القطع قبله والضربة تتسمع.');
@@ -1071,7 +1077,7 @@ if(HO){$('shotBar').style.display='block';$('doneBar').style.display='none';$('s
  $('backShot').onclick=async()=>{let auto='';
   {const a=await autoSnaps();if(a)auto='صورة '+a}
   buildPrompts();const a=await thumb(fullOf('A'),900),b=S.snapB?await thumb(fullOf('B'),900):'';
-  const split=/^SHOT A/.test($('pMot').value);const r={back:HO.back,i:HO.i,a,b,poseA:poseBlock('A'),poseB:S.snapB?poseBlock('B'):'',mot:$('pMot').value,mvEn:mvEnTxt(),diff:backDiff(),vid:mrFresh()?{id:S.mref.id,dur:S.mref.dur,txt:refTxt()}:null,state:JSON.stringify(Object.assign({},S,{snapA:S.snapA,snapB:S.snapB}))};
+  const split=/^SHOT A/m.test($('pMot').value);const r={back:HO.back,i:HO.i,a,b,poseA:poseBlock('A'),poseB:S.snapB?poseBlock('B'):'',mot:$('pMot').value,mvEn:mvEnTxt(),diff:backDiff(),vid:mrFresh()?{id:S.mref.id,dur:S.mref.dur,txt:refTxt()}:null,state:JSON.stringify(Object.assign({},S,{snapA:S.snapA,snapB:S.snapB}))};
   try{localStorage.setItem('hs_dir_return',JSON.stringify(r));localStorage.removeItem('hs_dir_handoff')}catch(e){toast('⚠️ المساحة مليانة، جرّب تمسح لقطات محفوظة قديمة');return}
   if(auto&&!split)toast('اتصوّرت '+auto+' تلقائي بنفس الكاميرا والإضاءة ✓',2500);if(split)toast('البرومبت متقسم لقطتين (قبل وبعد الضربة)، فكّر تقسم اللقطة في الاستوديو',3500);location.href=HO.back};
  $('cancelShot').onclick=()=>{try{localStorage.removeItem('hs_dir_handoff')}catch(e){}location.href=HO.back};}
