@@ -6,12 +6,15 @@ const A=window.ADM_PRO,F=window.ADM_FRAMES,isPro=A.isPro,DIR=A.DIR,cl=(a,b=0,c=1
 const dk=()=>P.pro&&DIR[P.pro.d]?P.pro.d:'studio',PRO_M={pro:1,carousel:1,chat:1,menu:1,chart:1};
 
 /* ===== 🎥 انتقالات جديدة ===== */
-Object.assign(TRANS,{'p-dive':'احترافي: غوص بالزوم','p-whip':'احترافي: لفّة كاميرا سريعة','p-iris':'احترافي: دايرة بتفتح','p-push':'احترافي: زقّة جنب بعمق','p-split':'احترافي: نصّين بيتفتحوا'});
+Object.assign(TRANS,{'p-dive':'احترافي: غوص بالزوم','p-whip':'احترافي: لفّة كاميرا سريعة','p-iris':'احترافي: دايرة بتفتح','p-push':'احترافي: زقّة جنب بعمق','p-split':'احترافي: نصّين بيتفتحوا','p-stack':'احترافي: دفع من تحت','p-grain':'احترافي: تحلل حبيبات','p-beat':'احترافي: ومضات على الإيقاع'});
 const keepV=$('scTrans').value;fillSelect($('scTrans'),TRANS);$('scTrans').value=keepV;
-const _cp=comp;comp=function(x,a,b,p,type,w,h,seed){if(!/^p-(dive|whip|iris|push|split)$/.test(type))return _cp(x,a,b,p,type,w,h,seed);
+const _cp=comp;comp=function(x,a,b,p,type,w,h,seed){if(!/^p-(dive|whip|iris|push|split|stack|grain|beat)$/.test(type))return _cp(x,a,b,p,type,w,h,seed);
  const e=io(p),q=A.curPal(),at=(k,s,al,dx,dy)=>{if(al<=0)return;x.save();x.globalAlpha=al;x.translate(w/2+(dx||0),h/2+(dy||0));x.scale(s,s);x.drawImage(k,-w/2,-h/2,w,h);x.restore()};
  x.save();x.fillStyle=q.bg;x.fillRect(0,0,w,h);
- if(type==='p-dive'){at(b,.82+.18*eo(p),1);const s=1+2.2*e*e,al=1-cl((p-.35)/.5);at(a,s,al);if(al>0)at(a,s*1.05,al*.35)}
+ if(type==='p-stack'){const s=1-.08*e;at(a,s,1);x.fillStyle='rgba(0,0,0,'+(.45*e)+')';x.fillRect(0,0,w,h);x.drawImage(b,0,h*(1-e),w,h)}
+ else if(type==='p-grain'){x.drawImage(a,0,0,w,h);const n=18,cw2=w/n,m=Math.ceil(h/cw2);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const r=Math.abs(Math.sin(i*12.9898+j*78.233+seed)*43758.5453)%1;if(r<e*1.02){const sx=i*cw2,sy=j*cw2;x.save();x.beginPath();x.rect(sx,sy,cw2+1,cw2+1);x.clip();x.drawImage(b,0,0,w,h);x.restore()}}}
+ else if(type==='p-beat'){x.drawImage(p<.5?a:b,0,0,w,h);const f=Math.abs(Math.sin(p*Math.PI*3));x.fillStyle='rgba(255,255,255,'+(.8*f*f)+')';x.fillRect(0,0,w,h)}
+ else if(type==='p-dive'){at(b,.82+.18*eo(p),1);const s=1+2.2*e*e,al=1-cl((p-.35)/.5);at(a,s,al);if(al>0)at(a,s*1.05,al*.35)}
  else if(type==='p-whip'){const d=seed%2?1:-1,X=e*w*d,bl=Math.sin(Math.PI*p)*w*.09,put=(o,al)=>{x.globalAlpha=al;x.drawImage(a,-X+o,0,w,h);x.drawImage(b,w*d-X+o,0,w,h)};put(0,1);for(const o of[-1,-.66,-.33,.33,.66,1])put(o*bl,.2)}
  else if(type==='p-iris'){at(a,1+.08*e,1);const r=e*Math.hypot(w,h)*.56;x.beginPath();x.arc(w/2,h*.46,r*1.05+w*.012,0,7);x.fillStyle=q.acc;x.fill();x.beginPath();x.arc(w/2,h*.46,r,0,7);x.clip();at(b,1.1-.1*e,1)}
  else if(type==='p-push'){const d=seed%2?1:-1;at(a,1-.12*e,1,-e*w*.45*d);x.fillStyle=`rgba(0,0,0,${.35*e})`;x.fillRect(0,0,w,h);x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=w*.05;x.drawImage(b,(1-e)*w*1.06*d,0,w,h)}
@@ -34,7 +37,8 @@ const TS={studio:['p-rise','p-iris','p-dive'],swiss:['p-block','p-whip','p-split
 const MO={calm:['هادية','انتقال واحد ناعم'],cine:['سينمائية','تقريب وابتعاد وانتقالات متنوعة'],hot:['حماسية','تقريب خاطف وانتقالات سريعة']};
 const READ={pro_list:1,pro_steps:1,pro_menu:1,pro_bars:1,pro_chat:1,pro_vs:1,pro_ui:1};
 function camFor(s,i,n,hot){const k=s.layout;if(k==='pro_end')return'push';if(READ[k])return s.dur>3&&!hot?'pull':'push';if(k==='pro_num')return hot?'impact':'crash';if(i===0)return hot?'crash':'push';const L=hot?['crash','panL','freeze','panR','impact']:['pull','panL','push','crane','panR'];return L[(i-1)%L.length]}
-function trFor(i,n,hot){const T=TS[dk()];if(i===n-1)return T[0];return hot?[T[2],T[1],T[0]][(i-1+3)%3]:T[(i-1+3)%3]}
+const T2={studio:'p-grain',swiss:'p-stack',noir:'p-grain',paper:'p-stack',glass:'p-grain',girih:'p-stack'};
+function trFor(i,n,hot){const B=TS[dk()],T=[B[0],hot?'p-beat':T2[dk()],B[2]];if(i===n-1)return T[0];return hot?[T[2],T[1],T[0]][(i-1+3)%3]:T[(i-1+3)%3]}
 function direct(){const M=P.motion;if(!M||P.mode==='carousel')return;const S=P.scenes,n=S.length,key=M+'|'+dk(),sg=DIR[dk()].tr;S.forEach((s,i)=>{if(!isPro(s))return;const calm=M==='calm',nk=key+'|'+i+'/'+n+'|'+s.layout,fresh=s.mk!==nk;if(fresh)s.mk=nk;if(!s.mc&&fresh)s.cam=calm?'none':camFor(s,i,n,M==='hot');if(s.mt)s.trans=s.mt;else if(fresh||s.trans===sg)s.trans=calm?sg:trFor(i,n,M==='hot')})}
 $('scTrans').onchange=(o=>e=>{o(e);const s=curScene();if(s&&isPro(s)){s.mt=e.target.value;save()}})($('scTrans').onchange);
 $('scCam').onchange=(o=>e=>{o(e);const s=curScene();if(s&&isPro(s)){s.mc=1;save();const a=startOf(cur.scene);playFrom(a,{endT:a+s.dur})}})($('scCam').onchange);
