@@ -2169,6 +2169,8 @@ let SS=null;
 function sendSheet(title,text,getFiles){SS={text,getFiles};$('ssT').textContent=title;
  $('ssShareS').textContent=getFiles?(text?'الصور والبرومبت مع بعض (البرومبت منسوخ كمان لو ما ظهرش)':'الصورة بس'):'البرومبت لوحده';
  $('ssSave').style.display=getFiles?'block':'none';$('ssCopy').style.display=text?'block':'none';$('sendSheet').style.display='flex'}
+/* مراجعة بالعربي قبل نسخ أي برومبت حركة، وبعد الموافقة بيتنسخ الإنجليزي */
+function arFirst(go){buildPrompts();const X=CORE.sch,o=X.sheet('<b>👀 راجع اللقطة بالعربي</b><div style="'+X.PRE+'">'+CORE.esc($('pAr').value)+'</div>'+($('warn').style.display==='block'?'<div style="color:#fcd34d;margin-top:6px">'+$('warn').innerHTML+'</div>':'')+'<button class="p" data-af="ok" style="width:100%;margin-top:10px">✓ موافق، كمّل بالإنجليزي</button><button data-af="x" style="width:100%;margin-top:8px">✏️ أرجع أعدّل</button>','#10b981');o.onclick=e=>{const b=e.target.closest('[data-af]');if(e.target===o||b&&b.dataset.af==='x'){o.remove();return}if(b){o.remove();go()}}}
 const ssClose=()=>{$('sendSheet').style.display='none'};
 $('ssNo').onclick=ssClose;$('sendSheet').onclick=e=>{if(e.target.id==='sendSheet')ssClose()};
 $('ssCopy').onclick=async()=>{ssClose();await CORE.copy(SS.text,'اتنسخ ✓ الصقه في نفس المحادثة')};
@@ -2187,9 +2189,9 @@ $('cpImgB').onclick=()=>{buildPrompts();sendSheet('🖼️ برومبت صورة
 /* 🚀 للتنفيذ: اللقطة والفيديو وأمر المنصة من مكان واحد */
 $('exShot').onclick=async()=>{if(!S.snapA)await snap('A');$('cpImg').click()};
 $('exVid').onclick=()=>{document.querySelector('#tabs [data-p=shot]').click();$('mrRec').scrollIntoView({block:'center'});$('mrRec').click()};
-$('exFlow').onclick=()=>{buildPrompts();const d=S.dur<=4?4:S.dur<=6?6:8;CORE.copy('GOOGLE FLOW, Frames to Video, '+S.ratio+', '+d+' seconds.\nStart frame: the attached image of the real characters in the start pose.'+(S.snapB?'\nEnd frame: the attached image of the same characters in the end pose.':'')+'\n\n'+$('pMot').value,'اتنسخ أمر Flow ✓ ارفع صورة البداية بالشخصيات'+(S.snapB?' والنهاية':'')+' والصقه')};
+$('exFlow').onclick=()=>arFirst(()=>{const d=S.dur<=4?4:S.dur<=6?6:8;CORE.copy('GOOGLE FLOW, Frames to Video, '+S.ratio+', '+d+' seconds.\nStart frame: the attached image of the real characters in the start pose.'+(S.snapB?'\nEnd frame: the attached image of the same characters in the end pose.':'')+'\n\n'+$('pMot').value,'اتنسخ أمر Flow ✓ ارفع صورة البداية بالشخصيات'+(S.snapB?' والنهاية':'')+' والصقه')});
 const seedTxt=v=>'SEEDANCE, '+S.ratio+', '+mrDur()+' seconds.\nUse the attached image of the real characters as the first frame.\n\n'+(v?refTxt()+'\n\n':'')+$('pMot').value;
-$('exSeed').onclick=()=>{buildPrompts();const v=mrBlob&&mrFresh();CORE.copy(seedTxt(v),v?'اتنسخ أمر Seedance ✓ ارفع معاه صورة البداية وفيديو الحركة':'اتنسخ أمر Seedance ✓ (من غير فيديو حركة: صدّره الأول لو عايزه مرجع)')};
+$('exSeed').onclick=()=>arFirst(()=>{const v=mrBlob&&mrFresh();CORE.copy(seedTxt(v),v?'اتنسخ أمر Seedance ✓ ارفع معاه صورة البداية وفيديو الحركة':'اتنسخ أمر Seedance ✓ (من غير فيديو حركة: صدّره الأول لو عايزه مرجع)')});
 /* 🗣️ تطبيق خارجي يترجم الكلام لخطوات بلغة المحرك */
 const exAskTxt=t=>'أنت مترجم لمحرك دمى بسيط. حوّل المشهد لخطوات بالترتيب. القواعد:\n- سطر لكل حركة، فعل واحد بس: «الاسم + الفعل + الشخص أو الحاجة».\n- الأسماء بالظبط: '+S.actors.map(a=>a.name).join('، ')+'. متضيفش أشخاص.\n- الأفعال من القايمة دي بس (لو الحركة مش فيها، خد أقرب فعل): '+DD.VERBS.map(v=>v[2].split('|')[0]).join('، ')+'.\n- الحاجات: '+DD.OBJS.map(o=>o[1].split('|')[0]).join('، ')+'، كاونتر، كرسي.\n- الأماكن بالكلمات دي: ورا، قدام، جنب، على.\n- رد بالسطور بس، من غير ترقيم ولا شرح.\n\nالمشهد: '+t;
 $('exAsk').onclick=()=>{const t=$('scTxt').value.trim();if(!t){toast('اكتب المشهد الأول');return}const q=exAskTxt(t)+'\nالحوار سيبه بين قوسين جوه سطر صاحبه، مثال: عمو فهيم يزعق (فين الدوا؟).';CORE.send?CORE.send(q):CORE.copy(q,'اتنسخ ✓')};
@@ -2227,8 +2229,8 @@ $('edEnd').onclick=async()=>{playing++;edKeep();const{F,o,fr}=ED,L=F.length-1,ch
  for(const[w,i,n]of[['A',0,0],['B',L,1]])if(ch(i)){S.actors=edCl(F[i]);syncActors();req();await snap(w);S['snap'+w].run=run[n]}
  S.actors=edCl(F[L]);syncActors();req();ED=null;$('edOn').style.display='none';$('edBar').style.display='';save();renderAll();buildPrompts();mrUi();toast(any?'اتحفظ التعديل ✓':'مفيش تغيير',2500)};
 document.addEventListener('click',e=>{if(!ED)return;const b=e.target.closest('button');if(b&&b.matches('#runAct,#runState,#playX,#mrPlay,#mrRec,#scGo,[data-sc],#exOne,#exAll,#exShot,#exVid,#exFlow,#exSeed,#doneBtn,#bigDone,#newShot,#qGo,#cpImg,#cpImgB,#cpMot,#bUndo,#bRedo,#bigUndo,#gemGo')){e.preventDefault();e.stopPropagation();toast('دوس «✅ خلصت التعديل» الأول')}},true);
-$('cpMot').onclick=()=>{buildPrompts();sendSheet('🎬 برومبت الحركة',$('pMot').value,null)};
-$('cpBoth').onclick=()=>{buildPrompts();const t='IMAGE (first frame):\n'+$('pImg').value+($('pImgB').value?'\n\nIMAGE (last frame):\n'+$('pImgB').value:'')+'\n\nMOTION:\n'+$('pMot').value;sendSheet('📦 كل البرومبتات',t,S.snapA?async()=>(await snapFiles('A',false)).concat(S.snapB?await snapFiles('B',false):[]):null)};
+$('cpMot').onclick=()=>arFirst(()=>sendSheet('🎬 برومبت الحركة',$('pMot').value,null));
+$('cpBoth').onclick=()=>arFirst(()=>{const t='IMAGE (first frame):\n'+$('pImg').value+($('pImgB').value?'\n\nIMAGE (last frame):\n'+$('pImgB').value:'')+'\n\nMOTION:\n'+$('pMot').value;sendSheet('📦 كل البرومبتات',t,S.snapA?async()=>(await snapFiles('A',false)).concat(S.snapB?await snapFiles('B',false):[]):null)});
 $('shA').onclick=()=>{if(needSnap('A'))sendSheet('📸 صورة البداية (الدمى)',null,()=>snapFiles('A',false))};
 $('shB').onclick=()=>{if(needSnap('B'))sendSheet('📸 صورة النهاية (الدمى)',null,()=>snapFiles('B',false))};
 

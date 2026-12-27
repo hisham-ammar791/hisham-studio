@@ -137,7 +137,7 @@ THE PROMPT MUST COVER, in this order, in rich concrete visual language:
 Rules: no vague words like "beautiful" or "amazing" alone; every phrase must be visual and specific. Correct anatomy, no extra fingers, no distorted faces, no misspelled text, no watermark.
 
 WRITE IT AS ORGANIZED LINES, one item per line, no paragraph: [FORMAT] [STYLE] [SUBJECT + CLOTHES] [PLACE] [LIGHT] [PROPS] SIZE: ANGLE: FRAME (who or what is left, right, front, back): LENS: EMOTION: LOOK (who looks at what): POSE: [RULES] nothing that is not written may appear.
-DO NOT GUESS: if anything important is unclear, return ONLY short numbered questions in Egyptian Arabic, and write the prompt after my answers. Otherwise return ONLY the final prompt, nothing else.`;
+DO NOT GUESS: if anything important is unclear, return ONLY short numbered questions in Egyptian Arabic, and write the prompt after my answers. When everything is clear, FIRST show me the whole prompt in simple Egyptian Arabic for review and stop. Only after I reply «موافق», return the same prompt in English, nothing else.`;
  const D=Math.max(1,parseInt(s.dur)||8),aud={fx:'Natural sound effects and ambience that match the action (describe them).',music:'Background music only (describe genre, tempo and mood), no speech.',dlg:'Spoken line, said exactly as written, in '+s.lang+', lip-synced, by the correct person: "'+(s.dlg||'')+'". Plus matching ambience.',none:'No audio.'}[s.aud];
  return `You are a world-class team: film director, cinematographer, lighting designer, editor and sound engineer, working at the level of the best international productions.
 
@@ -156,7 +156,7 @@ The [CAST + WARDROBE], [PLACE] and [LIGHT] lines must describe exactly what is i
 AVOID line at the end: morphing, face or outfit changes, flicker, extra limbs, distorted hands, warped text, sudden cuts, watermark.
 If ${D} seconds is longer than this tool can generate in one clip, split it into consecutive parts (PART 1, PART 2…), each within the tool's limit, each starting from the last frame of the previous part, with the same preservation block repeated in every part.
 
-If something is unclear, return ONLY your numbered questions. Otherwise return ONLY the final prompt (or the parts), nothing else.`}
+If something is unclear, return ONLY your numbered questions. When everything is clear, FIRST show me the whole prompt in simple Egyptian Arabic for review and stop. Only after I reply «موافق», return the same prompt in English, nothing else.`}
 const files=()=>img?[C.dataFile(img,(imgName||'image').replace(/\.[^.]+$/,''))]:[];
 $('ask').onclick=()=>{if(md==='vid'&&!img&&!confirm('مفيش صورة. أكتب برومبت فيديو من الوصف بس؟'))return;if(!$('req').value.trim()&&!img){alert('اكتب طلبك أو ارفع صورة');return}save();C.sendFiles(meta(),files())};
 $('cpAsk').onclick=()=>C.copy(meta(),'اتنسخ الطلب ✓ الصقه في Gemini أو ChatGPT'+(img?' مع الصورة':''));
