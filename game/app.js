@@ -33,7 +33,7 @@ btns('ct',CATS.map((c,i)=>[c,i]),k=>{cat=+k;$('fq').value='';vb()});$('fq').onin
 btns('wh',[['بعد اللي قبلها',''],['في نفس الوقت','1']],k=>with_=!!k);btns('md',[['يمشي','walk'],['يجري','run'],['يتخفّى','sneak']],k=>mode=k);
 btns('cm',CAMV.map(v=>[v.n,v.c]),k=>push({cam:k,who}));
 /* سرعة المشهد كله (حركة وإشارات وكلام)، بتمشي على المشهد المكتوب والمتصوّر */
-const rate=()=>({slow:.55,fast:1.1})[W().rate]||.75;
+const rate=()=>({slow:.7,fast:1.35})[W().rate]||1;
 btns('sp',[['🐢 بطيء','slow'],['🚶 طبيعي',''],['⚡ سريع','fast']],k=>{W().rate=k;save();T=0;play=w.end>0});
 btns('sy',[['عادية',''],['هادية','calm'],['سريعة','fast'],['مهزوزة','shaky']],k=>{W().style=w.style=k;w.build();save();needs()});
 /* ---------- بناء المكان والشخصيات ---------- */

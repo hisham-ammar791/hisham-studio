@@ -96,7 +96,7 @@ const D=[
 ];
 export const VERBS=D.map(([c,n,o,k,x={}],i)=>({i,cat:c,n,do:o,keys:k.split('|'),x}));
 /* ---------- فهم الكلام المكتوب ---------- */
-export const norm=s=>s.replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/كونتر|كاونتير|كنتر|كوانتر/g,'كاونتر').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[^\u0621-\u064A0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+export const norm=s=>s.replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/كونتر|كاونتير|كنتر|كوانتر/g,'كاونتر').replace(/(^| )([وبل]?(?:ال)?)(مسدسه|مسدسا|مسدسك|سلاحه|سلاحك|سلاحا|سلاح|طبنجته|طبنجه)(?= |$)/g,'$1$2مسدس').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[^\u0621-\u064A0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const SKIP=new Set('من الي علي في عن ثم بعض حتي الى بـ هو هي قد كان ال'.split(' ').map(norm));
 /* أشكال الكلمة: من غير «ال» و«و» وحرف المضارعة («بيضحك» و«بخرج» و«هيضحك») */
 const forms=w=>{const o=new Set([w]);for(const p of['و','ف','ل','ب','ه','ح'])if(w.length>3&&w[0]===p)o.add(w.slice(1));for(const x of[...o]){if(x.startsWith('ال')&&x.length>4)o.add(x.slice(2));if(x.startsWith('ل')&&x[1]==='ل'&&x.length>4)o.add(x.slice(2))}for(const x of[...o])if(/^[يبتنا]/.test(x)&&x.length>3&&!x.startsWith('ال'))o.add('~'+x.slice(1));return o};
@@ -164,7 +164,11 @@ export function read(text,names,place={}){let cur=names[0].id,mood=null;const ou
     for(const x of cl){const X=toks(x),ob=!/كاونتر/.test(x)&&O.find(o=>X.some(w=>same(w,o.t)||loose(w,o.t)));if(ob&&/(^| )[وف]?ب?([يتا]روح|[يتا]مشي|[يتا]قف|[يتا]قرب|[يتا]قترب|[يتا]وصل|[يتا]صل|[يتا]جري|[يتا]تجه|واقف|واقفه|[يتا]هرب|[يتا]فتح|[يتا]ستخبي|[يتا]دخل) /.test(x+' ')&&!/كرسي/.test(ob.n)){R.cmds.push({who:cur,do:'goto',on:ob.n,...(speed(x)?{mode:speed(x)}:{})});continue}
       /* الرمي بأي صيغة: رمى، يرميها، ويقذفها، بقذف، هيحدفه */
       const nx=' '+norm(x)+' ',thr=/ [وف]?[هبح]?[يتا]?(قذف|رمي|حدف|طوح)(ها|ه|هم)? /.test(nx);
-      const v=thr?VERBS.find(v=>v.do==='throw'):find(x);if(!v){R.bad.push(x);continue}if(v.do==='talk'){if(!say)continue;continue}if(v.x.g&&/^(?:و)?ب/.test(norm(x))&&!/^بي/.test(norm(x))&&toks(x).length===1){mood=v;R.mood=v.n;continue}
+      /* «يدفع الباب» = يدخل، مش يدفع فلوس */
+      if(/ [وف]?[هبح]?[يتا]?(دفع|فتح|زق) (ال)?باب /.test(nx)){if(!/(دخل|خرج)/.test(norm(head)))R.cmds.push({who:cur,do:'enter'});continue}
+      const v=thr?VERBS.find(v=>v.do==='throw'):find(x);if(!v){R.bad.push(x);continue}
+      /* «يخرج كذا» (حاجة من جيبه) مش خروج من المكان */
+      if(v.do==='exit'&&/ [وف]?[هبح]?[يتا]?خرج /.test(nx)){const after=(nx.split(/خرج /)[1]||'').trim().split(' ')[0];if(after&&!/^(من|بره|برا|الباب|باب|الصيدليه|المكان|المحل|المكتب|البيت|الشارع|بسرعه|ببطء|بهدوء|جري|يجري|طبيعي|تاني|خالص|علي|وهو|وهي|زعلان|غضبان|مسرع|مستعجل)$/.test(after)){R.bad.push(x);continue}}if(v.do==='talk'){if(!say)continue;continue}if(v.x.g&&/^(?:و)?ب/.test(norm(x))&&!/^بي/.test(norm(x))&&toks(x).length===1){mood=v;R.mood=v.n;continue}
       const c={who:cur,do:v.do,v:v.i};if(tgt)c.to_=tgt;if(/زجاجه|ازازه/.test(norm(head))){if(v.do==='throw'||v.x.g==='lift')c.p='bottle'}
       /* «يرفع الزجاجة ويقذفها»: الرفع جزء من الرمية */
       if(v.do==='throw'){const l=R.cmds.at(-1);if(l&&l.who===cur&&l.do==='g'&&VERBS[l.v].x.g==='lift')R.cmds.pop()}if(v.do==='sit'&&!v.x.behind&&ob&&!/كرسي/.test(ob.n))c.on=ob.n;const sp=speed(x);if(sp&&v.do!=='chase')c.mode=sp;R.cmds.push(c)}
