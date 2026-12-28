@@ -258,9 +258,10 @@ document.querySelectorAll('#modePills [data-mode]').forEach(b=>b.addEventListene
 const _pk=F.onpick;F.onpick=()=>{_pk&&_pk();P.frPin=1;autoNote='';save();recUI()};
 sync();dataUI();recUI();
 /* جاي من استوديو الإعلانات بزرار «ابنيه في الماكينة» */
-window.addEventListener('load',()=>setTimeout(()=>{let d;try{d=JSON.parse(localStorage.getItem('hs_adm_in')||'null');localStorage.removeItem('hs_adm_in')}catch(e){}if(!d||!d.idea&&!d.biz)return;
- pushUndo();P.scenes=[];const cf=window.confirm;window.confirm=()=>true;try{$('newAd2').click()}finally{window.confirm=cf}
- $('idea').value=d.idea||'';$('biz').value=d.biz||'';$('adPhone').value=d.phone||'';P.brand.phone=d.phone||'';P.phoneFor=d.phone?d.biz:'';if(RATIOS[d.ratio]){P.ratio=d.ratio;$('ratio').value=d.ratio}readIdeaForm();P.typed=0;save();showTab('idea');rebuildAll();dataUI();recUI();toast('وصل إعلان «'+(d.biz||'')+'» من استوديو الإعلانات. راجع الكلام ودوس «ابنِ الإعلان»',6000)},700));
+window.addEventListener('load',()=>setTimeout(async()=>{const G=window.ADM_SAFE;if(G)await G.readyP;let d,x=null;try{d=JSON.parse(localStorage.getItem('hs_adm_in')||'null');localStorage.removeItem('hs_adm_in')}catch(e){}if(G){x=await G.takeIncoming();if(x)d=x.basic}if(!d||!d.idea&&!d.biz)return;
+ if(G&&!await G.backup()&&!confirm('مقدرتش أحفظ نسخة من مشروع الماكينة الحالي. لو كمّلت هيتمسح. أكمّل؟'))return;
+ const oldName=P.brand.name,oldLogo=P.brand.logoId;pushUndo();P.scenes=[];const cf=window.confirm;window.confirm=()=>true;try{$('newAd2').click()}finally{window.confirm=cf}
+ $('idea').value=d.idea||'';$('biz').value=d.biz||'';$('adPhone').value=d.phone||'';P.brand.phone=d.phone||'';P.phoneFor=d.phone?d.biz:'';if(RATIOS[d.ratio]){P.ratio=d.ratio;$('ratio').value=d.ratio}if(d.biz&&oldName===d.biz&&oldLogo)P.brand.logoId=oldLogo;readIdeaForm();const miss=x?await G.receive(x):0;readIdeaForm();P.typed=0;save();showTab('idea');rebuildAll();dataUI();recUI();if(x)G.panel();toast('وصل إعلان «'+(d.biz||'')+'» من استوديو الإعلانات. راجع الكلام ودوس «ابنِ الإعلان»'+(miss?' — ⚠️ '+miss+' صورة ما اتنقلتش':''),6000)},700));
 const _ri=restoreImages;restoreImages=async function(){await _ri();recUI()};
 $('tone').addEventListener('change',()=>{P.tone=$('tone').value;if(P.scenes.length&&!isStale()&&P.autoRec!==false){pushUndo();autoDir();rebuildAll();A.panel();save()}else recUI()});
 {const o=$('scDur').onchange;$('scDur').onchange=function(e){const s=curScene();if(s)s.durU=1;return o&&o.call(this,e)}}

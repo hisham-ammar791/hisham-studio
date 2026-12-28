@@ -255,9 +255,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-a
 /* 🎞️ الشعار والصوت والموسيقى والتصدير في الماكينة: بننقل الإعلان ليها جاهز */
 function spoken(){const P=p(),ly=P.shots.map(s=>(s.lyric||'').trim()).filter(Boolean);if(ly.length)return ly.join('\n');const sc=P.script.trim();if(!sc)return P.idea.trim();
  const R=sc.split('\n').filter(l=>(l.match(/\|/g)||[]).length>=3).map(l=>l.replace(/^\s*\||\|\s*$/g,'').split('|').map(x=>x.replace(/\*\*/g,'').trim()));if(R.length>1){const i=R[0].findIndex(x=>/الكلام|التعليق|المنطوق/.test(x));if(i>=0){const o=R.slice(1).map(r=>r[i]||'').map(x=>x.replace(/^[^:：]{1,25}[:：]\s*/,'').replace(/[«»"“”]/g,'').replace(/\([^)]*\)/g,'').trim()).filter(x=>x&&!/^[-—:]+$/.test(x)&&!/^(بدون|لا يوجد)$/.test(x));if(o.length)return o.join('\n')}}
- return sc.split('\n').filter(l=>!/^\s*(#|الكابشن|الهاشتاج)/.test(l)).join('\n').slice(0,1500)}
-function toMachine(){const P=p();if(!P.bName.trim()&&!P.idea.trim()&&!P.script.trim()){toast('اكتب اسم المنتج أو الفكرة الأول');return}const L=oldOnes().filter(k=>k==='script'||k==='shots');if(L.length){oldBar();document.getElementById('oldBar').scrollIntoView({block:'center'});toast('فيه حاجات من إعلان قديم. اختار فوق الأول',4500);return}
- try{localStorage.setItem('hs_adm_in',JSON.stringify({idea:spoken(),biz:P.bName.trim(),phone:P.mphone||'',ratio:P.aspect}))}catch(e){}CORE._leaving=true;location.href='adm.html'}
+ return sc.split('\n').filter(l=>!/^\s*(#|الكابشن|الهاشتاج)/.test(l)).join('\n')}
+/* الإعلان كله (اللقطات والمراجع والهوية) بيتحط في مخزن الماكينة الكبير، عشان الصور أكبر من مخزن المتصفح الصغير */
+function xferRefs(){const P=p(),out=[],add=(type,L)=>L.filter(Boolean).forEach(x=>out.push({type,name:x.name||'',note:x.ar||x.desc||'',img:x.img||''}));
+ add('chars',CORE.castChars(P));add('places',CORE.castPlaces(P));add('props',CORE.selOf(P).props.map(id=>(CORE.lib.props||[]).find(x=>x.id===id)));add('frames',CORE.castFrames(P));return out}
+function xferPut(val){return new Promise((res,rej)=>{const q=indexedDB.open('ad-machine-pro-db',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('media'))q.result.createObjectStore('media')};q.onerror=()=>rej(q.error);
+ q.onsuccess=()=>{const db=q.result;try{const tx=db.transaction('media','readwrite');tx.oncomplete=()=>{db.close();res()};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error)};tx.objectStore('media').put(val,'adm_in')}catch(e){db.close();rej(e)}}})}
+let sending=false;addEventListener('pageshow',()=>{sending=false});
+async function toMachine(){const P=p();if(!P.bName.trim()&&!P.idea.trim()&&!P.script.trim()){toast('اكتب اسم المنتج أو الفكرة الأول');return}const L=oldOnes().filter(k=>k==='script'||k==='shots');if(L.length){oldBar();document.getElementById('oldBar').scrollIntoView({block:'center'});toast('فيه حاجات من إعلان قديم. اختار فوق الأول',4500);return}
+ if(sending)return;sending=true;
+ const basic={idea:spoken(),biz:P.bName.trim(),phone:P.mphone||'',ratio:P.aspect};
+ try{await CORE.libReady();
+  const contacts={};CORE.CONTACTS.forEach(k=>{if(P[k])contacts[k]=P[k]});
+  await xferPut({ts:Date.now(),basic,kind:P.kind,sec:+P.sec||0,aspect:P.aspect,script:P.script,
+   brand:{name:P.bName.trim(),cat:P.bCat,audience:P.bAudience,offer:P.bOffer,identity:P.bIdentity,contacts},
+   shots:P.shots.map(s=>({dur:s.dur,lyric:s.lyric||'',desc:s.desc||'',cam:s.cam||'',move:s.move||'',light:s.light||'',sc:s.sc||'',look:s.look||'',frame:(CORE.castFrames(P).find(f=>f&&f.id===s.frame)||{}).name||'',img:s.img||''})),
+   refs:xferRefs()})}
+ catch(e){sending=false;alert('ما قدرتش أنقل الإعلان: الحفظ على الجهاز فشل (غالبًا المساحة مليانة). إعلانك زي ما هو هنا.');return}
+ try{localStorage.setItem('hs_adm_in',JSON.stringify(basic))}catch(e){}CORE._leaving=true;location.href='adm.html'}
 function machBar(){let b=document.getElementById('machBar');if(!b){b=document.createElement('div');b.id='machBar';document.getElementById('app').before(b);b.innerHTML='<div class="c" style="border-color:#e8b24a"><b>🎞️ عايز شعار وصوت وموسيقى وفيديو جاهز؟</b><div class="m" style="margin:6px 0">الصفحة دي للكتابة وأوامر اللقطات. الشعار، وتصدير واستيراد الصوت والموسيقى، وتصدير الفيديو في «ماكينة الإعلانات».</div><button class="b g" style="width:100%">🎞️ انقل إعلاني للماكينة</button></div>';b.querySelector('button').onclick=toMachine}}
 {const _r=render;render=function(){_r();oldBar();machBar()}}
 document.addEventListener('change',e=>{if(['bName','idea','script','brandSel','bCat','bOffer'].includes(e.target.dataset.f))setTimeout(oldBar,0)});
