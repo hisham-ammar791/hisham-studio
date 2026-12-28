@@ -63,7 +63,10 @@ async function attach(i,f){if(!f)return;let sc=P.scenes.find(s=>s.si===i);if(!sc
  if(['pro_list','pro_steps','pro_menu','pro_bars','pro_chat','pro_ui','pro_vs','pro_quote','pro_end','pro_num'].includes(sc.layout)&&!confirm('المشهد ده فيه نص منظم. تركيب الناتج هيخليه لقطة كاملة وعليها العنوان بس. تكمّل؟'))return;
  const v=/^video\//.test(f.type);let id;try{id=v?await loadVideoFile(f):await loadImgFile(f,true)}catch(e){toast('الملف ده ما اتقراش. جرّب mp4 أو صورة',4500);return}
  pushUndo();if(!/pro_(hook|hero|say|shot)/.test(sc.layout)){sc.content=extract(sc);sc.layout='pro_shot'}put(sc,id,v?'vid':'img');P.mediaFor=P.biz||'';cur.scene=P.scenes.indexOf(sc);cur.layer=null;cur.mode='edit';renderMediaList();rebuildAll();save();G.panel();
- const vd=v&&VIDS[id].dur;toast(v?'✓ الفيديو اتركّب في لقطة '+(i+1)+(vd<sc.dur-.2?'. ⚠️ الفيديو '+vd.toFixed(1)+' ث أقصر من اللقطة، فهيتكرر':'')+'. الفيديو مش بيتحفظ بعد قفل الصفحة، فصدّر قبلها':'✓ الصورة اتركّبت في لقطة '+(i+1),6500)}
+ const vd=v&&VIDS[id].dur;toast(v?'✓ الفيديو اتركّب في لقطة '+(i+1)+(vd<sc.dur-.2?'. ⚠️ الفيديو '+vd.toFixed(1)+' ث أقصر من اللقطة، فهيتكرر':'')+'':'✓ الصورة اتركّبت في لقطة '+(i+1),6500)}
+
+/* تركيب من غير أسئلة: بيرجع true أو سبب الرفض */
+async function place(sc,f){if(!sc)return'المشهد مش موجود';if(!isPro(sc))return'النوع ده مرسوم بالكود';const v=/^video\//.test(f.type);if(!/^pro_(hook|hero|say|shot)$/.test(sc.layout))return'المشهد فيه نص منظم، ركّبه من لقطته لو عايز';put(sc,v?await loadVideoFile(f):await loadImgFile(f,true),v?'vid':'img');return true}
 
 /* ---------- رجوع التعديلات للاستوديو ---------- */
 const join=sc=>{const c=extract(sc),k=sc.layout,L=k==='pro_vs'?[c.title,c.before,c.after]:k==='pro_num'?[c.num,c.title,c.sub]:k==='pro_end'?[c.title,c.sub,c.cta]:[c.title,c.sub,...(c.items||[])];return L.map(q=>cx(q).replace(/\*/g,'')).filter(Boolean).join(' / ')};
@@ -97,6 +100,6 @@ window.ADM_3D={on:()=>(ty()||{}).fx==='p3',draw(x,im,w,h,by,t){const q=prep(im),
  /* الانعكاس على الأرض */x.save();x.translate(0,y+h);x.scale(1,-1);x.globalAlpha*=.2;x.beginPath();x.rect(-w,h*.5-h*.26,w*2,h*.26);x.clip();front();x.restore();
  x.translate(0,y);for(let i=N;i>0;i--){x.save();x.translate(Math.sin(a)*th*i/N,0);x.scale(1-.004*i,1-.004*i);turn(x,q.b,w,h,a);x.restore()}front();x.restore()}};
 
-window.ADM_TYPES={build,attach,back,brand,setType,ui,load,FX};
+window.ADM_TYPES={build,attach,place,back,brand,setType,ui,load,FX};
 ui();
 })();

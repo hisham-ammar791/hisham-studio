@@ -279,7 +279,7 @@ async function toMachine(){const P=p();if(!P.bName.trim()&&!P.idea.trim()&&!P.sc
   const contacts={};CORE.CONTACTS.forEach(k=>{if(P[k])contacts[k]=P[k]});
   await xferPut({ts:Date.now(),basic,kind:P.kind,adType:P.adType||'',sec:+P.sec||0,aspect:P.aspect,script:P.script,
    brand:{name:P.bName.trim(),cat:P.bCat,audience:P.bAudience,offer:P.bOffer,identity:P.bIdentity,contacts},
-   shots:P.shots.map(s=>({dur:s.dur,lyric:s.lyric||'',desc:s.desc||'',cam:s.cam||'',move:s.move||'',light:s.light||'',sc:s.sc||'',look:s.look||'',screen:s.screen||'',tpl:s.tpl||'',exec:s.exec||'',frame:(CORE.castFrames(P).find(f=>f&&f.id===s.frame)||{}).name||'',img:s.img||''})),
+   shots:P.shots.map(s=>({dur:s.dur,lyric:s.lyric||'',desc:s.desc||'',cam:s.cam||'',move:s.move||'',light:s.light||'',sc:s.sc||'',look:s.look||'',screen:s.screen||'',sfx:s.sfx||'',tpl:s.tpl||'',exec:s.exec||'',frame:(CORE.castFrames(P).find(f=>f&&f.id===s.frame)||{}).name||'',img:s.img||''})),
    refs:xferRefs()})}
  catch(e){sending=false;alert('ما قدرتش أنقل الإعلان: الحفظ على الجهاز فشل (غالبًا المساحة مليانة). إعلانك زي ما هو هنا.');return}
  try{localStorage.setItem('hs_adm_in',JSON.stringify(basic))}catch(e){}CORE._leaving=true;location.href='adm.html'}
