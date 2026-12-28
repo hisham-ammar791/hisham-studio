@@ -154,7 +154,11 @@ X.gaps=function(P,i){let m;try{m=model(P,i)}catch(e){return []}const s=m.s,g=[],
  if(m.D.some(d=>!d.who)&&!(KIND==='song'&&m.K.chars.length<2))g.push({k:'spk',q:'مين اللي بيقول الكلام؟',opts:[...m.K.chars.map(c=>[c.name,c.name]),['راوي','راوي من بره الصورة']]});
  if(blank(s.ask)&&!blank(s.ansT))g.push({k:'ans',q:'سؤال من الذكاء الاصطناعي: '+s.ask,area:1});
  return g};
-X.warns=function(P,i){let m;try{m=model(P,i)}catch(e){return []}const w=[],n=m.A.L.length,W=m.D.reduce((a,d)=>a+d.t.split(/\s+/).length,0),need=Math.ceil(W/2);if(n>Math.max(1,Math.ceil(m.dur/1.5)))w.push(n+' أفعال على '+m.dur+' ث كتير. زوّد المدة أو قسّم اللقطة.');if(W&&need>m.dur)w.push('الكلام '+W+' كلمة محتاج حوالي '+need+' ث، واللقطة '+m.dur+' ث.');return w};
+X.warns=function(P,i){let m;try{m=model(P,i)}catch(e){return []}const w=[],n=m.A.L.length,W=m.D.reduce((a,d)=>a+d.t.split(/\s+/).length,0),need=Math.ceil(W/2);if(n>Math.max(1,Math.ceil(m.dur/1.5)))w.push(n+' أفعال على '+m.dur+' ث كتير. زوّد المدة أو قسّم اللقطة.');if(W&&need>m.dur)w.push('الكلام '+W+' كلمة محتاج حوالي '+need+' ث، واللقطة '+m.dur+' ث.');
+ else if(W){const acts=m.A.L.filter(t=>!TALK.test(t)).length,total=need+acts*1.5+(acts?1:0);if(acts&&total>m.dur+.5)w.push('الكلام حوالي '+need+' ث، ومعاه الفعل والوقفة حوالي '+Math.ceil(total)+' ث، واللقطة '+m.dur+' ث. لو الفعل مش أثناء الكلام، زوّد المدة أو قسّم.')}
+ if(m.hitAt>=0&&m.s.hit!=='no'||FIGHT.test(txtOf(m.s))){if(m.dur>4)w.push('لقطة معركة أو مطاردة '+m.dur+' ث. الأثبت من 2 لـ4 ث.');const movers=new Set(m.A.L.map(t=>(t.match(/^CHAR\d+/)||[])[0]).filter(Boolean));if(movers.size>2)w.push(movers.size+' شخصيات بتتحرك في معركة. خليهم اتنين بالكتير، والباقي في لقطة تانية.')}
+ return w};
+const TALK=/(^|\s)(و|ف)?(ب)?(يقول|تقول|يتكلم|تتكلم|يرد|ترد|يسأل|تسأل|يصرخ|تصرخ|يهمس|تهمس)|\b(says|speaks|asks|replies|shouts|whispers)\b/,FIGHT=/خناق[ةه]|مشاجر[ةه]|معرك[ةه]|مطارد[ةه]|(^|\s)(و|ف)?(ب|بي|بت)?(يتخانق|تتخانق|يطارد|تطارد)/;
 /* ---------- تجميع البرومبت ---------- */
 const CROWD=/زباين|زبائن|ناس|جمهور|حشد|كومبارس|زحم[ةه]|مار[ةه]\b|أطفال|طلاب/;
 function body(m,img){const{P,s,i,tag,K}=m,o={},star=L=>L.filter(x=>x&&x!=='*').join('; ');

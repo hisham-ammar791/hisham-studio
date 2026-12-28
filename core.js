@@ -1,6 +1,7 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro202';
+const CORE=window.CORE={};CORE.VER='html-pro204';
+CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('div');t.id='coreToast';t.style.cssText='pointer-events:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:9px 14px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.appendChild(t)}
@@ -1146,7 +1147,7 @@ C.pubParse=function(t){const out={plan:'',thumb:'',items:[]};const parts=t.split
    LABELS.forEach(k=>{if(it[k])it[k]=it[k].trim();if(/^(بدون|لا يوجد|-)$/.test(it[k]||''))it[k]=''});out.items.push(it)}}
  return out};
 C.pubCard=function(P){const u=pub(P);
- return `<div class="c" style="border-color:#f59e0b"><h3>📢 جاهز للنشر</h3><div class="m" style="color:#fcd34d">🏷️ لو المشاهد أو الصوت شكلهم واقعي، فعّل علامة الذكاء الاصطناعي قبل النشر: تيك توك من «More options»، ويوتيوب من «AI use» في تفاصيل الفيديو، وفيسبوك وإنستجرام من إعدادات المنشور. الكارتون الواضح غالبًا مش محتاجها.</div><div class="m">خطة النشر والكابشن والهاشتاجات لكل منصة، بتتحفظ مع العمل.</div>
+ return `<div class="c" style="border-color:#f59e0b"><h3>📢 جاهز للنشر</h3><div class="m" style="color:#fcd34d">🏷️ لو المشاهد أو الصوت شكلهم واقعي، فعّل علامة الذكاء الاصطناعي قبل النشر: تيك توك من «More options»، ويوتيوب من «AI use» في تفاصيل الفيديو، وفيسبوك وإنستجرام من إعدادات المنشور. الكارتون الواضح غالبًا مش محتاجها.</div><div class="m" style="color:#fcd34d">⚖️ واتأكد إن ليك حق تستخدم الموسيقى والأصوات والصور والخطوط، وإن أي شخص حقيقي ظاهر أو صوته مستخدم موافق.</div><div class="m">خطة النشر والكابشن والهاشتاجات لكل منصة، بتتحفظ مع العمل.</div>
  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${PLATS.map(([k,n])=>`<button class="b${u.plats.includes(k)?' g':''}" data-pp="${k}" style="margin:0">${n}</button>`).join('')}</div>
  <div class="shot"><b>🔥 1) اعرف الترند الأول</b><div class="m">الأمر ده لتطبيق بيدوّر على النت دلوقتي: <b>Grok</b> (الأقوى في ترندات X)، أو <b>Gemini</b>، أو <b>Perplexity</b>، أو ChatGPT بالبحث. بيرجع لك الترندات والهاشتاجات المنتشرة الأسبوع ده، والمناسبة لشغلك بس.</div>
   <div class="row"><div><label class="l">بلد النشر (منه يتحدد توقيت الاختبار)</label><input data-pu-country value="${esc(u.country||'مصر')}"></div></div>
