@@ -19,9 +19,16 @@ const TXT={
  G3:P=>`الشكل البصري: ${visName()}\nالمقاس: ${P.aspect} | المدة المطلوبة: ${P.sec} ث | مجموع اللقطات: ${P.shots.reduce((a,s)=>a+(+s.dur||0),0)} ث\n\n`+P.shots.map((s,i)=>shotFull(s,i)).join('\n\n'),
  G4:P=>tests(P).map(([s,i])=>shotFull(s,i)+'\nالمحاولات:\n'+(takes(s)||'  لسه مفيش')).join('\n\n')||'مفيش لقطة اختبار متعلّمة.',
  G5:P=>P.shots.map((s,i)=>`لقطة ${lbl(i)} | ${s.dur}ث | ${s.done?'✓ تمت':'لسه'}\nالمشهد: ${c(s.desc)}${c(s.lyric)?'\nالحوار: '+c(s.lyric):''}${c(s.sfx)?'\nالصوت: '+c(s.sfx):''}${takes(s)?'\n'+takes(s):''}`).join('\n\n'),
- G6:P=>CHK.map(x=>((P.g6||{})[x[0]]?'✓ ':'✗ ')+x[1]).join('\n')+`\nالمقاس: ${P.aspect} | عدد اللقطات: ${P.shots.length} | المتنفذ: ${P.shots.filter(s=>s.done).length}`};
+ G6:P=>CHK.map(x=>((P.g6||{})[x[0]]?'✓ ':'✗ ')+x[1]).join('\n')+`\nالمقاس: ${P.aspect} | عدد اللقطات: ${P.shots.length} | المتنفذ: ${P.shots.filter(s=>s.done).length}\nورقة التسليم: ${dlvTxt(P)}`};
+/* ربط حكّاء: لكل مشهد رقمه الثابت ومحطته واللقطات اللي طالعة منه. المشهد اللي عنوانه اتشال من السيناريو ما يتعرضش */
+function links(P){const s=c(P.script);return(Array.isArray(P.hkMap)?P.hkMap:[]).filter(m=>m&&m.h&&s.includes(m.h)).map(m=>{const L=(P.shots||[]).map((x,i)=>+x.sc===m.n?lbl(i):null).filter(x=>x!==null);
+ return'مشهد '+m.n+' [S-'+m.id+'] '+m.h+(m.st&&m.st.length?' | المحطة: '+m.st.join('، '):'')+(L.length?' | لقطات: '+L.join('، '):'')})}
+/* ورقة التسليم: قيم مقترحة وكلها بتتعدّل */
+const DLV=[['res','الدقة'],['fps','عدد الفريمات'],['fmt','الصيغة'],['aud','الصوت']];
+const dlv=P=>{const d=Object.assign({res:{'9:16':'1080×1920','16:9':'1920×1080','1:1':'1080×1080','4:5':'1080×1350'}[P.aspect]||'',fps:'30',fmt:'MP4 (H.264)',aud:'AAC 48kHz'},P.dlv||{});return d};
+const dlvTxt=P=>DLV.map(x=>x[1]+': '+(c(dlv(P)[x[0]])||'غير محدد')).join(' | ');
 /* بصمة الاعتماد: اللي لو اتغيّر يبقى لازم مراجعة تانية */
-const KEY={G3:P=>TXT.G3(P),G4:P=>tests(P).map(x=>x[1]+':'+passed(x[0])).join(),G5:P=>P.shots.map(s=>(s.done?1:0)+(s.okVid||'')).join(),G6:P=>CHK.map(x=>(P.g6||{})[x[0]]?1:0).join()};
+const KEY={G3:P=>TXT.G3(P),G4:P=>tests(P).map(x=>x[1]+':'+passed(x[0])).join(),G5:P=>P.shots.map(s=>(s.done?1:0)+(s.okVid||'')).join(),G6:P=>CHK.map(x=>(P.g6||{})[x[0]]?1:0).join()+(P.dlv?JSON.stringify(P.dlv):'')};
 const MISS={
  G3(P){if(!P.shots.length)return['اللقطات (لسه ما اتقسمتش)'];return P.shots.map((s,i)=>{const m=[!c(s.desc)&&'المشهد',!c(s.cam)&&'الكاميرا',!c(s.act)&&!c(s.move)&&'الفعل',!c(s.start)&&'البداية',!c(s.end)&&'النهاية'].filter(Boolean);return m.length?'لقطة '+lbl(i)+' ('+m.join('، ')+')':''}).filter(Boolean)},
  G4(P){const T=tests(P);return !T.length?['لقطة اختبار: علّم أصعب لقطة 🧪']:T.some(x=>passed(x[0]))?[]:['لقطة الاختبار لسه ما نجحتش (سجّل المحاولة من جوه اللقطة)']},
@@ -39,6 +46,7 @@ function pack(k){const P=p(),g=G.find(x=>x[0]===k),M=MISS[k](P),L=['مدير ا�
  const idea=[c(P.goal)&&'الهدف: '+c(P.goal),c(P.aud)&&'الجمهور: '+c(P.aud),c(P.logline||P.idea)&&'الفكرة: '+c(P.logline||P.idea)].filter(Boolean).join('\n');if(idea)L.push('','=== الفكرة ===',idea);
  const ct=c(C.castTxt(P));if(ct&&k!=='G6')L.push('','=== الأصول ===',ct);
  if(k==='G3'&&c(P.script))L.push('','=== السيناريو ===',c(P.script));
+ const lk=k!=='G6'?links(P):[];if(lk.length)L.push('','=== ربط المشاهد من حكّاء ===',lk.join('\n'));
  L.push('','=== القسم المطلوب مراجعته: '+k+' '+g[1]+' ===',TXT[k](P)||'(فاضي)');if(M.length)L.push('','الناقص حسب الاستوديو: '+M.join('، '));return L.join('\n')}
 const url=()=>{let u='';try{u=localStorage.getItem(URLK)||''}catch(e){}return/^https:\/\/claude\.ai\//.test(u)?u:''};
 const lst=M=>'- '+M.slice(0,8).join('\n- ')+(M.length>8?'\n… و'+(M.length-8)+' كمان':'');
@@ -56,7 +64,7 @@ function approve(k){const P=p(),M=MISS[k](P),B=MINE.filter(x=>x<k&&state(P,x)!==
  if((M.length||B.length)&&!confirm((B.length?'قبلها لسه مش معتمد: '+B.join('، ')+'\n\n':'')+(M.length?'لسه ناقص:\n'+lst(M)+'\n\n':'')+'تعتمد برضه؟ (هيتسجل إنه اتعتمد بالناقص)'))return;
  gt(P)[k]={d:new Date().toISOString().slice(0,10),h:hash(KEY[k](P)),miss:M.length};st.save();C.toast('✅ '+k+' '+name(k)+' اتعتمد');next(k)}
 /* ---------- آخر كل قسم ---------- */
-function bar(P,k){const g=G.find(x=>x[0]===k);return `<div class="c" id="gate${k}" style="border-color:#38bdf8"><h3>🚪 ${k} ${g[1]}</h3><div class="m">${g[2]}<br>${esc(stTxt(P,k))}</div>${k==='G6'?CHK.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px"><input type="checkbox" data-g6="${x[0]}" ${(P.g6||{})[x[0]]?'checked':''} style="width:22px;height:22px;flex:none">${x[1]}</label>`).join(''):''}
+function bar(P,k){const g=G.find(x=>x[0]===k);return `<div class="c" id="gate${k}" style="border-color:#38bdf8"><h3>🚪 ${k} ${g[1]}</h3><div class="m">${g[2]}<br>${esc(stTxt(P,k))}</div>${k==='G3'&&links(P).length?`<details><summary style="cursor:pointer;padding:6px 0">🔗 ربط المشاهد من حكّاء</summary><div class="m" style="white-space:pre-line">${esc(links(P).join('\n'))}</div></details>`:''}${k==='G6'?'<div class="m">ورقة التسليم (عدّل لو المنصة طالبة غير كده)</div>'+DLV.map(x=>`<label class="l">${x[1]}</label><input data-dlv="${x[0]}" dir="ltr" value="${esc(dlv(P)[x[0]])}">`).join(''):''}${k==='G6'?CHK.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px"><input type="checkbox" data-g6="${x[0]}" ${(P.g6||{})[x[0]]?'checked':''} style="width:22px;height:22px;flex:none">${x[1]}</label>`).join(''):''}
  <button class="b bl" data-tm="rev:${k}" style="width:100%;margin:8px 0 0">🧑‍💼 مراجعة مدير الفريق (انسخ القسم كله)</button><button class="b g" data-tm="ok:${k}" style="width:100%;margin:6px 0 0">✅ اعتمد${AFTER[k]?'، وانقلني '+AFTER[k]:''}</button></div>`}
 const _s=C.stage;C.stage=(P,S,html)=>{let x='';try{
  if(P.step===1&&gt(P).G0)x=`<div class="c" style="border-color:#38bdf8"><b>🧭 جاي من حكّاء: ${['G0','G1','G2'].map(k=>k+' '+(state(P,k)==='ok'?'✅':state(P,k)==='old'?'⚠️':'▫️')).join(' ')}</b><label class="l">اختار الشكل البصري قبل التقسيم</label><select data-f="visual">${C.opts(C.VISUALS.map(v=>[v[0],v[1]]),P.visual)}</select></div>`+html;
@@ -73,6 +81,7 @@ function sheet(){close();const P=p(),k=cur(P);O=document.createElement('div');O.
 document.addEventListener('click',e=>{if(O&&e.target===O){close();return}const b=e.target.closest('[data-tm]');if(!b)return;const [a,k]=b.dataset.tm.split(':');if(a==='open')sheet();else if(a==='x')close();else if(a==='rev')review(k);else if(a==='ok')approve(k)});
 document.addEventListener('change',e=>{const d=e.target.dataset||{};
  if(d.g6!==undefined){const P=p();P.g6=P.g6||{};P.g6[d.g6]=e.target.checked?1:0;st.save();const s=O;render();if(s)sheet()}
+ if(d.dlv!==undefined){const P=p();P.dlv=Object.assign({},dlv(P),{[d.dlv]:c(e.target.value)});st.save();const s=O;render();if(s)sheet()}
  if(d.tmurl!==undefined){const v=c(e.target.value);if(v&&!/^https:\/\/claude\.ai\//.test(v)){C.toast('اللينك لازم يبدأ بـ https://claude.ai/',3500);return}try{localStorage.setItem(URLK,v)}catch(x){}C.toast(v?'✓ اتحفظ اللينك':'اتمسح اللينك')}});
 /* ---------- 📤 اسأل تطبيق: طلب جاهز لأي خانة كتابة ---------- */
 const SKIP=/^(paste|teamR|teamB|extraR|epSum)$/;
