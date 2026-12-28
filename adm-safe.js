@@ -50,7 +50,7 @@
   addEventListener('pagehide',()=>{if(S_.ready&&failing)S_.write()});
 
   async function apply(d){
-    delete P.src;Object.assign(P,d.P);cur.scene=Math.max(0,Math.min(d.sel|0,P.scenes.length-1));cur.layer=null;cur.mode='edit';
+    delete P.src;P.adType='';Object.assign(P,d.P);cur.scene=Math.max(0,Math.min(d.sel|0,P.scenes.length-1));cur.layer=null;cur.mode='edit';
     await restoreImages();sanitizeMedia();syncTopControls();rebuildAll();
   }
   /* لو آخر حفظ عادي فشل، النسخة الاحتياطية أحدث: نرجّعها قبل أي حفظ جديد */
@@ -87,7 +87,7 @@
   S_.receive=async function(x){
     let miss=0;
     const keep=async data=>{if(!data)return '';const id='src_'+uid();if(await put(id,data))return id;miss++;return ''};
-    const src={ts:x.ts,kind:x.kind,sec:x.sec,aspect:x.aspect,script:x.script,brand:x.brand,shots:[],refs:[]};
+    const src={ts:x.ts,kind:x.kind,sec:x.sec,aspect:x.aspect,adType:x.adType||'',script:x.script,brand:x.brand,shots:[],refs:[]};
     for(const s of x.shots||[])src.shots.push(Object.assign({},s,{img:undefined,imgId:await keep(s.img)}));
     for(const r of x.refs||[])src.refs.push(Object.assign({},r,{img:undefined,imgId:await keep(r.img)}));
     P.src=src;
@@ -106,39 +106,32 @@
   /* ---------- لوحة الإعلان المنقول (بتظهر بس لو فيه إعلان منقول) ---------- */
   async function thumb(id){const d=id&&await dbGet(id);return d?'<img src="'+escH(d)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none">':''}
   let turn=0;
+  /* طريقة تنفيذ كل لقطة، وتركيب ناتجها في مشهدها */
+  function way(s,i){
+    const k=ADT.exec(Object.assign({},s,{img:s.imgId}),P.adType),n=(ADT.EX.find(e=>e[0]===k)||['',''])[1],sc=P.scenes.find(q=>q.si===i),has=sc&&sc.content&&(sc.content.vid&&VIDS[sc.content.vid]||sc.content.img&&sc.content.img!==s.imgId);
+    const need=['ai','blender','real'].includes(k)||k==='img'&&!s.imgId||k==='p3'&&!s.imgId;
+    return '<div style="margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="border:1px solid '+(has||!need?'#2fd3a4':'#eab54f')+';border-radius:999px;padding:2px 9px">'+escH(n)+(has?' ✓ اتركّب':'')+'</span><label class="btnl" style="padding:4px 10px;cursor:pointer">📎 '+(has?'غيّر الناتج':'ركّب الناتج')+'<input type="file" accept="image/*,video/*" data-att="'+i+'" style="display:none"></label></div>';
+  }
   async function panel(){
     const my=++turn,src=P.src;let el=document.getElementById('srcBox');
     if(!src){if(el)el.remove();return}
     const names={chars:'شخصية',places:'مكان',props:'غرض',frames:'مرجع كادر'},b=src.brand||{},c=b.contacts||{};
     const brand=[['الاسم',b.name],['الفئة',b.cat],['الجمهور',b.audience],['العرض',b.offer],['الهوية',b.identity],['تليفون',c.mphone],['أرضي',c.mland],['العنوان',c.mloc],['فيسبوك',c.mfb],['إنستجرام',c.mig],['تيك توك',c.mtt]].filter(x=>x[1]).map(x=>'<div>'+x[0]+': '+escH(x[1])+'</div>').join('');
-    let shots='';for(let i=0;i<src.shots.length;i++){const s=src.shots[i];shots+='<div style="display:flex;gap:8px;margin-top:8px">'+await thumb(s.imgId)+'<div><b>لقطة '+(i+1)+' • '+escH(s.dur)+'ث</b><div>'+escH(s.lyric)+'</div><div style="opacity:.75">'+[s.desc,s.cam,s.move,s.light,s.look,s.frame].filter(Boolean).map(escH).join(' — ')+'</div></div></div>'}
+    let shots='';for(let i=0;i<src.shots.length;i++){const s=src.shots[i];shots+='<div style="display:flex;gap:8px;margin-top:8px">'+await thumb(s.imgId)+'<div><b>لقطة '+(i+1)+' • '+escH(s.dur)+'ث</b><div>'+escH(s.lyric)+'</div><div style="opacity:.75">'+[s.screen&&'على الشاشة: '+s.screen,s.desc,s.cam,s.move,s.light,s.look,s.frame].filter(Boolean).map(escH).join(' — ')+'</div>'+way(s,i)+'</div></div>'}
     let refs='';for(const r of src.refs)refs+='<div style="display:flex;gap:8px;margin-top:8px">'+await thumb(r.imgId)+'<div><b>'+escH(names[r.type]||'')+': '+escH(r.name)+'</b><div style="opacity:.75">'+escH(r.note)+'</div></div></div>';
     if(my!==turn)return;
     el=document.getElementById('srcBox');
     if(!el){el=document.createElement('details');el.id='srcBox';el.open=true;el.style.cssText='margin:8px 0;padding:10px;border:1px solid #2fd3a4;border-radius:12px;font-size:13px';$('tab-idea').prepend(el)}
-    el.innerHTML='<summary><b>📦 الإعلان المنقول'+(b.name?' «'+escH(b.name)+'»':'')+'</b> — '+src.shots.length+' لقطة، '+src.refs.length+' مرجع'+(+src.sec?'، '+escH(src.sec)+' ثانية':'')+'</summary>'
+    el.innerHTML='<summary><b>📦 الإعلان المنقول'+(b.name?' «'+escH(b.name)+'»':'')+'</b> — '+src.shots.length+' لقطة، '+src.refs.length+' مرجع'+(ADT.get(src.adType)?'، '+escH(ADT.name(src.adType)):'')+(+src.sec?'، '+escH(src.sec)+' ثانية':'')+'</summary>'
       +brand+shots+refs
-      +(src.shots.length?'<button type="button" data-s="build" style="width:100%;margin-top:10px">🎬 ابنِ مشهد لكل لقطة</button>':'')
+      +(src.shots.length?'<button type="button" data-s="build" style="width:100%;margin-top:10px">🎬 ابنِ مشهد لكل لقطة</button><button type="button" data-s="studio" style="width:100%;margin-top:6px">🔁 ابعت تعديلاتي للاستوديو</button>':'')
       +'<button type="button" data-s="back" style="width:100%;margin-top:6px">↩️ رجّع مشروع الماكينة اللي قبل النقل</button>';
-    const bb=el.querySelector('[data-s=build]');if(bb)bb.onclick=build;
+    const bb=el.querySelector('[data-s=build]');if(bb)bb.onclick=()=>ADM_TYPES.build();
+    const bk=el.querySelector('[data-s=studio]');if(bk)bk.onclick=()=>ADM_TYPES.back();
+    el.querySelectorAll('[data-att]').forEach(e=>e.onchange=()=>{const f=e.files[0];e.value='';ADM_TYPES.attach(+e.dataset.att,f)});
     el.querySelector('[data-s=back]').onclick=S_.restore;
   }
   S_.panel=panel;
-  async function build(){
-    const L=(P.src||{}).shots||[];if(!L.length)return;
-    if(P.scenes.length&&!confirm('المشاهد الحالية هتتبدل بمشهد لكل لقطة. تقدر ترجع بزرار ↶'))return;
-    pushUndo();
-    const ids=[];
-    for(const s of L){
-      let id=s.imgId||'';
-      if(id&&!IMGS[id]){const d=await dbGet(id);if(d){const im=new Image();await new Promise(r=>{im.onload=im.onerror=r;im.src=d});if(im.naturalWidth){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);IMGS[id]=c}}}
-      if(id&&IMGS[id]){if(!P.images.includes(id))P.images.push(id)}else id='';
-      ids.push(id);
-    }
-    P.scenes=L.map((s,i)=>makeScene(Object.assign({title:s.lyric||'',sub:'',items:[]},ids[i]?{img:ids[i]}:{}),ids[i]?'photobg':'hero',{dur:Math.max(.5,Math.min(30,+s.dur||3)),vi:i%3,trans:'fade'}));
-    cur.scene=0;cur.layer=null;cur.mode='edit';cur.t=0;renderMediaList();rebuildAll();showTab('scene');toast('اتبنى '+L.length+' مشهد بمدد اللقطات');
-  }
-
   /* إعلان جديد أو فتح مشروع: ما يفضلش إعلان منقول من قبله */
   $('newAd2').addEventListener('click',()=>{if(!P.scenes.length){delete P.src;panel();save()}});
   const _apply=applySnapshot;applySnapshot=function(str){delete P.src;_apply(str);panel()};

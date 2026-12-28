@@ -3203,7 +3203,7 @@ $('btnLoadProj').onclick=()=>$('projPick').click();
 $('projPick').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());if(!d||!d.P||!Array.isArray(d.P.scenes))throw new Error('ملف غير صالح');
-    pushUndo();delete P.src;Object.assign(P,d.P);cur.scene=0;cur.layer=null;cur.mode='edit';await restoreImages();window.ADM_SAFE&&ADM_SAFE.panel();sanitizeMedia();syncTopControls();rebuildAll();toast('تم فتح المشروع بنجاح');
+    pushUndo();delete P.src;P.adType='';Object.assign(P,d.P);cur.scene=0;cur.layer=null;cur.mode='edit';await restoreImages();window.ADM_SAFE&&ADM_SAFE.panel();sanitizeMedia();syncTopControls();rebuildAll();toast('تم فتح المشروع بنجاح');
   }catch(err){toast('تعذّر فتح ملف المشروع')}
 };
 
@@ -3431,6 +3431,7 @@ async function loadFonts(){
   refresh();renderStrip();
 }
 </script>
+<script src="adtypes.js"></script>
 <script src="adm-art.js"></script>
 <script src="adm-pro.js"></script>
 <script src="adm-flow.js"></script>
@@ -3442,6 +3443,7 @@ async function loadFonts(){
 <script src="vendor/mp4-muxer/mp4-muxer.js"></script>
 <script src="adm-export.js"></script>
 <script src="adm-safe.js"></script>
+<script src="adm-types.js"></script>
 <script>
 (function init(){
   let restored=false;
