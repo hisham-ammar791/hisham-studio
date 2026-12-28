@@ -48,9 +48,10 @@ const BTN=(SRC?'<button type="button" data-ft="m" class="mic">🎤 اتكلم</b
 /* الخانات الكبيرة: شريط ثابت تحتها */
 function add(el){if(el.__ft)return;el.__ft=1;
  if(el.tagName!=='TEXTAREA')return;
- const b=document.createElement('div');b.className='ftb';b.innerHTML=el.readOnly?'<button type="button" data-ft="c">📋 نسخ</button>':'<span class="ftx" style="display:none;gap:6px;flex-wrap:wrap">'+BTN+'</span><button type="button" data-ft="o" class="more" title="نسخ ولصق ومسح وكتابة بالصوت">⋯</button>';
+ const b=document.createElement('div');b.className='ftb';b.innerHTML=el.readOnly?'<button type="button" data-ft="c">📋 نسخ</button>':'<span class="ftx" style="display:none;gap:6px;flex-wrap:wrap">'+BTN+'</span>'+(window.CORE&&CORE.fieldAsk&&CORE.fieldAsk.want(el)?'<button type="button" data-ft="a">📤 اسأل تطبيق</button>':'')+'<button type="button" data-ft="o" class="more" title="نسخ ولصق ومسح وكتابة بالصوت">⋯</button>';
  b.addEventListener('click',e=>{const x=e.target.closest('[data-ft]');if(!x)return;e.preventDefault();e.stopPropagation();
   if(x.dataset.ft==='o'){const s=b.querySelector('.ftx'),on=s.style.display==='none';s.style.display=on?'flex':'none';x.textContent=on?'✕':'⋯';return}
+  if(x.dataset.ft==='a'){CORE.fieldAsk.ask(el);return}
   act(x.dataset.ft,el)});
  el.insertAdjacentElement('afterend',b)}
 function scan(root){(root.querySelectorAll?root:document).querySelectorAll('textarea,input').forEach(el=>{if(want(el))add(el)})}
