@@ -94,7 +94,8 @@ const RD=[['swiss',3,'خصم|خصومات|عرض|عروض|تخفيض|تخفيض�
 const DW={swiss:'كلام ضخم وألوان صريحة، والعرض يتشاف من أول ثانية',noir:'ضوء واحد في العتمة بيدّي المنتج قيمة',paper:'شكل دافي وقريب من العيلة والأكل',glass:'نضيف ومنظم، يليق على الخدمات والحجز',girih:'زخرفة قريبة من المواسم والهوية المصرية',studio:'المنتج على منصة هو البطل'};
 /* 🗂️ النوع: من شكل الكلام نفسه. بيقترح بس لو إنت سايبه على «إعلان فيديو» */
 const MN={pro:'إعلان فيديو',carousel:'بوست وكاروسيل',chat:'محادثة عميل',menu:'منيو وأسعار',chart:'أرقام ونسب',howto:'شرح خطوات'};
-function modeFor(){const m=P.mode||'pro';if(m!=='pro')return{k:m,why:'زي ما اخترته'};const L=String(P.idea||'').split(/\n+/).map(s=>s.trim()).filter(Boolean),n=L.length,cnt=r=>L.filter(s=>r.test(s)).length;if(cnt(/^(?:زرار|زر)\s*[:：]\s*\S/)&&n>=3)return{k:'howto',why:'كاتب خطوات وأزرار، وشاشة التطبيق بتوضّحها'};
+const TY=()=>P.adType&&window.ADT?ADT.get(P.adType):null;
+function modeFor(){const m=P.mode||'pro';if(TY())return{k:TY().mode,why:'عشان نوع الإعلان «'+TY().n.replace(/^\S+\s/,'')+'»'};if(m!=='pro')return{k:m,why:'زي ما اخترته'};const L=String(P.idea||'').split(/\n+/).map(s=>s.trim()).filter(Boolean),n=L.length,cnt=r=>L.filter(s=>r.test(s)).length;if(cnt(/^(?:زرار|زر)\s*[:：]\s*\S/)&&n>=3)return{k:'howto',why:'كاتب خطوات وأزرار، وشاشة التطبيق بتوضّحها'};
  const pct=cnt(/[:：=]\s*[\d٠-٩]+\s*[%٪]/),pr=cnt(/[:：=]\s*[\d٠-٩.,]+\s*(?:ج|جنيه|ريال|درهم|LE|EGP|$)/i);
  if(pct>=2&&pct>=n*.5)return{k:'chart',why:'كلامك أرقام ونسب، والأعمدة بتوضّحها'};if(pr>=2&&pr>=n*.5)return{k:'menu',why:'كاتب أصناف بأسعارها'};
  if(n>=2&&n<=12&&/^(?:مساء الخير|صباح الخير|السلام عليكم|لو سمحت|عندكم|عندكو|بكام)/.test(L[0])&&L.some((s,i)=>i%2&&/^(?:أيوه|ايوه|أيوة|ايوة|أكيد|اكيد|موجود|متوفر|تحت أمرك|اتفضل|وعليكم|مساء النور|صباح النور|أهلا|اهلا)/.test(s)))return{k:'chat',why:'الكلام رسالة ورد عليها'};
@@ -120,7 +121,7 @@ function recommend(){const t=((P.idea||'')+' \n '+P.scenes.map(s=>{const c=extra
  if(!sc.none){sc.none=.4;why.none='الإعلان يملى الشاشة، والكلام يفضل كبير وواضح'}
  const L=Object.entries(sc).filter(x=>x[1]>0&&F.ALL[x[0]]&&F.readable(x[0])).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k])=>({k,why:why[k]}));
  const ti=(P.idea||'').trim()?P.idea.replace(/[\u064B-\u0652]/g,''):t;let d=null,bs=0;RD.forEach(([k,w,r])=>{const v=(r.test(b)?w+1:0)+(r.test(ti)?w:0);if(v>bs){bs=v;d=k}});if(P.tone==='هادئ وفخم'&&bs<4)d='noir';
- const hot=/خصم|عرض|عروض|افتتاح|حفلة|ماتش|جيم/.test(t),m=P.tone==='هادئ وفخم'?'cine':P.tone==='معلوماتي وموثوق'?'cine':hot?'hot':'cine';const D=d||dk();return{frames:L,dir:D,dirWhy:DW[D],motion:m,mode:modeFor(),colors:colorsFor(D,b,ti)}}
+ const hot=/خصم|عرض|عروض|افتتاح|حفلة|ماتش|جيم/.test(t),m=P.tone==='هادئ وفخم'?'cine':P.tone==='معلوماتي وموثوق'?'cine':hot?'hot':'cine';const Y=TY(),D=Y?Y.dir:d||dk();return{frames:Y?[{k:'none',why:'الإعلان يملى الشاشة عشان نوعه يبان'}]:L,dir:D,dirWhy:DW[D],motion:Y?Y.mo:m,mode:modeFor(),colors:colorsFor(D,b,ti)}}
 const applied=(r,c)=>(P.mode||'pro')===r.mode.k&&(P.frame||'none')===r.frames[0].k&&(!P.scenes.some(isPro)||r.dir===dk()&&sameCol(c)&&(P.mode==='carousel'||(P.motion||'calm')===r.motion));
 function applyRec(r){const c=colPick(r);pushUndo();autoNote='';P.moPin=0;if(r.mode.k!==(P.mode||'pro')){P.mode=r.mode.k;P.scenes=localPlan(P.idea,P.biz,P.target);cur.scene=0;endCard();syncTopControls()}A.applyPro(Object.assign({d:r.dir,rc:1},c.pro));setMotion(r.motion,true);ktDir();rebuildAll();A.panel();F.pick(recommend().frames[0].k);P.frPin=0;save();recUI();moUI();buildSceneUI()}
 function recUI(){recCard($('recHost'),1);recCard($('recIdea'),0);recBar()}
@@ -258,9 +259,10 @@ document.querySelectorAll('#modePills [data-mode]').forEach(b=>b.addEventListene
 const _pk=F.onpick;F.onpick=()=>{_pk&&_pk();P.frPin=1;autoNote='';save();recUI()};
 sync();dataUI();recUI();
 /* جاي من استوديو الإعلانات بزرار «ابنيه في الماكينة» */
-window.addEventListener('load',()=>setTimeout(()=>{let d;try{d=JSON.parse(localStorage.getItem('hs_adm_in')||'null');localStorage.removeItem('hs_adm_in')}catch(e){}if(!d||!d.idea&&!d.biz)return;
- pushUndo();P.scenes=[];const cf=window.confirm;window.confirm=()=>true;try{$('newAd2').click()}finally{window.confirm=cf}
- $('idea').value=d.idea||'';$('biz').value=d.biz||'';$('adPhone').value=d.phone||'';P.brand.phone=d.phone||'';P.phoneFor=d.phone?d.biz:'';if(RATIOS[d.ratio]){P.ratio=d.ratio;$('ratio').value=d.ratio}readIdeaForm();P.typed=0;save();showTab('idea');rebuildAll();dataUI();recUI();toast('وصل إعلان «'+(d.biz||'')+'» من استوديو الإعلانات. راجع الكلام ودوس «ابنِ الإعلان»',6000)},700));
+window.addEventListener('load',()=>setTimeout(async()=>{const G=window.ADM_SAFE;if(G)await G.readyP;let d,x=null;try{d=JSON.parse(localStorage.getItem('hs_adm_in')||'null');localStorage.removeItem('hs_adm_in')}catch(e){}if(G){x=await G.takeIncoming();if(x)d=x.basic}if(!d||!d.idea&&!d.biz)return;
+ if(G&&!await G.backup()&&!confirm('مقدرتش أحفظ نسخة من مشروع الماكينة الحالي. لو كمّلت هيتمسح. أكمّل؟'))return;
+ const oldName=P.brand.name,oldLogo=P.brand.logoId;pushUndo();P.scenes=[];const cf=window.confirm;window.confirm=()=>true;try{$('newAd2').click()}finally{window.confirm=cf}
+ $('idea').value=d.idea||'';$('biz').value=d.biz||'';$('adPhone').value=d.phone||'';P.brand.phone=d.phone||'';P.phoneFor=d.phone?d.biz:'';if(RATIOS[d.ratio]){P.ratio=d.ratio;$('ratio').value=d.ratio}if(d.biz&&oldName===d.biz&&oldLogo)P.brand.logoId=oldLogo;readIdeaForm();const miss=x?await G.receive(x):0;readIdeaForm();if(x&&window.ADM_TYPES){ADM_TYPES.setType(x.adType||'');await ADM_TYPES.brand(P.src);if(!x.adType||!ADT.get(x.adType).aspect)P.ratio=RATIOS[d.ratio]?d.ratio:P.ratio;syncTopControls()}P.typed=0;save();showTab('idea');rebuildAll();dataUI();recUI();if(x)G.panel();toast('وصل إعلان «'+(d.biz||'')+'» من استوديو الإعلانات. راجع الكلام ودوس «ابنِ الإعلان»'+(miss?' — ⚠️ '+miss+' صورة ما اتنقلتش':''),6000)},700));
 const _ri=restoreImages;restoreImages=async function(){await _ri();recUI()};
 $('tone').addEventListener('change',()=>{P.tone=$('tone').value;if(P.scenes.length&&!isStale()&&P.autoRec!==false){pushUndo();autoDir();rebuildAll();A.panel();save()}else recUI()});
 {const o=$('scDur').onchange;$('scDur').onchange=function(e){const s=curScene();if(s)s.durU=1;return o&&o.call(this,e)}}

@@ -2560,7 +2560,7 @@ function readIdeaForm(){P.idea=$('idea').value;P.biz=fixName($('biz').value.trim
 function curScene(){return P.scenes[cur.scene]}
 function curLayer(){const s=curScene();return s&&s.layers.find(l=>l.id===cur.layer)}
 let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('hs_adm',JSON.stringify({P,sel:cur.scene},(k,v)=>k[0]==='_'?undefined:v))}catch(e){}},350)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const G=window.ADM_SAFE;if(!G){try{localStorage.setItem('hs_adm',snapshot())}catch(e){}return}if(!G.ready){save();return}G.write()},350)}
 let stripT=0;
 function syncTopControls(){
   $('ratio').value=P.ratio;$('style').value=P.autoStyle?'auto':P.style;
@@ -3015,7 +3015,7 @@ $('fromAd').onclick=()=>{
   if(txt&&!confirm('هجيب السكريبت ده'+(a.bName?' («'+a.bName+'»)':'')+':\n\n«'+txt.slice(0,160)+'…»\n\nده الإعلان اللي عايزه؟'))txt=idea&&confirm('طيب أجيب الفكرة دي؟\n\n«'+idea.slice(0,160)+'»')?idea:null;
   if(txt===null)return;txt=txt||idea;
   if(!txt){setStatus('لا يوجد سكريبت أو فكرة محفوظة في استوديو الإعلانات. افتحه واكتب فكرتك أولًا.','err');return}
-  $('idea').value=txt.slice(0,1500);if(a.bName)$('biz').value=String(a.bName).slice(0,60);
+  $('idea').value=txt;if(a.bName)$('biz').value=String(a.bName).slice(0,60);
   if(RATIOS[a.aspect]){P.ratio=a.aspect;$('ratio').value=a.aspect}
   if(+a.sec){const opts=[...$('target').options].map(o=>+o.value);const best=opts.reduce((m,v)=>Math.abs(v-a.sec)<Math.abs(m-a.sec)?v:m,opts[0]);$('target').value=String(best)}
   P.typed=1;readIdeaForm();$('biz').dispatchEvent(new Event('change'));rebuildAll();save();setStatus('اتجابت الفكرة من استوديو الإعلانات. اختر نوع المحتوى واضغط «ابنِ الإعلان».','ok');
@@ -3055,7 +3055,7 @@ function getPresets(){try{return JSON.parse(localStorage.getItem(PRESET_KEY)||'[
 function fillPresets(){const sel=$('ldPreset'),L=getPresets();sel.innerHTML='<option value="">قوالبي المحفوظة…</option>'+L.map((x,i)=>`<option value="${i}">${x.name.replace(/</g,'&lt;')}</option>`).join('')}
 $('svPreset').onclick=()=>{const name=(prompt('اسم القالب؟')||'').trim().slice(0,30);if(!name)return;const L=getPresets().filter(x=>x.name!==name);
   L.push({name,style:P.style,autoStyle:P.autoStyle,visualStyle:P.visualStyle,colorGrade:P.colorGrade,music:P.audio.music,musicAuto:P.audio.auto,tone:P.tone,ratio:P.ratio,refPal:P.refPal||null});
-  try{localStorage.setItem(PRESET_KEY,JSON.stringify(L.slice(-12)))}catch(e){}fillPresets();setStatus('اتحفظ القالب «'+name+'».')};
+  let ok=true;try{localStorage.setItem(PRESET_KEY,JSON.stringify(L.slice(-12)))}catch(e){ok=false}fillPresets();setStatus(ok?'اتحفظ القالب «'+name+'».':'القالب ما اتحفظش: مساحة المتصفح مليانة.',ok?'':'err')};
 $('ldPreset').onchange=e=>{const x=getPresets()[+e.target.value];e.target.value='';if(!x)return;
   if(x.refPal&&mkRef(x.refPal)){P.refPal=x.refPal;ensureRefOpt()}
   P.autoStyle=!!x.autoStyle;P.audio.auto=!!x.musicAuto;if(MUSIC[x.music])P.audio.music=x.music;P.tone=x.tone||P.tone;if(x.visualStyle)P.visualStyle=x.visualStyle;if(x.colorGrade)P.colorGrade=x.colorGrade;P.ratio=RATIOS[x.ratio]?x.ratio:P.ratio;
@@ -3203,7 +3203,7 @@ $('btnLoadProj').onclick=()=>$('projPick').click();
 $('projPick').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());if(!d||!d.P||!Array.isArray(d.P.scenes))throw new Error('ملف غير صالح');
-    pushUndo();Object.assign(P,d.P);cur.scene=0;cur.layer=null;cur.mode='edit';await restoreImages();sanitizeMedia();syncTopControls();rebuildAll();toast('تم فتح المشروع بنجاح');
+    pushUndo();delete P.src;P.adType='';Object.assign(P,d.P);cur.scene=0;cur.layer=null;cur.mode='edit';await restoreImages();window.ADM_SAFE&&ADM_SAFE.panel();sanitizeMedia();syncTopControls();rebuildAll();toast('تم فتح المشروع بنجاح');
   }catch(err){toast('تعذّر فتح ملف المشروع')}
 };
 
@@ -3431,6 +3431,7 @@ async function loadFonts(){
   refresh();renderStrip();
 }
 </script>
+<script src="adtypes.js"></script>
 <script src="adm-art.js"></script>
 <script src="adm-pro.js"></script>
 <script src="adm-flow.js"></script>
@@ -3441,12 +3442,15 @@ async function loadFonts(){
 <script src="adm-music.js"></script>
 <script src="vendor/mp4-muxer/mp4-muxer.js"></script>
 <script src="adm-export.js"></script>
+<script src="adm-safe.js"></script>
+<script src="adm-types.js"></script>
+<script src="adm-dot.js"></script>
 <script>
 (function init(){
   let restored=false;
   try{
     const raw=localStorage.getItem('hs_adm');
-    if(raw){const d=JSON.parse(raw);if(d&&d.P&&d.P.refPal)mkRef(d.P.refPal);if(d&&d.P&&Array.isArray(d.P.scenes)&&d.P.scenes.length){Object.assign(P,d.P);cur.scene=clamp(d.sel|0,0,P.scenes.length-1);if(!d.P.frameFx)P.frameFx='all';restored=true}}
+    if(raw){const d=JSON.parse(raw);if(d&&d.P&&d.P.refPal)mkRef(d.P.refPal);if(d&&d.P&&Array.isArray(d.P.scenes)&&(d.P.scenes.length||d.P.src)){Object.assign(P,d.P);cur.scene=clamp(d.sel|0,0,Math.max(0,P.scenes.length-1));if(!d.P.frameFx)P.frameFx='all';restored=true}}
   }catch(e){}
   P.audio=Object.assign({sfx:true,duck:true,music:'energetic',auto:true,mv:.48,sv:.8,musicOff:0,voiceOff:0,seed:777},P.audio||{});
   P.brand=Object.assign({name:'',handle:'',phone:'',color:'#eab54f',logoId:'',font:'Cairo'},P.brand||{});
@@ -3458,7 +3462,7 @@ async function loadFonts(){
     P.scenes=localPlan(P.idea,P.biz,P.target);
     setStatus('ده مثال جاهز. اكتب كلامك ودوس «ابنِ الإعلان».');
   }
-  if(restored&&fixNames())setTimeout(()=>toast('اتصلح اسم النشاط في النصوص'),800);ensureRefOpt();fillPresets();syncTopControls();bindAudioUI();renderMediaList();rebuildAll();restoreImages();loadFonts();
+  if(restored&&fixNames())setTimeout(()=>toast('اتصلح اسم النشاط في النصوص'),800);ensureRefOpt();fillPresets();syncTopControls();bindAudioUI();renderMediaList();rebuildAll();restoreImages().finally(()=>window.ADM_SAFE&&ADM_SAFE.recover());loadFonts();
 })();
 </script>
 <script src="go.js"></script>
