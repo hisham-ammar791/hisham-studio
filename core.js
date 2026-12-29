@@ -1656,7 +1656,7 @@ const BLC=['yellow','teal','red','blue','green','purple'],BLP=['idle','walk','ru
 /* لون المجسم زي لبس الشخصية الثابتة، والباقي من الألوان العامة */
 const BLFIX=[[/dr\s*\/?\s*h|د(كتور|\.)\s*(اتش|إتش|هشام)/i,'white'],[/فهيم/,'brown'],[/وفاء/,'pink']];
 C.blColors=n=>{let k=0;const used=[];return n.map(x=>{const f=BLFIX.find(r=>r[0].test(x));let c=f&&!used.includes(f[1])?f[1]:'';if(!c){while(used.includes(BLC[k])&&k<BLC.length-1)k++;c=BLC[k]}used.push(c);return c})};
-C.BLACT='Take only camera movement, positions, walking paths and timing from the video. Never take its poses, arm positions or faces. Acting comes from the text: every character stays alive with breathing, blinking, moving eyes, head turns, weight shifts, natural hand gestures and reactions to whoever acts or speaks. Nobody freezes or stands like a statue.';
+C.BLACT='Use the video only for camera movement, where each person stands, the order of who moves when, and timing. Never take body language, the nature of the movement, poses or faces from it. All performance and the way people move come from the text: natural living movement, breathing, blinking, head turns, hand gestures and reactions. Nobody freezes or looks like a statue.';
 C.blCast=(P,s)=>{let n=[];try{const o=s.dolls&&s.dolls.state&&JSON.parse(s.dolls.state);if(o)n=(o.snapA&&o.snapA.actors||o.actors).map(a=>a.name)}catch(e){}if(!n.length)try{n=C.shotCast(P,s).chars.map(c=>c.name)}catch(e){}return n.slice(0,6)};
 C.blSpec=function(P,s){let o=null;try{o=JSON.parse(s.dolls.state)}catch(e){}if(!o)return null;const A=o.snapA?o.snapA.actors:o.actors,B=o.snapB?o.snapB.actors:A,D=Math.max(2,+s.dur||4),notes=[];
  const pose=a=>{if(BLP.includes(a.pose)&&!(a.j&&Object.keys(a.j).length))return a.pose;notes.push(a.name+': '+(a.pose||'وضعية معدّلة'));return BLP.includes(a.pose)?a.pose:'idle'};
@@ -1678,15 +1678,14 @@ ${b?`
 SPEC (من ترتيب الدمى. الوحدات متر، x يمين، y لجوه، z لفوق، face: 0 ناحية المدخل ‎-y و90 يمين. الأماكن والكاميرا دي قراري، كمّل عليها الحركة من الوصف):
 ${JSON.stringify(b.spec)}
 ${b.move&&b.move!=='still'&&b.move!=='path'?'حركة الكاميرا على اللوحة: '+b.move+'\n':''}${b.notes.length?'وضعيات خاصة: '+b.notes.join('، ')+'\n':''}`:''}
-قواعد الأداء (مهمة، عشان النتيجة ما تطلعش تماثيل):
-- أجسام ووشوش الشخصيات بزاوية ناحية الكاميرا، ومحدش يدّي ضهره لها أغلب اللقطة.
-- روس بتلف وإيدين بتشاور ونقل وزن، ومحدش يقف ثابت أكتر من ثانية. الإيدين ما تفضلش مدلدلة.
-- الكاميرا قريبة (من الركبة لفوق) وتقرّب على الغرض المهم في وقته، إلا لو اللقطة طالبة كادر واسع أو الأرض جزء من الحركة.
+قواعد المجسمات:
+- المجسمات للأماكن وترتيب الحركة والوقوف والكاميرا فقط. ما تعملش تمثيل ولا إشارات، الأداء كله من برومبت الفيديو.
+- وقفة الشخصيات بزاوية تبيّن وشوشها، والكاميرا قريبة على قد ما اللقطة تسمح.
 - الأقصى شخصين بيمشوا في نفس الوقت.
 لو ألوان white أو brown أو pink مش موجودة في الأداة، ضيفها.
 
 سلّم الفيديو باسم «لقطة ${lb} - مرجع حركة.mp4».`};
-const blTxt=(P,s)=>{const n=C.blCast(P,s);return 'MOTION REFERENCE: use the attached video "motion-ref" ONLY for camera movement, blocking, walking paths and timing.'+(n.length?' In it: '+n.map((x,k)=>'the '+C.blColors(n)[k]+' mannequin = '+x).join('; ')+'.':'')+' '+C.BLACT+' Never copy its look: no mannequins, no plain grey surfaces, no flat colors. Faces, outfits, location and art style come only from the attached images and the text. One continuous shot, no cuts.'};
+const blTxt=(P,s)=>{const n=C.blCast(P,s);return 'MOTION REFERENCE: use the attached video "motion-ref" ONLY for camera movement, standing positions, order of movement and timing.'+(n.length?' In it: '+n.map((x,k)=>'the '+C.blColors(n)[k]+' mannequin = '+x).join('; ')+'.':'')+' '+C.BLACT+' Never copy its look: no mannequins, no plain grey surfaces, no flat colors. Faces, outfits, location and art style come only from the attached images and the text. One continuous shot, no cuts.'};
 C.mrefRow=(s,i)=>{const m=mvOf(s),h=C.hardShot(s);if(!m&&!h)return '';
  const bl='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b" data-blc="'+i+'" style="margin:0">🧊 أمر Blender لـ Claude</button><label class="b" style="margin:0;display:inline-block">📥 ارفع فيديو Blender<input type="file" accept="video/*" data-blup="'+i+'" hidden></label></div>';
  if(!m)return '<div class="m" style="color:#fcd34d;margin-top:4px">🎥 لقطة صعبة ('+h+'). اعملها مرجع حركة بطريقة من الاتنين: '+(s.dolls?'افتح الدمى':'رتّبها بالدمى')+' وصدّر الفيديو من «📝 اللقطة»، أو خلّي Claude يعملها في Blender.</div>'+bl;
