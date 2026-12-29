@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro208';
+const CORE=window.CORE={};CORE.VER='html-pro209';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1458,8 +1458,8 @@ C.CREW=`أنت مش مساعد عادي. أنت فريق إنتاج عالمي �
 /* ===== محرك «اعمل العمل كله»: خطوات بنقط مراجعة ===== */
 C.agentFlow=function(o){if(!C.gemKey()){C.agentKeyBox();return}let ov=document.getElementById('agFlow');if(ov)ov.remove();ov=document.createElement('div');ov.id='agFlow';ov.style.cssText='position:fixed;inset:0;z-index:97;background:#000c;display:flex;align-items:flex-end';
  const S=o.steps.map(x=>Object.assign({st:'wait'},x));let cur=-1,out='',auto=false,busy=false,stopped=false,err=false,hist=[];
- const draw=(note)=>{const s=S[cur]||{};ov.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:92vh;overflow:auto;padding:12px;color:#fff">
-  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">🤖 ${esc(o.title||'الإيجنت')}</b>${busy?'<button class="b r" data-ag="stop" style="margin:0">⏹ إيقاف</button>':''}<button class="b" data-ag="close" style="margin:0">✕</button></div>
+ const draw=(note)=>{const s=S[cur]||{};ov.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-width:100vw;max-height:88vh;max-height:88dvh;overflow:auto;padding:12px;color:#fff">
+  <div style="display:flex;align-items:center;gap:8px;position:sticky;top:-12px;background:#0f172a;padding:6px 0;z-index:1"><b style="flex:1;font-size:16px">🤖 ${esc(o.title||'الإيجنت')}</b>${busy?'<button class="b r" data-ag="stop" style="margin:0">⏹ إيقاف</button>':''}<button class="b" data-ag="close" style="margin:0">✕</button></div>
   <div style="display:flex;flex-wrap:wrap;gap:4px;margin:8px 0">${S.map((x,i)=>`<span class="tag" style="font-size:12px;${i===cur?'background:#10b981;color:#04130d':''}">${x.st==='done'?'✓':x.st==='skip'?'—':i===cur&&busy?'⏳':''} ${esc(x.label)}</span>`).join('')}</div>
   <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="agAuto" ${auto?'checked':''} style="width:auto"> كمّل لوحدك من غير ما تقف عند كل مرحلة</label>
   <div class="m" id="agNote" style="margin:8px 0;white-space:pre-wrap">${esc(note||'')}</div>
