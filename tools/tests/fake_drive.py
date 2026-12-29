@@ -1,6 +1,9 @@
 import asyncio,json,re,random,urllib.parse as U,hashlib
 class Drive:
+    N=0  # أرقام الملفات والمراجعات ما بتتكررش أبدًا، زي Drive الحقيقي
     def __init__(s): s.F={};s.c=0;s.lat=lambda u,m:0;s.lag=0;s.log=[];s.hook=None;s.writes=[]
+    @staticmethod
+    def rev(): Drive.N+=1;return Drive.N
     def tm(s): s.c+=1;return '2026-12-29T%02d:%02d:%02d.000Z'%(10+s.c//3600,s.c//60%60,s.c%60)
     def pub(s,o): return {k:v for k,v in o.items() if k not in('data','born')}
     async def __call__(s,r,who=''):
@@ -15,8 +18,8 @@ class Drive:
         if '/upload/' in u:
             b=r.request.post_data;ps=b.split('\r\n\r\n');meta=json.loads(ps[1].split('\r\n--')[0]);data=ps[2].rsplit('\r\n--',1)[0]
             new=i is None
-            if new: i='f%d'%(len(s.F)+1);s.F[i]={'id':i,'trashed':False,'born':loop.time()}
-            o=s.F[i];s.c+=1;o.update(name=meta['name'],modifiedTime=s.tm(),data=data,size=str(len(data.encode())),headRevisionId='r%d'%s.c)
+            if new: Drive.N+=1;i='f%d'%Drive.N;s.F[i]={'id':i,'trashed':False,'born':loop.time()}
+            o=s.F[i];s.c+=1;o.update(name=meta['name'],modifiedTime=s.tm(),data=data,size=str(len(data.encode())),headRevisionId='r%d'%Drive.rev())
             if 'appProperties' in meta:o['appProperties']={**o.get('appProperties',{}),**meta['appProperties']}
             s.writes.append((who,'create' if new else 'patch',i,o['appProperties'].get('dev')));res=s.pub(o)
             if d: await asyncio.sleep(d*random.random())
