@@ -43,6 +43,20 @@ async def main():
             st.append('landed' if len(d.writes)>k else 'no')
     d.hook=hk2;ta=asyncio.ensure_future(a.evaluate(SV,['ع','أ اتأخر']));await asyncio.sleep(.4);r=[await asyncio.wait_for(b.evaluate(SV,['ع','ب']),15),await asyncio.wait_for(ta,15)];d.hook=None;t=[json.loads(f['data'])['idea'] for f in d.live()]
     ok('حفظ وصل بين الفحص والنقل للسلة: رجع ومفيش ضياع','أ اتأخر' in t and 'ب' in t,[r,st,t])
+    # 2b the connection drops right after the move to trash, and the other device had just saved
+    d=D[0]=Drive();await a.evaluate(SV,['ع','أصل']);await b.evaluate(OP,'ع');hold=asyncio.Event();st=[0]
+    async def hk3(w,m,u):
+        if w=='A' and '/upload/' in u: await hold.wait()
+        if w=='B' and m=='PATCH' and '/upload/' not in u and not st[0]:
+            st[0]=1;k=len(d.writes);hold.set()
+            for _ in range(200):
+                if len(d.writes)>k: break
+                await asyncio.sleep(.01)
+            await b.evaluate("()=>{window._f=window._f||fetch;window.fetch=()=>Promise.reject(new TypeError('net'))}")
+    d.hook=hk3;await a.evaluate("()=>{window._f=fetch;window.fetch=async(u,o)=>{const r=await _f(u,o);if(String(u).includes('/upload/'))setTimeout(()=>{window.fetch=()=>Promise.reject(new TypeError('net'))},0);return r}}")
+    ta=asyncio.ensure_future(a.evaluate(SV,['ع','أ وصل']));await asyncio.sleep(.4);await asyncio.wait_for(b.evaluate(SV,['ع','ب']),20);await asyncio.wait_for(ta,20);d.hook=None;tr=[json.loads(f['data'])['idea'] for f in d.F.values() if f['trashed']]
+    for q in (a,b): await q.evaluate("()=>{window.fetch=_f}")
+    await b.evaluate("CORE.gdList('film').then(()=>1)");t=[json.loads(f['data'])['idea'] for f in d.live()];ok('النت قطع بعد النقل للسلة وقبل التأكد: أول ما رجع، شغل الجهاز التاني رجع من السلة','أ وصل' in t and 'ب' in t and 'أ وصل' in tr,[tr,t])
     # 3 random stress, with list lag
     lost=0;rounds=40;splits=0
     for k in range(rounds):

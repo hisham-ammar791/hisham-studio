@@ -48,6 +48,7 @@
     }
   };
   addEventListener('pagehide',()=>{if(S_.ready&&failing)S_.write()});
+  addEventListener('hs-quiet',()=>{if(S_.ready){clearTimeout(saveT);S_.write()}});
 
   async function apply(d){
     delete P.src;P.adType='';Object.assign(P,d.P);cur.scene=Math.max(0,Math.min(d.sel|0,P.scenes.length-1));cur.layer=null;cur.mode='edit';

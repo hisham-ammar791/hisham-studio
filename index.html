@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="gate.js"></script>
 <script src="roles.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
@@ -108,7 +109,7 @@ document.getElementById('bkIn').onchange=async e=>{const f=e.target.files[0];if(
  if(!confirm('استرجاع النسخة؟'+(d.at?' (بتاريخ '+new Date(d.at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+')':'')+'\nهتستبدل الأعمال الحالية ('+Z.n+' عنصر). هاخد نسخة كاملة من شغلك الحالي بالوسائط الأول، عشان تقدر ترجع فيه.'+(Z.bad.length?'\n\n⚠️ تالف أو ناقص في النسخة وهيتساب زي ما هو عندك: '+Z.bad.join('، '):'')+(Z.warn.length?'\n\nℹ️ موجود في النسخة بس مش بيتفتح على الجهاز ده، وهيرجع زي ما هو: '+Z.warn.join('، '):'')))return;
  try{const r=await CORE.backupApply(d,null,Z);alert(CORE.backupMsg(r));location.reload()}catch(x){alert('⚠️ '+x.message)}};
 /* تراجع عن آخر استرجاع */
-CORE.preInfo().then(t=>{if(!t)return;const b=document.createElement('button');b.id='bkUndo';b.style.cssText='margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #f59e0b;background:#1e293b;color:#fff;font-family:inherit';b.textContent='↩️ ارجع لشغلي اللي قبل آخر استرجاع ('+new Date(t).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})+')';document.getElementById('bkMsg').before(b);b.onclick=async()=>{if(!confirm('ترجع لشغلك اللي كان موجود قبل آخر استرجاع؟ اللي عملته بعدها هيتبدل.'))return;try{const r=await CORE.preUndo();alert(r?'↩️ رجعت لشغلك اللي قبل الاسترجاع، بالوسائط ✓':'مفيش نسخة سابقة');location.reload()}catch(x){alert('⚠️ '+x.message)}}});
+CORE.preInfo().then(t=>{if(!t)return;const b=document.createElement('button');b.id='bkUndo';b.style.cssText='margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #f59e0b;background:#1e293b;color:#fff;font-family:inherit';b.textContent='↩️ ارجع لشغلي اللي قبل آخر استرجاع ('+new Date(t).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})+')';document.getElementById('bkMsg').before(b);b.onclick=async()=>{if(!confirm('ترجع لشغلك اللي كان موجود قبل آخر استرجاع؟ اللي عملته بعدها هيتبدل.'))return;b.disabled=true;try{const r=await CORE.preUndo();alert(r?'↩️ رجعت لشغلك اللي قبل الاسترجاع، بالوسائط ✓':'مفيش نسخة سابقة');location.reload()}catch(x){alert('⚠️ '+x.message)}finally{b.disabled=false}}});
 
 /* نسخة Drive */
 const bkMsg=t=>{document.getElementById('bkMsg').textContent=t};

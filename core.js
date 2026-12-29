@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro210';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro210';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10,12 +10,12 @@ CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('
 /* سجل أخطاء خفيف: بيحتفظ بآخر 50 خطأ في الذاكرة (CORE.errs) وبيطبعها في الكونسول، من غير أي واجهة */
 CORE.errs=[];CORE.log=function(ctx,e){try{const m=String(e&&e.message||e||'');CORE.errs.push({t:Date.now(),ctx:ctx,m:m});if(CORE.errs.length>50)CORE.errs.shift();console.warn('[hs]',ctx,m)}catch(x){}};
 /* ---------- مخزن كبير (IndexedDB) احتياطي للمشروع والمكتبة والصور ---------- */
-CORE.idb=(function(){let dbp=null;const db=()=>dbp||(dbp=new Promise((r,j)=>{try{const q=indexedDB.open('hs_db',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}}));
- const tx=(m,f)=>db().then(d=>new Promise((r,j)=>{const t=d.transaction('kv',m),s=t.objectStore('kv'),q=f(s);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>j(t.error)}));
+CORE.idb=(function(){let dbp=null;const db=()=>dbp||(dbp=new Promise((r,j)=>{try{const q=indexedDB.open('hs_db',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv')};q.onsuccess=()=>{q.result.onclose=()=>{dbp=null};r(q.result)};q.onerror=()=>j(q.error)}catch(e){j(e)}}).catch(e=>{dbp=null;throw e}));
+ const tx=(m,f)=>db().then(d=>new Promise((r,j)=>{const t=d.transaction('kv',m),s=t.objectStore('kv'),q=f(s);t.oncomplete=()=>r(q&&q.result);/* المساحة بتخلص وقت التأكيد كمان، وده abort مش error */t.onerror=t.onabort=()=>j(t.error||new Error('abort'))}));
  return {get:k=>tx('readonly',s=>s.get(k)).catch(e=>{CORE.log('idb.get '+k,e);return undefined}),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).then(()=>true,e=>{CORE.log('idb.set '+k,e);return false}),del:k=>tx('readwrite',s=>s.delete(k)).catch(e=>{CORE.log('idb.del '+k,e)}),keys:()=>tx('readonly',s=>s.getAllKeys()).catch(e=>{CORE.log('idb.keys',e);return []})}})();
 /* وانت بتكتب: الحفظ بيستنى وقفة صغيرة بدل ما يعيد كتابة العمل كله بصوره مع كل حرف. أي ضغطة أو خروج بيحفظ فورًا */
 CORE.typed=(function(){const Q=new Map(),run=k=>{const q=Q.get(k);if(!q)return;Q.delete(k);clearTimeout(q.t);q.f()},all=()=>{for(const k of [...Q.keys()])run(k)};
- window.addEventListener('click',all,true);const bye=()=>{all();CORE.journal()};window.addEventListener('pagehide',bye);window.addEventListener('beforeunload',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye()});
+ window.addEventListener('click',all,true);window.addEventListener('hs-quiet',all);const bye=()=>{all();CORE.journal()};window.addEventListener('pagehide',bye);window.addEventListener('beforeunload',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye()});
  const f=(k,fn)=>{const ev=window.event,o=Q.get(k);if(!ev||ev.type!=='input'){if(o){clearTimeout(o.t);Q.delete(k)}fn();return}
   if(o)clearTimeout(o.t);const s=o?o.s:Date.now();Q.set(k,{f:fn,s,t:setTimeout(run,Math.max(0,Math.min(600,s+3000-Date.now())),k)})};
  f.flush=all;f.wait=()=>Q.size;return f})();
@@ -24,26 +24,24 @@ CORE.sameAs=(a,b)=>{for(const k of new Set([...Object.keys(a),...Object.keys(b)]
 CORE.lsTs=k=>+(localStorage.getItem('hs_ts~'+k)||0);
 /* الخروج ممكن يقطع كتابة العمل الكبير قبل ما تكمل: نسيب نسخة صغيرة من الكلام (الصور برمز) تتقري في الفتحة الجاية */
 CORE.jrDone=(k,ts)=>{try{const n='hs_jr~'+k,j=JSON.parse(localStorage.getItem(n)||'null');if(j&&j.ts<=ts)localStorage.removeItem(n)}catch(e){}};
-CORE.fly=new Map();CORE.journal=()=>{for(const [k,y] of CORE.fly){const j=JSON.stringify({ts:y.ts,t:CORE.histPack.pack(y.raw,{})});try{localStorage.setItem('hs_jr~'+k,j)}catch(e){/* مفيش مكان: نفضّي النسخة القديمة بس لو أكيد موجودة في المخزن الكبير، ولو ما نفعش نرجّعها */
- const o=CORE.bigOk.has(k)?localStorage.getItem(k):null;if(o!=null)try{localStorage.removeItem(k);localStorage.setItem('hs_jr~'+k,j);continue}catch(x){try{localStorage.removeItem('hs_jr~'+k);localStorage.setItem(k,o)}catch(z){}}CORE.log('journal '+k,e)}}};
+CORE.fly=new Map();CORE.journal=()=>{for(const [k,y] of CORE.fly){const j=JSON.stringify({ts:y.ts,t:CORE.histPack.pack(y.raw,{})});try{localStorage.setItem('hs_jr~'+k,j)}catch(e){/* مفيش مكان: نفضّي النسخة القديمة بس لو المخزن الكبير مأكد إن عنده زيها أو أحدث، ولو ما نفعش نرجّعها */
+ const o=CORE.bigOk.has(k)&&CORE.bigOk.get(k)>=CORE.lsTs(k)?localStorage.getItem(k):null;if(o!=null)try{localStorage.removeItem(k);localStorage.setItem('hs_jr~'+k,j);continue}catch(x){try{localStorage.removeItem('hs_jr~'+k);localStorage.setItem(k,o)}catch(z){}}CORE.log('journal '+k,e)}}};
 /* بيكتب في localStorage، ونسخة دايمًا في المخزن الكبير؛ لو localStorage اتملا بيكمل على الكبير بس */
-/* بعد استرجاع نسخة: أي نافذة مفتوحة بالشغل القديم ما تكتبش فوق المسترجع، وبتتفتح من جديد */
-window.addEventListener('storage',e=>{if(e.key==='hs_restored'&&e.newValue&&!CORE._frozen){CORE._frozen=1;CORE._leaving=true;location.reload()}});
-CORE.persist=function(k,raw,onFull){if(CORE._frozen)return 'frozen';const ts=Date.now();const w=CORE.idb.set(k,{ts,raw});
+CORE.persist=function(k,raw,onFull){if(CORE._frozen||G.stale())return 'frozen';/* وقت بيزيد دايمًا: حفظتين في نفس اللحظة أو ساعة الجهاز رجعت لورا ما يلخبطوش مين الأحدث */const ts=Math.max(Date.now(),CORE.lsTs(k)+1,(CORE.bigOk.get(k)||0)+1,((CORE.fly.get(k)||{}).ts||0)+1),op={ts,raw};const w=CORE.idb.set(k,{ts,raw});
  const fit=raw.length<5300000;/* أكبر من كده مستحيل يدخل المخزن الصغير، فمفيش داعي نجرّب */
  if(fit)try{localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);CORE.saveBar(k,false);return 'ls'}catch(e){}
- if(fit&&onFull){try{onFull();localStorage.setItem(k,raw);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}}
+ if(fit&&onFull){try{onFull();localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);CORE.saveBar(k,false);return 'ls'}catch(e){}}
  /* النسخة القديمة بتفضل مكانها لحد ما المخزن الكبير يأكد الكتابة. ختم الوقت القديم بيفضل كمان، فالأحدث هو اللي بيتقري */
- CORE.fly.set(k,{ts,raw});
- w.then(ok=>{const y=CORE.fly.get(k),mine=y&&y.ts===ts;if(ok){CORE.bigOk.add(k);if(mine){CORE.fly.delete(k);try{localStorage.removeItem(k);localStorage.setItem('hs_ts~'+k,ts)}catch(e){CORE.log('persist ts '+k,e)}}CORE.jrDone(k,ts)}
+ CORE.fly.set(k,op);
+ w.then(ok=>{const mine=CORE.fly.get(k)===op;if(ok){CORE.bigOk.set(k,Math.max(ts,CORE.bigOk.get(k)||0));if(mine){CORE.fly.delete(k);try{localStorage.removeItem(k);localStorage.setItem('hs_ts~'+k,ts)}catch(e){CORE.log('persist ts '+k,e)}}CORE.jrDone(k,ts)}
   if(!mine)return;CORE.saveBar(k,!ok);if(ok&&!CORE._bigNote){CORE._bigNote=1;CORE.toast('📦 الشغل كبير: اتحفظ في المخزن الكبير على الموبايل ✓',4000)}});return 'idb'};
 /* تنبيه ثابت لحد ما الحفظ ينجح، مش رسالة بتختفي */
-CORE.bigOk=new Set();const SBAD=new Set();CORE.saveBar=function(k,bad){if(bad)SBAD.add(k);else if(!SBAD.delete(k))return;let b=document.getElementById('hsSaveBad');if(!SBAD.size){if(b)b.remove();return}if(b||!document.body)return;
+/* آخر نسخة المخزن الكبير أكدها لكل عمل (وقتها) */CORE.bigOk=new Map();G.dirty=()=>CORE.fly.size>0;const SBAD=new Set();CORE.saveBar=function(k,bad){if(bad)SBAD.add(k);else if(!SBAD.delete(k))return;let b=document.getElementById('hsSaveBad');if(!SBAD.size){if(b)b.remove();return}if(b||!document.body)return;
  b=document.createElement('div');b.id='hsSaveBad';b.setAttribute('role','alert');b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;padding:10px;font-weight:700;font-size:14px;text-align:center;font-family:inherit';b.innerHTML='<div>⚠️ آخر تعديل ما اتحفظش: مساحة الجهاز مليانة. آخر نسخة محفوظة لسه موجودة. خد نسخة ملف قبل ما تقفل الصفحة.</div><button type="button" class="b" data-sv="f">⬇️ نسخة ملف</button><button type="button" class="b" data-sv="r">🔁 جرّب الحفظ</button>';
  b.onclick=async e=>{const a=e.target.dataset&&e.target.dataset.sv;if(a==='r')for(const q of [...SBAD]){const y=CORE.fly.get(q);if(y)CORE.persist(q,y.raw);else CORE.saveBar(q,false)}else if(a==='f'){try{const d=await CORE.backupCollect();CORE.backupDown(d)}catch(x){CORE.toast('⚠️ النسخة ما اتعملتش: '+x.message,6000)}}};document.body.appendChild(b)};
 /* لو النسخة في المخزن الكبير أحدث من localStorage بيرجعها */
 CORE.restoreBig=async function(k){let j=null;try{j=JSON.parse(localStorage.getItem('hs_jr~'+k)||'null')}catch(e){}/* قبل قراءة المخزن الكبير، عشان الاتنين ما يعدوش بعض */
- const r=await CORE.idb.get(k);if(!r||!r.raw)return null;CORE.bigOk.add(k);
+ const r=await CORE.idb.get(k);if(!r||!r.raw)return null;CORE.bigOk.set(k,Math.max(+r.ts||0,CORE.bigOk.get(k)||0));
  /* النسخة الصغيرة بتتمسح بس بعد ما المخزن الكبير يبقى زيها أو أحدث */
  if(j&&!(j.ts>r.ts))CORE.jrDone(k,r.ts);
  if(j&&j.t&&j.ts>r.ts&&(localStorage.getItem(k)==null||j.ts>CORE.lsTs(k))){const im={};CORE.histPack.pack(r.raw,im);if([...j.t.matchAll(/"~img:([a-z0-9]+)"/g)].every(m=>im[m[1]])){const raw=CORE.histPack.open(j.t,im);CORE.idb.set(k,{ts:j.ts,raw}).then(ok=>ok&&CORE.jrDone(k,j.ts));return raw}}
@@ -862,7 +860,10 @@ const TK_='hs_gdtry',tried=()=>{try{return JSON.parse(localStorage.getItem(TK_)|
 let devM='';const dev=()=>{let d=devM;try{d=localStorage.getItem('hs_devid')||d;if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('hs_devid',d)}}catch(e){d=d||'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}return devM=d};
 /* بصمة المحتوى: ما بتتغيّرش بتغيير الاسم أو السلة */const RV='id,name,modifiedTime,headRevisionId,md5Checksum,size,trashed,appProperties',sig=x=>x.headRevisionId||x.md5Checksum||x.modifiedTime,nmOf=x=>(x.appProperties||{}).name,meta1=id=>C.gdJson('/'+id+'?fields='+RV),setMeta=(id,o)=>C.gdJson('/'+id+'?fields='+RV,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}),bytes=s=>new TextEncoder().encode(s).length;
 const clash=(name,t,first)=>new Promise(res=>{const o=document.createElement('div');o.id='gdClash';o.style.cssText='position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:flex-end';o.innerHTML=`<div style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:14px;color:#fff"><b style="font-size:16px">${first?'⚠️ فيه نسخة من':'⚠️ اتغيّر على جهاز تاني:'} «${esc(name)}»${first?' على Drive':''}</b><div class="m" style="margin:6px 0 10px">نسخة Drive اتحفظت ${esc(new Date(t).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}))}، ${first?'والجهاز ده لسه ما فتحهاش':'بعد آخر مرة الجهاز ده فتحها أو حفظها'}. لو كتبت فوقها، هي هتروح سلة Drive (تقدر ترجّعها لحد 30 يوم).</div><button class="b g" data-c="copy" style="width:100%;margin:0 0 8px">📄 احفظ شغلي باسم تاني (الاتنين يفضلوا)</button><button class="b r" data-c="over" style="width:100%;margin:0 0 8px">اكتب فوق نسخة Drive</button><button class="b" data-c="" style="width:100%;margin:0">إلغاء</button></div>`;document.body.appendChild(o);o.onclick=e=>{const b=e.target.closest('[data-c]');if(e.target!==o&&!b)return;o.remove();res(b?b.dataset.c:'')}});
-C.gdList=async function(ns){const q=encodeURIComponent(`appProperties has { key='hs' and value='${ns}' } and trashed=false`);return ((await (await f(API+'/drive/v3/files?q='+q+'&orderBy=modifiedTime desc&pageSize=200&fields=files('+RV+')')).json()).files||[])};
+/* سجل النقل للسلة: بيتكتب قبل النقل ويتشال بعد التأكد. لو النت قطع بينهم، بنراجع أول ما يرجع: لو الملف اتكتب فيه جديد بيرجع من السلة */
+const TK='hs_gdtrash',tlog=(id,s)=>{const m=(()=>{try{return JSON.parse(localStorage.getItem(TK)||'{}')||{}}catch(e){return{}}})();if(id===undefined)return m;if(s)m[id]={s,t:Date.now()};else delete m[id];localStorage.setItem(TK,JSON.stringify(m))};
+const reconcile=async()=>{const m=tlog();for(const id in m)try{const g=await meta1(id);if(g.trashed&&sig(g)!==m[id].s){await setMeta(id,{trashed:false});C.toast('↩️ نسخة من جهاز تاني كانت راحت السلة، ورجّعتها',6000)}else if(Date.now()-m[id].t<60000)continue;tlog(id,'')}catch(e){if(/اربط/.test(e.message))return;C.log('gd reconcile',e)}};
+C.gdList=async function(ns){await reconcile();const q=encodeURIComponent(`appProperties has { key='hs' and value='${ns}' } and trashed=false`);return ((await (await f(API+'/drive/v3/files?q='+q+'&orderBy=modifiedTime desc&pageSize=200&fields=files('+RV+')')).json()).files||[])};
 C.gdStale=x=>seen()[x.id]!==sig(x);
 const apart=(name,all,tag)=>{let r=name;while(bytes(r)>70)r=r.slice(0,-1);const b=r+' - '+(/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'كمبيوتر')+' '+new Date().toLocaleDateString('en-GB').replace(/\//g,'-')+(tag?' '+tag:'');let n=b,i=2;while(all.some(x=>nmOf(x)===n))n=b+' ('+(i++)+')';return n};
 async function save1(ns,name,data){C.gdName=name;if(!(await C.gdConnect()))return false;const fid=await folder(),lib=ns==='lib';
@@ -881,7 +882,7 @@ async function save1(ns,name,data){C.gdName=name;if(!(await C.gdConnect()))retur
  /* المراجعة بعد الرفع: حد حفظ في نفس اللحظة؟ */
  let hit=false;if(sv.trashed){await setMeta(sv.id,{trashed:false});hit=true}
  const now=await C.gdList(ns),oth=now.filter(x=>x.id!==sv.id&&nmOf(x)===name),known=x=>base.some(y=>y.id===x.id&&sig(y)===sig(x));if(oth.some(x=>!known(x)))hit=true;
- if(!hit)for(const x of oth){try{const g=await meta1(x.id);if(g.trashed)continue;if(sig(g)!==sig(x)){hit=true;break}await setMeta(x.id,{trashed:true});if(sig(await meta1(x.id))!==sig(x)){await setMeta(x.id,{trashed:false});hit=true;break}}catch(e){C.log('gd supersede',e);if(/اربط/.test(e.message))break}}
+ if(!hit)for(const x of oth){try{const g=await meta1(x.id);if(g.trashed)continue;if(sig(g)!==sig(x)){hit=true;break}tlog(x.id,sig(x));await setMeta(x.id,{trashed:true});if(sig(await meta1(x.id))!==sig(x)){await setMeta(x.id,{trashed:false});tlog(x.id,'');hit=true;break}tlog(x.id,'')}catch(e){C.log('gd supersede',e);if(/اربط/.test(e.message))break}}
  if(!hit)return true;if(lib)return 'again';
  const nn=apart(name,now,sv.id.slice(-4));await setMeta(sv.id,{name:ns+' - '+nn+'.json',appProperties:{name:nn}});C.gdName=nn;C._gdSplit=nn;return true}
 /* نافذتين على نفس الجهاز بيستنوا بعض */
@@ -909,12 +910,11 @@ const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>
 const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة']],EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
 const extOpen=(n,s,make)=>new Promise(r=>{try{const q=indexedDB.open(n,make?1:undefined);q.onupgradeneeded=()=>{if(make)q.result.createObjectStore(s);else{try{q.transaction.abort()}catch(e){}}};q.onerror=()=>r(null);q.onblocked=()=>r(null);q.onsuccess=()=>{const d=q.result;if(d.objectStoreNames.contains(s))r(d);else{d.close();r(null)}}}catch(e){r(null)}});
 const extAll=async(n,s)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],q=d.transaction(s).objectStore(s).openCursor();q.onsuccess=()=>{const c=q.result;if(c){o.push([c.key,c.value]);c.continue()}else r(o)};q.onerror=()=>j(q.error)})}finally{d.close()}};
-const extPut=async(n,s,k,v)=>{const d=await extOpen(n,s,true);if(!d)return false;try{return await new Promise(r=>{try{const t=d.transaction(s,'readwrite');t.objectStore(s).put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}finally{d.close()}};
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
 const unb64=(t,type)=>{const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:type||''})};
 /* الملف الصغير بيدخل جوه النسخة، والكبير (فيديو) بيرجع في big عشان يترفع لوحده أو يتقال إنه مش موجود */
 C.backupCollect=async function(){C.typed.flush();const d={type:'hisham-studios-backup',v:4,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
- for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|jr~|restored|gdtry|devid|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1'||EXTK.test(k))d.keys[k]=localStorage.getItem(k)}
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|jr~|restored|gate|gdtrash|gdtry|devid|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1'||EXTK.test(k))d.keys[k]=localStorage.getItem(k)}
  for(const k of await C.idb.keys()){if(/^hs_(?!trc|dirty|media_)/.test(k)){const r=await C.idb.get(k);if(r&&typeof r.raw==='string'&&(!(k in d.keys)||r.ts>CORE.lsTs(k)&&CORE.lsTs(k)))d.keys[k]=r.raw}}
  /* تعديل لسه ما اتحفظش (المساحة مليانة) لازم يدخل النسخة */for(const [k,y] of CORE.fly)d.keys[k]=y.raw;
  for(const [n,s] of EXT){let l=[];try{l=await extAll(n,s)}catch(e){C.log('backup '+n,e);d.partial=(d.partial||[]).concat(n)}
@@ -960,37 +960,26 @@ C.backupStage=async function(d,files){const Z=C.backupCheck(d);Z.warn=[];Z.put=[
  /* الصور اللي جوه الأعمال نفسها */
  for(const [k,v] of Object.entries(d.keys)){if(Z.skip.has(k)||!BIGK.test(k)&&!/^hs_(series|ebda3|adm)$/.test(k))continue;const sure=!!(d.sums&&d.sums[k]);for(const m of v.matchAll(/"data:(image\/[^;,"]+);base64,([^"]*)"/g))if(!b64ok(m[2])||!sure&&!await opens(unb64(m[2],m[1]),'image'))warn('صورة جوه '+NMK(k))}
  return Z};
-/* مخزن التراجع: لوحده، ومش بيدخل في النسخ الاحتياطية */
-const U=(()=>{const op=()=>new Promise((r,j)=>{const q=indexedDB.open('hs_undo',1);q.onupgradeneeded=()=>q.result.createObjectStore('r');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}),tx=async(m,fn)=>{const d=await op();try{return await new Promise((r,j)=>{const t=d.transaction('r',m),q=fn(t.objectStore('r'));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>j(t.error||new Error('undo'))})}finally{d.close()}};
- return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),keys:()=>tx('readonly',s=>s.getAllKeys()),drop:async g=>{for(const k of await tx('readonly',s=>s.getAllKeys()))if(k==='meta'&&g===undefined||k!=='meta'&&!String(k).startsWith(g+':'))await tx('readwrite',s=>s.delete(k))}}})();
-const extDo=async(n,s,mode,fn)=>{const d=await extOpen(n,s,mode==='readwrite');if(!d)return;try{return await new Promise((r,j)=>{const t=d.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>j(t.error||new Error('ext'))})}finally{d.close()}};
+const G=window.HSG,U=G.U,rput=async(n,s,k,v)=>{try{await G.ext(n,s,'readwrite',q=>q.put(v,k));return true}catch(e){C.log('restore put',e);return false}},kv=k=>G.ext('hs_db','kv','readonly',s=>s.get(k));
 const lsAll=k=>[k,'hs_ts~'+k,'hs_jr~'+k];
 /* بناخد الموجود من كل حاجة الاسترجاع هيلمسها، بالوسائط. false = ما اتاخدتش، ومش هنلمس حاجة */
 C.preSave=async function(d,Z){C.typed.flush();const g='g'+Date.now().toString(36);try{const ks=Object.keys(d.keys).filter(k=>!Z.skip.has(k)),ls={},L=[];let i=0;const keep=async(o,v)=>{if(v===undefined)o.at=-1;else{o.at=i++;await U.put(g+':'+o.at,v)}L.push(o)};
   for(const k of ks)for(const q of lsAll(k))ls[q]=localStorage.getItem(q);ls.hs_adm_ts=localStorage.getItem('hs_adm_ts');
-  for(const k of ks){const y=CORE.fly.get(k);await keep({idb:k},y?{ts:y.ts,raw:y.raw}:await C.idb.get(k))}
-  for(const x of Z.put)await keep(x.idb?{idb:x.idb}:{n:x.n,s:x.s,k:x.k},x.idb?await C.idb.get(x.idb):await extDo(x.n,x.s,'readonly',s=>s.get(x.k)));
+  for(const k of ks){const y=CORE.fly.get(k);await keep({idb:k},y?{ts:y.ts,raw:y.raw}:await kv(k))}
+  for(const x of Z.put)await keep(x.idb?{idb:x.idb}:{n:x.n,s:x.s,k:x.k},x.idb?await kv(x.idb):await G.ext(x.n,x.s,'readonly',s=>s.get(x.k)));
   await U.put(g+':ls',ls);const have=(await U.keys()).filter(k=>String(k).startsWith(g+':')).length;if(have!==i+1)throw new Error('undo count');
   await U.put('meta',{ts:Date.now(),g,st:'ready',L});await U.drop(g);return true}catch(e){C.log('preSave',e);try{const m=await U.get('meta');await U.drop(m?m.g:'-')}catch(x){}return false}};
-const stamp=async st=>{const m=await U.get('meta');if(m){m.st=st;await U.put('meta',m)}};
 C.preInfo=async()=>{try{const m=await U.get('meta');return m&&m.st==='done'?m.ts:0}catch(e){return 0}};
-/* رجوع بالحرف: القديم بيرجع مكانه، واللي الاسترجاع ضافه بيتشال. لو اتقطع بيتعاد من الأول من غير ضرر */
-C.preUndo=async function(){const m=await U.get('meta');if(!m)return null;await stamp('undo');CORE._frozen=1;CORE.fly.clear();const must=x=>{if(!x)throw new Error('مفيش مساحة تكفي الرجوع. نسخة التراجع محفوظة، فضّي مساحة وجرّب تاني')};
- for(const o of m.L)if(o.at<0){if(o.idb)await C.idb.del(o.idb);else await extDo(o.n,o.s,'readwrite',s=>s.delete(o.k))}
- for(const o of m.L)if(o.at>=0){const v=await U.get(m.g+':'+o.at);if(v===undefined)throw new Error('نسخة التراجع ناقصة');must(o.idb?await C.idb.set(o.idb,v):await extPut(o.n,o.s,o.k,v))}
- const ls=await U.get(m.g+':ls');for(const k in ls)localStorage.removeItem(k);for(const k in ls)if(ls[k]!=null)localStorage.setItem(k,ls[k]);
- await U.drop();try{localStorage.setItem('hs_restored',String(Date.now()))}catch(e){}return{ok:m.L.filter(o=>!o.idb||o.at>=0).length,bad:[]}};
+/* التراجع اليدوي بياخد نفس قفل الاسترجاع. اللي جوه القفل بينادي G.undoIn على طول */
+C.preUndo=()=>G.alone(async()=>{try{return await G.undoIn()}catch(e){e.stuck=1;throw e}});
 const NOROOM='مفيش مساحة تكفي الاسترجاع. كل حاجة رجعت زي ما كانت، ومفيش شغل اتلمس';
-const write=async(d,Z)=>{const R={ok:0,bad:Z.bad.slice(),warn:Z.warn},K=Object.entries(d.keys).filter(([k])=>!Z.skip.has(k)),must=x=>{if(!x)throw new Error('room')};CORE._frozen=1;CORE.fly.clear();
- for(const [k,v] of K){const big=BIGK.test(k)||/^hs_hist_/.test(k),ts=Date.now();if(big){must(await C.idb.set(k,{ts,raw:v}));lsAll(k).forEach(q=>localStorage.removeItem(q));if(!/^hs_hist_/.test(k))try{localStorage.setItem(k,v);localStorage.setItem('hs_ts~'+k,ts)}catch(e){localStorage.removeItem(k)}}else localStorage.setItem(k,v);R.ok++}
- /* المسترجع أحدث من أي نسخة طوارئ في الماكينة */if(K.some(([k])=>k==='hs_adm'))localStorage.setItem('hs_adm_ts',String(Date.now()));
- R.media=0;for(const x of Z.put){must(x.idb?await C.idb.set(x.idb,x.v):await extPut(x.n,x.s,x.k,x.v));if(x.idb)R.media++;else R.ok++}return R};
-const alone=fn=>navigator.locks&&navigator.locks.request?navigator.locks.request('hs-restore',fn):fn();
-C.backupApply=async function(d,files,Z){Z=Z||await C.backupStage(d,files);if(Z.err)throw new Error(Z.err);return alone(async()=>{if(!await C.preSave(d,Z))throw new Error('مفيش مساحة لنسخة التراجع، فما لمستش أي حاجة. فضّي مساحة وجرّب تاني');
-  await stamp('run');let R;try{R=await write(d,Z)}catch(e){C.log('restore',e);await C.preUndo();CORE._frozen=0;throw new Error(NOROOM)}await stamp('done');try{localStorage.setItem('hs_restored',String(Date.now()))}catch(e){}return R})};
-/* الاسترجاع اتقطع في نصه (قفل أو فصل): أول ما الاستوديو يفتح بيرجّع اللي كان */
-setTimeout(()=>alone(async()=>{let m=null;try{m=await U.get('meta')}catch(e){}if(!m||m.st!=='run'&&m.st!=='undo')return;try{await C.preUndo();CORE._leaving=true;try{sessionStorage.setItem('hs_undone','1')}catch(e){}location.reload()}catch(e){CORE._frozen=0;C.toast('⚠️ '+e.message,9000)}}),0);
-try{if(sessionStorage.getItem('hs_undone')){sessionStorage.removeItem('hs_undone');setTimeout(()=>C.toast('↩️ الاسترجاع اتقطع في نصه، فرجّعت شغلك زي ما كان بالظبط',8000),800)}}catch(e){}
+const write=async(d,Z)=>{const R={ok:0,bad:Z.bad.slice(),warn:Z.warn},K=Object.entries(d.keys).filter(([k])=>!Z.skip.has(k)),must=x=>{if(!x)throw new Error('room')};CORE.fly.clear();
+ for(const [k,v] of K){const big=BIGK.test(k)||/^hs_hist_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_hist_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
+ /* المسترجع أحدث من أي نسخة طوارئ في الماكينة */if(K.some(([k])=>k==='hs_adm'))G.set('hs_adm_ts',String(Date.now()));
+ R.media=0;for(const x of Z.put){must(x.idb?await rput('hs_db','kv',x.idb,x.v):await rput(x.n,x.s,x.k,x.v));if(x.idb)R.media++;else R.ok++}return R};
+C.backupApply=async function(d,files,Z){Z=Z||await C.backupStage(d,files);if(Z.err)throw new Error(Z.err);return G.alone(async()=>{if(!await C.preSave(d,Z))throw new Error('مفيش مساحة لنسخة التراجع، فما لمستش أي حاجة. فضّي مساحة وجرّب تاني');
+  await U.stamp('run');let R;try{R=await write(d,Z)}catch(e){C.log('restore',e);try{await G.undoIn()}catch(x){x.stuck=1;throw x}throw new Error(NOROOM)}await U.stamp('done');G.stampGen();return R})};
+try{if(sessionStorage.getItem('hs_undone')&&!G.frozen){sessionStorage.removeItem('hs_undone');setTimeout(()=>C.toast('↩️ الاسترجاع اتقطع في نصه، فرجّعت شغلك زي ما كان بالظبط',8000),800)}}catch(e){}
 C.backupMsg=r=>(r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما رجعتش (تالفة في النسخة أو مفيش مساحة)، واللي عندك منها فضل زي ما هو: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')')+(r.warn&&r.warn.length?'\nرجع زي ما كان في النسخة بالظبط، بس مش بيتفتح على الجهاز ده: '+r.warn.join('، ')+'.':'');
 /* رفع: كل الشغل + (اختياري) ملفات المونتاج */
 C.backupToDrive=async function(withMedia,log){log=log||(()=>{});if(!(await C.gdConnect()))return false;const fid=await folder();const d=await C.backupCollect();d.media=[];d.extFiles=[];C._bkSkip=0;
