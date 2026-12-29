@@ -27,7 +27,9 @@ CORE.jrDone=(k,ts)=>{try{const n='hs_jr~'+k,j=JSON.parse(localStorage.getItem(n)
 CORE.fly=new Map();CORE.journal=()=>{for(const [k,y] of CORE.fly){const j=JSON.stringify({ts:y.ts,t:CORE.histPack.pack(y.raw,{})});try{localStorage.setItem('hs_jr~'+k,j)}catch(e){/* مفيش مكان: نفضّي النسخة القديمة بس لو أكيد موجودة في المخزن الكبير، ولو ما نفعش نرجّعها */
  const o=CORE.bigOk.has(k)?localStorage.getItem(k):null;if(o!=null)try{localStorage.removeItem(k);localStorage.setItem('hs_jr~'+k,j);continue}catch(x){try{localStorage.removeItem('hs_jr~'+k);localStorage.setItem(k,o)}catch(z){}}CORE.log('journal '+k,e)}}};
 /* بيكتب في localStorage، ونسخة دايمًا في المخزن الكبير؛ لو localStorage اتملا بيكمل على الكبير بس */
-CORE.persist=function(k,raw,onFull){const ts=Date.now();const w=CORE.idb.set(k,{ts,raw});
+/* بعد استرجاع نسخة: أي نافذة مفتوحة بالشغل القديم ما تكتبش فوق المسترجع، وبتتفتح من جديد */
+window.addEventListener('storage',e=>{if(e.key==='hs_restored'&&e.newValue&&!CORE._frozen){CORE._frozen=1;CORE._leaving=true;location.reload()}});
+CORE.persist=function(k,raw,onFull){if(CORE._frozen)return 'frozen';const ts=Date.now();const w=CORE.idb.set(k,{ts,raw});
  const fit=raw.length<5300000;/* أكبر من كده مستحيل يدخل المخزن الصغير، فمفيش داعي نجرّب */
  if(fit)try{localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);CORE.saveBar(k,false);return 'ls'}catch(e){}
  if(fit&&onFull){try{onFull();localStorage.setItem(k,raw);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}}
@@ -851,15 +853,19 @@ async function folder(){let id=cfg().hsFolder;if(id){try{const j=await (await f(
  id=(l.files&&l.files[0]&&l.files[0].id)||(await (await f(API+'/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;put({hsFolder:id});return id}
 /* آخر نسخة الجهاز ده شافها من كل عمل على Drive. لو اللي هناك اتغيّر بعدها نسأل بدل ما نكتب فوقه */
 const VK='hs_gdseen',seen=()=>{try{return JSON.parse(localStorage.getItem(VK)||'{}')||{}}catch(e){return{}}},mark=(id,t)=>{if(!id||!t)return;const m=seen();delete m[id];m[id]=t;const k=Object.keys(m);k.slice(0,Math.max(0,k.length-300)).forEach(x=>delete m[x]);try{localStorage.setItem(VK,JSON.stringify(m))}catch(e){C.log('gdseen',e)}},LT={};
+const TK_='hs_gdtry',tried=()=>{try{return JSON.parse(localStorage.getItem(TK_)||'{}')||{}}catch(e){return{}}},setTry=(k,v)=>{const m=tried();if(v)m[k]=v;else delete m[k];try{localStorage.setItem(TK_,JSON.stringify(m))}catch(e){}};
 const clash=(name,t,first)=>new Promise(res=>{const o=document.createElement('div');o.id='gdClash';o.style.cssText='position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:flex-end';o.innerHTML=`<div style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:14px;color:#fff"><b style="font-size:16px">${first?'⚠️ فيه نسخة من':'⚠️ اتغيّر على جهاز تاني:'} «${esc(name)}»${first?' على Drive':''}</b><div class="m" style="margin:6px 0 10px">نسخة Drive اتحفظت ${esc(new Date(t).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}))}، ${first?'والجهاز ده لسه ما فتحهاش':'بعد آخر مرة الجهاز ده فتحها أو حفظها'}. لو كتبت فوقها، التعديلات اللي هناك هتروح.</div><button class="b g" data-c="copy" style="width:100%;margin:0 0 8px">📄 احفظ شغلي باسم تاني (الاتنين يفضلوا)</button><button class="b r" data-c="over" style="width:100%;margin:0 0 8px">اكتب فوق نسخة Drive</button><button class="b" data-c="" style="width:100%;margin:0">إلغاء</button></div>`;document.body.appendChild(o);o.onclick=e=>{const b=e.target.closest('[data-c]');if(e.target!==o&&!b)return;o.remove();res(b?b.dataset.c:'')}});
 C.gdList=async function(ns){const q=encodeURIComponent(`appProperties has { key='hs' and value='${ns}' } and trashed=false`);return ((await (await f(API+'/drive/v3/files?q='+q+'&orderBy=modifiedTime desc&pageSize=200&fields=files(id,name,modifiedTime,appProperties)')).json()).files||[]).map(x=>{LT[x.id]=x.modifiedTime;return x})};
 C.gdSave=async function(ns,name,data){C.gdName=name;if(!(await C.gdConnect()))return false;const fid=await folder();
  const all=await C.gdList(ns);let ex=all.find(x=>x.appProperties&&x.appProperties.name===name);
- if(ex&&seen()[ex.id]!==ex.modifiedTime){const how=await clash(name,ex.modifiedTime,!seen()[ex.id]);if(!how){C.toast('ما اتحفظش على Drive، وشغلك على الجهاز زي ما هو',4500);return false}
+ /* الرفع اللي فات ممكن يكون وصل والرد ضاع مع النت: لو اللي هناك هو نفسه اللي بعتناه يبقى ده شغلنا */
+ let ours=false;if(ex&&seen()[ex.id]!==ex.modifiedTime&&tried()[ns+'|'+name])try{ours=hash(await (await C.gdBlob(ex.id)).text())===tried()[ns+'|'+name]}catch(e){C.log('gd ours',e)}
+ if(ex&&!ours&&seen()[ex.id]!==ex.modifiedTime){const how=await clash(name,ex.modifiedTime,!seen()[ex.id]);if(!how){C.toast('ما اتحفظش على Drive، وشغلك على الجهاز زي ما هو',4500);return false}
   if(how==='copy'){const b=name+' - '+(/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'كمبيوتر')+' '+new Date().toLocaleDateString('en-GB').replace(/\//g,'-');let n=b,i=2;while(all.some(x=>x.appProperties&&x.appProperties.name===n))n=b+' ('+(i++)+')';name=C.gdName=n;ex=null;if(data&&typeof data==='object'&&'wname'in data)data=Object.assign({},data,{wname:n})}}
  const fname=ns+' - '+name+'.json',meta=ex?{name:fname}:{name:fname,parents:[fid],appProperties:{hs:ns,name}};
- const b='hsb'+Date.now(),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(data)}\r\n--${b}--`;
- const sv=await (await f(API+'/upload/drive/v3/files'+(ex?'/'+ex.id:'')+'?uploadType=multipart&fields=id,modifiedTime',{method:ex?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();mark(sv.id,sv.modifiedTime);return true};
+ const jd=JSON.stringify(data);setTry(ns+'|'+name,hash(jd));
+ const b='hsb'+Date.now(),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${jd}\r\n--${b}--`;
+ const sv=await (await f(API+'/upload/drive/v3/files'+(ex?'/'+ex.id:'')+'?uploadType=multipart&fields=id,modifiedTime',{method:ex?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();mark(sv.id,sv.modifiedTime);setTry(ns+'|'+name,'');return true};
 /* ---------- نسخة احتياطية كاملة على Drive ---------- */
 C.gdUpload=async function(name,blob,props,parentId){const meta={name,parents:[parentId||await folder()],appProperties:props||{}};
  const r=await f(API+'/upload/drive/v3/files?uploadType=resumable&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify(meta)});
@@ -886,7 +892,7 @@ const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(
 const unb64=(t,type)=>{const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:type||''})};
 /* الملف الصغير بيدخل جوه النسخة، والكبير (فيديو) بيرجع في big عشان يترفع لوحده أو يتقال إنه مش موجود */
 C.backupCollect=async function(o){C.typed.flush();const d={type:'hisham-studios-backup',v:4,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
- for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|jr~|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1'||EXTK.test(k))d.keys[k]=localStorage.getItem(k)}
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|jr~|restored|gdtry|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1'||EXTK.test(k))d.keys[k]=localStorage.getItem(k)}
  for(const k of await C.idb.keys()){if(/^hs_(?!trc|dirty|media_)/.test(k)){const r=await C.idb.get(k);if(r&&typeof r.raw==='string'&&(!(k in d.keys)||r.ts>CORE.lsTs(k)&&CORE.lsTs(k)))d.keys[k]=r.raw}}
  /* تعديل لسه ما اتحفظش (المساحة مليانة) لازم يدخل النسخة */for(const [k,y] of CORE.fly)d.keys[k]=y.raw;
  for(const [n,s] of o&&o.noExt?[]:EXT){let l=[];try{l=await extAll(n,s)}catch(e){C.log('backup '+n,e);d.partial=(d.partial||[]).concat(n)}
@@ -920,6 +926,7 @@ C.backupApply=async function(d){const Z=C.backupCheck(d),R={ok:0,bad:Z.bad.slice
  for(const [k,v,ts,ok] of late){try{localStorage.setItem(k,v);localStorage.setItem('hs_ts~'+k,ts);if(!ok)R.ok++}catch(e){if(ok)try{localStorage.removeItem(k)}catch(x){}else fail(NMK(k))}}
  for(const x of d.ext||[]){if(!x||Z.skip.has('ext:'+x.k))continue;const e=EXT.find(y=>y[0]===x.n&&y[1]===x.s);if(!e)continue;let v=x.ab?deAB(x.v):x.v;if(x.b64!==undefined){v=unb64(x.b64,x.type);if(x.name)v=new File([v],x.name,{type:x.type||''})}
   if(await extPut(x.n,x.s,x.k,v))R.ok++;else fail(e[2])}
+ CORE._frozen=1;CORE.fly.clear();try{localStorage.setItem('hs_restored',String(Date.now()))}catch(e){}
  return R};
 C.backupMsg=r=>r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما رجعتش (تالفة في النسخة أو مفيش مساحة)، واللي عندك منها فضل زي ما هو: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')';
 /* رفع: كل الشغل + (اختياري) ملفات المونتاج */
