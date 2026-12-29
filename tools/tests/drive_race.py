@@ -17,7 +17,7 @@ async def main():
             await c.route(lambda u:not u.startswith('http://localhost'),lambda r:D[0](r,w) if 'googleapis.com' in r.request.url and 'drive' in r.request.url else r.abort())
             await c.add_init_script("sessionStorage.setItem('hs_gd_tok',JSON.stringify({tok:'x',exp:Date.now()+36e5}))")
         p=await c.new_page();p.dl=[];p.on('pageerror',lambda e:errs.append(str(e)));p.on('dialog',lambda d:(p.dl.append(d.message),asyncio.ensure_future(d.accept())));await p.goto(B+page);await p.wait_for_timeout(900);return p
-    SV="([n,t])=>CORE.gdSave('film',n,{wname:n,idea:t}).then(r=>[r,CORE.gdName],e=>['ERR',e.message])"
+    SV="([n,t])=>{const o={};return CORE.gdSave('film',n,{wname:n,idea:t},o).then(r=>[r,o.name||CORE.gdName],e=>['ERR',e.message])}"
     OP="async n=>{const x=(await CORE.gdList('film')).find(x=>x.appProperties.name===n);return CORE.gdLoad(x.id)}"
     a=await dev('A');b=await dev('B');c3=await dev('C');P3=[a,b,c3]
     # 1 forced: both checked the list, then both upload together
@@ -42,7 +42,7 @@ async def main():
                 await asyncio.sleep(.01)
             st.append('landed' if len(d.writes)>k else 'no')
     d.hook=hk2;ta=asyncio.ensure_future(a.evaluate(SV,['ع','أ اتأخر']));await asyncio.sleep(.4);r=[await asyncio.wait_for(b.evaluate(SV,['ع','ب']),15),await asyncio.wait_for(ta,15)];d.hook=None;t=[json.loads(f['data'])['idea'] for f in d.live()]
-    ok('حفظ وصل بين الفحص والنقل للسلة: رجع ومفيش ضياع','أ اتأخر' in t and 'ب' in t,[r,st,t])
+    ok('حفظ وصل بين الفحص والنقل للأرشيف: رجع ومفيش ضياع','أ اتأخر' in t and 'ب' in t,[r,st,t])
     # 2b the connection drops right after the move to trash, and the other device had just saved
     d=D[0]=Drive();await a.evaluate(SV,['ع','أصل']);await b.evaluate(OP,'ع');hold=asyncio.Event();st=[0]
     async def hk3(w,m,u):
@@ -54,9 +54,9 @@ async def main():
                 await asyncio.sleep(.01)
             await b.evaluate("()=>{window._f=window._f||fetch;window.fetch=()=>Promise.reject(new TypeError('net'))}")
     d.hook=hk3;await a.evaluate("()=>{window._f=fetch;window.fetch=async(u,o)=>{const r=await _f(u,o);if(String(u).includes('/upload/'))setTimeout(()=>{window.fetch=()=>Promise.reject(new TypeError('net'))},0);return r}}")
-    ta=asyncio.ensure_future(a.evaluate(SV,['ع','أ وصل']));await asyncio.sleep(.4);await asyncio.wait_for(b.evaluate(SV,['ع','ب']),20);await asyncio.wait_for(ta,20);d.hook=None;tr=[json.loads(f['data'])['idea'] for f in d.F.values() if f['trashed']]
+    ta=asyncio.ensure_future(a.evaluate(SV,['ع','أ وصل']));await asyncio.sleep(.4);await asyncio.wait_for(b.evaluate(SV,['ع','ب']),20);await asyncio.wait_for(ta,20);d.hook=None;tr=[json.loads(f['data'])['idea'] for f in d.F.values() if d.gone(f)]
     for q in (a,b): await q.evaluate("()=>{window.fetch=_f}")
-    await b.evaluate("CORE.gdList('film').then(()=>1)");t=[json.loads(f['data'])['idea'] for f in d.live()];ok('النت قطع بعد النقل للسلة وقبل التأكد: أول ما رجع، شغل الجهاز التاني رجع من السلة','أ وصل' in t and 'ب' in t and 'أ وصل' in tr,[tr,t])
+    await b.evaluate("CORE.gdList('film').then(()=>1)");t=[json.loads(f['data'])['idea'] for f in d.live()];ok('النت قطع بعد النقل للأرشيف وقبل التأكد: أول ما رجع، شغل الجهاز التاني رجع من الأرشيف','أ وصل' in t and 'ب' in t and 'أ وصل' in tr,[tr,t])
     # 3 random stress, with list lag
     lost=0;rounds=40;splits=0
     for k in range(rounds):
@@ -79,7 +79,7 @@ async def main():
     ok(f'{rounds} جولة × 3 أجهزة بتوقيت عشوائي وقايمة متأخرة: آخر حفظ لكل جهاز موجود',lost==0,lost);print('  جولات اتفرّق فيها الشغل:',splits)
     # 4 normal hand-over leaves one file; superseded is in trash
     d=D[0]=Drive();await a.evaluate(SV,['س','1']);await b.evaluate(OP,'س');await b.evaluate(SV,['س','2']);await a.evaluate(OP,'س');r=await a.evaluate(SV,['س','3']);await a.evaluate(SV,['س','4'])
-    L=d.live();ok('التبديل العادي بين جهازين: ملف واحد من غير أسئلة، والقديم في السلة',len(L)==1 and json.loads(L[0]['data'])['idea']=='4' and r==[True,'س'] and all(f['trashed'] for f in d.F.values() if f['id']!=L[0]['id']),[len(L),r])
+    L=d.live();ok('التبديل العادي بين جهازين: ملف واحد من غير أسئلة، والقديم في الأرشيف',len(L)==1 and json.loads(L[0]['data'])['idea']=='4' and r==[True,'س'] and all(d.gone(f) for f in d.F.values() if f['id']!=L[0]['id']),[len(L),r])
     # 5 legacy file from 209 (no dev)
     d=D[0]=Drive();d.F['old']={'id':'old','trashed':False,'born':0,'name':'film - ق.json','modifiedTime':d.tm(),'headRevisionId':'r0','size':'9','data':json.dumps({'wname':'ق','idea':'قديم'}),'appProperties':{'hs':'film','name':'ق'}}
     x=await a.evaluate(OP,'ق');r=await a.evaluate(SV,['ق','جديد']);ok('ملف قديم من 209: بيتفتح وبيتحفظ، والأصل ما اتكتبش فوقه',x['idea']=='قديم' and r==[True,'ق'] and json.loads(d.F['old']['data'])['idea']=='قديم' and len(d.live())==1)
@@ -87,7 +87,7 @@ async def main():
     d=D[0]=Drive();d.lat=lambda u,m:.03;a2=await dev('A','film.html',a.context);r=await asyncio.gather(a.evaluate(SV,['ت','t1']),a2.evaluate(SV,['ت','t2']));ok('نافذتين على نفس الجهاز: بيستنوا بعض، وملف واحد',len(d.F)==1 and all(x[0] is True for x in r),[r,len(d.F)])
     # 7 truncated upload
     d=D[0]=Drive();await a.evaluate(SV,['ن','سليم']);await b.evaluate(OP,'ن');await b.evaluate("()=>{window._f=fetch;window.fetch=async(u,o)=>{const r=await _f(u,o);if(!String(u).includes('/upload/'))return r;const j=await r.json();j.size='3';return new Response(JSON.stringify(j))}}");r=await b.evaluate(SV,['ن','مقطوع']);await b.evaluate("()=>{window.fetch=_f}")
-    ok('رفع وصل ناقص: بيتقال، ونسخة الجهاز التاني ما راحتش السلة',r[0]=='ERR' and any(json.loads(f['data'])['idea']=='سليم' for f in d.live()),r)
+    ok('رفع وصل ناقص: بيتقال، ونسخة الجهاز التاني ما راحتش الأرشيف',r[0]=='ERR' and any(json.loads(f['data'])['idea']=='سليم' for f in d.live()),r)
     # 8 library saved from two devices at once
     d=D[0]=Drive();la=await dev('A','library.html',a.context);lb=await dev('B','library.html',b.context);LB="n=>{CORE.lib.chars=[{id:n,name:n}];CORE.libSave();return CORE.libToDrive().then(r=>r,e=>e.message)}";d.lat=lambda u,m:random.random()*.04
     r=await asyncio.gather(la.evaluate(LB,'ليلى'),lb.evaluate(LB,'سالم'));u=set()

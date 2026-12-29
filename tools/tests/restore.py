@@ -50,7 +50,7 @@ async def main():
     def cp(): return json.loads(body)
     def it(o,k): return next(x for x in o['ext'] if x['k']==k)
     def noh(o):
-        o.pop('sums');[x.pop('h') for x in o['ext']]
+        o['v']=3;o.pop('sums');o.pop('sha',0);[x.pop('h') for x in o['ext']]
     async def dmg(name,f,label,key):
         o=cp();f(o);await p.evaluate("()=>{window._w=0;const o=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){window._w++;return o.apply(this,a)}}");z=await p.evaluate("t=>CORE.backupStage(JSON.parse(t)).then(z=>[z.err,z.bad,window._w])",json.dumps(o))
         r=await rest(o);await go(p);u=await p.evaluate(SNAP);ok(name,label in z[1] and z[2]==0 and label in r['bad'] and u[key]==base[key],[z,r if isinstance(r,str) else r['bad']]);await p.evaluate("()=>CORE.preUndo()");await go(p);assert diff(base,await p.evaluate(SNAP))=={}

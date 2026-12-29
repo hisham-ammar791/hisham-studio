@@ -71,7 +71,7 @@ async def main():
     save="document.querySelector('[data-w=save]').click()"
     await A.evaluate(setw,['فيلم','نسخة أ']);await A.evaluate(save);await A.wait_for_timeout(900);ok('حفظ أول مرة من غير سؤال',len(FILES)==1 and not await A.evaluate("!!document.getElementById('gdClash')"),FILES.keys())
     fid=list(FILES)[0] if FILES else '';await Bp.goto(B+'film.html?open='+fid);await Bp.wait_for_timeout(2200);ok('الجهاز التاني فتحه',await Bp.evaluate("CORE._page.st.get().idea")=='نسخة أ')
-    await Bp.evaluate(setw,['فيلم','نسخة ب']);await Bp.evaluate(save);await Bp.wait_for_timeout(900);ok('الجهاز التاني حفظ من غير سؤال، في ملفه هو، والقديم في السلة',len(DR.live())==1 and liv('نسخة ب') and FILES[fid]['trashed'] and 'نسخة أ' in FILES[fid]['data'] and not await Bp.evaluate("!!document.getElementById('gdClash')"),DR.writes)
+    await Bp.evaluate(setw,['فيلم','نسخة ب']);await Bp.evaluate(save);await Bp.wait_for_timeout(900);ok('الجهاز التاني حفظ من غير سؤال، في ملفه هو، والقديم في الأرشيف',len(DR.live())==1 and liv('نسخة ب') and DR.gone(FILES[fid]) and 'نسخة أ' in FILES[fid]['data'] and not await Bp.evaluate("!!document.getElementById('gdClash')"),DR.writes)
     await A.evaluate(setw,['فيلم','نسخة أ معدلة']);await A.evaluate(save);await A.wait_for_timeout(900)
     ok('الأول رجع يحفظ: وقف وسأل، وما كتبش فوق التاني',await A.evaluate("!!document.getElementById('gdClash')") and liv('نسخة ب') and not liv('أ معدلة'));await A.screenshot(path=TMP+'/out/clash.png')
     await A.click('#gdClash [data-c=copy]');await A.wait_for_timeout(900);ok('الاتنين فضلوا، والاسم اتغيّر',len(DR.live())==2 and liv('نسخة ب') and liv('أ معدلة') and (await A.evaluate("CORE._page.st.get().wname")).startswith('فيلم - '),await A.evaluate("CORE._page.st.get().wname"))
