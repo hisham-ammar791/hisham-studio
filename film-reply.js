@@ -131,7 +131,7 @@ ${ch.map(([k,l])=>'- '+l+': كانت «'+String(o[k]??'').trim()+'» وبقت «
 ${PR.ctx()}${(P.script||'').trim()?'السيناريو الأصلي:\n"""\n'+P.script.trim()+'\n"""\n\n':''}
 كل اللقطات (بعد التعديل):
 ${all}`;
- want={fn:'fix',k:i};CORE.send(txt);setTimeout(()=>toast('ابعته لـ ChatGPT، وانسخ الرد، وارجع اضغط «📥 الصق ونفّذ»',6000),900)},true);
+ want={fn:'fix',k:i};CORE.toGPT(txt);setTimeout(()=>toast('ابعته لـ ChatGPT، وانسخ الرد، وارجع اضغط «📥 الصق ونفّذ»',6000),900)},true);
 
 function applyFix(t){const P=p(),sc=(t.match(/===\s*السيناريو\s*===([\s\S]*?)===\s*نهاية\s*===/)||[])[1];if(sc)t=t.replace(/===\s*السيناريو\s*===[\s\S]*?===\s*نهاية\s*===/,'');const re=new RegExp(HDR.source,'gim'),idx=[];let m;while((m=re.exec(t)))idx.push([m.index,m[0]]);
  const L=idx.map(([a,h],k)=>{const n=+((h.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/)||[0])[0]);return [n,parseShots(t.slice(a,(idx[k+1]||[t.length])[0]))[0]]}).filter(([n,x])=>x&&n>=1&&n<=P.shots.length);

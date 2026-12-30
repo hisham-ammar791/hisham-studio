@@ -138,7 +138,7 @@ document.addEventListener('click',async e=>{const o=e.target.closest('[data-crew
  else if(a==='use'){const c=CM[k];s.crew={cmd:c[0],t:c[1],on:1,key:key(s)};save();T='cmd';show();O.firstElementChild.scrollTop=0;C.toast('✓ اللقطة هتتولّد بـ«'+c[1]+'»',3000)}
  else if(a==='cp')(C.vArabic()?C.copy:C.copyEn)(CM[k][0],'اتنسخ ✓');
  else if(a==='off'){s.crew.on=0;save();show()}
- else if(a==='send'){const [t,f]=build(k,false);z.sent=k;show();C.sendFiles(t,f)}
+ else if(a==='send'){const [t,f]=build(k,false);z.sent=k;show();C.toGPT(t,f)}
  else if(a==='read')take(k,O.querySelector('#cwIn').value);
  else if(a==='ai'){if(run)return;const cb=O.querySelector('#cwFull'),full=k==='rev'&&cb&&cb.checked&&!cb.disabled;if(cb)z.full=cb.checked;const [t,f]=build(k,full),at=I;run=1;b.disabled=true;const step=m=>{const d=O&&O.querySelector('#cwStep');if(d)d.textContent=m};
   try{const out=await C.gemRun([t,...(full?[{blob:z.b,mime:'video/mp4'}]:[]),...f.map(x=>({blob:x}))],step,{sys:false,temp:.4,preview:false});if(at===I&&O)take(k,out.text||out)}catch(x){step('⚠️ '+x.message+' أو ابعته لـ ChatGPT من الزرار اللي جنبه.')}run=0;b.disabled=false}

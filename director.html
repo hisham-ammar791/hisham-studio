@@ -2005,7 +2005,7 @@ const bpThumbs=(id,a)=>{const h=$(id);h.querySelectorAll('img').forEach(i=>URL.r
 let bpLast='',bpLastF=[];
 /* صور المكان الأول، ولو فاضية ناخد الصور المرفوعة في كارت الرد */
 const bpPhotos=()=>{if(bpFilesArr.length)return bpFilesArr.slice();if(bpRArr.length)toast('هبعت الصور اللي في كارت الرد');return bpRArr.slice()};
-const bpShare=async(t,f)=>{bpLast=t;bpLastF=f;$('bpAgain').style.display=f.length?'':'none';await CORE.sendFiles(t,f)};
+const bpShare=async(t,f)=>{bpLast=t;bpLastF=f;$('bpAgain').style.display=f.length?'':'none';await CORE.toGPT(t,f)};
 $('bpOnly').onclick=async()=>{await CORE.copy(bpLast,'اتنسخ الأمر ✓ الصقه مع الصور');try{if(navigator.canShare&&navigator.canShare({files:bpLastF})){await CORE.rawShare({files:bpLastF});return}}catch(e){if(e&&e.name==='AbortError')return}CORE.pkgWeb(bpLast,bpLastF)};
 $('bpShop').onclick=()=>{if((S.rooms||[]).length&&S.place==='custom'&&!confirm('المكان اللي على اللوحة هيتبدل بصيدلية Dr/H الجاهزة. نكمّل؟'))return;try{bpDone(JSON.parse(JSON.stringify(mkE().SHOP)))}catch(e){toast('⚠️ '+e.message)}};
 $('bpCopy').onclick=()=>CORE.copy(bpLast,'اتنسخ الأمر ✓ الصقه في المحادثة');
@@ -2176,6 +2176,7 @@ const ssClose=()=>{$('sendSheet').style.display='none'};
 $('ssNo').onclick=ssClose;$('sendSheet').onclick=e=>{if(e.target.id==='sendSheet')ssClose()};
 $('ssCopy').onclick=async()=>{ssClose();await CORE.copy(SS.text,'اتنسخ ✓ الصقه في نفس المحادثة')};
 $('ssShare').onclick=async()=>{ssClose();if(SS.text)await CORE.copy(SS.text,'اتنسخ البرومبت ✓');const files=SS.getFiles?await SS.getFiles():[];
+ if(CORE.gptUrl())return CORE.toGPT(SS.text||'',files,()=>{const d=files.length?(SS.text?{files,text:SS.text}:{files}):{text:SS.text};CORE.rawShare(d).catch(()=>toast('المشاركة ما نفعتش',3000))});
  const d=files.length?(SS.text?{files,text:SS.text}:{files}):{text:SS.text};
  try{if(navigator.share&&(!files.length||(navigator.canShare&&navigator.canShare({files})))){await navigator.share(d);if(files.length&&SS.text)toast('لو البرومبت ما ظهرش جنب الصور، دوس مطوّل في خانة الكتابة واختار لصق',4000);return}}catch(e){if(e&&e.name==='AbortError')return}
  toast('المشاركة مش متاحة هنا. البرومبت منسوخ، واحفظ الصور بزرار 💾',4000)};
@@ -2195,7 +2196,7 @@ const seedTxt=v=>'SEEDANCE, '+S.ratio+', '+mrDur()+' seconds.\nUse the attached 
 $('exSeed').onclick=()=>arFirst(()=>{const v=mrBlob&&mrFresh();CORE.copy(seedTxt(v),v?'اتنسخ أمر Seedance ✓ ارفع معاه صورة البداية وفيديو الحركة':'اتنسخ أمر Seedance ✓ (من غير فيديو حركة: صدّره الأول لو عايزه مرجع)')});
 /* 🗣️ تطبيق خارجي يترجم الكلام لخطوات بلغة المحرك */
 const exAskTxt=t=>'أنت مترجم لمحرك دمى بسيط. حوّل المشهد لخطوات بالترتيب. القواعد:\n- سطر لكل حركة، فعل واحد بس: «الاسم + الفعل + الشخص أو الحاجة».\n- الأسماء بالظبط: '+S.actors.map(a=>a.name).join('، ')+'. متضيفش أشخاص.\n- الأفعال من القايمة دي بس (لو الحركة مش فيها، خد أقرب فعل): '+DD.VERBS.map(v=>v[2].split('|')[0]).join('، ')+'.\n- الحاجات: '+DD.OBJS.map(o=>o[1].split('|')[0]).join('، ')+'، كاونتر، كرسي.\n- الأماكن بالكلمات دي: ورا، قدام، جنب، على.\n- رد بالسطور بس، من غير ترقيم ولا شرح.\n\nالمشهد: '+t;
-$('exAsk').onclick=()=>{const t=$('scTxt').value.trim();if(!t){toast('اكتب المشهد الأول');return}const q=exAskTxt(t)+'\nالحوار سيبه بين قوسين جوه سطر صاحبه، مثال: عمو فهيم يزعق (فين الدوا؟).';CORE.send?CORE.send(q):CORE.copy(q,'اتنسخ ✓')};
+$('exAsk').onclick=()=>{const t=$('scTxt').value.trim();if(!t){toast('اكتب المشهد الأول');return}const q=exAskTxt(t)+'\nالحوار سيبه بين قوسين جوه سطر صاحبه، مثال: عمو فهيم يزعق (فين الدوا؟).';CORE.toGPT?CORE.toGPT(q):CORE.copy(q,'اتنسخ ✓')};
 /* 🎬 زرار واحد: صور اللقطة + فيديو الحركة + الأمر، لقطة أو كل اللقطات */
 let exBusy=0,EX=[];
 async function exPack(n){await mrRun(true);const v=!!mrBlob&&mrFresh();buildPrompts();let files=await snapFiles('A',true);if(S.snapB)files=files.concat(await snapFiles('B',false));if(v)files.push(new File([mrBlob],'shot'+n+'-motion-ref.'+(mrBlob.type==='video/mp4'?'mp4':'webm'),{type:mrBlob.type}));
@@ -2304,7 +2305,7 @@ if(MH&&window.MAKET){const M=mkE();window.MK=M;
   if(b.dataset.phx!==undefined){phs.splice(+b.dataset.phx,1);phUi();return}
   const cmp=b.id==='mkCmp';if(cmp&&!phs.length){toast('ارفع صورة المكان الأول');return}
   if(!t&&!cmp&&(ed()||!phs.length)){toast(ed()?'اكتب التعديل الأول':'اكتب وصف المكان أو ارفع صورته الأول');return}
-  if(b.id==='mkSend'){$('mkPaste').open=true;MH.text=ed()?MH.text:t;if(phs.length){const F=(await Promise.all(phs.map(async(q,i)=>{try{return new File([await phB(q.u)],'photo-'+(i+1)+'-'+q.k+'.jpg',{type:'image/jpeg'})}catch(e){return null}}))).filter(Boolean);await CORE.sendFiles(M.SYS()+'\n\n'+ask(t)+phTxt(),F)}else CORE.send(M.SYS()+'\n\n'+ask(t));return}
+  if(b.id==='mkSend'){$('mkPaste').open=true;MH.text=ed()?MH.text:t;if(phs.length){const F=(await Promise.all(phs.map(async(q,i)=>{try{return new File([await phB(q.u)],'photo-'+(i+1)+'-'+q.k+'.jpg',{type:'image/jpeg'})}catch(e){return null}}))).filter(Boolean);await CORE.toGPT(M.SYS()+'\n\n'+ask(t)+phTxt(),F)}else CORE.toGPT(M.SYS()+'\n\n'+ask(t));return}
   if(b.id==='mkAi'||cmp){if(busyM)return;busyM=1;b.disabled=true;if(!ed())MH.text=t;const PH=await phParts(),run=(x,more)=>CORE.gemRun([x].concat(PH,more||[]),say,{sys:false,sysExtra:M.SYS(),temp:.2,preview:false,speed:'deep',json:true,maxOut:32768});try{if(cmp){say('🔍 بقارن المجسم بالصور…');const s0=JSON.stringify(S),l0=last,u0=undoM,b0=M.check().filter(x=>x[0]==='bad').length,sh=M.shots().o,rn=[];for(const[k,n]of[['n','FRONT'],['e','RIGHT wall'],['s','BACK wall'],['w','LEFT wall']])rn.push('Render of the current model ('+n+'):',{blob:await phB(sh[k])});
      const a=await run('الخطة الحالية:\n'+JSON.stringify(M.spec())+'\n\nقارن صور المكان الحقيقية بصور المجسم الحالي. صلّح الفروق الواضحة بس: حاجة ناقصة، أو في جهة غلط، أو مقاسها أو عددها أو لونها غلط. الباقي سيبه زي ما هو. رجّع الخطة كاملة، وفي "say" اكتب إيه اللي اتصلح.',rn);const o=M.parse(a);put(a);if(last.filter(x=>x[0]==='bad').length>b0){S=JSON.parse(s0);last=l0;undoM=u0;redraw();ui();say('التصليح كان هيعمل مشاكل في المقاسات، فسبت المجسم زي ما هو. اكتب التعديل بنفسك.')}else say('✅ '+String(o.say||'اتراجع على الصور').slice(0,300))}
     else{let q=ask(t)+phTxt(),a=await run(q);try{put(a)}catch(x){say('🔁 الخطة جت ناقصة، بطلبها تاني…');a=await run(q);put(a)}

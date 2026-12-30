@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro211';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro212';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,9 +55,56 @@ CORE.restoreBig=async function(k){let j=null;try{j=JSON.parse(localStorage.getIt
 CORE.copy=async function(txt,msg){let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement('textarea');a.value=txt;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e){}}
  if(ok)CORE.toast(msg||'تم النسخ ✓');else CORE.showText(txt);return ok};
-CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('div');o.id='coreTxt';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000d;display:flex;flex-direction:column;padding:14px;gap:8px';
+CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('div');o.id='coreTxt';o.style.cssText='position:fixed;inset:0;z-index:100;background:#000d;display:flex;flex-direction:column;padding:14px;gap:8px';
  o.innerHTML='<div style="color:#fff">النسخ التلقائي اتمنع. اضغط مطوّلًا على النص واختار «تحديد الكل» ثم «نسخ»</div><textarea id="coreTxtA" style="flex:1;direction:ltr;font-size:13px"></textarea><button class="b g" onclick="this.parentNode.style.display=\'none\'">تم</button>';document.body.appendChild(o)}
  o.style.display='flex';$('coreTxtA').value=t;$('coreTxtA').focus();$('coreTxtA').select()};
+/* 💬 مشروع ChatGPT: الرابط على الجهاز بس (خارج النسخ الاحتياطية). من غير رابط، السلوك زي ما هو */
+CORE.GPTK='hs_gptproj';
+CORE.gptValid=u=>{u=String(u||'').trim();return /^https:\/\/(chatgpt\.com|chat\.openai\.com)\/\S+$/i.test(u)?u:''};
+CORE.gptUrl=()=>{try{return CORE.gptValid(localStorage.getItem(CORE.GPTK))}catch(e){return''}};
+CORE.gptGo=u=>{try{const w=window.open(u,'_blank');if(w){try{w.opener=null}catch(e){}return true}}catch(e){}return false};
+/* 🎓 أعمال معلّم الاستوديو: لكل عمل معرف واسم ورابط محادثته. بتدخل في النسخ الاحتياطية */
+CORE.GPTW='hs_gptworks';
+CORE.gptNorm=n=>String(n||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+CORE.gptWorks=()=>{try{const a=JSON.parse(localStorage.getItem(CORE.GPTW)||'[]');return Array.isArray(a)?a.filter(w=>w&&w.id&&w.name):[]}catch(e){return[]}};
+CORE.gptFind=n=>CORE.gptWorks().find(w=>CORE.gptNorm(w.name)===CORE.gptNorm(n));
+CORE.gptChat=u=>{u=CORE.gptValid(u);return /\/c\/[^\/?#]+/.test(u)?u:''};
+CORE.gptSaveWork=(name,url)=>{const L=CORE.gptWorks(),k=CORE.gptNorm(name);let w=L.find(x=>CORE.gptNorm(x.name)===k);
+ if(!w){w={id:'gw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name).replace(/\s+/g,' ').trim(),url:''};L.push(w)}
+ if(url)w.url=url;try{localStorage.setItem(CORE.GPTW,JSON.stringify(L))}catch(e){CORE.toast('⚠️ اسم العمل ما اتحفظش: المساحة مليانة',5000)}return w};
+CORE.gptSheet=function(txt,files,other){const main=CORE.gptUrl();let o=$('gptSheet');if(o)o.remove();o=document.createElement('div');o.id='gptSheet';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000b;display:flex;align-items:flex-end';
+ const b='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px;text-align:center;text-decoration:none',i='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:15px',n=files.length;
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:90vh;overflow:auto;padding:14px;color:#fff"><b>🎓 معلّم الاستوديو</b>
+ <input data-w list="gptList" autocomplete="off" placeholder="اسم العمل" aria-label="اسم العمل" style="${i}"><datalist id="gptList"></datalist>
+ <div data-st style="font-size:13px;color:#94a3b8;margin-top:6px"></div>
+ <input data-u type="url" dir="ltr" placeholder="رابط محادثة العمل (بعد ما تنشئها)" aria-label="رابط محادثة العمل" style="${i};display:none">
+ <button data-g="edit" style="${b};display:none">✏️ غيّر رابط المحادثة</button>
+ ${n?`<button data-g="save" style="${b}">💾 ① احفظ ${n} صورة</button>`:''}<button data-g="send" style="${b};border:0;background:#10b981;color:#04130d">${n?'② ':''}📤 إرسال إلى معلّم الاستوديو</button><a data-g="link" target="_blank" rel="noopener" style="${b};display:none">افتح المحادثة</a>${txt?`<button data-g="copy" style="${b}">📋 انسخ الأمر تاني</button>`:''}<button data-g="other" style="${b}">📤 تطبيق تاني</button><button data-g="x" style="${b};border-color:#334155;background:#1e293b">إغلاق</button></div>`;
+ const q=s=>o.querySelector(s),W=q('[data-w]'),U=q('[data-u]'),E=q('[data-g="edit"]'),S=q('[data-st]'),A=q('a');
+ CORE.gptWorks().forEach(w=>{const p=document.createElement('option');p.value=w.name;q('datalist').appendChild(p)});
+ const show=()=>{const name=W.value.trim(),w=name&&CORE.gptFind(name);A.style.display='none';U.value='';
+  U.style.display=name&&!(w&&w.url)?'block':'none';E.style.display=w&&w.url?'block':'none';
+  S.textContent=!name?'اكتب اسم العمل':w?(w.url?'✅ «'+w.name+'»: هتتفتح محادثته':'«'+w.name+'» من غير محادثة: هيتفتح المشروع'):'🆕 عمل جديد: هيتفتح المشروع، اعمل فيه محادثة والصق رابطها هنا'};
+ W.oninput=show;show();
+ const keep=()=>{const name=W.value.trim();if(!name){CORE.toast('اكتب اسم العمل الأول');W.focus();return null}
+  const raw=U.value.trim(),u=raw&&CORE.gptChat(raw);if(raw&&!u){CORE.toast('⚠️ ده مش رابط محادثة. لازم يكون فيه /c/',5000);return null}return CORE.gptSaveWork(name,u)};
+ U.onchange=()=>{if(U.value.trim()&&keep()){CORE.toast('✓ رابط المحادثة اتحفظ');show()}};
+ o.onclick=async e=>{const t=e.target.closest('[data-g]');if(!t){if(e.target===o)o.remove();return}const k=t.dataset.g;
+  if(k==='link')return;
+  if(k==='x')return o.remove();
+  if(k==='other'){o.remove();return other()}
+  if(k==='copy')return void CORE.copy(txt,'اتنسخ الأمر ✓');
+  if(k==='edit'){U.value=CORE.gptFind(W.value).url;U.style.display='block';E.style.display='none';U.focus();return}
+  if(k==='save'){let c=0;for(const f of files){const h=URL.createObjectURL(f),a=document.createElement('a');a.href=h;a.download=String(++c).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(h),60000);await new Promise(r=>setTimeout(r,450))}CORE.toast('اتحفظت '+c+' صورة في التنزيلات ✓',4000);return}
+  const w=keep();if(!w)return;const u=w.url||main;A.href=u;A.textContent=w.url?'افتح محادثة «'+w.name+'»':'افتح المشروع';
+  const ok=txt?await CORE.copy(txt,'اتنسخ الأمر ✓'):true;
+  if(ok&&CORE.gptGo(u)){if(w.url&&!n)o.remove();else{show();A.href=u;A.style.display='block'}return}
+  A.style.display='block'};
+ document.body.appendChild(o);W.focus()};
+/* من غير رابط مشروع: السلوك القديم. معاه: نافذة اسم العمل */
+CORE.toGPT=async function(txt,files,other){files=(files||[]).filter(Boolean).slice(0,10);
+ other=other||(()=>files.length?CORE.sendFiles(txt,files):CORE.send(txt));
+ if(!CORE.gptUrl())return other();CORE.gptSheet(txt,files,other)};
 /* مشاركة: الأمر الطويل بيتنسخ الأول وتفتح قايمة المشاركة بنص قصير (زي الاستوديو القديم) */
 CORE.send=async function(txt){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');
  /* لو قايمة التطبيقات ما فتحتش (رفض أو قفلت لوحدها في لحظتها) نطلّع زرار تاني بدل السكوت */
@@ -446,10 +493,10 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   o.querySelectorAll('[data-e]').forEach(el=>x[el.dataset.e]=el.value);x.chars=[...o.querySelectorAll('[data-fc]')].filter(c=>c.checked).map(c=>c.dataset.fc);
   if(a==='x'){o.remove();return}
   if(a==='opdo'){const opn=(o.querySelector('[data-op]').value||'').trim();x.op=opn;x.dna='';C.libSave();C.toast(opn?'اتنفّذ ✓ رأيك دلوقتي في كل أمر شيت وأمر لقطة':'اتمسح الرأي',4000);return}
-  if(a==='opcopy'||a==='opsend'){const opn=(o.querySelector('[data-op]').value||'').trim();if(!opn){alert('اكتب رأيك الأول');return}x.op=opn;C.libSave();const tx=C.opinionPrompt(t,x,opn);a==='opsend'?C.send(tx):C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
-  if(a==='imgedit'){const ed=((o.querySelector('[data-edtx]')||{}).value||'').trim();if(!x.img){alert('ارفع الصورة الرئيسية الأول');return}if(!ed){alert('اكتب التعديل المطلوب');return}C.sendFiles('Edit the attached image. Apply ONLY this change (in Arabic, translate faithfully): '+ed+'\nKeep everything else exactly identical: same face identity, proportions, style, lighting, background, framing and image size. Do not redesign anything. No text, no watermark.',[C.dataFile(x.img,'edit-'+(x.name||'ref'))]);return}
-  if(a==='imgdesc'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}C.sendFiles(C.imgDescPrompt(t,x),[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
-  if(a==='bible'||a==='bible!'){const PF=t==='places'?C.placeFiles(x):[];if(!PF.length)C._asked=null;const tx=PF.length?C.imgDescPrompt(t,x):(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')t==='places'&&PF.length?C.sendFiles(tx,PF):C.send(tx);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT'+(PF.length?' وارفع معاه صور المكان':''));return}
+  if(a==='opcopy'||a==='opsend'){const opn=(o.querySelector('[data-op]').value||'').trim();if(!opn){alert('اكتب رأيك الأول');return}x.op=opn;C.libSave();const tx=C.opinionPrompt(t,x,opn);a==='opsend'?C.toGPT(tx):C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
+  if(a==='imgedit'){const ed=((o.querySelector('[data-edtx]')||{}).value||'').trim();if(!x.img){alert('ارفع الصورة الرئيسية الأول');return}if(!ed){alert('اكتب التعديل المطلوب');return}C.toGPT('Edit the attached image. Apply ONLY this change (in Arabic, translate faithfully): '+ed+'\nKeep everything else exactly identical: same face identity, proportions, style, lighting, background, framing and image size. Do not redesign anything. No text, no watermark.',[C.dataFile(x.img,'edit-'+(x.name||'ref'))]);return}
+  if(a==='imgdesc'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}C.toGPT(C.imgDescPrompt(t,x),[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
+  if(a==='bible'||a==='bible!'){const PF=t==='places'?C.placeFiles(x):[];if(!PF.length)C._asked=null;const tx=PF.length?C.imgDescPrompt(t,x):(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')C.toGPT(tx,t==='places'?PF:[]);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT'+(PF.length?' وارفع معاه صور المكان':''));return}
   if(a==='parse'||a==='opapply'){const v=(o.querySelector(a==='opapply'?'[data-bp2]':'[data-bp]').value||'').trim();if(!v){alert('الصق رد ChatGPT الأول');return}const LL=t==='chars'?CB:LB,ask=a==='parse'?(C._asked&&C._asked.some(k=>LL.some(z=>z[0]===k))?C._asked:LL.map(z=>z[0])):[];
    const fill=got=>{const n=Object.keys(got).length;Object.entries(got).forEach(([k,val])=>{x[k]=val;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=val});const miss=ask.filter(k=>!got[k]&&!(x[k]||'').toString().trim()).map(k=>(LL.find(z=>z[0]===k)||[,k])[1]);if(a==='opapply'){x.dna='';const b2=o.querySelector('[data-bp2]');if(b2)b2.value=''}C.toast('اتملت '+n+' خانة ✓'+(miss.length?' ناقص (املاه يدوي): '+miss.slice(0,4).join('، ')+(miss.length>4?' و'+(miss.length-4)+' تاني':'')+'.':'')+' راجعها واضغط حفظ'+(a==='opapply'?' (والبصمة القديمة اتمسحت، اطلب الجديدة من 🧬)':''),5000)};
    const got=C.fieldParse(v,LL),n=Object.keys(got).length;if(n>=Math.max(1,ask.length*.6)||a==='opapply'&&n){fill(got);return}
@@ -460,9 +507,9 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
    if(on&&(x.lockFit===now||!now)){x.lock=cut(x.lock,x.lockFit);x.lockFit='';C.toast('🔓 اتفتح: اللبس بقى يقبل التغيير. اضغط حفظ',3500)}
    else{if(!now){C.toast('اكتب اللبس أو الإكسسوارات الأول');return}let L=cut((x.lock||'').trim(),x.lockFit||'');[x.costume,x.acc].forEach(v=>{L=cut(L,(v||'').trim())});x.lock=[L,now].filter(Boolean).join('، ');x.lockFit=now;C.toast('🔒 اتقفل. اضغط حفظ',3500)}
    el.value=x.lock;b.textContent=C.lockLbl(x);return}
-  if(a==='fbsend'){if(!x.img&&!(x.look||x.seed||x.face||'').trim()){alert('ارفع صورة للشخصية من ①، أو اكتب وصفها الأول');return}C.sendFiles(C.sheetPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'ref'))]:[]);return}
+  if(a==='fbsend'){if(!x.img&&!(x.look||x.seed||x.face||'').trim()){alert('ارفع صورة للشخصية من ①، أو اكتب وصفها الأول');return}C.toGPT(C.sheetPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'ref'))]:[]);return}
   if(a==='imgai'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}if(!C.gemKey()){C.agentKeyBox();return}b.disabled=true;const tx=b.textContent;b.textContent='🤖 بيوصف الصورة…';C.imgDescPrompt(t,x);C.fieldAI(t,x).then(g=>{let n=0;for(const k in g){x[k]=g[k];n++;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=g[k]}C.toast(n?'اتملت '+n+' خانة ✓ راجعها واضغط حفظ':'جيميناي ما ردّش بوصف. جرّب تاني',4500)}).catch(e=>{C.log&&C.log('imgai',e);C.toast('⚠️ '+(e instanceof SyntaxError?'الرد جه ناقص. دوس تاني':e.message||'حصل خطأ'),5000)}).finally(()=>{b.disabled=false;b.textContent=tx});return}
-  if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(t==='places'&&k!=='img'&&a.startsWith('ref:')&&C.walk&&((get(t,x.id)||{}).maket)){if(confirm('المكان ده ليه مجسم، فالزاوية هتتاخد منه مظبوطة. لو عدّلت حاجة هنا ولسه ما حفظتهاش، دوس إلغاء واحفظ الأول. نكمّل؟'))C.walk(x.id,null,null,k==='a2'?'s':'c');return}if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.sendFiles(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
+  if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(t==='places'&&k!=='img'&&a.startsWith('ref:')&&C.walk&&((get(t,x.id)||{}).maket)){if(confirm('المكان ده ليه مجسم، فالزاوية هتتاخد منه مظبوطة. لو عدّلت حاجة هنا ولسه ما حفظتهاش، دوس إلغاء واحفظ الأول. نكمّل؟'))C.walk(x.id,null,null,k==='a2'?'s':'c');return}if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.toGPT(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
   if(a.startsWith('rdel:')){const k=a.split(':')[1];delete x.refs[k];const im=o.querySelector('[data-rimg="'+k+'"]');if(im)im.style.display='none';b.remove();return}
   if(a==='aexp'){C.idb.get('voice:'+x.id).then(v=>{if(!v||!v.blob)return;const u=URL.createObjectURL(v.blob),l=document.createElement('a');l.href=u;l.download=v.name||('voice-'+(x.name||'')+'.mp3');document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)});return}
   if(a==='adel'){C.idb.del('voice:'+x.id);x.hasAudio=false;audBox();return}
@@ -608,7 +655,7 @@ C.verSheet=function(t,id){const x=get(t,id);if(!x||t==='frames')return;x.vers=x.
   if(a.startsWith('e:')){edit=Object.assign({},x.vers.find(v=>v.id===a.slice(2)));draw();return}
   if(a==='cancel'){edit=null;draw();return}
   grab();
-  if(a==='ask'){if(!x.img){alert('ارفع الصورة الرئيسية للعنصر الأول من ✏️');return}if(!(edit.desc||'').trim()){alert('اكتب إيه اللي بيتغير');return}C.sendFiles(C.verPrompt(t,x,edit),[C.dataFile(x.img,'master-'+nmf(x))]);return}
+  if(a==='ask'){if(!x.img){alert('ارفع الصورة الرئيسية للعنصر الأول من ✏️');return}if(!(edit.desc||'').trim()){alert('اكتب إيه اللي بيتغير');return}C.toGPT(C.verPrompt(t,x,edit),[C.dataFile(x.img,'master-'+nmf(x))]);return}
   if(a==='del'){if(!confirm('تمسح النسخة «'+edit.name+'»؟'))return;x.vers=x.vers.filter(v=>v.id!==edit.id);x._ts=Date.now();C.libSave();edit=null;draw();return}
   if(a==='save'){if(!(edit.name||'').trim()){alert('اكتب اسم النسخة');return}if(x.vers.some(v=>v.id!==edit.id&&slug(v.name)===slug(edit.name))){alert('فيه نسخة بنفس الاسم');return}
    edit._ts=Date.now();const k=x.vers.findIndex(v=>v.id===edit.id);if(k>=0)x.vers[k]=edit;else x.vers.push(edit);x._ts=Date.now();C.libSave();edit=null;draw();C.toast('اتحفظت النسخة ✓')}}};
@@ -811,7 +858,7 @@ C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=rende
  document.addEventListener('change',async e=>{const q=e.target.dataset&&e.target.dataset.qimg,f=q&&e.target.files[0];if(!f)return;const [qt,id]=q.includes(':')?q.split(':'):['chars',q],c=get(qt,id);if(!c)return;if(c.img&&!confirm('تبدّل صورة «'+c.name+'» الحالية؟')){e.target.value='';return}const v=await C.shrinkImg(f,720);if(!v){C.toast('الصورة ما اتقرتش');return}c.img=v;c._ts=Date.now();C.libSave();render();C.toast('اتحفظت صورة '+c.name+' ✓')});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const [a,t,id,v4]=b.dataset.ca.split(':');
   if(a==='more'){const m=b.parentElement.querySelector('.rmore');if(m){const sh=m.style.display==='none';m.style.display=sh?'flex':'none';b.textContent=sh?'✕':'⋯ +'+(b.dataset.n||'')}return}if(a==='rmimg'){const x=get(t,id);if(x&&x.img&&confirm('تحذف صورة «'+x.name+'»؟ (الاسم والوصف بيفضلوا، وتقدر ترفع أو تولّد غيرها)')){x.img='';x._ts=Date.now();C.libSave();render();C.toast('اتحذفت الصورة ✓')}return}if(a==='kit'){C.kitSheet(id);return}if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='pkg')C.pkgSheet(t,id,'',v4||'');if(a==='voice')C.pkgSheet(t,id,'voice');if(a==='newf')editor('frames',null,t==='chars'?{chars:[id]}:{place:id});if(a==='vers')C.verSheet(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')});
-  if(a==='refgen'){const x=get(t,id);if(x)C.send(C.refPrompt(t,x,'img'));return}
+  if(a==='refgen'){const x=get(t,id);if(x)C.toGPT(C.refPrompt(t,x,'img'));return}
   if(a==='xsend'||a==='xcopy'){const tx=castXPrompt(getP());if(!tx)return;a==='xsend'?C.send(tx):C.copy(tx,'اتنسخ أمر الاستخراج ✓');return}
   if(a==='xparse'){const ta=document.querySelector('[data-xr]'),r=castXParse(ta?ta.value:'',getP());if(!r)return;save();render();C.toast('✓ '+r.neu+' جديد اتضاف للمكتبة، و'+r.old+' من المكتبة اتعلّموا في العمل'+(r.linked&&r.linked.length?' • اتربط: '+r.linked.join('، '):'')+(r.renamed&&r.renamed.length?' • اتفرّق بالسن: '+r.renamed.join('، '):'')+(r.noimg?' • '+r.noimg+' من غير صورة: اضغط 🎨 جنبهم':''),6000)}});
  document.addEventListener('change',e=>{const cv=e.target.dataset&&e.target.dataset.cv;if(cv===undefined)return;const s=C.selOf(getP());if(e.target.value)s.ver[cv]=e.target.value;else delete s.ver[cv];save()});
@@ -921,7 +968,7 @@ const deAB=v=>{if(!v||typeof v!=='object')return v;if(typeof v.__blob==='string'
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length+'.'+h.toString(36)};
 const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة'],['hs_db','kv','عينات الأصوات والتسجيلات والمراجع',/^(voice:|vrec:|mref:|bp_|dir_scene$)/],['hs_cs_imgs','i','صور المحتوى السريع']],
 /* المسموح في النسخة: شغل وإعدادات بس. حالة التشغيل والأقفال والمفاتيح السرية برّه، في الأخد وفي الاسترجاع */
-OPS=/^hs_(trc|dirty|ts~|jr~|restored|gate|gdtrash|gdtry|gdseen|gd_tok|devid|gemkey|gemini_key|undo|media_|adm_in$|adm_ts$)/,keyOk=k=>/^hs_/.test(k)&&!OPS.test(k)||k==='agencyOS_v1'||k===GDK||EXTK.test(k),extOk=x=>EXT.some(y=>y[0]===x.n&&y[1]===x.s&&(!y[3]||y[3].test(String(x.k)))),EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
+OPS=/^hs_(gptproj|trc|dirty|ts~|jr~|restored|gate|gdtrash|gdtry|gdseen|gd_tok|devid|gemkey|gemini_key|undo|media_|adm_in$|adm_ts$)/,keyOk=k=>/^hs_/.test(k)&&!OPS.test(k)||k==='agencyOS_v1'||k===GDK||EXTK.test(k),extOk=x=>EXT.some(y=>y[0]===x.n&&y[1]===x.s&&(!y[3]||y[3].test(String(x.k)))),EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
 const extOpen=(n,s,make)=>new Promise(r=>{try{const q=indexedDB.open(n,make?1:undefined);q.onupgradeneeded=()=>{if(make)q.result.createObjectStore(s);else{try{q.transaction.abort()}catch(e){}}};q.onerror=()=>r(null);q.onblocked=()=>r(null);q.onsuccess=()=>{const d=q.result;if(d.objectStoreNames.contains(s))r(d);else{d.close();r(null)}}}catch(e){r(null)}});
 const extAll=async(n,s,rx)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],t=d.transaction(s),st=t.objectStore(s),q=st.getAllKeys();q.onsuccess=()=>{for(const k of q.result)if(!rx||rx.test(String(k))){const g=st.get(k);g.onsuccess=()=>o.push([k,g.result])}};t.oncomplete=()=>r(o);t.onerror=t.onabort=()=>j(t.error||new Error('read'))})}finally{d.close()}};
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
