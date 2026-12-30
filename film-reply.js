@@ -17,7 +17,12 @@ const _s2=s2;s2=function(){const P=p(),h=_s2();if(P.shots.length)return h;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');want=null;if(!b||!b.dataset.a.endsWith('!'))return;
  const [fn,arg]=b.dataset.a.slice(0,-1).split(':');if(NAMES[fn])want={fn,k:+arg||0}},true);
 /* الطلب المعلق بيتسجل بس لما الإرسال يتأكد (مش لو قفلت النافذة) */
-CORE.sendMark=txt=>{const w=want;want=null;let done=0;return name=>{if(!w||done)return;done=1;p().pend={fn:w.fn,k:w.k,w:name||'',tail:String(txt).trim().slice(-120)};st.save();bar()}};
+/* بصمة اللقطات: لو اتغيرت (أو العمل نفسه اتبدّل) الرد ما يتسجلش عليها */
+const sig=P=>JSON.stringify((P.shots||[]).map(s=>[s.dur,s.lyric,s.desc,s.cam,s.move,s.light,s.start,s.act,s.sec2,s.end]));
+let H=0;const hash=t=>{H=0;for(const ch of t)H=(H*31+ch.charCodeAt(0))|0;return H};
+CORE.sendMark=txt=>{const w=want;want=null;if(!w)return ()=>{};const P0=p(),v=hash(sig(P0));let done=0;
+ return name=>{if(done)return;if(p()!==P0||hash(sig(p()))!==v){toast('⚠️ العمل أو اللقطات اتغيرت بعد تجهيز الأمر. اتقفل من غير تسجيل، جهّز الأمر تاني',6000);return}
+  done=1;P0.pend={fn:w.fn,k:w.k,v,w:name||'',tail:String(txt).trim().slice(-120)};st.save();bar()}};
 
 /* الزرار العائم */
 function bar(){const P=p();let d=document.getElementById('rpBar');
@@ -65,6 +70,7 @@ function review(fn,k,t){
   const f={ideas:'idea',write:'script',epSum:'epSum'}[fn];
   if((P[f]||'').trim())info.push('الخانة فيها كلام وهيتبدّل، والقديم بيتحفظ في السجل 🕘');
  }
+ if(fn==='fix'&&P.pend&&P.pend.fn==='fix'&&P.pend.v!==undefined&&P.pend.v!==hash(sig(P)))warn.push('اللقطات اتغيرت بعد ما بعت الأمر. راجع الرد قبل ما تعتمده.');
  if(t.length<30){warn.push('الرد قصير جدًا، يمكن اتقطع.');}
  if(/^\s*\|?\s*:?-{3,}/m.test(t)||/^\|.+\|\s*$/m.test(t))warn.push('فيه جدول (خطوط |)، ويمكن يبوّظ القراءة. اطلب من الذكاء رد بدون جداول.');
  if(/(لا أستطيع|لا يمكنني|آسف|I can[’']?t|I'm sorry|cannot assist)/i.test(t.slice(0,200)))warn.push('بداية الرد شكلها اعتذار أو رفض مش محتوى.');

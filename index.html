@@ -80,7 +80,7 @@ a.c:active{background:#162036}
 <div class="ft">داخل الاستوديو: زر 🏠 يرجعك هنا، وزر 🕘 يفتح سجل النسخ.</div>
 <script src="copyopt.js"></script><script src="core.js"></script>
 <script>(()=>{const i=document.getElementById('gptIn'),m=document.getElementById('gptMsg');i.value=CORE.gptUrl();
-document.getElementById('gptSave').onclick=()=>{const v=i.value.trim();if(v&&!CORE.gptValid(v)){m.textContent='⚠️ الرابط لازم يبدأ بـ https://chatgpt.com/';return}
+document.getElementById('gptSave').onclick=()=>{const v=i.value.trim();if(v&&!CORE.gptProj(v)){m.textContent='⚠️ ده مش رابط مشروع. افتح المشروع وانسخ الرابط اللي آخره /project';return}
  try{v?localStorage.setItem(CORE.GPTK,v):localStorage.removeItem(CORE.GPTK);m.textContent=v?'✓ اتحفظ':'✓ اتمسح'}catch(e){m.textContent='⚠️ الحفظ فشل'}}})();</script>
 <script>
 const ST=[['film','🎬','أفلام ومسلسلات'],['ad','📣','إعلانات'],['song','🎼','أغاني وكليب'],['doc','🎙️','برامج ووثائقي'],['montage','🎞️','مونتاج'],['content','⚡','محتوى سريع'],['ebda3','✨','إبداع'],['series','🔗','سلسلة']];

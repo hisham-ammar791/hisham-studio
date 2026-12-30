@@ -61,7 +61,8 @@ CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('di
 /* 💬 مشروع ChatGPT: الرابط على الجهاز بس (خارج النسخ الاحتياطية). من غير رابط، السلوك زي ما هو */
 CORE.GPTK='hs_gptproj';
 CORE.gptValid=u=>{u=String(u||'').trim();return /^https:\/\/(chatgpt\.com|chat\.openai\.com)\/\S+$/i.test(u)?u:''};
-CORE.gptUrl=()=>{try{return CORE.gptValid(localStorage.getItem(CORE.GPTK))}catch(e){return''}};
+CORE.gptProj=u=>{u=CORE.gptValid(u);try{return /^\/g\/g-p-[A-Za-z0-9]+(-[^\/]*)?(\/project)?\/?$/.test(new URL(u).pathname)?u:''}catch(e){return''}};
+CORE.gptUrl=()=>{try{return CORE.gptProj(localStorage.getItem(CORE.GPTK))}catch(e){return''}};
 CORE.gptGo=u=>{try{const w=window.open(u,'_blank');if(w){try{w.opener=null}catch(e){}return true}}catch(e){}return false};
 /* 🎓 أعمال معلّم الاستوديو: لكل عمل معرف واسم ورابط محادثته. بتدخل في النسخ الاحتياطية */
 CORE.GPTW='hs_gptworks';
@@ -72,17 +73,17 @@ CORE.gptCid=u=>{try{const m=new URL(CORE.gptValid(u)).pathname.match(/^(?:\/g\/[
 CORE.gptChat=u=>CORE.gptCid(u)?CORE.gptValid(u):'';
 /* معرف المشروع جوه الرابط: g-p-xxxx (من غير الاسم اللي بعده) */
 CORE.gptPid=u=>{const m=String(u||'').match(/^https:\/\/[^\/?#]+\/g\/(g-p-[A-Za-z0-9]+)/i);return m?m[1].toLowerCase():''};
-CORE.gptOld=u=>{const a=CORE.gptPid(u),b=CORE.gptPid(CORE.gptUrl());return !!(a&&b&&a!==b)};
+CORE.gptOld=(u,proj)=>{const a=proj||CORE.gptPid(u),b=CORE.gptPid(CORE.gptUrl());return !!(a&&b&&a!==b)};
 /* سجل سليم = قايمة، ولكل عمل معرف واسم غير مكررين، ورابط محادثة أو فاضي. غير كده null */
 CORE.gptList=raw=>{try{const a=JSON.parse(raw),I=new Set(),N=new Set();if(!Array.isArray(a))return null;
  for(const w of a){if(!w||typeof w.id!=='string'||!w.id||typeof w.name!=='string'||!CORE.gptNorm(w.name)||typeof w.url!=='string'||w.url&&!CORE.gptChat(w.url)||I.has(w.id)||N.has(CORE.gptNorm(w.name)))return null;I.add(w.id);N.add(CORE.gptNorm(w.name))}return a}catch(e){return null}};
 /* الاسترجاع بيضيف على الموجود: أعمال الجهاز وروابطها ما تتمسحش، والمختلف بيتقال باسمه */
 CORE.gptMerge=raw=>{const L=CORE.gptWorks(),kept=[];for(const w of CORE.gptList(raw)||[]){const x=L.find(y=>CORE.gptNorm(y.name)===CORE.gptNorm(w.name));
- if(!x){let id=w.id,n=1;while(L.some(y=>y.id===id))id=w.id+'-r'+n++;L.push(Object.assign({},w,{id}))}else if(!x.url)x.url=w.url;else if(w.url&&w.url!==x.url)kept.push(x.name)}return{v:JSON.stringify(L),kept}};
+ if(!x){let id=w.id,n=1;while(L.some(y=>y.id===id))id=w.id+'-r'+n++;L.push(Object.assign({},w,{id}))}else if(!x.url){x.url=w.url;x.proj=w.proj}else if(w.url&&w.url!==x.url)kept.push(x.name)}return{v:JSON.stringify(L),kept}};
 /* null = ما اتحفظش */
 CORE.gptSaveWork=(name,url)=>{const L=CORE.gptWorks(),k=CORE.gptNorm(name);let w=L.find(x=>CORE.gptNorm(x.name)===k);
  if(!w){w={id:'gw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name).replace(/\s+/g,' ').trim(),url:''};L.push(w)}
- if(url)w.url=url;try{const old=localStorage.getItem(CORE.GPTW);if(old&&!CORE.gptList(old))localStorage.setItem(CORE.GPTW+'_bad',old);localStorage.setItem(CORE.GPTW,JSON.stringify(L))}catch(e){return null}return w};
+ if(url){w.url=url;w.proj=CORE.gptPid(CORE.gptUrl())}try{const old=localStorage.getItem(CORE.GPTW);if(old&&!CORE.gptList(old))localStorage.setItem(CORE.GPTW+'_bad',old);localStorage.setItem(CORE.GPTW,JSON.stringify(L))}catch(e){return null}return w};
 CORE.gptSheet=function(txt,files,other,mark){mark=mark||(()=>{});const main=CORE.gptUrl();let o=$('gptSheet');if(o)o.remove();o=document.createElement('div');o.id='gptSheet';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000b;display:flex;align-items:flex-end';
  const b='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px;text-align:center;text-decoration:none',i='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:15px',n=files.length,kinds=Object.entries(files.reduce((m,f)=>{const k=/^image/.test(f.type)?'صور':/^video/.test(f.type)?'فيديو':/^audio/.test(f.type)?'صوت':'ملفات';m[k]=(m[k]||0)+1;return m},{})).map(x=>x[1]+' '+x[0]).join('، ');
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:90vh;overflow:auto;padding:14px;color:#fff"><b>🎓 معلّم الاستوديو</b>
@@ -96,7 +97,7 @@ CORE.gptSheet=function(txt,files,other,mark){mark=mark||(()=>{});const main=CORE
  const K=q('[data-g="keep"]');let busy=0;
  CORE.gptWorks().forEach(w=>{const p=document.createElement('option');p.value=w.name;q('datalist').appendChild(p)});
  const show=()=>{const name=W.value.trim(),w=name&&CORE.gptFind(name);A.style.display='none';U.value='';
-  const old=!!(w&&w.url&&CORE.gptOld(w.url)),live=!!(w&&w.url)&&!old;U.style.display=K.style.display=name&&!live?'block':'none';E.style.display=live?'block':'none';
+  const old=!!(w&&w.url&&CORE.gptOld(w.url,w.proj)),live=!!(w&&w.url)&&!old;U.style.display=K.style.display=name&&!live?'block':'none';E.style.display=live?'block':'none';
   S.textContent=!name?'اكتب اسم العمل':w?(old?'⚠️ محادثة «'+w.name+'» من مشروع تاني: هيتفتح المشروع الحالي، والصق رابط محادثته الجديدة':w.url?'✅ «'+w.name+'»: هتتفتح محادثته':'«'+w.name+'» من غير محادثة: هيتفتح المشروع')+(w.name!==name?' (نفس العمل المحفوظ)':''):'🆕 عمل جديد: هيتفتح المشروع، اعمل فيه محادثة والصق رابطها هنا'};
  W.oninput=show;show();
  const keep=()=>{const name=W.value.trim();if(!name){CORE.toast('اكتب اسم العمل الأول');W.focus();return null}
@@ -106,18 +107,18 @@ CORE.gptSheet=function(txt,files,other,mark){mark=mark||(()=>{});const main=CORE
    if(d&&!confirm('⚠️ المحادثة دي مربوطة بالفعل بـ «'+d.name+'».\nتربطها بـ «'+name+'» كمان؟'))return null;
    if(CORE.gptPid(main)&&!CORE.gptPid(u)&&!confirm('⚠️ الرابط ده مش باين إنه جوه مشروع معلّم الاستوديو.\nتحفظه برضه؟'))return null}
   const w=CORE.gptSaveWork(name,u);if(w)return w;
-  return confirm('⚠️ العمل ما اتحفظش (مساحة الموبايل مليانة غالبًا).\nتكمّل المرة دي من غير حفظ؟')?{name,url:u||(CORE.gptFind(name)||{}).url||'',unsaved:1}:null};
+  return confirm('⚠️ العمل ما اتحفظش (مساحة الموبايل مليانة غالبًا).\nتكمّل المرة دي من غير حفظ؟')?Object.assign({},CORE.gptFind(name),{name,unsaved:1},u?{url:u,proj:CORE.gptPid(main)}:{url:(CORE.gptFind(name)||{}).url||''}):null};
  o.onclick=async e=>{const t=e.target.closest('[data-g]');if(!t){if(e.target===o)o.remove();return}const k=t.dataset.g;
   if(k==='link')return;
   if(k==='x')return o.remove();
-  if(k==='other'){o.remove();mark(W.value.trim());return other()}
-  if(k==='copy'){mark(W.value.trim());return void CORE.copy(txt,'اتنسخ الأمر ✓')}
+  if(k==='other'){o.remove();return other()}
+  if(k==='copy'){if(await CORE.copy(txt,'اتنسخ الأمر ✓'))mark(W.value.trim());return}
   if(k==='edit'){U.value=CORE.gptFind(W.value).url;U.style.display=K.style.display='block';E.style.display='none';U.focus();return}
   if(k==='keep'){if(!U.value.trim())return CORE.toast('الصق رابط المحادثة الأول');const w=keep();if(w&&!w.unsaved){CORE.toast('✓ رابط المحادثة اتحفظ');show()}return}
   if(busy)return;busy=1;t.disabled=true;try{
   if(k==='save'){let c=0;for(const f of files){const h=URL.createObjectURL(f),a=document.createElement('a');a.href=h;a.download=String(++c).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(h),60000);await new Promise(r=>setTimeout(r,450))}CORE.toast('اتحفظ '+c+' مرفق في التنزيلات ✓',4000);return}
-  const w=keep();if(!w)return;mark(w.name);const live=w.url&&!CORE.gptOld(w.url),u=live?w.url:main;A.href=u;A.textContent=live?'افتح محادثة «'+w.name+'»':'افتح المشروع';
-  const ok=txt?await CORE.copy(txt,'اتنسخ الأمر ✓'):true;
+  const w=keep();if(!w)return;const live=w.url&&!CORE.gptOld(w.url,w.proj),u=live?w.url:main;A.href=u;A.textContent=live?'افتح محادثة «'+w.name+'»':'افتح المشروع';
+  const ok=txt?await CORE.copy(txt,'اتنسخ الأمر ✓'):true;if(ok)mark(w.name);
   if(ok&&CORE.gptGo(u)){if(live&&!n)o.remove();else{show();A.href=u;A.style.display='block'}return}
   A.style.display='block'}finally{busy=0;t.disabled=false}};
  document.body.appendChild(o);W.focus()};
@@ -125,11 +126,11 @@ CORE.gptSheet=function(txt,files,other,mark){mark=mark||(()=>{});const main=CORE
    sendAny و sendAnyFiles للي رايح لتطبيق تاني (فيديو، Claude، Grok…) */
 CORE.sendMark=()=>()=>{};
 CORE.toGPT=async function(txt,files,other){files=(files||[]).filter(Boolean);
- const mark=CORE.sendMark(txt);other=other||(()=>files.length?CORE.sendAnyFiles(txt,files):CORE.sendAny(txt));
- if(!CORE.gptUrl()){mark();return other()}CORE.gptSheet(txt,files,other,mark)};
+ const mark=CORE.sendMark(txt);other=other||(()=>files.length?CORE.sendAnyFiles(txt,files):CORE.sendAny(txt,mark));
+ if(!CORE.gptUrl())return other();CORE.gptSheet(txt,files,other,mark)};
 CORE.send=txt=>CORE.toGPT(txt);
 /* مشاركة: الأمر الطويل بيتنسخ الأول وتفتح قايمة المشاركة بنص قصير (زي الاستوديو القديم) */
-CORE.sendAny=async function(txt){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');
+CORE.sendAny=async function(txt,copied){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');if(ok&&copied)copied();
  /* لو قايمة التطبيقات ما فتحتش (رفض أو قفلت لوحدها في لحظتها) نطلّع زرار تاني بدل السكوت */
  if(!navigator.share)return;let t0=Date.now();
  try{const d=txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'},w=navigator.share(d),q=document.getElementById('copyOpt');if(q)t0=0;await w}catch(e){if(CORE.shareDead(e,t0))CORE.shareRetry(txt,[])}};
@@ -1613,7 +1614,7 @@ C.scriptBox=function(P,title){const t=C.fullScript(P,title);let o=document.getEl
   if(a==='file'){const name=((P.wname||title||'عمل').trim()||'عمل')+'.txt',f=new File([t],name,{type:'text/plain'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(x){if(x&&x.name==='AbortError')return}const a2=document.createElement('a');a2.href=URL.createObjectURL(f);a2.download=name;a2.click()}
   if(a==='print'){const w=window.open('','_blank');if(!w){C.toast('افتح النوافذ المنبثقة للطباعة');return}w.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(P.wname||'العمل')+'</title><style>body{font-family:Cairo,Tahoma,sans-serif;line-height:1.9;padding:24px;white-space:pre-wrap;font-size:14px}</style></head><body>'+esc(t).replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/^## (.*)$/gm,'<h2>$1</h2>')+'</body></html>');w.document.close();setTimeout(()=>w.print(),400)}}};
 /* كرّر العمل: نفس الإعدادات والشخصيات، والمحتوى فاضي */
-const CONTENT=['idea','script','paste','shots','lyrics','topic','research','chkPaste','epSum','sendIdx','sendMode','pub','wname','grid','title','paste2','cover'];
+const CONTENT=['idea','script','paste','shots','lyrics','topic','research','chkPaste','epSum','sendIdx','sendMode','pub','wname','grid','title','paste2','cover','pend'];
 C.dupWork=async function(o,st,render){if(C.leaveOk&&!(await C.leaveOk()))return;const P=st.get(),old=(P.wname||'').trim();
  const name=(prompt('اسم العمل الجديد (نفس الإعدادات والشخصيات):',old?old+' 2':'')||'').trim();if(!name)return;
  if(!await C.keepOld(st,'قبل تكرار العمل'))return;const n=JSON.parse(JSON.stringify(P));CONTENT.forEach(k=>{if(k in o.def)n[k]=JSON.parse(JSON.stringify(o.def[k]));else delete n[k]});n.wname=name;n.step=0;
