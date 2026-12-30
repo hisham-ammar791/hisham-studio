@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={};CORE.VER='html-pro210';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro211';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10,12 +10,12 @@ CORE.toast=function(m,ms){let t=$('coreToast');if(!t){t=document.createElement('
 /* سجل أخطاء خفيف: بيحتفظ بآخر 50 خطأ في الذاكرة (CORE.errs) وبيطبعها في الكونسول، من غير أي واجهة */
 CORE.errs=[];CORE.log=function(ctx,e){try{const m=String(e&&e.message||e||'');CORE.errs.push({t:Date.now(),ctx:ctx,m:m});if(CORE.errs.length>50)CORE.errs.shift();console.warn('[hs]',ctx,m)}catch(x){}};
 /* ---------- مخزن كبير (IndexedDB) احتياطي للمشروع والمكتبة والصور ---------- */
-CORE.idb=(function(){let dbp=null;const db=()=>dbp||(dbp=new Promise((r,j)=>{try{const q=indexedDB.open('hs_db',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}}));
- const tx=(m,f)=>db().then(d=>new Promise((r,j)=>{const t=d.transaction('kv',m),s=t.objectStore('kv'),q=f(s);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>j(t.error)}));
+CORE.idb=(function(){let dbp=null;const db=()=>dbp||(dbp=new Promise((r,j)=>{try{const q=indexedDB.open('hs_db',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv')};q.onsuccess=()=>{q.result.onclose=()=>{dbp=null};r(q.result)};q.onerror=()=>j(q.error)}catch(e){j(e)}}).catch(e=>{dbp=null;throw e}));
+ const tx=(m,f)=>db().then(d=>new Promise((r,j)=>{const t=d.transaction('kv',m),s=t.objectStore('kv'),q=f(s);t.oncomplete=()=>r(q&&q.result);/* المساحة بتخلص وقت التأكيد كمان، وده abort مش error */t.onerror=t.onabort=()=>j(t.error||new Error('abort'))}));
  return {get:k=>tx('readonly',s=>s.get(k)).catch(e=>{CORE.log('idb.get '+k,e);return undefined}),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).then(()=>true,e=>{CORE.log('idb.set '+k,e);return false}),del:k=>tx('readwrite',s=>s.delete(k)).catch(e=>{CORE.log('idb.del '+k,e)}),keys:()=>tx('readonly',s=>s.getAllKeys()).catch(e=>{CORE.log('idb.keys',e);return []})}})();
 /* وانت بتكتب: الحفظ بيستنى وقفة صغيرة بدل ما يعيد كتابة العمل كله بصوره مع كل حرف. أي ضغطة أو خروج بيحفظ فورًا */
 CORE.typed=(function(){const Q=new Map(),run=k=>{const q=Q.get(k);if(!q)return;Q.delete(k);clearTimeout(q.t);q.f()},all=()=>{for(const k of [...Q.keys()])run(k)};
- window.addEventListener('click',all,true);const bye=()=>{all();CORE.journal()};window.addEventListener('pagehide',bye);window.addEventListener('beforeunload',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye()});
+ window.addEventListener('click',all,true);window.addEventListener('hs-quiet',all);const bye=()=>{all();CORE.journal()};window.addEventListener('pagehide',bye);window.addEventListener('beforeunload',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye()});
  const f=(k,fn)=>{const ev=window.event,o=Q.get(k);if(!ev||ev.type!=='input'){if(o){clearTimeout(o.t);Q.delete(k)}fn();return}
   if(o)clearTimeout(o.t);const s=o?o.s:Date.now();Q.set(k,{f:fn,s,t:setTimeout(run,Math.max(0,Math.min(600,s+3000-Date.now())),k)})};
  f.flush=all;f.wait=()=>Q.size;return f})();
@@ -24,22 +24,32 @@ CORE.sameAs=(a,b)=>{for(const k of new Set([...Object.keys(a),...Object.keys(b)]
 CORE.lsTs=k=>+(localStorage.getItem('hs_ts~'+k)||0);
 /* الخروج ممكن يقطع كتابة العمل الكبير قبل ما تكمل: نسيب نسخة صغيرة من الكلام (الصور برمز) تتقري في الفتحة الجاية */
 CORE.jrDone=(k,ts)=>{try{const n='hs_jr~'+k,j=JSON.parse(localStorage.getItem(n)||'null');if(j&&j.ts<=ts)localStorage.removeItem(n)}catch(e){}};
-CORE.fly=new Map();CORE.journal=()=>{for(const [k,y] of CORE.fly)try{localStorage.setItem('hs_jr~'+k,JSON.stringify({ts:y.ts,t:CORE.histPack.pack(y.raw,{})}))}catch(e){CORE.log('journal '+k,e)}};
+CORE.fly=new Map();CORE.journal=()=>{for(const [k,y] of CORE.fly){const j=JSON.stringify({ts:y.ts,t:CORE.histPack.pack(y.raw,{})});try{localStorage.setItem('hs_jr~'+k,j)}catch(e){/* مفيش مكان: نفضّي النسخة القديمة بس لو المخزن الكبير مأكد إن عنده زيها أو أحدث، ولو ما نفعش نرجّعها */
+ const o=CORE.bigOk.has(k)&&CORE.bigOk.get(k)>=CORE.lsTs(k)?localStorage.getItem(k):null;if(o!=null)try{localStorage.removeItem(k);localStorage.setItem('hs_jr~'+k,j);continue}catch(x){try{localStorage.removeItem('hs_jr~'+k);localStorage.setItem(k,o)}catch(z){}}CORE.log('journal '+k,e)}}};
 /* بيكتب في localStorage، ونسخة دايمًا في المخزن الكبير؛ لو localStorage اتملا بيكمل على الكبير بس */
-CORE.persist=function(k,raw,onFull){const ts=Date.now();const w=CORE.idb.set(k,{ts,raw});
+CORE.persist=function(k,raw,onFull){if(CORE._frozen||G.stale())return 'frozen';/* وقت بيزيد دايمًا: حفظتين في نفس اللحظة أو ساعة الجهاز رجعت لورا ما يلخبطوش مين الأحدث */const ts=Math.max(Date.now(),CORE.lsTs(k)+1,(CORE.bigOk.get(k)||0)+1,((CORE.fly.get(k)||{}).ts||0)+1),op={ts,raw};const w=CORE.idb.set(k,{ts,raw});
  const fit=raw.length<5300000;/* أكبر من كده مستحيل يدخل المخزن الصغير، فمفيش داعي نجرّب */
- if(fit)try{localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}
- if(fit&&onFull){try{onFull();localStorage.setItem(k,raw);localStorage.setItem('hs_ts~'+k,ts);return 'ls'}catch(e){}}
- try{localStorage.removeItem(k);localStorage.setItem('hs_ts~'+k,ts)}catch(e){CORE.log('persist ts '+k,e)}
- CORE.fly.set(k,{ts,raw});
- w.then(ok=>{const y=CORE.fly.get(k);if(y&&y.ts===ts&&ok)CORE.fly.delete(k);if(ok)CORE.jrDone(k,ts);if(!ok){CORE.toast('⚠️ الحفظ فشل: المساحة ممتلئة والمخزن الكبير مش شغال. خد نسخة احتياطية دلوقتي',9000)}else if(!CORE._bigNote){CORE._bigNote=1;CORE.toast('📦 الشغل كبير: اتحفظ في المخزن الكبير على الموبايل ✓',4000)}});return 'idb'};
+ if(fit)try{localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);CORE.saveBar(k,false);return 'ls'}catch(e){}
+ if(fit&&onFull){try{onFull();localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);CORE.saveBar(k,false);return 'ls'}catch(e){}}
+ /* النسخة القديمة بتفضل مكانها لحد ما المخزن الكبير يأكد الكتابة. ختم الوقت القديم بيفضل كمان، فالأحدث هو اللي بيتقري */
+ CORE.fly.set(k,op);
+ w.then(ok=>{const mine=CORE.fly.get(k)===op;if(ok){CORE.bigOk.set(k,Math.max(ts,CORE.bigOk.get(k)||0));if(mine){CORE.fly.delete(k);try{localStorage.removeItem(k);localStorage.setItem('hs_ts~'+k,ts)}catch(e){CORE.log('persist ts '+k,e)}}CORE.jrDone(k,ts)}
+  if(!mine)return;CORE.saveBar(k,!ok);if(ok&&!CORE._bigNote){CORE._bigNote=1;CORE.toast('📦 الشغل كبير: اتحفظ في المخزن الكبير على الموبايل ✓',4000)}});return 'idb'};
+/* تنبيه ثابت لحد ما الحفظ ينجح، مش رسالة بتختفي */
+/* آخر نسخة المخزن الكبير أكدها لكل عمل (وقتها) */CORE.bigOk=new Map();G.dirty=()=>CORE.fly.size>0;const SBAD=new Set();CORE.saveBar=function(k,bad){if(bad)SBAD.add(k);else if(!SBAD.delete(k))return;let b=document.getElementById('hsSaveBad');if(!SBAD.size){if(b)b.remove();return}if(b||!document.body)return;
+ b=document.createElement('div');b.id='hsSaveBad';b.setAttribute('role','alert');b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;padding:10px;font-weight:700;font-size:14px;text-align:center;font-family:inherit';b.innerHTML='<div>⚠️ آخر تعديل ما اتحفظش: مساحة الجهاز مليانة. آخر نسخة محفوظة لسه موجودة. خد نسخة ملف قبل ما تقفل الصفحة.</div><button type="button" class="b" data-sv="f">⬇️ نسخة ملف</button><button type="button" class="b" data-sv="r">🔁 جرّب الحفظ</button>';
+ b.onclick=async e=>{const a=e.target.dataset&&e.target.dataset.sv;if(a==='r')for(const q of [...SBAD]){const y=CORE.fly.get(q);if(y)CORE.persist(q,y.raw);else CORE.saveBar(q,false)}else if(a==='f'){try{const d=await CORE.backupCollect(1);CORE.backupDown(d)}catch(x){CORE.toast('⚠️ النسخة ما اتعملتش: '+x.message,6000)}}};document.body.appendChild(b)};
 /* لو النسخة في المخزن الكبير أحدث من localStorage بيرجعها */
 CORE.restoreBig=async function(k){let j=null;try{j=JSON.parse(localStorage.getItem('hs_jr~'+k)||'null')}catch(e){}/* قبل قراءة المخزن الكبير، عشان الاتنين ما يعدوش بعض */
- const r=await CORE.idb.get(k);if(!r||!r.raw)return null;
+ let r=await CORE.idb.get(k);if(r&&!r.raw)r=null;const rt=r?+r.ts||0:0;if(r)CORE.bigOk.set(k,Math.max(rt,CORE.bigOk.get(k)||0));
+ const ls=localStorage.getItem(k);
  /* النسخة الصغيرة بتتمسح بس بعد ما المخزن الكبير يبقى زيها أو أحدث */
- if(j&&!(j.ts>r.ts))CORE.jrDone(k,r.ts);
- if(j&&j.t&&j.ts>r.ts&&localStorage.getItem(k)==null){const im={};CORE.histPack.pack(r.raw,im);if([...j.t.matchAll(/"~img:([a-z0-9]+)"/g)].every(m=>im[m[1]])){const raw=CORE.histPack.open(j.t,im);CORE.idb.set(k,{ts:j.ts,raw}).then(ok=>ok&&CORE.jrDone(k,j.ts));return raw}}
- const has=localStorage.getItem(k)!=null;if(has&&r.ts<=CORE.lsTs(k))return null;return r.raw};
+ if(r&&j&&!(j.ts>rt))CORE.jrDone(k,rt);
+ /* نسخة الطوارئ بترجع لوحدها، حتى لو مفيش نسخة قبلها. صورها بتتجمع من النسختين الموجودين، واللي ما لحقتش تتحفظ بنقول عليها */
+ if(j&&typeof j.t==='string'&&j.ts>rt&&(ls==null||j.ts>CORE.lsTs(k))){const im={};if(ls)CORE.histPack.pack(ls,im);if(r)CORE.histPack.pack(r.raw,im);const miss=new Set([...j.t.matchAll(/"~img:([a-z0-9]+)"/g)].map(m=>m[1]).filter(x=>!im[x])).size;
+  let raw=null;try{raw=CORE.histPack.open(j.t,im);JSON.parse(raw)}catch(e){CORE.log('journal open '+k,e);raw=null}
+  if(raw){CORE.idb.set(k,{ts:j.ts,raw}).then(ok=>{if(ok){CORE.bigOk.set(k,Math.max(j.ts,CORE.bigOk.get(k)||0));CORE.jrDone(k,j.ts)}});if(miss){CORE.partial=(CORE.partial||0)+miss;CORE.toast('⚠️ رجّعت آخر كلام كتبته قبل ما الصفحة تتقفل، بس '+miss+' صورة ما لحقتش تتحفظ. ضيفها تاني',15000)}return raw}}
+ if(!r||ls!=null&&rt<=CORE.lsTs(k))return null;return r.raw};
 
 /* ---------- نسخ ومشاركة ---------- */
 CORE.copy=async function(txt,msg){let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
@@ -90,24 +100,28 @@ CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
  const item=x=>{const o={ts:x.ts,why:x.why,t:x.t};Object.defineProperty(o,'raw',{get:()=>CORE.histPack.open(o.t,imgs)});return o};
  const trim=()=>{const u=new Set();L=L.filter(x=>x.why!=='عند الفتح'&&x.why!=='تلقائي'||!u.has(x.t)&&(u.add(x.t),true)).slice(0,CORE.HISTN);const used={};L.forEach(x=>x.t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>{if(imgs[k])used[k]=imgs[k]}));imgs=used};
  const write=()=>{const raw=JSON.stringify({v:2,imgs,list:L.map(x=>({ts:x.ts,why:x.why,t:x.t}))});wait=wait.then(()=>CORE.idb.set(H,{ts:Date.now(),raw})).then(ok=>{
-  if(ok){try{localStorage.removeItem(H)}catch(e){}return}
-  for(const n of [6,3,1]){try{localStorage.setItem(H,JSON.stringify(L.slice(0,n).map(x=>({ts:x.ts,why:x.why,raw:x.raw}))));return}catch(e){}}});return wait};
- const add=j=>{let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;const l=Array.isArray(d)?d.map(x=>({ts:x.ts,why:x.why,t:CORE.histPack.pack(x.raw||'{}',imgs)})):(Object.assign(imgs,d.imgs||{}),d.list||[]);const have=new Set(L.map(x=>x.ts));l.forEach(x=>{if(x&&x.t&&!have.has(x.ts))L.push(x)})};
+  if(ok){try{localStorage.removeItem(H)}catch(e){}return true}
+  for(const n of [6,3,1]){try{localStorage.setItem(H,JSON.stringify(L.slice(0,n).map(x=>({ts:x.ts,why:x.why,raw:CORE.histPack.open(x.t,imgs)}))));return true}catch(e){}}/* المخزنين رفضوا: النسخة في الذاكرة بس */CORE.log('hist '+H,'not saved');return false});return wait};
+ const add=j=>{let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;const l=Array.isArray(d)?d.filter(x=>x&&x.raw)/* نسخ قديمة اتحفظت من غير محتوى: ما تظهرش كأنها سليمة */.map(x=>({ts:x.ts,why:x.why,t:CORE.histPack.pack(x.raw,imgs)})):(Object.assign(imgs,d.imgs||{}),d.list||[]);const have=new Set(L.map(x=>x.ts));l.forEach(x=>{if(x&&x.t&&!have.has(x.ts))L.push(x)})};
  const load=CORE.idb.get(H).then(r=>{add(r&&r.raw);let old='';try{old=localStorage.getItem(H)||''}catch(e){}add(old);L.sort((a,b)=>b.ts-a.ts);trim();ready=true;if(old||L.length&&!(r&&r.raw))return write()});
  return {list:()=>L.map(item),ready:load,push(why,raw){let ts=Date.now();if(L.length&&ts<=L[0].ts)ts=L[0].ts+1;L.unshift({ts,why,t:CORE.histPack.pack(raw,imgs)});if(ready){trim();return write()}return load.then(()=>{trim();return write()})}}};
 
 CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.assign({},def,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){P=Object.assign({},def)}
  const HS=CORE.histStore(H);let last='';const api={get:()=>P,
   save(){CORE.typed(K,()=>CORE.persist(K,JSON.stringify(P)))},
-  snap(why,force){try{const raw=JSON.stringify(P);if(!force&&raw===last)return;last=raw;HS.push(why||'',raw)}catch(e){CORE.log('snap '+ns,e)}},
+  snap(why,force){try{const raw=JSON.stringify(P);if(!force&&raw===last)return;last=raw;return HS.push(why||'',raw)}catch(e){CORE.log('snap '+ns,e);return false}},
   hist(){return HS.list()},histReady:HS.ready,
   set(o){P=Object.assign({},def,o||{});api.save()},
   reset(){P=JSON.parse(JSON.stringify(def));api.save()},
-  restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;const raw=x.raw;api.snap('قبل الاسترجاع',true);P=Object.assign({},def,JSON.parse(raw));api.save();return true}};
+  async restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;const raw=x.raw;if(!await CORE.keepOld(api,'قبل الاسترجاع'))return false;P=Object.assign({},def,JSON.parse(raw));api.save();return true}};
  setInterval(()=>api.snap('تلقائي'),300000);
  CORE.restoreBig(K).then(raw=>{if(!raw)return;try{P=Object.assign({},def,JSON.parse(raw));window.dispatchEvent(new CustomEvent('hs-store',{detail:ns}))}catch(e){}});
  return api};
 
+/* قبل ما عمل يتبدّل بعمل تاني: لازم نسخة من القديم تكون اتحفظت فعلًا في سجل النسخ. لو ما اتحفظتش ما بنبدّلش، وبنعرض تنزيل ملف */
+CORE.keepOld=async function(st,why){for(let i=0;i<5;i++){const raw=JSON.stringify(st.get());let ok=false;try{ok=await st.snap(why,true)}catch(e){CORE.log('keepOld',e)}
+  if(ok!==true){if(confirm('⚠️ معرفتش أحفظ نسخة من شغلك الحالي في سجل النسخ (المساحة مليانة)، فما بدّلتش حاجة.\nأنزّل لك نسخة ملف منه دلوقتي؟'))try{CORE.backupDown(await CORE.backupCollect(1))}catch(e){CORE.toast('⚠️ النسخة ما نزلتش: '+e.message,6000)}return false}
+  if(JSON.stringify(st.get())===raw)return true}return false};
 /* ---------- تقسيم الأمر لأجزاء حسب المدة ---------- */
 CORE.partsN=(sec,sel)=>(!sel||sel==='auto')?Math.max(1,Math.ceil((+sec||30)/45)):Math.max(1,+sel||1);
 CORE.partRange=(sec,n,k)=>[Math.round((+sec||30)*k/n),Math.round((+sec||30)*(k+1)/n)];
@@ -184,9 +198,9 @@ CORE.shotPick=function(st,ts,done){const x=st.hist().find(h=>h.ts==ts);if(!x)ret
 CORE.histBox=function(st,onRestore){const l=st.hist();let o=$('coreHist');if(o)o.remove();o=document.createElement('div');o.id='coreHist';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
  o.innerHTML='<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:75vh;overflow:auto;padding:12px;color:#fff"><b>🕘 سجل النسخ</b><div class="m" style="margin:4px 0 8px">بيتحفظ لوحده. الاسترجاع بيحفظ الحالي الأول.</div><button class="b g" data-a="now" style="width:100%">📸 احفظ نسخة دلوقتي</button>'+
  (l.length?l.map(m=>'<div style="border-top:1px dashed #334155;margin-top:8px;padding-top:8px;display:flex;gap:8px;align-items:center"><div style="flex:1;font-size:13px">'+new Date(m.ts).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})+' • '+CORE.esc(m.why||'')+'</div>'+((()=>{try{return (JSON.parse(m.raw).shots||[]).length&&st.get().shots?'<button class="b" data-sh="'+m.ts+'">♻️ لقطة</button>':''}catch(e){return ''}})())+'<button class="b" data-r="'+m.ts+'">استرجع</button></div>').join(''):'<div class="m">لسه مفيش نسخ.</div>')+'<button class="b" data-a="x" style="width:100%;margin-top:10px">إغلاق</button></div>';
- document.body.appendChild(o);o.onclick=e=>{const t=e.target;if(t===o||t.dataset.a==='x'){o.remove();return}if(t.dataset.a==='now'){st.snap('يدوي',true);CORE.toast('اتحفظت ✓');CORE.histBox(st,onRestore);return}
+ document.body.appendChild(o);o.onclick=async e=>{const t=e.target;if(t===o||t.dataset.a==='x'){o.remove();return}if(t.dataset.a==='now'){t.disabled=true;const ok=await st.snap('يدوي',true)===true;CORE.histBox(st,onRestore);CORE.toast(ok?'اتحفظت ✓':'⚠️ النسخة ما اتحفظتش: مساحة الجهاز مليانة. خد نسخة ملف من الصفحة الرئيسية',ok?2200:9000);return}
   if(t.dataset.sh){o.remove();CORE.shotPick(st,t.dataset.sh,onRestore);return}
-  if(t.dataset.r&&confirm('ترجع للنسخة دي؟')){if(st.restore(t.dataset.r)){o.remove();onRestore&&onRestore();CORE.toast('اترجعت ✓')}}}};
+  if(t.dataset.r&&confirm('ترجع للنسخة دي؟')){if(await st.restore(t.dataset.r)){o.remove();onRestore&&onRestore();CORE.toast('اترجعت ✓')}}}};
 })();
 
 /* ================= 👥 مكتبة مشتركة: الشخصيات والأماكن ومراجع الكادر ================= */
@@ -669,7 +683,10 @@ C.libUnpack=async function(d,mode){if(!d||d.type!=='hisham-library'||!d.lib)thro
  for(const [id,v] of Object.entries(d.voices||{})){if(!v||!v.data)continue;if(mode!=='replace'&&(await C.idb.get('voice:'+id)))continue;try{const b=await (await fetch(v.data)).blob();if(!(await C.idb.set('voice:'+id,{blob:b,name:v.name,type:v.type})))C.log('voice restore '+id,'idb write failed')}catch(e){C.log('voice restore '+id,e)}}
  C.libSave();C._castR&&C._castR();return {add,upd}};
 const LNAME='مكتبة الإنتاج';
-C.libToDrive=async function(){const d=await C.libPack();if(!(await C.gdSave('lib',LNAME,d)))return false;try{localStorage.removeItem('hs_lib_dirty');localStorage.setItem('hs_lib_sync',String(Date.now()))}catch(e){}return true};
+C.libToDrive=async function(){if(!(await C.gdConnect()))return false;let asked=0;for(let i=0;i<5;i++){const st=(await C.gdList('lib')).filter(x=>x.appProperties&&x.appProperties.name===LNAME&&C.gdStale(x));
+  if(st.length){if(!asked&&!i&&!confirm('مكتبة Drive اتغيّرت من جهاز تاني.\nموافق = أدمجها مع مكتبتك الأول وبعدين أحفظ الاتنين.\nإلغاء = ما أحفظش.'))return false;asked=1;for(const x of st)await C.libUnpack(await C.gdLoad(x.id),'merge')}
+  const m0=localStorage.getItem('hs_lib_mod'),r=await C.gdSave('lib',LNAME,await C.libPack());if(!r)return false;if(r==='again')continue;try{/* حصل تعديل أثناء الرفع؟ العلامة تفضل */if(localStorage.getItem('hs_lib_mod')===m0)localStorage.removeItem('hs_lib_dirty');localStorage.setItem('hs_lib_sync',String(Date.now()))}catch(e){}return true}
+ throw new Error('جهاز تاني بيحفظ المكتبة دلوقتي. مكتبتك سليمة على الجهاز، احفظ تاني بعد شوية')};
 C.libDriveInfo=async function(){const l=await C.gdList('lib');return l.find(x=>x.appProperties&&x.appProperties.name===LNAME)||null};
 C.libFromDrive=async function(mode){if(!(await C.gdConnect()))return null;const f=await C.libDriveInfo();if(!f)throw new Error('مفيش مكتبة محفوظة على Drive لسه');const r=await C.libUnpack(await C.gdLoad(f.id),mode);try{localStorage.removeItem('hs_lib_dirty');localStorage.setItem('hs_lib_sync',String(Date.now()))}catch(e){}return r};
 C.libToFile=async function(){const d=await C.libPack(),name='مكتبة-الإنتاج-'+new Date().toISOString().slice(0,10)+'.json',blob=new Blob([JSON.stringify(d)],{type:'application/json'});
@@ -843,72 +860,207 @@ async function f(url,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'
 async function folder(){let id=cfg().hsFolder;if(id){try{const j=await (await f(API+'/drive/v3/files/'+id+'?fields=id,trashed')).json();if(!j.trashed)return id}catch(e){if(/اربط/.test(e.message))throw e}}
  const q=encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);const l=await (await f(API+'/drive/v3/files?q='+q+'&fields=files(id)')).json();
  id=(l.files&&l.files[0]&&l.files[0].id)||(await (await f(API+'/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;put({hsFolder:id});return id}
-C.gdList=async function(ns){const q=encodeURIComponent(`appProperties has { key='hs' and value='${ns}' } and trashed=false`);return ((await (await f(API+'/drive/v3/files?q='+q+'&orderBy=modifiedTime desc&pageSize=200&fields=files(id,name,modifiedTime,appProperties)')).json()).files||[])};
-C.gdSave=async function(ns,name,data){if(!(await C.gdConnect()))return false;const fid=await folder(),fname=ns+' - '+name+'.json';
- const ex=(await C.gdList(ns)).find(x=>x.appProperties&&x.appProperties.name===name);const meta=ex?{name:fname}:{name:fname,parents:[fid],appProperties:{hs:ns,name}};
- const b='hsb'+Date.now(),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(data)}\r\n--${b}--`;
- await f(API+'/upload/drive/v3/files'+(ex?'/'+ex.id:'')+'?uploadType=multipart',{method:ex?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});return true};
+/* ---------- الحفظ من أكتر من جهاز ----------
+   Drive v3 مالوش شرط «اكتب بس لو الملف ما اتغيّرش». فالضمان هنا إن كل جهاز بيكتب في ملفه هو بس (dev)، وعمره ما بيكتب محتوى في ملف جهاز تاني.
+   بعد الرفع بنراجع القايمة: ملفات الأجهزة التانية اللي شفناها بتتعلّم «نسخة أقدم» (hs='old') وبتفضل على Drive زي ما هي، واللي ما شفناهاش بتفضل، وشغلنا بياخد اسم مستقل. مفيش حاجة بتروح السلة لوحدها. */
+const VK='hs_gdseen',seen=()=>{try{return JSON.parse(localStorage.getItem(VK)||'{}')||{}}catch(e){return{}}},mark=(id,t)=>{if(!id||!t)return;const m=seen();delete m[id];m[id]=t;const k=Object.keys(m);k.slice(0,Math.max(0,k.length-300)).forEach(x=>delete m[x]);try{localStorage.setItem(VK,JSON.stringify(m))}catch(e){C.log('gdseen',e)}};
+const TK_='hs_gdtry',tried=()=>{try{return JSON.parse(localStorage.getItem(TK_)||'{}')||{}}catch(e){return{}}},setTry=(k,v)=>{const m=tried();if(v)m[k]=v;else delete m[k];try{localStorage.setItem(TK_,JSON.stringify(m))}catch(e){}};
+let devM='';const dev=()=>{let d=devM;try{d=localStorage.getItem('hs_devid')||d;if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('hs_devid',d)}}catch(e){d=d||'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}return devM=d};
+/* بصمة المحتوى: ما بتتغيّرش بتغيير الاسم أو السلة */const RV='id,name,modifiedTime,headRevisionId,md5Checksum,size,trashed,appProperties',sig=x=>x.headRevisionId||x.md5Checksum||x.modifiedTime,nmOf=x=>(x.appProperties||{}).name,meta1=id=>C.gdJson('/'+id+'?fields='+RV),setMeta=(id,o)=>C.gdJson('/'+id+'?fields='+RV,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}),bytes=s=>new TextEncoder().encode(s).length;
+const clash=(name,t,first)=>new Promise(res=>{const o=document.createElement('div');o.id='gdClash';o.style.cssText='position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:flex-end';o.innerHTML=`<div style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:14px;color:#fff"><b style="font-size:16px">${first?'⚠️ فيه نسخة من':'⚠️ اتغيّر على جهاز تاني:'} «${esc(name)}»${first?' على Drive':''}</b><div class="m" style="margin:6px 0 10px">نسخة Drive اتحفظت ${esc(new Date(t).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}))}، ${first?'والجهاز ده لسه ما فتحهاش':'بعد آخر مرة الجهاز ده فتحها أو حفظها'}. لو كتبت فوقها، هي هتفضل محفوظة على Drive تحت «نسخ أقدم».</div><button class="b g" data-c="copy" style="width:100%;margin:0 0 8px">📄 احفظ شغلي باسم تاني (الاتنين يفضلوا)</button><button class="b r" data-c="over" style="width:100%;margin:0 0 8px">اكتب فوق نسخة Drive</button><button class="b" data-c="" style="width:100%;margin:0">إلغاء</button></div>`;document.body.appendChild(o);o.onclick=e=>{const b=e.target.closest('[data-c]');if(e.target!==o&&!b)return;o.remove();res(b?b.dataset.c:'')}});
+/* سجل الأرشفة: بيتكتب قبلها ويتشال بعد التأكد. لو النت قطع بينهم، بنراجع أول ما يرجع: لو الملف اتكتب فيه جديد بيرجع للأعمال */
+const TK='hs_gdtrash',isOld=x=>!!x.appProperties&&x.appProperties.hs==='old',park=(id,ns,on)=>setMeta(id,{appProperties:on?{hs:'old',was:ns}:{hs:ns,was:null}}),tlog=(id,s,ns)=>{const m=(()=>{try{return JSON.parse(localStorage.getItem(TK)||'{}')||{}}catch(e){return{}}})();if(id===undefined)return m;if(s)m[id]={s,ns,t:Date.now()};else delete m[id];localStorage.setItem(TK,JSON.stringify(m))};
+const reconcile=async()=>{const m=tlog();for(const id in m)try{const g=await meta1(id);if(isOld(g)&&sig(g)!==m[id].s){await park(id,m[id].ns,0);C.toast('↩️ نسخة من جهاز تاني كانت اتأرشفت، ورجّعتها',6000)}else if(Date.now()-m[id].t<60000)continue;tlog(id,'')}catch(e){if(/اربط/.test(e.message))return;C.log('gd reconcile',e)}};
+/* القايمة كلها، صفحة ورا صفحة */
+const pages=async(q,fields)=>{const L=[];let t='';for(let i=0;i<100;i++){const j=await (await f(API+'/drive/v3/files?q='+encodeURIComponent(q)+'&orderBy=modifiedTime desc&pageSize=200'+(t?'&pageToken='+encodeURIComponent(t):'')+'&fields=nextPageToken,files('+fields+')')).json();L.push(...(j.files||[]));t=j.nextPageToken;if(!t)return L}throw new Error('قايمة Drive طويلة جدًا')};
+C.gdList=async function(ns){await reconcile();return pages(`appProperties has { key='hs' and value='${ns}' } and trashed=false`,RV)};
+/* النسخ الأقدم لنوع عمل */C.gdOld=async ns=>(await pages("appProperties has { key='hs' and value='old' } and trashed=false",RV)).filter(x=>x.appProperties.was===ns);
+C.gdStale=x=>seen()[x.id]!==sig(x);
+const apart=(name,all,tag)=>{let r=name;while(bytes(r)>70)r=r.slice(0,-1);const b=r+' - '+(/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'كمبيوتر')+' '+new Date().toLocaleDateString('en-GB').replace(/\//g,'-')+(tag?' '+tag:'');let n=b,i=2;while(all.some(x=>nmOf(x)===n))n=b+' ('+(i++)+')';return n};
+async function save1(ns,name,data,out){out.name=name;out.split='';if(!(await C.gdConnect()))return false;const fid=await folder(),lib=ns==='lib';
+ const all=await C.gdList(ns);let base=all.filter(x=>nmOf(x)===name),mine=base.find(x=>x.appProperties.dev===dev()),was=false;
+ /* الرفع اللي فات ممكن يكون وصل والرد ضاع مع النت: لو اللي هناك هو نفسه اللي بعتناه يبقى ده شغلنا */
+ if(mine&&C.gdStale(mine)&&tried()[ns+'|'+name])try{if(hash(await (await C.gdBlob(mine.id)).text())===tried()[ns+'|'+name])mark(mine.id,sig(mine))}catch(e){C.log('gd ours',e)}
+ const unk=base.filter(C.gdStale);
+ /* ملفنا القديم المتأرشف: نكمّل فيه بدل ما نعمل ملف جديد كل مرة (النسخ اللي قبلها في سجل مراجعات Drive) */if(!mine){const o=(await C.gdOld(ns)).find(x=>nmOf(x)===name&&x.appProperties.dev===dev()&&!C.gdStale(x));if(o){mine=o;was=true}}
+ if(unk.length){if(lib)return 'again';const how=await clash(name,unk[0].modifiedTime,!seen()[unk[0].id]);if(!how){C.toast('ما اتحفظش على Drive، وشغلك على الجهاز زي ما هو',4500);return false}
+  if(how==='copy'){name=out.name=apart(name,all);base=[];mine=null;was=false;if(data&&typeof data==='object'&&'wname'in data)data=Object.assign({},data,{wname:name})}
+  /* ملفنا اتكتب فيه من إصدار قديم: ما نلمسوش، ونعمل واحد جديد */else if(unk.includes(mine))mine=null}
+ const jd=JSON.stringify(data);setTry(ns+'|'+name,hash(jd));
+ const fname=ns+' - '+name+'.json',m=mine?{name:fname}:{name:fname,parents:[fid],appProperties:{hs:ns,name,dev:dev()}},b='hsb'+Date.now(),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(m)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${jd}\r\n--${b}--`;
+ const sv=await (await f(API+'/upload/drive/v3/files'+(mine?'/'+mine.id:'')+'?uploadType=multipart&fields='+RV,{method:mine?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
+ if(sv.size!==undefined&&+sv.size!==bytes(jd))throw new Error('الملف وصل Drive ناقص. شغلك على الجهاز سليم، احفظ تاني');
+ mark(sv.id,sig(sv));setTry(ns+'|'+name,'');
+ /* المراجعة بعد الرفع: حد حفظ في نفس اللحظة؟ */
+ let hit=false;if(sv.trashed)await setMeta(sv.id,{trashed:false});if(isOld(sv)){await park(sv.id,ns,0);if(!was)hit=true}
+ const now=await C.gdList(ns),oth=now.filter(x=>x.id!==sv.id&&nmOf(x)===name),known=x=>base.some(y=>y.id===x.id&&sig(y)===sig(x));if(oth.some(x=>!known(x)))hit=true;
+ if(!hit)for(const x of oth){try{const g=await meta1(x.id);if(g.trashed||isOld(g))continue;if(sig(g)!==sig(x)){hit=true;break}tlog(x.id,sig(x),ns);await park(x.id,ns,1);if(sig(await meta1(x.id))!==sig(x)){await park(x.id,ns,0);tlog(x.id,'');hit=true;break}tlog(x.id,'')}catch(e){C.log('gd supersede',e);if(/اربط/.test(e.message))break}}
+ if(!hit)return true;if(lib)return 'again';
+ const nn=apart(name,now,sv.id.slice(-4));await setMeta(sv.id,{name:ns+' - '+nn+'.json',appProperties:{name:nn}});out.name=nn;out.split=nn;return true}
+/* نافذتين على نفس الجهاز بيستنوا بعض */
+/* out بيرجع فيه اسم العمل النهائي للحفظة دي بالذات */C.gdSave=function(ns,name,data,out){const go=()=>save1(ns,name,data,out||{});return navigator.locks&&navigator.locks.request?navigator.locks.request('hs-gd|'+ns+'|'+name,go):go()};
+C.gdLoad=async function(id){for(let i=0;;i++){const a=await meta1(id),d=await (await f(API+'/drive/v3/files/'+id+'?alt=media')).json(),z=await meta1(id);/* اتغيّر وإحنا بننزّله: نجيب الجديد */if(sig(a)!==sig(z)&&i<3)continue;mark(id,sig(a));if(d&&typeof d==='object'&&'wname'in d&&nmOf(z))d.wname=nmOf(z);return d}};
+C.gdSplit=out=>{const n=out.split;return n?'⚠️ جهاز تاني حفظ نفس العمل في نفس اللحظة. الاتنين موجودين على Drive، وشغلك اتحفظ باسم «'+n+'»':''};
 /* ---------- نسخة احتياطية كاملة على Drive ---------- */
 C.gdUpload=async function(name,blob,props,parentId){const meta={name,parents:[parentId||await folder()],appProperties:props||{}};
- const r=await f(API+'/upload/drive/v3/files?uploadType=resumable&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify(meta)});
+ const r=await f(API+'/upload/drive/v3/files?uploadType=resumable&fields=id,size',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify(meta)});
  const loc=r.headers.get('Location');if(!loc)throw new Error('Drive ما رجّعش رابط الرفع');
- const u=await fetch(loc,{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});if(!u.ok)throw new Error('رفع الملف فشل ('+u.status+')');return (await u.json()).id};
+ const u=await fetch(loc,{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});if(!u.ok)throw new Error('رفع الملف فشل ('+u.status+')');const j=await u.json();if(j.size!==undefined&&+j.size!==blob.size)throw new Error('الملف وصل Drive ناقص. جرّب تاني');return j.id};
 /* لملفات الأعمال: فولدرات جوه بعض، ورفع بنسبة تقدّم، وتأكد من الحجم */
 C.gdRoot=folder;C.gdOk=ok;C.gdJson=async(u,o)=>(await f(API+'/drive/v3/files'+u,o)).json();
 C.gdDir=async(name,parent,props)=>(await C.gdJson('?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent],appProperties:props||{}})})).id;
 C.gdSend=async function(name,blob,props,parent,onp,id,ctl){const r=await f(API+'/upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=resumable&fields=id,size',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify(id?{name}:{name,parents:[parent],appProperties:props||{}})});const loc=r.headers.get('Location');if(!loc)throw new Error('Drive ما رجّعش رابط الرفع');
  return new Promise((yes,no)=>{const x=new XMLHttpRequest();if(ctl)ctl.stop=()=>x.abort();x.open('PUT',loc);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');x.upload.onprogress=e=>onp&&onp(e.loaded);x.onload=()=>{if(x.status<200||x.status>299)return no(new Error(x.status===403?'Drive رفض الملف، غالبًا المساحة مليانة':'رفع الملف فشل ('+x.status+')'));try{const j=JSON.parse(x.responseText);yes({id:j.id,size:+j.size||0})}catch(e){no(e)}};x.onerror=()=>no(new Error('النت قطع'));x.onabort=()=>no(new Error('وقفت الرفع'));x.send(blob)})};
-C.gdFind=async function(q){const l=await (await f(API+'/drive/v3/files?q='+encodeURIComponent(q+' and trashed=false')+'&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime,size,appProperties)')).json();return l.files||[]};
+C.gdFind=q=>pages(q+' and trashed=false','id,name,modifiedTime,size,appProperties');
 C.gdBlob=async function(id){return await (await f(API+'/drive/v3/files/'+id+'?alt=media')).blob()};
 /* أدوات بتحفظ في مخزن لوحدها: ماكينة الإعلانات وتنفيذ بلقطات جاهزة */
-const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة']],EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
+/* ملفات الصوت محفوظة خام، وJSON بيفضّيها من غير ما يقول: بنحوّلها لنص وبنرجّعها زي ما كانت */
+const hasAB=v=>v instanceof ArrayBuffer||v instanceof Blob||!!v&&typeof v==='object'&&Object.values(v).some(hasAB),enAB=async v=>{if(v instanceof ArrayBuffer)return{__ab:await b64(new Blob([v]))};if(v instanceof Blob)return{__blob:await b64(v),type:v.type,name:v.name||''};if(!v||typeof v!=='object')return v;if(Array.isArray(v))return Promise.all(v.map(enAB));const o={};for(const k in v)o[k]=await enAB(v[k]);return o},abLen=v=>v instanceof ArrayBuffer?v.byteLength:v instanceof Blob?v.size:v&&typeof v==='object'?Object.values(v).reduce((a,x)=>a+abLen(x),0):0;
+const deAB=v=>{if(!v||typeof v!=='object')return v;if(typeof v.__blob==='string'){const b=unb64(v.__blob,v.type);return v.name?new File([b],v.name,{type:v.type||''}):b}if(typeof v.__ab==='string'){const s=atob(v.__ab),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer}if(Array.isArray(v))return v.map(deAB);const o={};for(const k in v)o[k]=deAB(v[k]);return o};
+/* حاجات مؤقتة مش شغل */const TMP=/^(xfer_backups|project_fallback|adm_in|adm_back)$/,AUD=/^(aud_|fx_)/;
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length+'.'+h.toString(36)};
+const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة'],['hs_db','kv','عينات الأصوات والتسجيلات والمراجع',/^(voice:|vrec:|mref:|bp_|dir_scene$)/],['hs_cs_imgs','i','صور المحتوى السريع']],
+/* المسموح في النسخة: شغل وإعدادات بس. حالة التشغيل والأقفال والمفاتيح السرية برّه، في الأخد وفي الاسترجاع */
+OPS=/^hs_(trc|dirty|ts~|jr~|restored|gate|gdtrash|gdtry|gdseen|gd_tok|devid|gemkey|gemini_key|undo|media_|adm_in$|adm_ts$)/,keyOk=k=>/^hs_/.test(k)&&!OPS.test(k)||k==='agencyOS_v1'||k===GDK||EXTK.test(k),extOk=x=>EXT.some(y=>y[0]===x.n&&y[1]===x.s&&(!y[3]||y[3].test(String(x.k)))),EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
 const extOpen=(n,s,make)=>new Promise(r=>{try{const q=indexedDB.open(n,make?1:undefined);q.onupgradeneeded=()=>{if(make)q.result.createObjectStore(s);else{try{q.transaction.abort()}catch(e){}}};q.onerror=()=>r(null);q.onblocked=()=>r(null);q.onsuccess=()=>{const d=q.result;if(d.objectStoreNames.contains(s))r(d);else{d.close();r(null)}}}catch(e){r(null)}});
-const extAll=async(n,s)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],q=d.transaction(s).objectStore(s).openCursor();q.onsuccess=()=>{const c=q.result;if(c){o.push([c.key,c.value]);c.continue()}else r(o)};q.onerror=()=>j(q.error)})}finally{d.close()}};
-const extPut=async(n,s,k,v)=>{const d=await extOpen(n,s,true);if(!d)return false;try{return await new Promise(r=>{try{const t=d.transaction(s,'readwrite');t.objectStore(s).put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}finally{d.close()}};
+const extAll=async(n,s,rx)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],t=d.transaction(s),st=t.objectStore(s),q=st.getAllKeys();q.onsuccess=()=>{for(const k of q.result)if(!rx||rx.test(String(k))){const g=st.get(k);g.onsuccess=()=>o.push([k,g.result])}};t.oncomplete=()=>r(o);t.onerror=t.onabort=()=>j(t.error||new Error('read'))})}finally{d.close()}};
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
 const unb64=(t,type)=>{const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:type||''})};
 /* الملف الصغير بيدخل جوه النسخة، والكبير (فيديو) بيرجع في big عشان يترفع لوحده أو يتقال إنه مش موجود */
-C.backupCollect=async function(){const d={type:'hisham-studios-backup',v:3,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
- for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hs_(?!trc|dirty|ts~|gemkey|gemmodel)/.test(k)||k==='agencyOS_v1'||EXTK.test(k))d.keys[k]=localStorage.getItem(k)}
- for(const k of await C.idb.keys()){if(/^hs_(?!trc|dirty|media_)/.test(k)&&!(k in d.keys)){const r=await C.idb.get(k);if(r&&r.raw)d.keys[k]=r.raw}}
- for(const [n,s] of EXT){let l=[];try{l=await extAll(n,s)}catch(e){C.log('backup '+n,e);d.partial=(d.partial||[]).concat(n)}
-  for(const [k,v] of l){if(!(v instanceof Blob)){d.ext.push({n,s,k,v});continue}
+C.backupCollect=async function(light){C.typed.flush();const d={type:'hisham-studios-backup',v:4,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(keyOk(k))d.keys[k]=localStorage.getItem(k)}
+ for(const k of await C.idb.keys()){if(/^hs_/.test(k)&&keyOk(k)){const r=await C.idb.get(k);if(r&&typeof r.raw==='string'&&(!(k in d.keys)||r.ts>CORE.lsTs(k)&&CORE.lsTs(k)))d.keys[k]=r.raw}}
+ /* تعديل لسه ما اتحفظش (المساحة مليانة) لازم يدخل النسخة */for(const [k,y] of CORE.fly)d.keys[k]=y.raw;
+ for(const [n,s,,rx] of EXT){let l=[];try{l=await extAll(n,s,rx)}catch(e){C.log('backup '+n,e);d.partial=(d.partial||[]).concat(n)}
+  for(const [k,v] of l){if(TMP.test(k))continue;if(!(v instanceof Blob)){if(!hasAB(v)){d.ext.push({n,s,k,v});continue}
+    const z=abLen(v);if((z>SMALL||sum+z>TOTAL)&&v.b instanceof ArrayBuffer){big.push({n,s,k,w:1,blob:new File([v.b],v.n||k,{type:'application/octet-stream'})});continue}
+    if((z>SMALL||sum+z>TOTAL)&&v.blob instanceof Blob){const m=Object.assign({},v);delete m.blob;big.push({n,s,k,w:2,m,blob:v.blob});continue}sum+=z;d.ext.push({n,s,k,v:await enAB(v),ab:1});continue}
    if(v.size>SMALL||sum+v.size>TOTAL){big.push({n,s,k,blob:v});continue}
    sum+=v.size;d.ext.push({n,s,k,type:v.type,name:v.name||'',b64:await b64(v)})}}
  try{const g=JSON.parse(localStorage.getItem(GDK)||'{}');d.keys[GDK]=JSON.stringify({cid:g.cid})}catch(e){}
- Object.defineProperty(d,'big',{value:big});return d};
+ d.sums={};d.sha={};for(const k in d.keys){d.sums[k]=hash(d.keys[k]);const h=await sha(new Blob([d.keys[k]]));if(h)d.sha[k]=h}for(const x of d.ext){x.h=xh(x);const h=await sha(new Blob([xs(x)]));if(h)x.sh=h}d.extN=d.ext.length;
+ /* بيان النسخة: فيها إيه، وإيه اللي برّه */
+ const M=await montMedia(d);let work=0;try{const w=await C.extCount('hs_files','b');work=w||0}catch(e){}
+ /* سجل كل ملف: رقمه وحجمه وبصمته ومكانه (in = جوه النسخة، drive = لوحده على Drive، out = مش معاها) */
+ d.assets=d.ext.map(x=>({k:akey(x),name:x.name||'',sz:xs(x).length,h:x.sh||x.h,at:'in'}));for(const x of big)d.assets.push({k:akey(x),name:x.blob.name||'',sz:x.blob.size,h:light?'':await sha(x.blob),at:'out'});
+ d.missing=[];for(const m of M){const r=await C.idb.get('hs_media_'+m.id);if(r&&r.blob)d.assets.push({k:mkey(m.id),name:m.name||'',sz:r.blob.size,h:light?'':await sha(r.blob),at:'out'});else d.missing.push(m.name||m.id)}
+ {const has=new Set(d.assets.map(a=>a.k));for(const q of refs(d.keys))if(!has.has(q.k)&&q.k.indexOf('|hs_media_')<0&&!d.missing.includes(q.l))d.missing.push(q.l)}
+ d.man={app:CORE.VER,keys:Object.keys(d.keys).length,assets:d.ext.length,big:big.length,montage:M.length,workFiles:work};
+ Object.defineProperty(d,'big',{value:big});Object.defineProperty(d,'left',{value:M.length});return d};
+const G=window.HSG,akey=x=>x.n+'|'+x.s+'|'+x.k,mkey=id=>'hs_db|kv|hs_media_'+id;
+/* كل ملف الأعمال نفسها بتشاور عليه. لو مش موجود، العمل هيرجع ناقص */
+const refs=keys=>{const o=[],add=(k,l)=>{if(!o.some(q=>q.k===k))o.push({k,l})},js=k=>{try{return JSON.parse(keys[k]||'null')||{}}catch(e){return{}}};
+ {const J=js('hs_montage');for(const m of (Array.isArray(J.media)?J.media:[]).concat(J.logo?[{id:'logo',name:'شعار المونتاج'}]:[]))if(m&&m.id)add(mkey(m.id),m.name||'ملف مونتاج')}
+ for(const c of [].concat(js('hs_lib').chars||[]))if(c&&c.hasAudio)add('hs_db|kv|voice:'+c.id,'عينة صوت «'+(c.name||'')+'»');
+ for(const m of String(keys.hs_adm||'').matchAll(/"((img|vid|src|fx)_l\d+[a-z0-9]*)"/g))add('ad-machine-pro-db|media|'+m[1],{img:'صورة',src:'صورة منقولة',vid:'فيديو',fx:'مؤثر صوتي'}[m[2]]+' في ماكينة الإعلانات');
+ for(const k in keys)if(BIGK.test(k)){const J=js(k);if(Array.isArray(J.shots))J.shots.forEach((x,i)=>{if(x&&x.vrec&&x.vrec.id)add('hs_db|kv|vrec:'+x.vrec.id,'تسجيل صوت لقطة '+(i+1)+' ('+NMK(k)+')')})}
+ return o};
+const tally=l=>{const m=new Map();l.forEach(x=>m.set(x,(m.get(x)||0)+1));return[...m].map(([x,n])=>n>1?x+' ×'+n:x)};
+const montMedia=async d=>{const o=[];let J={};try{J=JSON.parse(d.keys.hs_montage||'{}')||{}}catch(e){}for(const m of (J.media||[]).concat(J.logo?[{id:'logo',name:'logo-'+(J.logo.name||'')}]:[]))if(m&&m.id)o.push(m);return o};
+C.extCount=async(n,s)=>{const d=await extOpen(n,s);if(!d)return 0;try{return await new Promise((r,j)=>{const q=d.transaction(s).objectStore(s).count();q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})}finally{d.close()}};
+/* كلام صريح عن اللي مش جوه النسخة */
+C.backupLeft=(d,withMedia)=>{const o=[];if(!withMedia){if(d.big.length)o.push(d.big.length+' ملف كبير (فيديو أو صوت)');if(d.left)o.push(d.left+' ملف مونتاج')}for(const m of d.missing||[])o.push('«'+m+'» (مش موجود على الجهاز)');if(d.man&&d.man.workFiles)o.push(d.man.workFiles+' ملف في «ملفات العمل» (بتترفع من صفحتها)');return o};
 /* الرد بيقول الحقيقة: ok = اللي اتحفظ فعلًا، bad = أسماء اللي ما اتحفظش */
 const NMK=k=>({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
 const BIGK=/^hs_(film|ad|song|doc|montage|content|lib)$/;
-C.backupApply=async function(d){const R={ok:0,bad:[]},fail=n=>{if(!R.bad.includes(n))R.bad.push(n)},K=Object.entries(d.keys||{}),late=[];
- for(const [k,v] of K)if(BIGK.test(k)||/^hs_hist_/.test(k)){const ts=Date.now(),ok=await C.idb.set(k,{ts,raw:v});
-  if(/^hs_hist_/.test(k)){if(ok){localStorage.removeItem(k);R.ok++}else fail(NMK(k));continue}
-  if(ok){localStorage.removeItem(k);R.ok++}late.push([k,v,ts,ok])}
- for(const [k,v] of K)if(!BIGK.test(k)&&!/^hs_hist_/.test(k)){try{localStorage.setItem(k,v);R.ok++}catch(e){C.log('restore '+k,e);fail(NMK(k))}}
- for(const [k,v,ts,ok] of late){try{localStorage.setItem(k,v);localStorage.setItem('hs_ts~'+k,ts);if(!ok)R.ok++}catch(e){try{localStorage.removeItem(k)}catch(x){}if(!ok)fail(NMK(k))}}
- for(const x of d.ext||[]){const e=EXT.find(y=>y[0]===x.n&&y[1]===x.s);if(!e)continue;let v=x.v;if(x.b64!==undefined){v=unb64(x.b64,x.type);if(x.name)v=new File([v],x.name,{type:x.type||''})}
-  if(await extPut(x.n,x.s,x.k,v))R.ok++;else fail(e[2])}
- return R};
-C.backupMsg=r=>r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما اتحفظتش: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.\nالمساحة غالبًا مليانة: فضّي مساحة على الجهاز وجرّب «رجّع» تاني. النسخة نفسها سليمة.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')';
+/* شكل كل نوع: العمل كائن، ولقطاته ووسائطه قوايم */
+const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o),shape=(k,o)=>/^hs_hist_/.test(k)?Array.isArray(o)||isO(o)&&(o.list===undefined||Array.isArray(o.list)):isO(o)&&(!BIGK.test(k)||(k==='hs_lib'?['chars','places','props','frames']:['shots','media','clips']).every(q=>o[q]==null||Array.isArray(o[q])))&&(k!=='hs_adm'||isO(o.P)&&Array.isArray(o.P.scenes))&&(!Array.isArray(o.shots)||o.shots.every(isO));
+/* فحص النسخة قبل ما تلمس أي شغل موجود: err = ماتنفعش خالص، bad = أجزاء تالفة هتتساب زي ما هي عندك */
+C.backupCheck=function(d){const R={err:'',bad:[],skip:new Set(),n:0};if(!d||typeof d!=='object'||d.type!=='hisham-studios-backup'){R.err='الملف ده مش نسخة احتياطية للاستوديو';return R}
+ if(+d.v>4){R.err='النسخة دي من إصدار أحدث من الاستوديو. حدّث الاستوديو الأول';return R}if(!d.keys||typeof d.keys!=='object'||Array.isArray(d.keys)||d.ext!==undefined&&!Array.isArray(d.ext)){R.err='النسخة تالفة: محتواها ناقص';return R}
+ const no=(k,n)=>{R.skip.add(k);if(!R.bad.includes(n))R.bad.push(n)},V4=+d.v===4;
+ /* إصدار 4: كل عنصر لازم ببصمته. من غيرها دي مش نسخة سليمة. النسخ الأقدم ليها طريق لوحدها بتحذير */
+ if(V4&&(!d.sums||typeof d.sums!=='object'||typeof d.extN!=='number'||!Array.isArray(d.ext)||!Array.isArray(d.assets)||d.assets.some(x=>!x||typeof x.k!=='string'||typeof x.sz!=='number'||!/^(in|drive|out)$/.test(x.at)||x.at!=='out'&&!x.h)||Object.keys(d.keys).some(k=>typeof d.sums[k]!=='string')||d.ext.some(x=>x&&typeof x.h!=='string')||(d.media||[]).concat(d.extFiles||[]).some(x=>!x||!x.fid||typeof x.sz!=='number'||!x.h))){R.err='النسخة ناقصة بصمات التحقق، ومش هقدر أتأكد إنها سليمة';return R}
+ R.old=!V4;
+ for(const [k,v] of Object.entries(d.keys)){/* قفل أو حالة تشغيل: عمرها ما تترجع */if(!keyOk(k)){R.skip.add(k);continue}let ok=typeof v==='string'&&(!d.sums||d.sums[k]===hash(v));if(ok&&(BIGK.test(k)||/^hs_(hist_|ebda3$|series$|adm$|workflow$|misc$)/.test(k)))try{ok=shape(k,JSON.parse(v))}catch(e){ok=false}if(ok)R.n++;else no(k,NMK(k))}
+ if(d.sums)for(const k in d.sums)if(!(k in d.keys))no(k,NMK(k));
+ for(const x of d.ext||[]){if(!x||!x.k||!extOk(x)){no(x&&x.k?'ext:'+x.k:'?','ملفات مش معروفة');continue}if(AUD.test(x.k)&&!(x.v&&x.v.b&&typeof x.v.b.__ab==='string'))no('ext:'+x.k,x.k==='aud_voice'?'التعليق الصوتي':x.k==='aud_music'?'الموسيقى':'مؤثر صوتي')}
+ if(d.extN!==undefined&&(d.ext||[]).length<d.extN&&!V4)no('?','ملفات ناقصة من النسخة');
+ /* السجل قصاد الموجود فعلًا، في الاتجاهين */
+ if(V4){const E=new Map(d.ext.filter(x=>x).map(x=>[akey(x),x.sh||x.h])),D=new Map((d.media||[]).map(x=>[mkey(x.id),x]).concat((d.extFiles||[]).map(x=>[akey(x),x]))),A=new Set();for(const a of d.assets){A.add(a.k);const[n,s]=a.k.split('|'),l=a.name||lbl({n,s,k:a.k.slice(n.length+s.length+2)});if(a.at==='in'&&E.get(a.k)!==a.h)no(E.has(a.k)?'ext:'+a.k.slice(n.length+s.length+2):'?',l+' (متسجل في النسخة ومش جواها سليم)');if(a.at==='drive'){const q=D.get(a.k);if(!q||q.h!==a.h||q.sz!==a.sz)no('?',l+' (متسجل في النسخة ومش جواها سليم)')}}
+  for(const k of [...E.keys(),...D.keys()])if(!A.has(k))no('ext:'+k.split('|').slice(2).join('|'),'ملف مش متسجل في النسخة')}for(const n of d.partial||[])no('?',(EXT.find(e=>e[0]===n)||[0,0,n])[2]);if(!R.n)R.err='النسخة فاضية أو تالفة بالكامل';return R};
+C.backupDown=function(d){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download='استوديو-نسخة-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);const l=C.backupLeft(d);if(l.length)C.toast('⚠️ مش جوه النسخة: '+l.join('، '),9000)};
+/* ---------- الاسترجاع: فحص كامل ← نسخة تراجع كاملة ← تنفيذ. أي فشل بيرجّع كل حاجة زي ما كانت ---------- */
+const xs=x=>x.b64!==undefined?x.b64:JSON.stringify(x.v===undefined?null:x.v),xh=x=>hash(xs(x)),hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join(''),PART=8388608;
+/* SHA-256 لأي حجم: الكبير بيتقري 8 ميجا ورا 8 ميجا وبعدين بصمة البصمات (بتبدأ بـ c)، عشان الموبايل ما يحمّلش الفيديو كله في الذاكرة */
+const sha=async b=>{if(!b||!(window.crypto&&crypto.subtle))return'';const one=async x=>hex(await crypto.subtle.digest('SHA-256',await x.arrayBuffer()));if(b.size<=6e7)return one(b);let a='';for(let i=0;i<b.size;i+=PART)a+=await one(b.slice(i,i+PART));return 'c'+hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(a)))};
+const b64ok=s=>typeof s==='string'&&s.length%4===0&&!/[^A-Za-z0-9+/=]/.test(s)&&!/=[^=]/.test(s),wait=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
+const enOk=v=>!v||typeof v!=='object'?true:typeof v.__ab==='string'?b64ok(v.__ab):typeof v.__blob==='string'?b64ok(v.__blob):Object.values(v).every(enOk);
+/* بيتفتح فعلًا؟ صورة أو صوت أو فيديو */
+const opens=async(b,kind)=>{try{if(kind==='image'){const m=await wait(createImageBitmap(b),10000);m.close&&m.close();return true}
+  if(kind==='audio'){const A=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!A)return true;const r=await wait(new A(1,44100,44100).decodeAudioData(b instanceof Blob?await b.arrayBuffer():b.slice(0)),30000);return r.length>0}
+  if(kind==='video'){const u=URL.createObjectURL(b),v=document.createElement('video');v.preload='metadata';v.muted=true;try{return await wait(new Promise(r=>{v.onloadedmetadata=()=>r(true);v.onerror=()=>r(false);v.src=u}),12000)}finally{v.removeAttribute('src');URL.revokeObjectURL(u)}}return true}catch(e){return false}};
+const kindOf=(k,t)=>/^image\//.test(t||'')?'image':/^video\//.test(t||'')?'video':/^audio\//.test(t||'')||AUD.test(k)?'audio':'';
+const blobs=(v,o=[])=>{if(v instanceof Blob)o.push(v);else if(v&&typeof v==='object'&&!(v instanceof ArrayBuffer))for(const q of Object.values(v))blobs(q,o);return o};
+const lbl=x=>/^voice:/.test(x.k)?'عينة صوت'+(x.v&&x.v.name||x.name?' «'+(x.v&&x.v.name||x.name)+'»':''):/^vrec:/.test(x.k)?'تسجيل صوت للقطة':/^(mref:|bp_)/.test(x.k)?'مرجع للمخرج':x.k==='aud_voice'?'التعليق الصوتي':x.k==='aud_music'?'الموسيقى':/^fx_/.test(x.k)?'مؤثر صوتي':/^vid_/.test(x.k)?'فيديو'+(x.name?' «'+x.name+'»':''):/^(img_|src_)/.test(x.k)?'صورة في الماكينة':(EXT.find(y=>y[0]===x.n)||[0,0,'ملف'])[2];
+/* فحص وفك كل الوسائط في الذاكرة. ما بيكتبش أي حاجة. files = ملفات نزلت من Drive لوحدها */
+C.backupStage=async function(d,files){const Z=C.backupCheck(d);Z.warn=[];Z.put=[];Z.miss=[];if(Z.err)return Z;const bad=n=>{if(!Z.bad.includes(n))Z.bad.push(n)},warn=n=>{if(!Z.warn.includes(n))Z.warn.push(n)};
+ const reg=+d.v===4?new Map(d.assets.map(a=>[a.k,a])):null,listed=(k,at,h,sz)=>{if(!reg)return true;const a=reg.get(k);return!!a&&a.at===at&&a.h===h&&(sz===undefined||a.sz===sz)};
+ for(const x of d.ext||[]){if(!x||!x.k||Z.skip.has('ext:'+x.k)||!extOk(x))continue;const L=lbl(x);if(!listed(akey(x),'in',x.sh||x.h)){bad(L+' (مش متسجل في النسخة)');continue}
+  if(x.h!==undefined&&x.h!==xh(x)||x.sh&&await sha(new Blob([xs(x)]))!==x.sh){bad(L);continue}let v,blob=null,kind='';
+  try{if(x.b64!==undefined){if(!b64ok(x.b64))throw 0;v=unb64(x.b64,x.type);if(x.name)v=new File([v],x.name,{type:x.type||''});blob=v;kind=kindOf(x.k,x.type)}
+   else if(x.ab){if(!enOk(x.v))throw 0;v=deAB(x.v);if(v&&v.b instanceof ArrayBuffer){blob=v.b;kind='audio'}
+    else{let ok=true;for(const q of blobs(v)){const kd=/^(voice|vrec):/.test(x.k)?'audio':kindOf('',q.type);if(kd&&!await opens(q,kd))ok=false}if(!ok){if(x.h===undefined){bad(L);continue}warn(L)}}}
+   else{v=x.v;const m=typeof v==='string'&&/^data:([^;,]+);base64,/.exec(v);if(m){const t=v.slice(m[0].length);if(!b64ok(t))throw 0;blob=unb64(t,m[1]);kind=kindOf('',m[1])}}}catch(e){bad(L);continue}
+  if(kind&&!await opens(blob,kind)){if(x.h===undefined){bad(L);continue}warn(L)}Z.put.push({n:x.n,s:x.s,k:x.k,v})}
+ for(const x of files||[]){const L=x.media?'ملف مونتاج'+(x.name?' «'+x.name+'»':''):lbl(x),id=x.media?mkey(x.media):akey(x);/* نفس شرط الملفات اللي جوه النسخة: مش مرفوض، ومسموح، ومتسجل بنفس الرقم والحجم والبصمة */if(Z.skip.has('ext:'+(x.media?'hs_media_'+x.media:x.k))||!x.media&&!extOk(x)||!listed(id,'drive',x.h,x.sz)){bad(L+' (مش متسجل في النسخة)');continue}if(!x.blob){bad(L+' (ما نزلش)');continue}if(x.sz!==undefined&&x.blob.size!==x.sz||x.h&&x.h!==await sha(x.blob)){bad(L);continue}
+  const kd=/^(voice|vrec):/.test(x.k||'')?'audio':kindOf(x.k||'',x.type||x.blob.type);if(kd&&!await opens(x.blob,kd)){if(!x.h){bad(L);continue}warn(L)}
+  if(x.media)Z.put.push({idb:'hs_media_'+x.media,v:{blob:x.blob,name:x.name||'',type:x.type||x.blob.type}});else Z.put.push({n:x.n,s:x.s,k:x.k,v:x.w===2?Object.assign({},x.m,{blob:x.blob}):x.w?{n:x.name,b:await x.blob.arrayBuffer()}:x.name?new File([x.blob],x.name,{type:x.type||x.blob.type}):x.blob})}
+ /* اللي الأعمال محتاجاه ومش في النسخة ولا على الجهاز. بيتعرض قبل الاسترجاع، والنسخة ما تتحسبش كاملة */
+ {const put=new Set(Z.put.map(x=>x.idb?'hs_db|kv|'+x.idb:akey(x))),later=new Set(),miss=[],named=new Map((d.assets||[]).map(a=>[a.k,a])),K={};for(const k in d.keys)if(!Z.skip.has(k))K[k]=d.keys[k];
+  if(!files||files.partial)for(const x of (d.media||[]).map(x=>mkey(x.id)).concat((d.extFiles||[]).map(akey)))later.add(x);
+  const need=new Map(refs(K).map(q=>[q.k,q.l]));for(const a of d.assets||[])if(a.at==='out'&&!need.has(a.k))need.set(a.k,a.name||'ملف كبير');
+  for(const [k,l] of need){if(put.has(k)||later.has(k)||files&&files.same&&files.same.has(k))continue;const[n,s]=k.split('|');let v;try{v=await G.ext(n,s,'readonly',q=>q.get(k.slice(n.length+s.length+2)))}catch(e){}
+   if(v!==undefined){const a=named.get(k),b=v instanceof Blob?v:v.blob instanceof Blob?v.blob:v.b instanceof ArrayBuffer?new Blob([v.b]):null;if(!a||!a.h||a.at==='in'||!b||b.size===a.sz&&await sha(b)===a.h)continue;miss.push(l+' (اللي على الجهاز ملف تاني)');continue}
+   miss.push(l)}
+  Z.miss=tally(miss)}
+ /* الصور اللي جوه الأعمال نفسها */
+ if(d.sha)for(const k in d.sha)if(!Z.skip.has(k)&&typeof d.keys[k]==='string'){const h=await sha(new Blob([d.keys[k]]));if(h&&h!==d.sha[k]){Z.skip.add(k);Z.n--;bad(NMK(k))}}
+ for(const [k,v] of Object.entries(d.keys)){if(Z.skip.has(k)||!BIGK.test(k)&&!/^hs_(series|ebda3|adm)$/.test(k))continue;const sure=!!(d.sums&&d.sums[k]);for(const m of v.matchAll(/"data:(image\/[^;,"]+);base64,([^"]*)"/g))if(!b64ok(m[2])||!sure&&!await opens(unb64(m[2],m[1]),'image'))warn('صورة جوه '+NMK(k))}
+ return Z};
+const U=G.U,rput=async(n,s,k,v)=>{try{await G.ext(n,s,'readwrite',q=>q.put(v,k));return true}catch(e){C.log('restore put',e);return false}},kv=k=>G.ext('hs_db','kv','readonly',s=>s.get(k));
+const lsAll=k=>[k,'hs_ts~'+k,'hs_jr~'+k];
+/* بناخد الموجود من كل حاجة الاسترجاع هيلمسها، بالوسائط. false = ما اتاخدتش، ومش هنلمس حاجة */
+C.preSave=async function(d,Z){C.typed.flush();const g='g'+Date.now().toString(36);try{const ks=Object.keys(d.keys).filter(k=>!Z.skip.has(k)),ls={},L=[];let i=0;const keep=async(o,v)=>{if(v===undefined)o.at=-1;else{o.at=i++;await U.put(g+':'+o.at,v)}L.push(o)};
+  for(const k of ks)for(const q of lsAll(k))ls[q]=localStorage.getItem(q);ls.hs_adm_ts=localStorage.getItem('hs_adm_ts');
+  for(const k of ks){const y=CORE.fly.get(k);await keep({idb:k},y?{ts:y.ts,raw:y.raw}:await kv(k))}
+  for(const x of Z.put)await keep(x.idb?{idb:x.idb}:{n:x.n,s:x.s,k:x.k},x.idb?await kv(x.idb):await G.ext(x.n,x.s,'readonly',s=>s.get(x.k)));
+  await U.put(g+':ls',ls);const have=(await U.keys()).filter(k=>String(k).startsWith(g+':')).length;if(have!==i+1)throw new Error('undo count');
+  await U.put('meta',{ts:Date.now(),g,st:'ready',L});await U.drop(g);return true}catch(e){C.log('preSave',e);try{const m=await U.get('meta');await U.drop(m?m.g:'-')}catch(x){}return false}};
+C.preInfo=async()=>{try{const m=await U.get('meta');return m&&m.st==='done'?m.ts:0}catch(e){return 0}};
+/* التراجع اليدوي بياخد نفس قفل الاسترجاع. اللي جوه القفل بينادي G.undoIn على طول */
+C.preUndo=()=>G.alone(async()=>{try{return await G.undoIn()}catch(e){e.stuck=1;throw e}});
+const NOROOM='مفيش مساحة تكفي الاسترجاع. كل حاجة رجعت زي ما كانت، ومفيش شغل اتلمس';
+const write=async(d,Z)=>{const R={ok:0,bad:Z.bad.slice(),warn:Z.warn,miss:Z.miss||[]},K=Object.entries(d.keys).filter(([k])=>!Z.skip.has(k)),must=x=>{if(!x)throw new Error('room')};CORE.fly.clear();
+ for(const [k,v] of K){const big=BIGK.test(k)||/^hs_hist_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_hist_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
+ /* المسترجع أحدث من أي نسخة طوارئ في الماكينة */if(K.some(([k])=>k==='hs_adm'))G.set('hs_adm_ts',String(Date.now()));
+ R.media=0;for(const x of Z.put){must(x.idb?await rput('hs_db','kv',x.idb,x.v):await rput(x.n,x.s,x.k,x.v));if(x.idb)R.media++;else R.ok++}return R};
+C.backupApply=async function(d,files,Z){Z=Z||await C.backupStage(d,files);if(Z.err)throw new Error(Z.err);return G.alone(async()=>{if(!await C.preSave(d,Z))throw new Error('مفيش مساحة لنسخة التراجع، فما لمستش أي حاجة. فضّي مساحة وجرّب تاني');
+  await U.stamp('run');let R;try{R=await write(d,Z)}catch(e){C.log('restore',e);try{await G.undoIn()}catch(x){x.stuck=1;throw x}throw new Error(NOROOM)}await U.stamp('done');G.stampGen();return R})};
+try{if(sessionStorage.getItem('hs_undone')&&!G.frozen){sessionStorage.removeItem('hs_undone');setTimeout(()=>C.toast('↩️ الاسترجاع اتقطع في نصه، فرجّعت شغلك زي ما كان بالظبط',8000),800)}}catch(e){}
+C.backupMsg=r=>(r.miss&&r.miss.length&&!r.bad.length&&!r.failed?'⚠️ اترجع '+r.ok+' عنصر، بس النسخة ناقصة: '+r.miss.join('، ')+'.':r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما رجعتش (تالفة في النسخة أو مفيش مساحة)، واللي عندك منها فضل زي ما هو: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')')+(r.warn&&r.warn.length?'\nرجع زي ما كان في النسخة بالظبط، بس مش بيتفتح على الجهاز ده: '+r.warn.join('، ')+'.':'');
+/* النسخة الناقصة بتتقال باسم الناقص */C.missTxt=Z=>Z.miss&&Z.miss.length?'⚠️ النسخة دي مش كاملة. الأعمال محتاجة ملفات مش جواها: '+Z.miss.slice(0,12).join('، ')+(Z.miss.length>12?' و'+(Z.miss.length-12)+' كمان':'')+'.\n':'';
+C.OLDBK='⚠️ دي نسخة من إصدار قديم من غير بصمات كاملة، فمش هقدر أتأكد إن كل حاجة فيها سليمة.';
 /* رفع: كل الشغل + (اختياري) ملفات المونتاج */
-C.backupToDrive=async function(withMedia,log){log=log||(()=>{});if(!(await C.gdConnect()))return false;const fid=await folder();const d=await C.backupCollect();d.media=[];d.extFiles=[];C._bkSkip=0;
- if(withMedia){let M=[];try{const J=JSON.parse(d.keys.hs_montage||'{}');M=(J.media||[]).slice();if(J.logo)M.push({id:'logo',name:'logo-'+(J.logo.name||'')})}catch(e){}const up=await C.gdFind("appProperties has { key='hsm' and value='1' }");
-  for(let i=0;i<M.length;i++){const m=M[i],ex=up.find(x=>x.appProperties&&x.appProperties.mid===m.id);if(ex){d.media.push({id:m.id,fid:ex.id});continue}
-   const r=await C.idb.get('hs_media_'+m.id);if(!r||!r.blob)continue;log('⬆️ برفع '+m.name+' ('+(i+1)+'/'+M.length+')…');
-   const id=await C.gdUpload('مونتاج - '+m.name,r.blob,{hsm:'1',mid:m.id},fid);d.media.push({id:m.id,fid:id})}}
- if(withMedia&&d.big.length){const up=await C.gdFind("appProperties has { key='hse' and value='1' }");
-  for(let i=0;i<d.big.length;i++){const x=d.big[i],xk=x.n+'|'+x.k+'|'+x.blob.size,ex=up.find(u=>u.appProperties&&u.appProperties.xk===xk);let id=ex&&ex.id;
-   if(!id){log('⬆️ برفع ملف كبير '+(i+1)+'/'+d.big.length+'…');id=await C.gdUpload('ملف - '+(x.blob.name||x.k),x.blob,{hse:'1',xk},fid)}
-   d.extFiles.push({n:x.n,s:x.s,k:x.k,name:x.blob.name||'',fid:id})}}else C._bkSkip=d.big.length;
+C.backupToDrive=async function(withMedia,log){log=log||(()=>{});if(!(await C.gdConnect()))return false;const fid=await folder();const d=await C.backupCollect(withMedia);d.media=[];d.extFiles=[];const seal=(k,o)=>{const a=d.assets.find(x=>x.k===k);if(a){a.at='drive';a.h=o.h;a.sz=o.sz}return o};
+ /* الملف اللي على Drive بيتستخدم تاني بس لو نفس الحجم ونفس البصمة بالظبط. الاسم أو الرقم مش دليل */
+ if(withMedia){const M=await montMedia(d),have=(await C.gdFind("appProperties has { key='hsm' and value='1' }")).concat(await C.gdFind("appProperties has { key='hse' and value='1' }")),n=M.length+d.big.length;let i=0;
+  const send=async(name,b,p)=>{const h=await sha(b);if(!h)throw new Error('المتصفح مش بيحسب البصمات. افتح الاستوديو من الرابط https');const ex=have.find(x=>x.appProperties&&x.appProperties.h===h&&+x.size===b.size);if(ex)return{fid:ex.id,sz:b.size,h};log('⬆️ برفع '+name+' ('+i+'/'+n+')…');const id=await C.gdUpload(name,b,Object.assign({h},p),fid);have.push({id,size:b.size,appProperties:{h}});return{fid:id,sz:b.size,h}};
+  for(const m of M){i++;const r=await C.idb.get('hs_media_'+m.id);if(!r||!r.blob)continue;d.media.push({id:m.id,name:r.name||m.name||'',type:r.type||r.blob.type,...seal(mkey(m.id),await send('مونتاج - '+(m.name||m.id),r.blob,{hsm:'1'}))})}
+  for(const x of d.big){i++;d.extFiles.push({n:x.n,s:x.s,k:x.k,name:x.blob.name||'',type:x.blob.type,...seal(akey(x),await send('ملف - '+(x.blob.name||x.k),x.blob,{hse:'1'})),...(x.w?{w:x.w}:{}),...(x.m?{m:x.m}:{})})}}
+ d.man.missing=d.missing.length;d.man.excluded=withMedia?0:d.big.length+d.left;C._bkLeft=C.backupLeft(d,withMedia);
  log('⬆️ برفع النسخة…');const name='نسخة احتياطية - '+d.device+' - '+new Date().toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+'.json';
  await C.gdUpload(name,new Blob([JSON.stringify(d)],{type:'application/json'}),{hsb:'1',dev:d.device},fid);
  try{localStorage.setItem('hs_lastbk',String(Date.now()))}catch(e){}return true};
 C.backupList=async function(){if(!(await C.gdConnect()))return null;return C.gdFind("appProperties has { key='hsb' and value='1' }")};
-C.backupFromDrive=async function(id,withMedia,log){log=log||(()=>{});log('⬇️ بنزّل النسخة…');const d=await (await C.gdBlob(id)).text().then(JSON.parse);if(d.type!=='hisham-studios-backup')throw new Error('الملف ده مش نسخة احتياطية');
- const A=await C.backupApply(d);let n=0,bad=0;if(withMedia&&d.media){for(let i=0;i<d.media.length;i++){const x=d.media[i];if((await C.idb.get('hs_media_'+x.id)))continue;log('⬇️ بنزّل ملف مونتاج '+(i+1)+'/'+d.media.length+'…');try{const b=await C.gdBlob(x.fid);if(await C.idb.set('hs_media_'+x.id,{blob:b,name:'',type:b.type}))n++;else{bad++;log('⚠️ ملف مونتاج '+(i+1)+' ما اتحفظش (المساحة؟)')}}catch(e){bad++;C.log('media restore '+x.id,e);log('⚠️ ملف مونتاج '+(i+1)+' ما نزلش')}}}
- if(withMedia)for(const x of d.extFiles||[]){log('⬇️ بنزّل ملف كبير…');try{let b=await C.gdBlob(x.fid);if(x.name)b=new File([b],x.name,{type:b.type});if(EXT.some(y=>y[0]===x.n&&y[1]===x.s)&&await extPut(x.n,x.s,x.k,b))n++;else bad++}catch(e){bad++;C.log('ext restore',e)}}
- return {ok:A.ok,bad:A.bad,media:n,failed:bad,skipped:withMedia?0:(d.media||[]).length+(d.extFiles||[]).length,at:d.at,device:d.device}};
-C.gdLoad=async function(id){return await (await f(API+'/drive/v3/files/'+id+'?alt=media')).json()};
+C.backupFromDrive=async function(id,withMedia,log){log=log||(()=>{});log('⬇️ بنزّل النسخة…');const d=await (await C.gdBlob(id)).text().then(t=>{try{return JSON.parse(t)}catch(e){throw new Error('النسخة نزلت ناقصة أو تالفة. شغلك زي ما هو، جرّب تاني')}});{const Z=C.backupCheck(d);if(Z.err)throw new Error(Z.err)}
+ /* كل الملفات بتنزل وتتفحص الأول، وبعدها بس نبدأ نغيّر */
+ const F=[];F.same=new Set();F.partial=!withMedia;if(withMedia){const M=d.media||[],X=d.extFiles||[];let i=0;const get=async x=>{log('⬇️ بنزّل ملف '+(++i)+'/'+(M.length+X.length)+'…');try{return await C.gdBlob(x.fid)}catch(e){if(/اربط/.test(e.message))throw e;C.log('backup file',e);return null}};
+  /* الموجود على الجهاز بيتساب بس لو هو نفسه اللي في النسخة */for(const x of M){const o=await C.idb.get('hs_media_'+x.id);if(o&&o.blob&&x.h&&o.blob.size===x.sz&&await sha(o.blob)===x.h){i++;F.same.add(mkey(x.id));continue}F.push({media:x.id,name:x.name,sz:x.sz,h:x.h,type:x.type,blob:await get(x)})}
+  for(const x of X)if(extOk(x))F.push(Object.assign({},x,{blob:await get(x)}))}
+ log('🔎 بفحص كل الملفات…');const Z=await C.backupStage(d,F);if(Z.err)throw new Error(Z.err);if(Z.bad.length+Z.warn.length+Z.miss.length+(Z.old?1:0)&&!confirm((Z.old?C.OLDBK+'\n':'')+(Z.bad.length?'⚠️ تالف أو ناقص في النسخة، وهيتساب زي ما هو عندك: '+Z.bad.join('، ')+'.\n':'')+C.missTxt(Z)+(Z.warn.length?'ℹ️ موجود بس مش بيتفتح على الجهاز ده، وهيرجع زي ما هو في النسخة: '+Z.warn.join('، ')+'.\n':'')+(Z.bad.length+Z.miss.length?'أرجّع الباقي؟':'أكمّل الاسترجاع؟')))throw new Error('وقفت الاسترجاع، وشغلك زي ما هو');
+ log('💾 باخد نسخة تراجع كاملة وبرجّع…');const A=await C.backupApply(d,F,Z);
+ return Object.assign(A,{failed:0,skipped:withMedia?0:(d.media||[]).length+(d.extFiles||[]).length,at:d.at,device:d.device})};
 
 /* الشخصيات والأماكن المختارة بتتحفظ مع العمل على Drive، وبترجع للمكتبة لما تفتحه على جهاز تاني */
 C.packWork=function(P){const d=JSON.parse(JSON.stringify(P)),c=P.cast||{},L={};['chars','places','props','frames'].forEach(k=>{L[k]=(C.lib[k]||[]).filter(x=>(c[k]||[]).includes(x.id))});d._lib=L;return d};
@@ -921,21 +1073,28 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
  const DB='<div style="background:#422006;color:#fcd34d;font-size:12px;padding:3px 12px">● فيه تعديلات ما اتحفظتش على Drive</div>';
  C._wbar=bar;
  const DK='hs_dirty_'+ns,dirty=()=>!!localStorage.getItem(DK)&&!C.sameAs(P(),o.def);
- const sv0=st.save;st.save=function(){sv0.apply(st,arguments);if(!localStorage.getItem(DK)){try{localStorage.setItem(DK,'1')}catch(e){}}const w=document.getElementById('wbDirty');if(w){const h=dirty()?DB:'';if(w.innerHTML!==h)w.innerHTML=h}else bar()};
- const clean=()=>{try{localStorage.removeItem(DK)}catch(e){}bar()};
+ const sv0=st.save;st.save=function(){rev++;C._leaving=false;sv0.apply(st,arguments);if(!localStorage.getItem(DK)){try{localStorage.setItem(DK,'1')}catch(e){}}const w=document.getElementById('wbDirty');if(w){const h=dirty()?DB:'';if(w.innerHTML!==h)w.innerHTML=h}else bar()};
+ let rev=0;const clean=()=>{try{localStorage.removeItem(DK)}catch(e){}bar()};
  C.workDirty=dirty;
  C._rerender=render;
  window.addEventListener('hs-store',e=>{if(e.detail===ns){render();bar()}});
  window.addEventListener('beforeunload',e=>{if(dirty()&&!C._leaving){e.preventDefault();e.returnValue='فيه تعديلات ما اتحفظتش على Drive'}});
- C.leaveOk=async function(){if(!dirty())return true;const k=await ask3s((P().wname||'').trim());if(k==='x')return false;if(k==='save'){const r=await save();if(!r&&!confirm('الحفظ ما نجحش. تكمل برضه؟'))return false}C._leaving=true;return true};
- async function save(silent){const n=(P().wname||'').trim();if(!n){alert('اكتب اسم العمل الأول');return false}try{C.toast('⏳ بحفظ على Drive…',8000);const r=await C.gdSave(ns,n,C.packWork(P()));if(r){C.toast('☁️ اتحفظ «'+n+'» على Drive ✓');clean()}return r}catch(e){C.toast('⚠️ '+e.message,4000);return false}}
- async function openBox(){if(!(await C.leaveOk()))return;if(!(await C.gdConnect()))return;let l=[];try{C.toast('⏳ بجيب أعمالك…');l=await C.gdList(ns)}catch(e){C.toast('⚠️ '+e.message);return}
+ /* بعد الرفع بنبص تاني: لو كتب حاجة أثناءه بنرفعها كمان. ومن غير حفظ كامل ما بنكملش غير بموافقته */
+ let okRev=-1;
+ C.leaveOk=async function(){if(dirty()){const k=await ask3s((P().wname||'').trim());if(k==='x')return false;if(k==='save'){let r=await save();for(let i=0;r&&dirty()&&i<3;i++)r=await save();if((!r||dirty())&&!confirm(r?'لسه فيه تعديل اتكتب أثناء الرفع وما اترفعش. تكمل برضه؟ (هيفضل في سجل النسخ 🕘 على الجهاز)':'الحفظ ما نجحش. تكمل برضه؟'))return false}}okRev=rev;C._leaving=true;return true};
+ /* فتح عمل تاني بياخد وقت: لو اتكتب حاجة بين الموافقة والتبديل بنسأل تاني */
+ const still=async()=>rev===okRev||await C.leaveOk();
+ const swap=async d=>{if(!await still())return false;if(!await C.keepOld(st,'قبل فتح عمل من Drive'))return false;if(rev!==okRev)return swap(d);st.set(d);clean();return true};
+ /* العلامة بتتشال بس لو اللي اترفع هو نفسه اللي على الشاشة دلوقتي */
+ async function save(silent){const n=(P().wname||'').trim();if(!n){alert('اكتب اسم العمل الأول');return false}try{C.toast('⏳ بحفظ على Drive…',8000);const P0=P(),r0=rev,out={},r=await C.gdSave(ns,n,C.packWork(P0),out);
+  if(r){const same=rev===r0&&P()===P0;if(out.name!==n&&P()===P0&&(P0.wname||'').trim()===n){P0.wname=out.name;st.save()}const w=C.gdSplit(out);if(same)clean();else bar();C.toast(w||(same?'☁️ اتحفظ «'+out.name+'» على Drive ✓':'☁️ اتحفظ «'+out.name+'» زي ما كان وقت ما دوست، وفيه تعديل بعدها لسه ما اترفعش. احفظ تاني'),w||!same?9000:undefined)}return r}catch(e){C.toast('⚠️ '+e.message,4000);return false}}
+ async function openBox(){if(!(await C.leaveOk()))return;C._leaving=false;if(!(await C.gdConnect()))return;let l=[];try{C.toast('⏳ بجيب أعمالك…');l=(await C.gdList(ns)).concat((await C.gdOld(ns)).map(x=>Object.assign(x,{old:1})))}catch(e){C.toast('⚠️ '+e.message);return}
   let ov=document.getElementById('wOpen');if(ov)ov.remove();ov=document.createElement('div');ov.id='wOpen';ov.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
-  const items=q=>l.filter(x=>!q||(x.appProperties.name||'').includes(q)).map(x=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:8px 0"><div style="flex:1"><b>${esc(x.appProperties.name)}</b><div class="m" style="font-size:12px">${new Date(x.modifiedTime).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</div></div><button class="b g" data-o="${x.id}" style="margin:0">افتح</button></div>`).join('')||'<div class="m">مفيش أعمال بالاسم ده.</div>';
-  ov.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow:auto;padding:12px;color:#fff"><b>📂 أعمالك على Drive (${l.length})</b><input id="wQ" placeholder="اكتب اسم العمل…" style="margin-top:8px" value="${esc((P().wname||'').trim())}"><div id="wL">${items((P().wname||'').trim())}</div><button class="b" data-o="x" style="width:100%;margin-top:10px">إغلاق</button></div>`;
+  const items=q=>l.filter(x=>!q||(x.appProperties.name||'').includes(q)).map(x=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:8px 0"><div style="flex:1"><b>${esc(x.appProperties.name)}</b><div class="m" style="font-size:12px">${x.old?'🕘 نسخة أقدم • ':''}${new Date(x.modifiedTime).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</div></div><button class="b g" data-o="${x.id}" style="margin:0">افتح</button></div>`).join('')||'<div class="m">مفيش أعمال بالاسم ده.</div>';
+  ov.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow:auto;padding:12px;color:#fff"><b>📂 أعمالك على Drive (${l.filter(x=>!x.old).length})</b><input id="wQ" placeholder="اكتب اسم العمل…" style="margin-top:8px" value="${esc((P().wname||'').trim())}"><div id="wL">${items((P().wname||'').trim())}</div><button class="b" data-o="x" style="width:100%;margin-top:10px">إغلاق</button></div>`;
   document.body.appendChild(ov);ov.querySelector('#wQ').oninput=e=>{ov.querySelector('#wL').innerHTML=items(e.target.value.trim())};
   ov.onclick=async e=>{const b=e.target.closest('[data-o]');if(e.target===ov||(b&&b.dataset.o==='x')){ov.remove();return}if(!b)return;
-   if(!confirm('تفتح العمل ده؟ الحالي هيتحفظ في سجل النسخ 🕘 الأول.'))return;try{const d=C.unpackWork(await C.gdLoad(b.dataset.o));st.snap('قبل فتح عمل من Drive',true);st.set(d);clean();ov.remove();bar();render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message)}}}
+   if(!confirm('تفتح العمل ده؟ الحالي هيتحفظ في سجل النسخ 🕘 الأول.'))return;try{const d=C.unpackWork(await C.gdLoad(b.dataset.o));if(!await swap(d))return;ov.remove();bar();render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message)}}}
  function ask3(n){return new Promise(res=>{const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
   ov.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b style="font-size:16px">🆕 عمل جديد</b><div class="m" style="margin:6px 0 10px">تعمل إيه في العمل الحالي${n?' «'+esc(n)+'»':''} قبل ما تبدأ؟</div>
   <button class="b g" data-k="save" style="width:100%;margin:0 0 8px">☁️ احفظه على Google Drive وابدأ جديد</button>
@@ -945,9 +1104,9 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
  async function nw(){const n=(P().wname||'').trim(),has=JSON.stringify(P())!==JSON.stringify(Object.assign({},o.def,{step:0}));
   if(has){const k=await ask3(n);if(k==='x')return;
    if(k==='save'){if(!n){const nn=(prompt('اكتب اسم للعمل الحالي عشان يتحفظ على Drive:')||'').trim();if(!nn){C.toast('اتلغى: لازم اسم');return}P().wname=nn;st.save()}
-    const r=await save();if(!r){if(!confirm('الحفظ على Drive ما نجحش. تمسح برضه؟ (فيه نسخة في سجل النسخ 🕘 على الموبايل)'))return}}
+    let r=await save();/* كتب حاجة أثناء الرفع؟ نرفعها قبل المسح */for(let i=0;r&&dirty()&&i<3;i++)r=await save();if(!r||dirty()){if(!confirm('الحفظ على Drive ما نجحش. تمسح برضه؟ (فيه نسخة في سجل النسخ 🕘 على الموبايل)'))return}}
    else if(!confirm('متأكد؟ العمل هيتمسح من الصفحة (فيه نسخة احتياطية في سجل النسخ 🕘).'))return;
-   st.snap('قبل عمل جديد',true)}
+   if(!await C.keepOld(st,'قبل عمل جديد'))return}
   st.reset();clean();render();window.scrollTo(0,0);C.toast('🆕 صفحة جديدة')}
  function ask3s(n){return new Promise(res=>{const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
   ov.innerHTML=`<div style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b style="font-size:16px">⚠️ تذكير بالحفظ</b><div class="m" style="margin:6px 0 10px">العمل${n?' «'+esc(n)+'»':''} فيه تعديلات ما اتحفظتش على Google Drive.</div>
@@ -967,9 +1126,9 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
  document.addEventListener('input',e=>{if(e.target.id==='wName'){P().wname=e.target.value;st.save()}});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;if(a==='save')save();if(a==='open')openBox();if(a==='new')nw();if(a==='check')check();if(a==='tools')C.toolsMenu(o,st,render,bar);if(a==='wipe')C.wipeBox();if(a==='lessons')C.lessonsBox();if(a==='pub'){const t=C.pubPrompt(o.ctx?o.ctx():'');C.copy(t,'اتنسخ أمر حزمة النشر ✓')}});
  bar();
- try{const h=JSON.parse(localStorage.getItem('hs_handoff')||'null');if(h&&h.ns===ns&&Date.now()-h.at<15*60000){localStorage.removeItem('hs_handoff');setTimeout(async()=>{if(!(await C.leaveOk()))return;st.snap('قبل فكرة من '+(h.from||'المحتوى السريع'),true);st.reset();Object.assign(P(),h.set);st.save();clean();bar();render();C.toast('📥 وصلت الفكرة من '+(h.from||'المحتوى السريع')+' ✓ والعمل القديم في سجل النسخ 🕘',4500)},350)}}catch(e){}
+ try{const h=JSON.parse(localStorage.getItem('hs_handoff')||'null');if(h&&h.ns===ns&&Date.now()-h.at<15*60000){setTimeout(async()=>{if(!(await C.leaveOk())){localStorage.removeItem('hs_handoff');return}C._leaving=false;if(!await C.keepOld(st,'قبل فكرة من '+(h.from||'المحتوى السريع')))return;localStorage.removeItem('hs_handoff');st.reset();Object.assign(P(),h.set);st.save();clean();bar();render();C.toast('📥 وصلت الفكرة من '+(h.from||'المحتوى السريع')+' ✓ والعمل القديم في سجل النسخ 🕘',4500)},350)}}catch(e){}
  const qo=new URLSearchParams(location.search).get('open');
- if(qo)setTimeout(async()=>{history.replaceState(null,'',location.pathname);if(!(await C.leaveOk()))return;if(!(await C.gdConnect()))return;try{C.toast('⏳ بفتح العمل…',8000);const d=C.unpackWork(await C.gdLoad(qo));st.snap('قبل فتح عمل من Drive',true);st.set(d);clean();render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message,4000)}},300)};
+ if(qo)setTimeout(async()=>{history.replaceState(null,'',location.pathname);if(!(await C.leaveOk()))return;C._leaving=false;if(!(await C.gdConnect()))return;try{C.toast('⏳ بفتح العمل…',8000);const d=C.unpackWork(await C.gdLoad(qo));if(!await swap(d))return;render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message,4000)}},300)};
 })();
 
 /* ================= 🌐 ترجمة تلقائية للإنجليزي ================= */
@@ -1386,7 +1545,7 @@ C.scriptBox=function(P,title){const t=C.fullScript(P,title);let o=document.getEl
 const CONTENT=['idea','script','paste','shots','lyrics','topic','research','chkPaste','epSum','sendIdx','sendMode','pub','wname','grid','title','paste2','cover'];
 C.dupWork=async function(o,st,render){if(C.leaveOk&&!(await C.leaveOk()))return;const P=st.get(),old=(P.wname||'').trim();
  const name=(prompt('اسم العمل الجديد (نفس الإعدادات والشخصيات):',old?old+' 2':'')||'').trim();if(!name)return;
- st.snap('قبل تكرار العمل',true);const n=JSON.parse(JSON.stringify(P));CONTENT.forEach(k=>{if(k in o.def)n[k]=JSON.parse(JSON.stringify(o.def[k]));else delete n[k]});n.wname=name;n.step=0;
+ if(!await C.keepOld(st,'قبل تكرار العمل'))return;const n=JSON.parse(JSON.stringify(P));CONTENT.forEach(k=>{if(k in o.def)n[k]=JSON.parse(JSON.stringify(o.def[k]));else delete n[k]});n.wname=name;n.step=0;
  st.set(n);C._wbar&&C._wbar();render();window.scrollTo(0,0);C.toast('📑 عمل جديد «'+name+'» بنفس الإعدادات ✓')};
 })();
 
@@ -1861,7 +2020,7 @@ const _work=C.work;C.work=function(o){_work(o);if(new URLSearchParams(location.s
   const P=o.st.get(),has=JSON.stringify(Object.assign({},P,{step:0}))!==JSON.stringify(Object.assign({},o.def,{step:0}));
   if(has&&C.leaveOk&&!(await C.leaveOk()))return;
   if(!confirm('تبدأ عمل جديد من خطة «إبداع»'+(H.name?': '+H.name:'')+'؟'+(has?'\n(الشغل الحالي هيتحفظ في سجل النسخ 🕘)':'')))return;
-  o.st.snap('قبل خطة إبداع',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
+  if(!await C.keepOld(o.st,'قبل خطة إبداع'))return;const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
   ['idea','topic','title','sec','aspect','kind','bName','bCat','bAudience'].forEach(k=>{if(k in o.def&&D[k]!=null&&D[k]!=='')X[k]=D[k]});
   if('script' in o.def&&!(X.script||'').trim()){const sc=C.planScript(D.plan);if(sc)X.script=sc}X.wname=H.name||'';X.lock=Object.assign({on:false},D.lock||{});X.ebda=D.plan||'';let gotShots=false;if(D.shots&&'paste' in o.def&&!(X.paste||'').trim()){X.paste=D.shots;gotShots=true}
   if(D.genre&&C.GENRES.some(g=>g[0]===D.genre))X.genre=D.genre;if(D.visual&&C.VISUALS.some(v=>v[0]===D.visual)&&'visual' in o.def)X.visual=D.visual;if(D.lang&&C.LANGS.some(v=>v[0]===D.lang)&&'lang' in o.def)X.lang=D.lang;if(D.satire&&C.SATIRE.some(v=>v[0]===D.satire)&&'satire' in o.def)X.satire=D.satire;if(D.emo)X.emo=D.emo;if(D.hook)X.hook=D.hook;
@@ -1895,7 +2054,7 @@ const _w=C.work;C.work=function(o){_w(o);if(new URLSearchParams(location.search)
   const P=o.st.get(),has=JSON.stringify(Object.assign({},P,{step:0}))!==JSON.stringify(Object.assign({},o.def,{step:0}));
   if(has&&C.leaveOk&&!(await C.leaveOk()))return;
   if(!confirm('تبدأ حلقة جديدة من «'+H.name+'»؟'+(has?'\n(الشغل الحالي هيتحفظ في سجل النسخ 🕘)':'')))return;
-  o.st.snap('قبل حلقة سلسلة',true);const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
+  if(!await C.keepOld(o.st,'قبل حلقة سلسلة'))return;const X=JSON.parse(JSON.stringify(o.def)),D=H.data||{};
   if('form' in o.def)X.form='episode';
   if('series' in o.def)X.series=D.series||'';if('bible' in o.def)X.bible=D.bible||'';if('eps' in o.def)X.eps=D.eps||[];
   if('idea' in o.def)X.idea=D.idea||'';X.wname=H.name||'';X.lock=Object.assign({on:true},D.lock||{});X.cont=D.cont||'';X.contLock=!!D.contLock;
