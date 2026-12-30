@@ -81,7 +81,7 @@ ${pv?'اللقطة اللي قبلها:\n'+shotFull(pv,i-1)+'\n\n':''}اللقط
 ${shotFull(s,i)}${nx?'\n\nاللقطة اللي بعدها:\n'+shotFull(nx,i+1):''}`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="syncSend"]');if(!b)return;e.stopImmediatePropagation();const P=p(),i=+b.dataset.i,s=P.shots[i],im=s&&(s.img||CORE.frameImg(s.frame));
  if(!im){toast('ارفع صورة اللقطة المعتمدة الأول (🖼️ ارفع صورة البداية)',4500);return}
- P.syncFrom=i;st.save();CORE.sendFiles(PR.sync(i),[CORE.dataFile(im,'shot'+(i+1))]);
+ P.syncFrom=i;st.save();CORE.toGPT(PR.sync(i),[CORE.dataFile(im,'shot'+(i+1))]);
  setTimeout(()=>toast('ابعته مع الصورة لـ ChatGPT أو Gemini، وارجع الصق الرد في «📥 الصق رد الفريق أو المزامنة»',6000),1200)},true);
 
 /* ---------- مراجعة الفريق: آخر خطوة، ومعاها قراراتك ---------- */

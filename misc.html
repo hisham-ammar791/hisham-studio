@@ -161,7 +161,7 @@ If something is unclear, return ONLY your numbered questions. When everything is
 const files=()=>img?[C.dataFile(img,(imgName||'image').replace(/\.[^.]+$/,''))]:[];
 $('ask').onclick=()=>{if(md==='vid'&&!img&&!confirm('مفيش صورة. أكتب برومبت فيديو من الوصف بس؟'))return;if(!$('req').value.trim()&&!img){alert('اكتب طلبك أو ارفع صورة');return}save();C.sendFiles(meta(),files())};
 $('cpAsk').onclick=()=>C.copy(meta(),'اتنسخ الطلب ✓ الصقه في Gemini أو ChatGPT'+(img?' مع الصورة':''));
-$('go').onclick=()=>{const f=$('fin').value.trim();if(!f){alert('الصق البرومبت الأول');return}save();C.sendFiles(f,files())};
+$('go').onclick=()=>{const f=$('fin').value.trim();if(!f){alert('الصق البرومبت الأول');return}save();(md==='vid'?C.sendAnyFiles:C.sendFiles)(f,files())};
 $('cpFin').onclick=()=>{const f=$('fin').value.trim();if(f)C.copy(f,'اتنسخ البرومبت ✓')};
 $('up').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const v=await C.shrinkImg(f,1600);if(!v){alert('الصورة ما اتقرتش');return}img=v;imgName=f.name;ui()};
 document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{md=b.dataset.md;ui();save()});

@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro211';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro212';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,11 +55,82 @@ CORE.restoreBig=async function(k){let j=null;try{j=JSON.parse(localStorage.getIt
 CORE.copy=async function(txt,msg){let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement('textarea');a.value=txt;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e){}}
  if(ok)CORE.toast(msg||'تم النسخ ✓');else CORE.showText(txt);return ok};
-CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('div');o.id='coreTxt';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000d;display:flex;flex-direction:column;padding:14px;gap:8px';
+CORE.showText=function(t){let o=$('coreTxt');if(!o){o=document.createElement('div');o.id='coreTxt';o.style.cssText='position:fixed;inset:0;z-index:100;background:#000d;display:flex;flex-direction:column;padding:14px;gap:8px';
  o.innerHTML='<div style="color:#fff">النسخ التلقائي اتمنع. اضغط مطوّلًا على النص واختار «تحديد الكل» ثم «نسخ»</div><textarea id="coreTxtA" style="flex:1;direction:ltr;font-size:13px"></textarea><button class="b g" onclick="this.parentNode.style.display=\'none\'">تم</button>';document.body.appendChild(o)}
  o.style.display='flex';$('coreTxtA').value=t;$('coreTxtA').focus();$('coreTxtA').select()};
+/* 💬 مشروع ChatGPT: الرابط على الجهاز بس (خارج النسخ الاحتياطية). من غير رابط، السلوك زي ما هو */
+CORE.GPTK='hs_gptproj';
+CORE.gptValid=u=>{u=String(u||'').trim();return /^https:\/\/(chatgpt\.com|chat\.openai\.com)\/\S+$/i.test(u)?u:''};
+CORE.gptProj=u=>{u=CORE.gptValid(u);try{return /^\/g\/g-p-[A-Za-z0-9]+(-[^\/]*)?(\/project)?\/?$/.test(new URL(u).pathname)?u:''}catch(e){return''}};
+CORE.gptUrl=()=>{try{return CORE.gptProj(localStorage.getItem(CORE.GPTK))}catch(e){return''}};
+CORE.gptGo=u=>{try{const w=window.open(u,'_blank');if(w){try{w.opener=null}catch(e){}return true}}catch(e){}return false};
+/* 🎓 أعمال معلّم الاستوديو: لكل عمل معرف واسم ورابط محادثته. بتدخل في النسخ الاحتياطية */
+CORE.GPTW='hs_gptworks';
+CORE.gptNorm=n=>String(n||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+CORE.gptWorks=()=>{try{const a=JSON.parse(localStorage.getItem(CORE.GPTW)||'[]');return Array.isArray(a)?a.filter(w=>w&&w.id&&w.name):[]}catch(e){return[]}};
+CORE.gptFind=n=>CORE.gptWorks().find(w=>CORE.gptNorm(w.name)===CORE.gptNorm(n));
+CORE.gptCid=u=>{try{const m=new URL(CORE.gptValid(u)).pathname.match(/^(?:\/g\/[^\/]+)?\/c\/([A-Za-z0-9-]+)\/?$/);return m?m[1]:''}catch(e){return''}};
+CORE.gptChat=u=>CORE.gptCid(u)?CORE.gptValid(u):'';
+/* معرف المشروع جوه الرابط: g-p-xxxx (من غير الاسم اللي بعده) */
+CORE.gptPid=u=>{const m=String(u||'').match(/^https:\/\/[^\/?#]+\/g\/(g-p-[A-Za-z0-9]+)/i);return m?m[1].toLowerCase():''};
+CORE.gptOld=(u,proj)=>{const a=proj||CORE.gptPid(u),b=CORE.gptPid(CORE.gptUrl());return !!(a&&b&&a!==b)};
+/* سجل سليم = قايمة، ولكل عمل معرف واسم غير مكررين، ورابط محادثة أو فاضي. غير كده null */
+CORE.gptList=raw=>{try{const a=JSON.parse(raw),I=new Set(),N=new Set();if(!Array.isArray(a))return null;
+ for(const w of a){if(!w||typeof w.id!=='string'||!w.id||typeof w.name!=='string'||!CORE.gptNorm(w.name)||typeof w.url!=='string'||w.url&&!CORE.gptChat(w.url)||I.has(w.id)||N.has(CORE.gptNorm(w.name)))return null;I.add(w.id);N.add(CORE.gptNorm(w.name))}return a}catch(e){return null}};
+/* الاسترجاع بيضيف على الموجود: أعمال الجهاز وروابطها ما تتمسحش، والمختلف بيتقال باسمه */
+CORE.gptMerge=raw=>{const L=CORE.gptWorks(),kept=[];for(const w of CORE.gptList(raw)||[]){const x=L.find(y=>CORE.gptNorm(y.name)===CORE.gptNorm(w.name));
+ if(!x){let id=w.id,n=1;while(L.some(y=>y.id===id))id=w.id+'-r'+n++;L.push(Object.assign({},w,{id}))}else if(!x.url){x.url=w.url;x.proj=w.proj}else if(w.url&&w.url!==x.url)kept.push(x.name)}return{v:JSON.stringify(L),kept}};
+/* null = ما اتحفظش */
+CORE.gptSaveWork=(name,url)=>{const L=CORE.gptWorks(),k=CORE.gptNorm(name);let w=L.find(x=>CORE.gptNorm(x.name)===k);
+ if(!w){w={id:'gw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name).replace(/\s+/g,' ').trim(),url:''};L.push(w)}
+ if(url){w.url=url;w.proj=CORE.gptPid(CORE.gptUrl())}try{const old=localStorage.getItem(CORE.GPTW);if(old&&!CORE.gptList(old))localStorage.setItem(CORE.GPTW+'_bad',old);localStorage.setItem(CORE.GPTW,JSON.stringify(L))}catch(e){return null}return w};
+CORE.gptSheet=function(txt,files,other,mark){mark=mark||(()=>{});const main=CORE.gptUrl();let o=$('gptSheet');if(o)o.remove();o=document.createElement('div');o.id='gptSheet';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000b;display:flex;align-items:flex-end';
+ const b='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px;text-align:center;text-decoration:none',i='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:15px',n=files.length,kinds=Object.entries(files.reduce((m,f)=>{const k=/^image/.test(f.type)?'صور':/^video/.test(f.type)?'فيديو':/^audio/.test(f.type)?'صوت':'ملفات';m[k]=(m[k]||0)+1;return m},{})).map(x=>x[1]+' '+x[0]).join('، ');
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:90vh;overflow:auto;padding:14px;color:#fff"><b>🎓 معلّم الاستوديو</b>
+ <input data-w list="gptList" autocomplete="off" placeholder="اسم العمل" aria-label="اسم العمل" style="${i}"><datalist id="gptList"></datalist>
+ <div data-st style="font-size:13px;color:#94a3b8;margin-top:6px"></div>
+ <input data-u type="url" dir="ltr" placeholder="رابط محادثة العمل (بعد ما تنشئها)" aria-label="رابط محادثة العمل" style="${i};display:none">
+ <button data-g="keep" style="${b};display:none">🔗 احفظ رابط المحادثة</button><button data-g="edit" style="${b};display:none">✏️ غيّر رابط المحادثة</button>
+ ${n?`<div style="font-size:13px;color:#fcd34d;margin-top:8px">📎 ${n} مرفق (${kinds}). مش بيترفعوا لوحدهم: احفظهم، وبعدين ارفعهم في المحادثة بالترتيب.</div>`:''}
+ ${n?`<button data-g="save" style="${b}">💾 ① احفظ ${n} مرفق</button>`:''}<button data-g="send" style="${b};border:0;background:#10b981;color:#04130d">${n?'② ':''}📤 إرسال إلى معلّم الاستوديو</button><a data-g="link" target="_blank" rel="noopener" style="${b};display:none">افتح المحادثة</a>${txt?`<button data-g="copy" style="${b}">📋 انسخ الأمر تاني</button>`:''}<button data-g="other" style="${b}">📤 تطبيق تاني</button><button data-g="x" style="${b};border-color:#334155;background:#1e293b">إغلاق</button></div>`;
+ const q=s=>o.querySelector(s),W=q('[data-w]'),U=q('[data-u]'),E=q('[data-g="edit"]'),S=q('[data-st]'),A=q('a');
+ const K=q('[data-g="keep"]');let busy=0;
+ CORE.gptWorks().forEach(w=>{const p=document.createElement('option');p.value=w.name;q('datalist').appendChild(p)});
+ const show=()=>{const name=W.value.trim(),w=name&&CORE.gptFind(name);A.style.display='none';U.value='';
+  const old=!!(w&&w.url&&CORE.gptOld(w.url,w.proj)),live=!!(w&&w.url)&&!old;U.style.display=K.style.display=name&&!live?'block':'none';E.style.display=live?'block':'none';
+  S.textContent=!name?'اكتب اسم العمل':w?(old?'⚠️ محادثة «'+w.name+'» من مشروع تاني: هيتفتح المشروع الحالي، والصق رابط محادثته الجديدة':w.url?'✅ «'+w.name+'»: هتتفتح محادثته':'«'+w.name+'» من غير محادثة: هيتفتح المشروع')+(w.name!==name?' (نفس العمل المحفوظ)':''):'🆕 عمل جديد: هيتفتح المشروع، اعمل فيه محادثة والصق رابطها هنا'};
+ W.oninput=show;show();
+ const keep=()=>{const name=W.value.trim();if(!name){CORE.toast('اكتب اسم العمل الأول');W.focus();return null}
+  const raw=U.value.trim(),u=raw&&CORE.gptChat(raw);if(raw&&!u){CORE.toast('⚠️ ده مش رابط محادثة. لازم يكون فيه /c/',5000);return null}
+  if(u){if(CORE.gptOld(u)){CORE.toast('⚠️ المحادثة دي من مشروع تاني غير المسجل في الإعدادات',5000);return null}
+   const d=CORE.gptWorks().find(x=>x.url&&CORE.gptCid(x.url)===CORE.gptCid(u)&&CORE.gptNorm(x.name)!==CORE.gptNorm(name));
+   if(d&&!confirm('⚠️ المحادثة دي مربوطة بالفعل بـ «'+d.name+'».\nتربطها بـ «'+name+'» كمان؟'))return null;
+   if(CORE.gptPid(main)&&!CORE.gptPid(u)&&!confirm('⚠️ الرابط ده مش باين إنه جوه مشروع معلّم الاستوديو.\nتحفظه برضه؟'))return null}
+  const w=CORE.gptSaveWork(name,u);if(w)return w;
+  return confirm('⚠️ العمل ما اتحفظش (مساحة الموبايل مليانة غالبًا).\nتكمّل المرة دي من غير حفظ؟')?Object.assign({},CORE.gptFind(name),{name,unsaved:1},u?{url:u,proj:CORE.gptPid(main)}:{url:(CORE.gptFind(name)||{}).url||''}):null};
+ o.onclick=async e=>{const t=e.target.closest('[data-g]');if(!t){if(e.target===o)o.remove();return}const k=t.dataset.g;
+  if(k==='link')return;
+  if(k==='x')return o.remove();
+  if(k==='other'){o.remove();return other()}
+  if(k==='copy'){if(await CORE.copy(txt,'اتنسخ الأمر ✓'))mark(W.value.trim());return}
+  if(k==='edit'){U.value=CORE.gptFind(W.value).url;U.style.display=K.style.display='block';E.style.display='none';U.focus();return}
+  if(k==='keep'){if(!U.value.trim())return CORE.toast('الصق رابط المحادثة الأول');const w=keep();if(w&&!w.unsaved){CORE.toast('✓ رابط المحادثة اتحفظ');show()}return}
+  if(busy)return;busy=1;t.disabled=true;try{
+  if(k==='save'){let c=0;for(const f of files){const h=URL.createObjectURL(f),a=document.createElement('a');a.href=h;a.download=String(++c).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(h),60000);await new Promise(r=>setTimeout(r,450))}CORE.toast('اتحفظ '+c+' مرفق في التنزيلات ✓',4000);return}
+  const w=keep();if(!w)return;const live=w.url&&!CORE.gptOld(w.url,w.proj),u=live?w.url:main;A.href=u;A.textContent=live?'افتح محادثة «'+w.name+'»':'افتح المشروع';
+  const ok=txt?await CORE.copy(txt,'اتنسخ الأمر ✓'):true;if(ok)mark(w.name);
+  if(ok&&CORE.gptGo(u)){if(live&&!n)o.remove();else{show();A.href=u;A.style.display='block'}return}
+  A.style.display='block'}finally{busy=0;t.disabled=false}};
+ document.body.appendChild(o);W.focus()};
+/* البوابة: كل أمر رايح لـ ChatGPT بيعدّي من هنا. من غير رابط مشروع السلوك القديم.
+   sendAny و sendAnyFiles للي رايح لتطبيق تاني (فيديو، Claude، Grok…) */
+CORE.sendMark=()=>()=>{};
+CORE.toGPT=async function(txt,files,other){files=(files||[]).filter(Boolean);
+ const mark=CORE.sendMark(txt);other=other||(()=>files.length?CORE.sendAnyFiles(txt,files):CORE.sendAny(txt,mark));
+ if(!CORE.gptUrl())return other();CORE.gptSheet(txt,files,other,mark)};
+CORE.send=txt=>CORE.toGPT(txt);
 /* مشاركة: الأمر الطويل بيتنسخ الأول وتفتح قايمة المشاركة بنص قصير (زي الاستوديو القديم) */
-CORE.send=async function(txt){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');
+CORE.sendAny=async function(txt,copied){const ok=await CORE.copy(txt,'اتنسخ الأمر ✓ الصقه في التطبيق');if(ok&&copied)copied();
  /* لو قايمة التطبيقات ما فتحتش (رفض أو قفلت لوحدها في لحظتها) نطلّع زرار تاني بدل السكوت */
  if(!navigator.share)return;let t0=Date.now();
  try{const d=txt.length<=15000?{text:txt}:{text:'الصق الأمر هنا (اتنسخ)'},w=navigator.share(d),q=document.getElementById('copyOpt');if(q)t0=0;await w}catch(e){if(CORE.shareDead(e,t0))CORE.shareRetry(txt,[])}};
@@ -368,7 +439,8 @@ C.pkgWeb=async function(txt,files){await C.copy(txt,'اتنسخ الأمر ✓')
  const u=C.vPlat&&C.vPlat();if(u&&u.url)setTimeout(()=>{try{window.open(u.url,'_blank')}catch(e){}},1200)};
 /* بعد ما المستخدم اختار «ابعت لتطبيق» خلاص، ما نسألوش تاني */
 C.rawShare=d=>navigator.share.raw?navigator.share.raw(d):navigator.share(d);
-C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);files=files.slice(0,10);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='copy')return C.copy(txt,'اتنسخ الأمر ✓');if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length)return C.send(txt);
+C.sendFiles=async function(txt,files){files=(files||[]).filter(Boolean);return C.gptUrl()?C.toGPT(txt,files):C.sendAnyFiles(txt,files)};
+C.sendAnyFiles=async function(txt,files){files=(files||[]).filter(Boolean);files=files.slice(0,10);if(files.length){const m=await C.pkgAsk(files.length);if(!m)return;if(m==='copy')return C.copy(txt,'اتنسخ الأمر ✓');if(m==='web')return C.pkgWeb(txt,files)}await C.copy(txt,'اتنسخ الأمر ✓');if(!files.length)return C.sendAny(txt);
  const t0=Date.now();try{if(navigator.canShare&&navigator.canShare({files})){await C.rawShare({files,text:txt.length<=15000?txt:'الصق الأمر هنا (اتنسخ)'});return}}catch(e){if(!C.shareDead(e,t0))return}
  C.shareRetry(txt,files)};
 /* بيحوّل الصور لـJPEG عادي بحجم معقول (بعض الموبايلات بترفض PNG/WEBP الكبيرة أو أنواع تانية) */
@@ -446,10 +518,10 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   o.querySelectorAll('[data-e]').forEach(el=>x[el.dataset.e]=el.value);x.chars=[...o.querySelectorAll('[data-fc]')].filter(c=>c.checked).map(c=>c.dataset.fc);
   if(a==='x'){o.remove();return}
   if(a==='opdo'){const opn=(o.querySelector('[data-op]').value||'').trim();x.op=opn;x.dna='';C.libSave();C.toast(opn?'اتنفّذ ✓ رأيك دلوقتي في كل أمر شيت وأمر لقطة':'اتمسح الرأي',4000);return}
-  if(a==='opcopy'||a==='opsend'){const opn=(o.querySelector('[data-op]').value||'').trim();if(!opn){alert('اكتب رأيك الأول');return}x.op=opn;C.libSave();const tx=C.opinionPrompt(t,x,opn);a==='opsend'?C.send(tx):C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
-  if(a==='imgedit'){const ed=((o.querySelector('[data-edtx]')||{}).value||'').trim();if(!x.img){alert('ارفع الصورة الرئيسية الأول');return}if(!ed){alert('اكتب التعديل المطلوب');return}C.sendFiles('Edit the attached image. Apply ONLY this change (in Arabic, translate faithfully): '+ed+'\nKeep everything else exactly identical: same face identity, proportions, style, lighting, background, framing and image size. Do not redesign anything. No text, no watermark.',[C.dataFile(x.img,'edit-'+(x.name||'ref'))]);return}
-  if(a==='imgdesc'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}C.sendFiles(C.imgDescPrompt(t,x),[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
-  if(a==='bible'||a==='bible!'){const PF=t==='places'?C.placeFiles(x):[];if(!PF.length)C._asked=null;const tx=PF.length?C.imgDescPrompt(t,x):(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')t==='places'&&PF.length?C.sendFiles(tx,PF):C.send(tx);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT'+(PF.length?' وارفع معاه صور المكان':''));return}
+  if(a==='opcopy'||a==='opsend'){const opn=(o.querySelector('[data-op]').value||'').trim();if(!opn){alert('اكتب رأيك الأول');return}x.op=opn;C.libSave();const tx=C.opinionPrompt(t,x,opn);a==='opsend'?C.toGPT(tx):C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT');return}
+  if(a==='imgedit'){const ed=((o.querySelector('[data-edtx]')||{}).value||'').trim();if(!x.img){alert('ارفع الصورة الرئيسية الأول');return}if(!ed){alert('اكتب التعديل المطلوب');return}C.toGPT('Edit the attached image. Apply ONLY this change (in Arabic, translate faithfully): '+ed+'\nKeep everything else exactly identical: same face identity, proportions, style, lighting, background, framing and image size. Do not redesign anything. No text, no watermark.',[C.dataFile(x.img,'edit-'+(x.name||'ref'))]);return}
+  if(a==='imgdesc'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}C.toGPT(C.imgDescPrompt(t,x),[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
+  if(a==='bible'||a==='bible!'){const PF=t==='places'?C.placeFiles(x):[];if(!PF.length)C._asked=null;const tx=PF.length?C.imgDescPrompt(t,x):(t==='chars'?C.bibleCharPrompt:C.biblePlacePrompt)(x.seed,x);if(a==='bible!')C.toGPT(tx,t==='places'?PF:[]);else C.copy(tx,'اتنسخ ✓ الصقه في ChatGPT'+(PF.length?' وارفع معاه صور المكان':''));return}
   if(a==='parse'||a==='opapply'){const v=(o.querySelector(a==='opapply'?'[data-bp2]':'[data-bp]').value||'').trim();if(!v){alert('الصق رد ChatGPT الأول');return}const LL=t==='chars'?CB:LB,ask=a==='parse'?(C._asked&&C._asked.some(k=>LL.some(z=>z[0]===k))?C._asked:LL.map(z=>z[0])):[];
    const fill=got=>{const n=Object.keys(got).length;Object.entries(got).forEach(([k,val])=>{x[k]=val;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=val});const miss=ask.filter(k=>!got[k]&&!(x[k]||'').toString().trim()).map(k=>(LL.find(z=>z[0]===k)||[,k])[1]);if(a==='opapply'){x.dna='';const b2=o.querySelector('[data-bp2]');if(b2)b2.value=''}C.toast('اتملت '+n+' خانة ✓'+(miss.length?' ناقص (املاه يدوي): '+miss.slice(0,4).join('، ')+(miss.length>4?' و'+(miss.length-4)+' تاني':'')+'.':'')+' راجعها واضغط حفظ'+(a==='opapply'?' (والبصمة القديمة اتمسحت، اطلب الجديدة من 🧬)':''),5000)};
    const got=C.fieldParse(v,LL),n=Object.keys(got).length;if(n>=Math.max(1,ask.length*.6)||a==='opapply'&&n){fill(got);return}
@@ -460,9 +532,9 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
    if(on&&(x.lockFit===now||!now)){x.lock=cut(x.lock,x.lockFit);x.lockFit='';C.toast('🔓 اتفتح: اللبس بقى يقبل التغيير. اضغط حفظ',3500)}
    else{if(!now){C.toast('اكتب اللبس أو الإكسسوارات الأول');return}let L=cut((x.lock||'').trim(),x.lockFit||'');[x.costume,x.acc].forEach(v=>{L=cut(L,(v||'').trim())});x.lock=[L,now].filter(Boolean).join('، ');x.lockFit=now;C.toast('🔒 اتقفل. اضغط حفظ',3500)}
    el.value=x.lock;b.textContent=C.lockLbl(x);return}
-  if(a==='fbsend'){if(!x.img&&!(x.look||x.seed||x.face||'').trim()){alert('ارفع صورة للشخصية من ①، أو اكتب وصفها الأول');return}C.sendFiles(C.sheetPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'ref'))]:[]);return}
+  if(a==='fbsend'){if(!x.img&&!(x.look||x.seed||x.face||'').trim()){alert('ارفع صورة للشخصية من ①، أو اكتب وصفها الأول');return}C.toGPT(C.sheetPrompt(x),x.img?[C.dataFile(x.img,'master-'+(x.name||'ref'))]:[]);return}
   if(a==='imgai'){if(!x.img){alert('ارفع الصورة الأول من الزرار اللي فوق تحت الاسم');return}if(!C.gemKey()){C.agentKeyBox();return}b.disabled=true;const tx=b.textContent;b.textContent='🤖 بيوصف الصورة…';C.imgDescPrompt(t,x);C.fieldAI(t,x).then(g=>{let n=0;for(const k in g){x[k]=g[k];n++;const el=o.querySelector('[data-e="'+k+'"]');if(el)el.value=g[k]}C.toast(n?'اتملت '+n+' خانة ✓ راجعها واضغط حفظ':'جيميناي ما ردّش بوصف. جرّب تاني',4500)}).catch(e=>{C.log&&C.log('imgai',e);C.toast('⚠️ '+(e instanceof SyntaxError?'الرد جه ناقص. دوس تاني':e.message||'حصل خطأ'),5000)}).finally(()=>{b.disabled=false;b.textContent=tx});return}
-  if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(t==='places'&&k!=='img'&&a.startsWith('ref:')&&C.walk&&((get(t,x.id)||{}).maket)){if(confirm('المكان ده ليه مجسم، فالزاوية هتتاخد منه مظبوطة. لو عدّلت حاجة هنا ولسه ما حفظتهاش، دوس إلغاء واحفظ الأول. نكمّل؟'))C.walk(x.id,null,null,k==='a2'?'s':'c');return}if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.sendFiles(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
+  if(a.startsWith('ref:')||a.startsWith('refc:')){const k=a.split(':')[1],tx=C.refPrompt(t,x,k);if(t==='places'&&k!=='img'&&a.startsWith('ref:')&&C.walk&&((get(t,x.id)||{}).maket)){if(confirm('المكان ده ليه مجسم، فالزاوية هتتاخد منه مظبوطة. لو عدّلت حاجة هنا ولسه ما حفظتهاش، دوس إلغاء واحفظ الأول. نكمّل؟'))C.walk(x.id,null,null,k==='a2'?'s':'c');return}if(a.startsWith('refc:')){C.copy(tx,'اتنسخ أمر الصورة ✓');return}if(k!=='img'&&!x.img){alert('ارفع الصورة الرئيسية (Master) الأول');return}C.toGPT(tx,k==='img'?[]:[C.dataFile(x.img,'master-'+(x.name||'ref'))]);return}
   if(a.startsWith('rdel:')){const k=a.split(':')[1];delete x.refs[k];const im=o.querySelector('[data-rimg="'+k+'"]');if(im)im.style.display='none';b.remove();return}
   if(a==='aexp'){C.idb.get('voice:'+x.id).then(v=>{if(!v||!v.blob)return;const u=URL.createObjectURL(v.blob),l=document.createElement('a');l.href=u;l.download=v.name||('voice-'+(x.name||'')+'.mp3');document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)});return}
   if(a==='adel'){C.idb.del('voice:'+x.id);x.hasAudio=false;audBox();return}
@@ -608,7 +680,7 @@ C.verSheet=function(t,id){const x=get(t,id);if(!x||t==='frames')return;x.vers=x.
   if(a.startsWith('e:')){edit=Object.assign({},x.vers.find(v=>v.id===a.slice(2)));draw();return}
   if(a==='cancel'){edit=null;draw();return}
   grab();
-  if(a==='ask'){if(!x.img){alert('ارفع الصورة الرئيسية للعنصر الأول من ✏️');return}if(!(edit.desc||'').trim()){alert('اكتب إيه اللي بيتغير');return}C.sendFiles(C.verPrompt(t,x,edit),[C.dataFile(x.img,'master-'+nmf(x))]);return}
+  if(a==='ask'){if(!x.img){alert('ارفع الصورة الرئيسية للعنصر الأول من ✏️');return}if(!(edit.desc||'').trim()){alert('اكتب إيه اللي بيتغير');return}C.toGPT(C.verPrompt(t,x,edit),[C.dataFile(x.img,'master-'+nmf(x))]);return}
   if(a==='del'){if(!confirm('تمسح النسخة «'+edit.name+'»؟'))return;x.vers=x.vers.filter(v=>v.id!==edit.id);x._ts=Date.now();C.libSave();edit=null;draw();return}
   if(a==='save'){if(!(edit.name||'').trim()){alert('اكتب اسم النسخة');return}if(x.vers.some(v=>v.id!==edit.id&&slug(v.name)===slug(edit.name))){alert('فيه نسخة بنفس الاسم');return}
    edit._ts=Date.now();const k=x.vers.findIndex(v=>v.id===edit.id);if(k>=0)x.vers[k]=edit;else x.vers.push(edit);x._ts=Date.now();C.libSave();edit=null;draw();C.toast('اتحفظت النسخة ✓')}}};
@@ -780,7 +852,7 @@ C.kitSheet=function(id){const x=get('chars',id);if(!x)return;x.refs=x.refs||{};l
   if(a==='x'){o.remove();C._castR&&C._castR();return}
   if(a==='send'){C.sendPkg(C.sheetPrompt(x)+'\nAfter the image, write ONE text line that starts with "IDENTITY TOKEN:" (at most 35 English words, only the permanent visual identity traits, no emotions, no actions).',x.img?[C.dataFile(x.img,'master-'+(x.name||'char'))].filter(Boolean):[]);return}
   if(a==='dna'){C.sendPkg(C.dnaPrompt(x),kitFiles(x));return}
-  if(a==='plat'){const fs=kitFiles(x);if(!fs.length){C.toast('ارفع الصور الأول');return}C.sendFiles?C.sendFiles(C.platPack(x),fs):C.sendPkg(C.platPack(x),fs)}});
+  if(a==='plat'){const fs=kitFiles(x);if(!fs.length){C.toast('ارفع الصور الأول');return}C.sendAnyFiles(C.platPack(x),fs)}});
  o.addEventListener('input',e=>{const t=e.target;if(t.dataset.kdna!=null){x.dna=t.value.replace(/^\s*\**\s*IDENTITY TOKEN\s*:\s*/i,'').replace(/\*\*/g,'').trim();C.libSave()}if(t.dataset.khandle!=null){x.handle=t.value.trim();C.libSave()}});
  o.addEventListener('change',async e=>{const t=e.target;if(!t.files||!t.files.length)return;
   if(t.dataset.ksheet!=null){const v=await C.shrinkImg(t.files[0],1600);if(!v){C.toast('الصورة ما اتقرتش');return}C.setSheet(x,v);x._ts=Date.now();C.libSave();draw();C.toast('🧬 اتحفظ الشيت ✓');return}
@@ -811,7 +883,7 @@ C.bindCast=function(getP,save,render){C._castP=getP;C._castS=save;C._castR=rende
  document.addEventListener('change',async e=>{const q=e.target.dataset&&e.target.dataset.qimg,f=q&&e.target.files[0];if(!f)return;const [qt,id]=q.includes(':')?q.split(':'):['chars',q],c=get(qt,id);if(!c)return;if(c.img&&!confirm('تبدّل صورة «'+c.name+'» الحالية؟')){e.target.value='';return}const v=await C.shrinkImg(f,720);if(!v){C.toast('الصورة ما اتقرتش');return}c.img=v;c._ts=Date.now();C.libSave();render();C.toast('اتحفظت صورة '+c.name+' ✓')});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const [a,t,id,v4]=b.dataset.ca.split(':');
   if(a==='more'){const m=b.parentElement.querySelector('.rmore');if(m){const sh=m.style.display==='none';m.style.display=sh?'flex':'none';b.textContent=sh?'✕':'⋯ +'+(b.dataset.n||'')}return}if(a==='rmimg'){const x=get(t,id);if(x&&x.img&&confirm('تحذف صورة «'+x.name+'»؟ (الاسم والوصف بيفضلوا، وتقدر ترفع أو تولّد غيرها)')){x.img='';x._ts=Date.now();C.libSave();render();C.toast('اتحذفت الصورة ✓')}return}if(a==='kit'){C.kitSheet(id);return}if(a==='add')editor(t);if(a==='edit')editor(t,id);if(a==='pkg')C.pkgSheet(t,id,'',v4||'');if(a==='voice')C.pkgSheet(t,id,'voice');if(a==='newf')editor('frames',null,t==='chars'?{chars:[id]}:{place:id});if(a==='vers')C.verSheet(t,id);if(a==='import')C.libImport(true).then(()=>render());if(a==='saved')C.savedImport().then(()=>{render();C.toast('الشخصيات المحفوظة رجعت ✓')});
-  if(a==='refgen'){const x=get(t,id);if(x)C.send(C.refPrompt(t,x,'img'));return}
+  if(a==='refgen'){const x=get(t,id);if(x)C.toGPT(C.refPrompt(t,x,'img'));return}
   if(a==='xsend'||a==='xcopy'){const tx=castXPrompt(getP());if(!tx)return;a==='xsend'?C.send(tx):C.copy(tx,'اتنسخ أمر الاستخراج ✓');return}
   if(a==='xparse'){const ta=document.querySelector('[data-xr]'),r=castXParse(ta?ta.value:'',getP());if(!r)return;save();render();C.toast('✓ '+r.neu+' جديد اتضاف للمكتبة، و'+r.old+' من المكتبة اتعلّموا في العمل'+(r.linked&&r.linked.length?' • اتربط: '+r.linked.join('، '):'')+(r.renamed&&r.renamed.length?' • اتفرّق بالسن: '+r.renamed.join('، '):'')+(r.noimg?' • '+r.noimg+' من غير صورة: اضغط 🎨 جنبهم':''),6000)}});
  document.addEventListener('change',e=>{const cv=e.target.dataset&&e.target.dataset.cv;if(cv===undefined)return;const s=C.selOf(getP());if(e.target.value)s.ver[cv]=e.target.value;else delete s.ver[cv];save()});
@@ -921,7 +993,7 @@ const deAB=v=>{if(!v||typeof v!=='object')return v;if(typeof v.__blob==='string'
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length+'.'+h.toString(36)};
 const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة'],['hs_db','kv','عينات الأصوات والتسجيلات والمراجع',/^(voice:|vrec:|mref:|bp_|dir_scene$)/],['hs_cs_imgs','i','صور المحتوى السريع']],
 /* المسموح في النسخة: شغل وإعدادات بس. حالة التشغيل والأقفال والمفاتيح السرية برّه، في الأخد وفي الاسترجاع */
-OPS=/^hs_(trc|dirty|ts~|jr~|restored|gate|gdtrash|gdtry|gdseen|gd_tok|devid|gemkey|gemini_key|undo|media_|adm_in$|adm_ts$)/,keyOk=k=>/^hs_/.test(k)&&!OPS.test(k)||k==='agencyOS_v1'||k===GDK||EXTK.test(k),extOk=x=>EXT.some(y=>y[0]===x.n&&y[1]===x.s&&(!y[3]||y[3].test(String(x.k)))),EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
+OPS=/^hs_(gptproj|trc|dirty|ts~|jr~|restored|gate|gdtrash|gdtry|gdseen|gd_tok|devid|gemkey|gemini_key|undo|media_|adm_in$|adm_ts$)/,keyOk=k=>/^hs_/.test(k)&&!OPS.test(k)||k==='agencyOS_v1'||k===GDK||EXTK.test(k),extOk=x=>EXT.some(y=>y[0]===x.n&&y[1]===x.s&&(!y[3]||y[3].test(String(x.k)))),EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
 const extOpen=(n,s,make)=>new Promise(r=>{try{const q=indexedDB.open(n,make?1:undefined);q.onupgradeneeded=()=>{if(make)q.result.createObjectStore(s);else{try{q.transaction.abort()}catch(e){}}};q.onerror=()=>r(null);q.onblocked=()=>r(null);q.onsuccess=()=>{const d=q.result;if(d.objectStoreNames.contains(s))r(d);else{d.close();r(null)}}}catch(e){r(null)}});
 const extAll=async(n,s,rx)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],t=d.transaction(s),st=t.objectStore(s),q=st.getAllKeys();q.onsuccess=()=>{for(const k of q.result)if(!rx||rx.test(String(k))){const g=st.get(k);g.onsuccess=()=>o.push([k,g.result])}};t.oncomplete=()=>r(o);t.onerror=t.onabort=()=>j(t.error||new Error('read'))})}finally{d.close()}};
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
@@ -961,7 +1033,7 @@ C.extCount=async(n,s)=>{const d=await extOpen(n,s);if(!d)return 0;try{return awa
 /* كلام صريح عن اللي مش جوه النسخة */
 C.backupLeft=(d,withMedia)=>{const o=[];if(!withMedia){if(d.big.length)o.push(d.big.length+' ملف كبير (فيديو أو صوت)');if(d.left)o.push(d.left+' ملف مونتاج')}for(const m of d.missing||[])o.push('«'+m+'» (مش موجود على الجهاز)');if(d.man&&d.man.workFiles)o.push(d.man.workFiles+' ملف في «ملفات العمل» (بتترفع من صفحتها)');return o};
 /* الرد بيقول الحقيقة: ok = اللي اتحفظ فعلًا، bad = أسماء اللي ما اتحفظش */
-const NMK=k=>({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
+const NMK=k=>k===CORE.GPTW?'أعمال معلّم الاستوديو':({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
 const BIGK=/^hs_(film|ad|song|doc|montage|content|lib)$/;
 /* شكل كل نوع: العمل كائن، ولقطاته ووسائطه قوايم */
 const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o),shape=(k,o)=>/^hs_hist_/.test(k)?Array.isArray(o)||isO(o)&&(o.list===undefined||Array.isArray(o.list)):isO(o)&&(!BIGK.test(k)||(k==='hs_lib'?['chars','places','props','frames']:['shots','media','clips']).every(q=>o[q]==null||Array.isArray(o[q])))&&(k!=='hs_adm'||isO(o.P)&&Array.isArray(o.P.scenes))&&(!Array.isArray(o.shots)||o.shots.every(isO));
@@ -972,7 +1044,7 @@ C.backupCheck=function(d){const R={err:'',bad:[],skip:new Set(),n:0};if(!d||type
  /* إصدار 4: كل عنصر لازم ببصمته. من غيرها دي مش نسخة سليمة. النسخ الأقدم ليها طريق لوحدها بتحذير */
  if(V4&&(!d.sums||typeof d.sums!=='object'||typeof d.extN!=='number'||!Array.isArray(d.ext)||!Array.isArray(d.assets)||d.assets.some(x=>!x||typeof x.k!=='string'||typeof x.sz!=='number'||!/^(in|drive|out)$/.test(x.at)||x.at!=='out'&&!x.h)||Object.keys(d.keys).some(k=>typeof d.sums[k]!=='string')||d.ext.some(x=>x&&typeof x.h!=='string')||(d.media||[]).concat(d.extFiles||[]).some(x=>!x||!x.fid||typeof x.sz!=='number'||!x.h))){R.err='النسخة ناقصة بصمات التحقق، ومش هقدر أتأكد إنها سليمة';return R}
  R.old=!V4;
- for(const [k,v] of Object.entries(d.keys)){/* قفل أو حالة تشغيل: عمرها ما تترجع */if(!keyOk(k)){R.skip.add(k);continue}let ok=typeof v==='string'&&(!d.sums||d.sums[k]===hash(v));if(ok&&(BIGK.test(k)||/^hs_(hist_|ebda3$|series$|adm$|workflow$|misc$)/.test(k)))try{ok=shape(k,JSON.parse(v))}catch(e){ok=false}if(ok)R.n++;else no(k,NMK(k))}
+ for(const [k,v] of Object.entries(d.keys)){/* قفل أو حالة تشغيل: عمرها ما تترجع */if(!keyOk(k)){R.skip.add(k);continue}let ok=typeof v==='string'&&(!d.sums||d.sums[k]===hash(v));if(ok&&(BIGK.test(k)||/^hs_(hist_|ebda3$|series$|adm$|workflow$|misc$)/.test(k)))try{ok=shape(k,JSON.parse(v))}catch(e){ok=false}if(ok&&k===CORE.GPTW)ok=!!CORE.gptList(v);if(ok)R.n++;else no(k,NMK(k))}
  if(d.sums)for(const k in d.sums)if(!(k in d.keys))no(k,NMK(k));
  for(const x of d.ext||[]){if(!x||!x.k||!extOk(x)){no(x&&x.k?'ext:'+x.k:'?','ملفات مش معروفة');continue}if(AUD.test(x.k)&&!(x.v&&x.v.b&&typeof x.v.b.__ab==='string'))no('ext:'+x.k,x.k==='aud_voice'?'التعليق الصوتي':x.k==='aud_music'?'الموسيقى':'مؤثر صوتي')}
  if(d.extN!==undefined&&(d.ext||[]).length<d.extN&&!V4)no('?','ملفات ناقصة من النسخة');
@@ -1032,13 +1104,13 @@ C.preInfo=async()=>{try{const m=await U.get('meta');return m&&m.st==='done'?m.ts
 C.preUndo=()=>G.alone(async()=>{try{return await G.undoIn()}catch(e){e.stuck=1;throw e}});
 const NOROOM='مفيش مساحة تكفي الاسترجاع. كل حاجة رجعت زي ما كانت، ومفيش شغل اتلمس';
 const write=async(d,Z)=>{const R={ok:0,bad:Z.bad.slice(),warn:Z.warn,miss:Z.miss||[]},K=Object.entries(d.keys).filter(([k])=>!Z.skip.has(k)),must=x=>{if(!x)throw new Error('room')};CORE.fly.clear();
- for(const [k,v] of K){const big=BIGK.test(k)||/^hs_hist_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_hist_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
+ for(let [k,v] of K){if(k===CORE.GPTW){const m=CORE.gptMerge(v);v=m.v;R.kept=m.kept}const big=BIGK.test(k)||/^hs_hist_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_hist_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
  /* المسترجع أحدث من أي نسخة طوارئ في الماكينة */if(K.some(([k])=>k==='hs_adm'))G.set('hs_adm_ts',String(Date.now()));
  R.media=0;for(const x of Z.put){must(x.idb?await rput('hs_db','kv',x.idb,x.v):await rput(x.n,x.s,x.k,x.v));if(x.idb)R.media++;else R.ok++}return R};
 C.backupApply=async function(d,files,Z){Z=Z||await C.backupStage(d,files);if(Z.err)throw new Error(Z.err);return G.alone(async()=>{if(!await C.preSave(d,Z))throw new Error('مفيش مساحة لنسخة التراجع، فما لمستش أي حاجة. فضّي مساحة وجرّب تاني');
   await U.stamp('run');let R;try{R=await write(d,Z)}catch(e){C.log('restore',e);try{await G.undoIn()}catch(x){x.stuck=1;throw x}throw new Error(NOROOM)}await U.stamp('done');G.stampGen();return R})};
 try{if(sessionStorage.getItem('hs_undone')&&!G.frozen){sessionStorage.removeItem('hs_undone');setTimeout(()=>C.toast('↩️ الاسترجاع اتقطع في نصه، فرجّعت شغلك زي ما كان بالظبط',8000),800)}}catch(e){}
-C.backupMsg=r=>(r.miss&&r.miss.length&&!r.bad.length&&!r.failed?'⚠️ اترجع '+r.ok+' عنصر، بس النسخة ناقصة: '+r.miss.join('، ')+'.':r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما رجعتش (تالفة في النسخة أو مفيش مساحة)، واللي عندك منها فضل زي ما هو: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')')+(r.warn&&r.warn.length?'\nرجع زي ما كان في النسخة بالظبط، بس مش بيتفتح على الجهاز ده: '+r.warn.join('، ')+'.':'');
+C.backupMsg=r=>(r.kept&&r.kept.length?'ℹ️ رابط المحادثة على الجهاز ده فضل زي ما هو (مختلف عن النسخة) في: '+r.kept.join('، ')+'.\n':'')+(r.miss&&r.miss.length&&!r.bad.length&&!r.failed?'⚠️ اترجع '+r.ok+' عنصر، بس النسخة ناقصة: '+r.miss.join('، ')+'.':r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما رجعتش (تالفة في النسخة أو مفيش مساحة)، واللي عندك منها فضل زي ما هو: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')')+(r.warn&&r.warn.length?'\nرجع زي ما كان في النسخة بالظبط، بس مش بيتفتح على الجهاز ده: '+r.warn.join('، ')+'.':'');
 /* النسخة الناقصة بتتقال باسم الناقص */C.missTxt=Z=>Z.miss&&Z.miss.length?'⚠️ النسخة دي مش كاملة. الأعمال محتاجة ملفات مش جواها: '+Z.miss.slice(0,12).join('، ')+(Z.miss.length>12?' و'+(Z.miss.length-12)+' كمان':'')+'.\n':'';
 C.OLDBK='⚠️ دي نسخة من إصدار قديم من غير بصمات كاملة، فمش هقدر أتأكد إن كل حاجة فيها سليمة.';
 /* رفع: كل الشغل + (اختياري) ملفات المونتاج */
@@ -1152,7 +1224,7 @@ C.toEn=async function(txt){txt=String(txt);if(/^\[FORMAT\]/.test(txt))txt=C.schT
  await Promise.all(Array.from({length:Math.min(6,lines.length)},worker));
  return {text:out.join('\n'),fail}};
 C.copyEn=async function(txt,msg){C.toast('⏳ بترجم للإنجليزي…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش (اتأكد من النت)',4000);return r.fail?C.copy(r.text,'اتنسخ (فيه سطور عربي)'):C.copy(r.text,msg||'اتنسخ بالإنجليزي ✓')};
-C.sendEn=async function(txt){C.toast('⏳ بترجم…',8000);const r=await C.toEn(txt);return C.send(r.text)};
+C.sendEn=async function(txt,to){C.toast('⏳ بترجم…',8000);const r=await C.toEn(txt);return (to||C.send)(r.text)};
 })();
 
 /* ================= 📚 سجل الدروس (بيتعلم من الأخطاء) ================= */
@@ -1330,7 +1402,7 @@ C.bindPub=function(getP,save,render,getCtx){
   if(b.dataset.pp){const k=b.dataset.pp;u.plats=u.plats.includes(k)?u.plats.filter(x=>x!==k):u.plats.concat(k);save();render();return}
   if(b.dataset.pu){let k=b.dataset.pu;if(k==='parse'){if(!u.raw.trim()){alert('الصق الرد الأول');return}const r=C.pubParse(u.raw);if(!r.items.length&&!r.plan){alert('مش لاقي علامات «=== منصة: ... ===». استخدم أمر حزمة النشر من هنا.');return}Object.assign(u,r);u.posted={};save();render();C.toast('📢 '+r.items.length+' منصة جاهزة ✓');return}
    if(k==='trAg'){if(!C.gemKey()){C.agentKeyBox();return}C.toast('🔎 الإيجنت بيدوّر على الترندات…',8000);C.gemRun([C.trendsPrompt(P,getCtx())],null,{search:true}).then(out=>{u.trends=out;save();render();C.toast('🔥 الترندات وصلت ✓')}).catch(e=>C.toast('⚠️ '+e.message,5000));return}
-   const send=k.endsWith('!');if(send)k=k.slice(0,-1);const t=k==='tr'?C.trendsPrompt(P,getCtx()):C.pubPack(P,getCtx());send?C.send(t):C.copy(t,k==='tr'?'اتنسخ أمر الترندات ✓ ابعته لـ Grok أو Gemini':'اتنسخ أمر حزمة النشر ✓');return}
+   const send=k.endsWith('!');if(send)k=k.slice(0,-1);const t=k==='tr'?C.trendsPrompt(P,getCtx()):C.pubPack(P,getCtx());send?(k==='tr'?C.sendAny:C.send)(t):C.copy(t,k==='tr'?'اتنسخ أمر الترندات ✓ ابعته لـ Grok أو Gemini':'اتنسخ أمر حزمة النشر ✓');return}
   const [k,i]=b.dataset.pc.split(':'),it=u.items[+i]||{};
   if(k==='done'){u.posted[i]=!u.posted[i];save();render();return}
   if(k==='post'){const txt=[it['الهوك'],it['الكابشن'],it['الهاشتاجات']].filter(Boolean).join('\n\n');C.pubShare(txt,it.name);return}
@@ -1499,7 +1571,7 @@ C.shotAngles=function(c,s){const R=c.refs||{},t=[s.cam,s.desc,s.start,s.act,s.mo
 C.refNote=function(P,s){const r=C.shotCast(P,s),n=[...r.chars.filter(c=>c.img).map(c=>'«'+c.name+'»'),...r.places.filter(x=>x.img).map(x=>'«'+x.name+'» (المكان)')],ex=r.chars.map(c=>C.shotAngles(c,s).map(a=>'«'+c.name+'» — '+a[1])).flat();
  return n.length?'المراجع المرفقة (بالترتيب) هي الصور الرئيسية المعتمدة لـ: '+n.join('، ')+'. كل شخصية لازم تطلع مطابقة لمرجعها بالظبط: الوجه ونسبه، العينين، الأنف، لون البشرة، الشعر، الجسم، الملابس والإكسسوارات. والمكان مطابق لمرجعه.'+(r.chars.some(c=>c._ov)?' ما عدا التغيير المقصود هنا بس، وبيغلب الصورة: '+r.chars.filter(c=>c._ov).map(c=>c.name+': '+c._ov).join('، ')+'.':'')+'\n'+(ex.length?'وبعدها صور إضافية لنفس الشخصيات من الزاوية المطلوبة في اللقطة دي: '+ex.join('، ')+'. نفس الشخص بالظبط. لو الصورة شيت فيه كذا زاوية، خد منها الزاوية اللي تناسب اللقطة بس.\n':''):''};
 C.refFiles=function(P,s){const r=C.shotCast(P,s);return [...r.chars.filter(c=>c.img).map(c=>C.dataFile(c.img,'ref-'+c.name)),...r.places.filter(x=>x.img).map(x=>C.dataFile(x.img,'place-'+x.name)),...r.chars.map(c=>C.shotAngles(c,s).map(a=>c.refs[a[0]]&&C.dataFile(c.refs[a[0]],'angle-'+c.name+'-'+a[0]))).flat()].filter(Boolean)};
-C.sendPkg=async function(txt,files,video){if(video&&C.vArabic())return C.sendFiles(txt,files);C.toast('⏳ بترجم وبجهّز الحزمة…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش',3000);return C.sendFiles(r.text,files)};
+C.sendPkg=async function(txt,files,video){const out=video?C.sendAnyFiles:C.sendFiles;if(video&&C.vArabic())return out(txt,files);C.toast('⏳ بترجم وبجهّز الحزمة…',8000);const r=await C.toEn(txt);if(r.fail)C.toast('⚠️ '+r.fail+' سطر ما اتترجمش',3000);return out(r.text,files)};
 /* 🎬 انسخ وافتح التطبيق + انسخ كل اللقطات */
 C.VURL={flow:'https://flow.google.com/',flowo:'https://flow.google.com/',kling:'https://app.klingai.com/global/',higgs:'https://higgsfield.ai/',grok:'https://grok.com/imagine'};
 let _PR=null,_getP=null;const _wrap=C.wrapPR;C.wrapPR=function(PR,getP){_wrap(PR,getP);_PR=PR;_getP=getP};
@@ -1542,7 +1614,7 @@ C.scriptBox=function(P,title){const t=C.fullScript(P,title);let o=document.getEl
   if(a==='file'){const name=((P.wname||title||'عمل').trim()||'عمل')+'.txt',f=new File([t],name,{type:'text/plain'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(x){if(x&&x.name==='AbortError')return}const a2=document.createElement('a');a2.href=URL.createObjectURL(f);a2.download=name;a2.click()}
   if(a==='print'){const w=window.open('','_blank');if(!w){C.toast('افتح النوافذ المنبثقة للطباعة');return}w.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(P.wname||'العمل')+'</title><style>body{font-family:Cairo,Tahoma,sans-serif;line-height:1.9;padding:24px;white-space:pre-wrap;font-size:14px}</style></head><body>'+esc(t).replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/^## (.*)$/gm,'<h2>$1</h2>')+'</body></html>');w.document.close();setTimeout(()=>w.print(),400)}}};
 /* كرّر العمل: نفس الإعدادات والشخصيات، والمحتوى فاضي */
-const CONTENT=['idea','script','paste','shots','lyrics','topic','research','chkPaste','epSum','sendIdx','sendMode','pub','wname','grid','title','paste2','cover'];
+const CONTENT=['idea','script','paste','shots','lyrics','topic','research','chkPaste','epSum','sendIdx','sendMode','pub','wname','grid','title','paste2','cover','pend'];
 C.dupWork=async function(o,st,render){if(C.leaveOk&&!(await C.leaveOk()))return;const P=st.get(),old=(P.wname||'').trim();
  const name=(prompt('اسم العمل الجديد (نفس الإعدادات والشخصيات):',old?old+' 2':'')||'').trim();if(!name)return;
  if(!await C.keepOld(st,'قبل تكرار العمل'))return;const n=JSON.parse(JSON.stringify(P));CONTENT.forEach(k=>{if(k in o.def)n[k]=JSON.parse(JSON.stringify(o.def[k]));else delete n[k]});n.wname=name;n.step=0;
@@ -1858,7 +1930,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)retu
   s.bvid={id,dur:Math.round(d*10)/10||'؟',txt:blTxt(P,s),at:{cam:s.cam||'',dmove:s.dmove||''}};delete s.vidOff;sv();rr();C.toast('📥 اتحط فيديو Blender في اللقطة ✓'+(C.mrefOn(s)?'':' علّم على المربع لو شغال على Seedance'),4000)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-blc],[data-blx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
  if(b.dataset.blx!==undefined){if(!confirm('تشيل فيديو Blender من اللقطة؟'))return;delete P.shots[+b.dataset.blx].bvid;sv();rr();return}
- C.sendFiles(C.blCmd(P,+b.dataset.blc),[])});
+ C.sendAny(C.blCmd(P,+b.dataset.blc))});
 const _vf=C.videoFiles;C.videoFiles=async function(P,i){const v=await _vf.call(C,P,i),s=(P.shots||[])[i];if(!C.mrefOn(s))return v;const g=mvOf(s).v,r=await C.idb.get('mref:'+g.id);
  if(!r||!r.blob){C.toast('⚠️ فيديو الحركة مش على الجهاز ده. ارفعه أو صدّره تاني',4500);return v}
  if(!v.files.length)v.files.push(...C.refFiles(P,s));
@@ -2491,7 +2563,7 @@ ${script?'\nالسكريبت:\n"""\n'+script+'\n"""\n':''}
 ${rows}`};
 const _pc=C.pubCard;C.pubCard=function(P){cur=P;const card=(P.shots||[]).length?`<div class="c"><h3>✂️ المونتاج مع Claude</h3><div class="m">سمّي اللقطات 01.mp4 و02.mp4، والصوت: التعليق / الموسيقى / البداية / النهاية (أو الأغنية). ابعت الأمر في شات Claude وارفع الملفات معاه.</div><label class="l">📝 نصوص تظهر على الفيديو (سطر لكل نص، ومعاه رقم اللقطة)</label><textarea data-mtext="mtext" rows="4" placeholder="طول الفيديو: مشهد تمثيلي مولّد بالذكاء الاصطناعي&#10;لقطة 7: احجز على واتساب">${C.esc(P.mtext||'')}</textarea>${[['mphone','📱 موبايل','tel'],['mland','☎️ أرضي','tel'],['mloc','📍 العنوان أو الموقع','text'],['mfb','👍 صفحة فيسبوك','text'],['mig','📷 إنستجرام','text'],['mtt','🎵 تيك توك','text']].map(x=>`<label class="l">${x[1]} (اختياري)</label><input data-mtext="${x[0]}" inputmode="${x[2]}" value="${C.esc(P[x[0]]||'')}">`).join('')}<div class="pair"><button class="b g" data-mcmd="copy">📋 أمر المونتاج لـ Claude</button><button class="b" data-mcmd="send">📤</button></div></div>`:'';return card+_pc(P)};
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mtext;if(!k||!cur)return;cur[k]=e.target.value;const br=C.CONTACTS.includes(k)&&cur.brandSel!==''&&cur.brands&&cur.brands[+cur.brandSel];if(br)br[k]=e.target.value;C._page&&C._page.st.save()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mcmd]');if(!b||!cur)return;const t=C.montagePrompt(cur);if(b.dataset.mcmd==='send')C.send(t);else C.copy(t,'اتنسخ أمر المونتاج ✓ الصقه في Claude مع الملفات')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mcmd]');if(!b||!cur)return;const t=C.montagePrompt(cur);if(b.dataset.mcmd==='send')C.sendAny(t);else C.copy(t,'اتنسخ أمر المونتاج ✓ الصقه في Claude مع الملفات')});
 })();
 
 /* 🔄 تحديث سريع: ينزّل اللي اتغير بس، ويفتح الجديد أول ما يجهز. من غير مسح النسخة المحفوظة */

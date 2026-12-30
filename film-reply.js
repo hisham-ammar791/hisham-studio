@@ -16,13 +16,19 @@ const _s2=s2;s2=function(){const P=p(),h=_s2();if(P.shots.length)return h;
 /* نفتكر آخر أمر اتبعت عشان الرد يروح مكانه */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');want=null;if(!b||!b.dataset.a.endsWith('!'))return;
  const [fn,arg]=b.dataset.a.slice(0,-1).split(':');if(NAMES[fn])want={fn,k:+arg||0}},true);
-const _send=CORE.send;CORE.send=function(txt){if(want){p().pend={fn:want.fn,k:want.k,tail:String(txt).trim().slice(-120)};want=null;st.save();bar()}return _send(txt)};
+/* الطلب المعلق بيتسجل بس لما الإرسال يتأكد (مش لو قفلت النافذة) */
+/* بصمة اللقطات: لو اتغيرت (أو العمل نفسه اتبدّل) الرد ما يتسجلش عليها */
+const sig=P=>JSON.stringify((P.shots||[]).map(s=>[s.dur,s.lyric,s.desc,s.cam,s.move,s.light,s.start,s.act,s.sec2,s.end]));
+let H=0;const hash=t=>{H=0;for(const ch of t)H=(H*31+ch.charCodeAt(0))|0;return H};
+CORE.sendMark=txt=>{const w=want;want=null;if(!w)return ()=>{};const P0=p(),v=hash(sig(P0));let done=0;
+ return name=>{if(done)return;if(p()!==P0||hash(sig(p()))!==v){toast('⚠️ العمل أو اللقطات اتغيرت بعد تجهيز الأمر. اتقفل من غير تسجيل، جهّز الأمر تاني',6000);return}
+  done=1;P0.pend={fn:w.fn,k:w.k,v,w:name||'',tail:String(txt).trim().slice(-120)};st.save();bar()}};
 
 /* الزرار العائم */
 function bar(){const P=p();let d=document.getElementById('rpBar');
  if(!P.pend){if(d)d.remove();return}
  if(!d){d=document.createElement('div');d.id='rpBar';d.style.cssText='position:fixed;right:10px;bottom:14px;z-index:49;display:flex;gap:4px;box-shadow:0 2px 10px #0008;border-radius:22px';document.body.appendChild(d)}
- d.innerHTML=`<button class="b g" data-rp="paste" style="margin:0;border-radius:22px;padding:10px 16px">📥 الصق ونفّذ: ${NAMES[P.pend.fn]}</button><button class="b" data-rp="x" style="margin:0;border-radius:22px" title="إخفاء">✕</button>`}
+ d.innerHTML=`<button class="b g" data-rp="paste" style="margin:0;border-radius:22px;padding:10px 16px">📥 الصق ونفّذ: ${NAMES[P.pend.fn]}${P.pend.w?' («'+esc(P.pend.w)+'»)':''}</button><button class="b" data-rp="x" style="margin:0;border-radius:22px" title="إخفاء">✕</button>`}
 const _render=render;render=function(){_render();bar()};
 
 function sheet(html){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
@@ -64,6 +70,7 @@ function review(fn,k,t){
   const f={ideas:'idea',write:'script',epSum:'epSum'}[fn];
   if((P[f]||'').trim())info.push('الخانة فيها كلام وهيتبدّل، والقديم بيتحفظ في السجل 🕘');
  }
+ if(fn==='fix'&&P.pend&&P.pend.fn==='fix'&&P.pend.v!==undefined&&P.pend.v!==hash(sig(P)))warn.push('اللقطات اتغيرت بعد ما بعت الأمر. راجع الرد قبل ما تعتمده.');
  if(t.length<30){warn.push('الرد قصير جدًا، يمكن اتقطع.');}
  if(/^\s*\|?\s*:?-{3,}/m.test(t)||/^\|.+\|\s*$/m.test(t))warn.push('فيه جدول (خطوط |)، ويمكن يبوّظ القراءة. اطلب من الذكاء رد بدون جداول.');
  if(/(لا أستطيع|لا يمكنني|آسف|I can[’']?t|I'm sorry|cannot assist)/i.test(t.slice(0,200)))warn.push('بداية الرد شكلها اعتذار أو رفض مش محتوى.');
@@ -131,7 +138,7 @@ ${ch.map(([k,l])=>'- '+l+': كانت «'+String(o[k]??'').trim()+'» وبقت «
 ${PR.ctx()}${(P.script||'').trim()?'السيناريو الأصلي:\n"""\n'+P.script.trim()+'\n"""\n\n':''}
 كل اللقطات (بعد التعديل):
 ${all}`;
- want={fn:'fix',k:i};CORE.send(txt);setTimeout(()=>toast('ابعته لـ ChatGPT، وانسخ الرد، وارجع اضغط «📥 الصق ونفّذ»',6000),900)},true);
+ want={fn:'fix',k:i};CORE.toGPT(txt);setTimeout(()=>toast('ابعته لـ ChatGPT، وانسخ الرد، وارجع اضغط «📥 الصق ونفّذ»',6000),900)},true);
 
 function applyFix(t){const P=p(),sc=(t.match(/===\s*السيناريو\s*===([\s\S]*?)===\s*نهاية\s*===/)||[])[1];if(sc)t=t.replace(/===\s*السيناريو\s*===[\s\S]*?===\s*نهاية\s*===/,'');const re=new RegExp(HDR.source,'gim'),idx=[];let m;while((m=re.exec(t)))idx.push([m.index,m[0]]);
  const L=idx.map(([a,h],k)=>{const n=+((h.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/)||[0])[0]);return [n,parseShots(t.slice(a,(idx[k+1]||[t.length])[0]))[0]]}).filter(([n,x])=>x&&n>=1&&n<=P.shots.length);
