@@ -69,40 +69,52 @@ CORE.gptNorm=n=>String(n||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace
 CORE.gptWorks=()=>{try{const a=JSON.parse(localStorage.getItem(CORE.GPTW)||'[]');return Array.isArray(a)?a.filter(w=>w&&w.id&&w.name):[]}catch(e){return[]}};
 CORE.gptFind=n=>CORE.gptWorks().find(w=>CORE.gptNorm(w.name)===CORE.gptNorm(n));
 CORE.gptChat=u=>{u=CORE.gptValid(u);return /\/c\/[^\/?#]+/.test(u)?u:''};
+/* سجل سليم = قايمة، ولكل عمل معرف واسم غير مكررين، ورابط محادثة أو فاضي. غير كده null */
+CORE.gptList=raw=>{try{const a=JSON.parse(raw),I=new Set(),N=new Set();if(!Array.isArray(a))return null;
+ for(const w of a){if(!w||typeof w.id!=='string'||!w.id||typeof w.name!=='string'||!CORE.gptNorm(w.name)||typeof w.url!=='string'||w.url&&!CORE.gptChat(w.url)||I.has(w.id)||N.has(CORE.gptNorm(w.name)))return null;I.add(w.id);N.add(CORE.gptNorm(w.name))}return a}catch(e){return null}};
+/* الاسترجاع بيضيف على الموجود: أعمال الجهاز وروابطها ما تتمسحش، والمختلف بيتقال باسمه */
+CORE.gptMerge=raw=>{const L=CORE.gptWorks(),kept=[];for(const w of CORE.gptList(raw)||[]){const x=L.find(y=>CORE.gptNorm(y.name)===CORE.gptNorm(w.name));
+ if(!x)L.push(L.some(y=>y.id===w.id)?Object.assign({},w,{id:w.id+'-r'}):w);else if(!x.url)x.url=w.url;else if(w.url&&w.url!==x.url)kept.push(x.name)}return{v:JSON.stringify(L),kept}};
+/* null = ما اتحفظش */
 CORE.gptSaveWork=(name,url)=>{const L=CORE.gptWorks(),k=CORE.gptNorm(name);let w=L.find(x=>CORE.gptNorm(x.name)===k);
  if(!w){w={id:'gw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name).replace(/\s+/g,' ').trim(),url:''};L.push(w)}
- if(url)w.url=url;try{localStorage.setItem(CORE.GPTW,JSON.stringify(L))}catch(e){CORE.toast('⚠️ اسم العمل ما اتحفظش: المساحة مليانة',5000)}return w};
+ if(url)w.url=url;try{const old=localStorage.getItem(CORE.GPTW);if(old&&!CORE.gptList(old))localStorage.setItem(CORE.GPTW+'_bad',old);localStorage.setItem(CORE.GPTW,JSON.stringify(L))}catch(e){return null}return w};
 CORE.gptSheet=function(txt,files,other){const main=CORE.gptUrl();let o=$('gptSheet');if(o)o.remove();o=document.createElement('div');o.id='gptSheet';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000b;display:flex;align-items:flex-end';
- const b='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px;text-align:center;text-decoration:none',i='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:15px',n=files.length;
+ const b='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font-weight:700;font-family:inherit;font-size:15px;text-align:center;text-decoration:none',i='display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:15px',n=files.length,kinds=Object.entries(files.reduce((m,f)=>{const k=/^image/.test(f.type)?'صور':/^video/.test(f.type)?'فيديو':/^audio/.test(f.type)?'صوت':'ملفات';m[k]=(m[k]||0)+1;return m},{})).map(x=>x[1]+' '+x[0]).join('، ');
  o.innerHTML=`<div style="background:#0f172a;border:1px solid #10b981;border-radius:16px 16px 0 0;width:100%;max-height:90vh;overflow:auto;padding:14px;color:#fff"><b>🎓 معلّم الاستوديو</b>
  <input data-w list="gptList" autocomplete="off" placeholder="اسم العمل" aria-label="اسم العمل" style="${i}"><datalist id="gptList"></datalist>
  <div data-st style="font-size:13px;color:#94a3b8;margin-top:6px"></div>
  <input data-u type="url" dir="ltr" placeholder="رابط محادثة العمل (بعد ما تنشئها)" aria-label="رابط محادثة العمل" style="${i};display:none">
- <button data-g="edit" style="${b};display:none">✏️ غيّر رابط المحادثة</button>
- ${n?`<button data-g="save" style="${b}">💾 ① احفظ ${n} صورة</button>`:''}<button data-g="send" style="${b};border:0;background:#10b981;color:#04130d">${n?'② ':''}📤 إرسال إلى معلّم الاستوديو</button><a data-g="link" target="_blank" rel="noopener" style="${b};display:none">افتح المحادثة</a>${txt?`<button data-g="copy" style="${b}">📋 انسخ الأمر تاني</button>`:''}<button data-g="other" style="${b}">📤 تطبيق تاني</button><button data-g="x" style="${b};border-color:#334155;background:#1e293b">إغلاق</button></div>`;
+ <button data-g="keep" style="${b};display:none">🔗 احفظ رابط المحادثة</button><button data-g="edit" style="${b};display:none">✏️ غيّر رابط المحادثة</button>
+ ${n?`<div style="font-size:13px;color:#fcd34d;margin-top:8px">📎 ${n} مرفق (${kinds}). مش بيترفعوا لوحدهم: احفظهم، وبعدين ارفعهم في المحادثة بالترتيب.</div>`:''}
+ ${n?`<button data-g="save" style="${b}">💾 ① احفظ ${n} مرفق</button>`:''}<button data-g="send" style="${b};border:0;background:#10b981;color:#04130d">${n?'② ':''}📤 إرسال إلى معلّم الاستوديو</button><a data-g="link" target="_blank" rel="noopener" style="${b};display:none">افتح المحادثة</a>${txt?`<button data-g="copy" style="${b}">📋 انسخ الأمر تاني</button>`:''}<button data-g="other" style="${b}">📤 تطبيق تاني</button><button data-g="x" style="${b};border-color:#334155;background:#1e293b">إغلاق</button></div>`;
  const q=s=>o.querySelector(s),W=q('[data-w]'),U=q('[data-u]'),E=q('[data-g="edit"]'),S=q('[data-st]'),A=q('a');
+ const K=q('[data-g="keep"]');let busy=0;
  CORE.gptWorks().forEach(w=>{const p=document.createElement('option');p.value=w.name;q('datalist').appendChild(p)});
  const show=()=>{const name=W.value.trim(),w=name&&CORE.gptFind(name);A.style.display='none';U.value='';
-  U.style.display=name&&!(w&&w.url)?'block':'none';E.style.display=w&&w.url?'block':'none';
+  U.style.display=K.style.display=name&&!(w&&w.url)?'block':'none';E.style.display=w&&w.url?'block':'none';
   S.textContent=!name?'اكتب اسم العمل':w?(w.url?'✅ «'+w.name+'»: هتتفتح محادثته':'«'+w.name+'» من غير محادثة: هيتفتح المشروع'):'🆕 عمل جديد: هيتفتح المشروع، اعمل فيه محادثة والصق رابطها هنا'};
  W.oninput=show;show();
  const keep=()=>{const name=W.value.trim();if(!name){CORE.toast('اكتب اسم العمل الأول');W.focus();return null}
-  const raw=U.value.trim(),u=raw&&CORE.gptChat(raw);if(raw&&!u){CORE.toast('⚠️ ده مش رابط محادثة. لازم يكون فيه /c/',5000);return null}return CORE.gptSaveWork(name,u)};
- U.onchange=()=>{if(U.value.trim()&&keep()){CORE.toast('✓ رابط المحادثة اتحفظ');show()}};
+  const raw=U.value.trim(),u=raw&&CORE.gptChat(raw);if(raw&&!u){CORE.toast('⚠️ ده مش رابط محادثة. لازم يكون فيه /c/',5000);return null}
+  const w=CORE.gptSaveWork(name,u);if(w)return w;
+  return confirm('⚠️ العمل ما اتحفظش (مساحة الموبايل مليانة غالبًا).\nتكمّل المرة دي من غير حفظ؟')?{name,url:u||(CORE.gptFind(name)||{}).url||'',unsaved:1}:null};
  o.onclick=async e=>{const t=e.target.closest('[data-g]');if(!t){if(e.target===o)o.remove();return}const k=t.dataset.g;
   if(k==='link')return;
   if(k==='x')return o.remove();
   if(k==='other'){o.remove();return other()}
   if(k==='copy')return void CORE.copy(txt,'اتنسخ الأمر ✓');
-  if(k==='edit'){U.value=CORE.gptFind(W.value).url;U.style.display='block';E.style.display='none';U.focus();return}
-  if(k==='save'){let c=0;for(const f of files){const h=URL.createObjectURL(f),a=document.createElement('a');a.href=h;a.download=String(++c).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(h),60000);await new Promise(r=>setTimeout(r,450))}CORE.toast('اتحفظت '+c+' صورة في التنزيلات ✓',4000);return}
+  if(k==='edit'){U.value=CORE.gptFind(W.value).url;U.style.display=K.style.display='block';E.style.display='none';U.focus();return}
+  if(k==='keep'){if(!U.value.trim())return CORE.toast('الصق رابط المحادثة الأول');const w=keep();if(w&&!w.unsaved){CORE.toast('✓ رابط المحادثة اتحفظ');show()}return}
+  if(busy)return;busy=1;t.disabled=true;try{
+  if(k==='save'){let c=0;for(const f of files){const h=URL.createObjectURL(f),a=document.createElement('a');a.href=h;a.download=String(++c).padStart(2,'0')+'-'+f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(h),60000);await new Promise(r=>setTimeout(r,450))}CORE.toast('اتحفظ '+c+' مرفق في التنزيلات ✓',4000);return}
   const w=keep();if(!w)return;const u=w.url||main;A.href=u;A.textContent=w.url?'افتح محادثة «'+w.name+'»':'افتح المشروع';
   const ok=txt?await CORE.copy(txt,'اتنسخ الأمر ✓'):true;
   if(ok&&CORE.gptGo(u)){if(w.url&&!n)o.remove();else{show();A.href=u;A.style.display='block'}return}
-  A.style.display='block'};
+  A.style.display='block'}finally{busy=0;t.disabled=false}};
  document.body.appendChild(o);W.focus()};
 /* من غير رابط مشروع: السلوك القديم. معاه: نافذة اسم العمل */
-CORE.toGPT=async function(txt,files,other){files=(files||[]).filter(Boolean).slice(0,10);
+CORE.toGPT=async function(txt,files,other){files=(files||[]).filter(Boolean);
  other=other||(()=>files.length?CORE.sendFiles(txt,files):CORE.send(txt));
  if(!CORE.gptUrl())return other();CORE.gptSheet(txt,files,other)};
 /* مشاركة: الأمر الطويل بيتنسخ الأول وتفتح قايمة المشاركة بنص قصير (زي الاستوديو القديم) */
@@ -1008,7 +1020,7 @@ C.extCount=async(n,s)=>{const d=await extOpen(n,s);if(!d)return 0;try{return awa
 /* كلام صريح عن اللي مش جوه النسخة */
 C.backupLeft=(d,withMedia)=>{const o=[];if(!withMedia){if(d.big.length)o.push(d.big.length+' ملف كبير (فيديو أو صوت)');if(d.left)o.push(d.left+' ملف مونتاج')}for(const m of d.missing||[])o.push('«'+m+'» (مش موجود على الجهاز)');if(d.man&&d.man.workFiles)o.push(d.man.workFiles+' ملف في «ملفات العمل» (بتترفع من صفحتها)');return o};
 /* الرد بيقول الحقيقة: ok = اللي اتحفظ فعلًا، bad = أسماء اللي ما اتحفظش */
-const NMK=k=>({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
+const NMK=k=>k===CORE.GPTW?'أعمال معلّم الاستوديو':({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
 const BIGK=/^hs_(film|ad|song|doc|montage|content|lib)$/;
 /* شكل كل نوع: العمل كائن، ولقطاته ووسائطه قوايم */
 const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o),shape=(k,o)=>/^hs_hist_/.test(k)?Array.isArray(o)||isO(o)&&(o.list===undefined||Array.isArray(o.list)):isO(o)&&(!BIGK.test(k)||(k==='hs_lib'?['chars','places','props','frames']:['shots','media','clips']).every(q=>o[q]==null||Array.isArray(o[q])))&&(k!=='hs_adm'||isO(o.P)&&Array.isArray(o.P.scenes))&&(!Array.isArray(o.shots)||o.shots.every(isO));
@@ -1019,7 +1031,7 @@ C.backupCheck=function(d){const R={err:'',bad:[],skip:new Set(),n:0};if(!d||type
  /* إصدار 4: كل عنصر لازم ببصمته. من غيرها دي مش نسخة سليمة. النسخ الأقدم ليها طريق لوحدها بتحذير */
  if(V4&&(!d.sums||typeof d.sums!=='object'||typeof d.extN!=='number'||!Array.isArray(d.ext)||!Array.isArray(d.assets)||d.assets.some(x=>!x||typeof x.k!=='string'||typeof x.sz!=='number'||!/^(in|drive|out)$/.test(x.at)||x.at!=='out'&&!x.h)||Object.keys(d.keys).some(k=>typeof d.sums[k]!=='string')||d.ext.some(x=>x&&typeof x.h!=='string')||(d.media||[]).concat(d.extFiles||[]).some(x=>!x||!x.fid||typeof x.sz!=='number'||!x.h))){R.err='النسخة ناقصة بصمات التحقق، ومش هقدر أتأكد إنها سليمة';return R}
  R.old=!V4;
- for(const [k,v] of Object.entries(d.keys)){/* قفل أو حالة تشغيل: عمرها ما تترجع */if(!keyOk(k)){R.skip.add(k);continue}let ok=typeof v==='string'&&(!d.sums||d.sums[k]===hash(v));if(ok&&(BIGK.test(k)||/^hs_(hist_|ebda3$|series$|adm$|workflow$|misc$)/.test(k)))try{ok=shape(k,JSON.parse(v))}catch(e){ok=false}if(ok)R.n++;else no(k,NMK(k))}
+ for(const [k,v] of Object.entries(d.keys)){/* قفل أو حالة تشغيل: عمرها ما تترجع */if(!keyOk(k)){R.skip.add(k);continue}let ok=typeof v==='string'&&(!d.sums||d.sums[k]===hash(v));if(ok&&(BIGK.test(k)||/^hs_(hist_|ebda3$|series$|adm$|workflow$|misc$)/.test(k)))try{ok=shape(k,JSON.parse(v))}catch(e){ok=false}if(ok&&k===CORE.GPTW)ok=!!CORE.gptList(v);if(ok)R.n++;else no(k,NMK(k))}
  if(d.sums)for(const k in d.sums)if(!(k in d.keys))no(k,NMK(k));
  for(const x of d.ext||[]){if(!x||!x.k||!extOk(x)){no(x&&x.k?'ext:'+x.k:'?','ملفات مش معروفة');continue}if(AUD.test(x.k)&&!(x.v&&x.v.b&&typeof x.v.b.__ab==='string'))no('ext:'+x.k,x.k==='aud_voice'?'التعليق الصوتي':x.k==='aud_music'?'الموسيقى':'مؤثر صوتي')}
  if(d.extN!==undefined&&(d.ext||[]).length<d.extN&&!V4)no('?','ملفات ناقصة من النسخة');
@@ -1079,13 +1091,13 @@ C.preInfo=async()=>{try{const m=await U.get('meta');return m&&m.st==='done'?m.ts
 C.preUndo=()=>G.alone(async()=>{try{return await G.undoIn()}catch(e){e.stuck=1;throw e}});
 const NOROOM='مفيش مساحة تكفي الاسترجاع. كل حاجة رجعت زي ما كانت، ومفيش شغل اتلمس';
 const write=async(d,Z)=>{const R={ok:0,bad:Z.bad.slice(),warn:Z.warn,miss:Z.miss||[]},K=Object.entries(d.keys).filter(([k])=>!Z.skip.has(k)),must=x=>{if(!x)throw new Error('room')};CORE.fly.clear();
- for(const [k,v] of K){const big=BIGK.test(k)||/^hs_hist_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_hist_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
+ for(let [k,v] of K){if(k===CORE.GPTW){const m=CORE.gptMerge(v);v=m.v;R.kept=m.kept}const big=BIGK.test(k)||/^hs_hist_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_hist_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
  /* المسترجع أحدث من أي نسخة طوارئ في الماكينة */if(K.some(([k])=>k==='hs_adm'))G.set('hs_adm_ts',String(Date.now()));
  R.media=0;for(const x of Z.put){must(x.idb?await rput('hs_db','kv',x.idb,x.v):await rput(x.n,x.s,x.k,x.v));if(x.idb)R.media++;else R.ok++}return R};
 C.backupApply=async function(d,files,Z){Z=Z||await C.backupStage(d,files);if(Z.err)throw new Error(Z.err);return G.alone(async()=>{if(!await C.preSave(d,Z))throw new Error('مفيش مساحة لنسخة التراجع، فما لمستش أي حاجة. فضّي مساحة وجرّب تاني');
   await U.stamp('run');let R;try{R=await write(d,Z)}catch(e){C.log('restore',e);try{await G.undoIn()}catch(x){x.stuck=1;throw x}throw new Error(NOROOM)}await U.stamp('done');G.stampGen();return R})};
 try{if(sessionStorage.getItem('hs_undone')&&!G.frozen){sessionStorage.removeItem('hs_undone');setTimeout(()=>C.toast('↩️ الاسترجاع اتقطع في نصه، فرجّعت شغلك زي ما كان بالظبط',8000),800)}}catch(e){}
-C.backupMsg=r=>(r.miss&&r.miss.length&&!r.bad.length&&!r.failed?'⚠️ اترجع '+r.ok+' عنصر، بس النسخة ناقصة: '+r.miss.join('، ')+'.':r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما رجعتش (تالفة في النسخة أو مفيش مساحة)، واللي عندك منها فضل زي ما هو: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')')+(r.warn&&r.warn.length?'\nرجع زي ما كان في النسخة بالظبط، بس مش بيتفتح على الجهاز ده: '+r.warn.join('، ')+'.':'');
+C.backupMsg=r=>(r.kept&&r.kept.length?'ℹ️ رابط المحادثة على الجهاز ده فضل زي ما هو (مختلف عن النسخة) في: '+r.kept.join('، ')+'.\n':'')+(r.miss&&r.miss.length&&!r.bad.length&&!r.failed?'⚠️ اترجع '+r.ok+' عنصر، بس النسخة ناقصة: '+r.miss.join('، ')+'.':r.bad.length||r.failed?'⚠️ اترجع '+r.ok+' عنصر، وفيه حاجات ما رجعتش (تالفة في النسخة أو مفيش مساحة)، واللي عندك منها فضل زي ما هو: '+r.bad.concat(r.failed?[r.failed+' ملف مونتاج/فيديو']:[]).join('، ')+'.':'اترجعت ✓ ('+r.ok+' عنصر'+(r.media?' + '+r.media+' ملف':'')+')')+(r.warn&&r.warn.length?'\nرجع زي ما كان في النسخة بالظبط، بس مش بيتفتح على الجهاز ده: '+r.warn.join('، ')+'.':'');
 /* النسخة الناقصة بتتقال باسم الناقص */C.missTxt=Z=>Z.miss&&Z.miss.length?'⚠️ النسخة دي مش كاملة. الأعمال محتاجة ملفات مش جواها: '+Z.miss.slice(0,12).join('، ')+(Z.miss.length>12?' و'+(Z.miss.length-12)+' كمان':'')+'.\n':'';
 C.OLDBK='⚠️ دي نسخة من إصدار قديم من غير بصمات كاملة، فمش هقدر أتأكد إن كل حاجة فيها سليمة.';
 /* رفع: كل الشغل + (اختياري) ملفات المونتاج */
