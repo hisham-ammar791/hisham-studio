@@ -74,7 +74,7 @@ CORE.gptList=raw=>{try{const a=JSON.parse(raw),I=new Set(),N=new Set();if(!Array
  for(const w of a){if(!w||typeof w.id!=='string'||!w.id||typeof w.name!=='string'||!CORE.gptNorm(w.name)||typeof w.url!=='string'||w.url&&!CORE.gptChat(w.url)||I.has(w.id)||N.has(CORE.gptNorm(w.name)))return null;I.add(w.id);N.add(CORE.gptNorm(w.name))}return a}catch(e){return null}};
 /* الاسترجاع بيضيف على الموجود: أعمال الجهاز وروابطها ما تتمسحش، والمختلف بيتقال باسمه */
 CORE.gptMerge=raw=>{const L=CORE.gptWorks(),kept=[];for(const w of CORE.gptList(raw)||[]){const x=L.find(y=>CORE.gptNorm(y.name)===CORE.gptNorm(w.name));
- if(!x)L.push(L.some(y=>y.id===w.id)?Object.assign({},w,{id:w.id+'-r'}):w);else if(!x.url)x.url=w.url;else if(w.url&&w.url!==x.url)kept.push(x.name)}return{v:JSON.stringify(L),kept}};
+ if(!x){let id=w.id,n=1;while(L.some(y=>y.id===id))id=w.id+'-r'+n++;L.push(Object.assign({},w,{id}))}else if(!x.url)x.url=w.url;else if(w.url&&w.url!==x.url)kept.push(x.name)}return{v:JSON.stringify(L),kept}};
 /* null = ما اتحفظش */
 CORE.gptSaveWork=(name,url)=>{const L=CORE.gptWorks(),k=CORE.gptNorm(name);let w=L.find(x=>CORE.gptNorm(x.name)===k);
  if(!w){w={id:'gw'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name).replace(/\s+/g,' ').trim(),url:''};L.push(w)}
