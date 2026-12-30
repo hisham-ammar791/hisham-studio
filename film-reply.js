@@ -16,13 +16,14 @@ const _s2=s2;s2=function(){const P=p(),h=_s2();if(P.shots.length)return h;
 /* نفتكر آخر أمر اتبعت عشان الرد يروح مكانه */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');want=null;if(!b||!b.dataset.a.endsWith('!'))return;
  const [fn,arg]=b.dataset.a.slice(0,-1).split(':');if(NAMES[fn])want={fn,k:+arg||0}},true);
-const _send=CORE.send;CORE.send=function(txt){if(want){p().pend={fn:want.fn,k:want.k,tail:String(txt).trim().slice(-120)};want=null;st.save();bar()}return _send(txt)};
+/* الطلب المعلق بيتسجل بس لما الإرسال يتأكد (مش لو قفلت النافذة) */
+CORE.sendMark=txt=>{const w=want;want=null;let done=0;return name=>{if(!w||done)return;done=1;p().pend={fn:w.fn,k:w.k,w:name||'',tail:String(txt).trim().slice(-120)};st.save();bar()}};
 
 /* الزرار العائم */
 function bar(){const P=p();let d=document.getElementById('rpBar');
  if(!P.pend){if(d)d.remove();return}
  if(!d){d=document.createElement('div');d.id='rpBar';d.style.cssText='position:fixed;right:10px;bottom:14px;z-index:49;display:flex;gap:4px;box-shadow:0 2px 10px #0008;border-radius:22px';document.body.appendChild(d)}
- d.innerHTML=`<button class="b g" data-rp="paste" style="margin:0;border-radius:22px;padding:10px 16px">📥 الصق ونفّذ: ${NAMES[P.pend.fn]}</button><button class="b" data-rp="x" style="margin:0;border-radius:22px" title="إخفاء">✕</button>`}
+ d.innerHTML=`<button class="b g" data-rp="paste" style="margin:0;border-radius:22px;padding:10px 16px">📥 الصق ونفّذ: ${NAMES[P.pend.fn]}${P.pend.w?' («'+esc(P.pend.w)+'»)':''}</button><button class="b" data-rp="x" style="margin:0;border-radius:22px" title="إخفاء">✕</button>`}
 const _render=render;render=function(){_render();bar()};
 
 function sheet(html){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';

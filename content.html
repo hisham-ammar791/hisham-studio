@@ -197,7 +197,9 @@ const useAs=()=>{const a=assets(),P=p();return {logo:a.logo&&P.useLogo&&cMode()=
 const attachTxt=()=>{const u=useAs();return (u.logo?'\nThe client\'s LOGO is attached as an image: integrate it into the slide design as a professional brand lockup, not as a pasted sticker. Keep the logo artwork itself unchanged (do not redraw, recolor, distort, crop or translate it), but build the design around it: put it inside the header system aligned with the title bar (same height band, same margin and corner radius as the title bar), on a clean badge or container that uses the brand colors and matches the design style; if the logo has a solid background, make the container the same color so there is no visible rectangle; if its background is plain and easy to remove, knock it out so it sits directly on the design. Same position, size and spacing on every slide. Never cover the text or the faces, and never let it float on the photo with a mismatched box.':'')+(u.refs.length?'\nReference photo(s) of the client\'s real product/place are attached: keep the product/place look faithful to them (shape, colors, packaging, label).':'')};
 async function attachFiles(all){const a0=assets(),u=all?{logo:a0.logo,refs:a0.refs}:useAs(),ks=(u.logo?['logo']:[]).concat(u.refs),out=[];for(const k of ks){const b=await IMG.get(aId(k));if(b)out.push(new File([b],(k==='logo'?'logo':'ref-'+(out.length))+'.'+(/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':'jpg'),{type:b.type||'image/jpeg'}))}return out}
 const RAWC=(t,m)=>window.HSROLE?HSROLE.raw(()=>CORE.copy(t,m)):CORE.copy(t,m);
-async function sendWith(t,all){const fs=await attachFiles(all);if(!fs.length)return CORE.send(t);{const m=await CORE.pkgAsk(fs.length);if(!m)return;if(m==='web')return CORE.pkgWeb(t,fs)}await CORE.copy(t,'اتنسخ الأمر ✓ (لو النص ما اتلصقش لوحده الصقه)');
+async function sendWith(t,all){const fs=await attachFiles(all);if(!fs.length)return CORE.send(t);if(CORE.gptUrl())return CORE.toGPT(t,fs,()=>oldWith(t,fs));return oldWith(t,fs)}
+async function shareOld(t,fs){await CORE.copy(t,'اتنسخ الأمر ✓');try{if(fs.length&&navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs,text:t.length<=6000?t:'الصق الأمر هنا (اتنسخ)'});return}}catch(x){if(x&&x.name==='AbortError')return}toast('ارفق الصور بإيدك في التطبيق والصق الأمر',5000)}
+async function oldWith(t,fs){{const m=await CORE.pkgAsk(fs.length);if(!m)return;if(m==='web')return CORE.pkgWeb(t,fs)}await CORE.copy(t,'اتنسخ الأمر ✓ (لو النص ما اتلصقش لوحده الصقه)');
  try{if(navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs,text:t.length<=6000?t:'الصق الأمر هنا (اتنسخ)'});return}}catch(x){if(x&&x.name==='AbortError')return}
  toast('الموبايل ده مش بيبعت صور مع نص؛ ارفق اللوجو والصور بإيدك في التطبيق',5000)}
 const LAYREQ='';
@@ -760,19 +762,21 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='sPos'&&s){s.pos=s.pos==='top'?'bottom':s.pos==='bottom'?'':'top';st.save();toast('⏳ بركّب…');try{await composeSave(i);toast('🎞️ اتركّب ✓')}catch(x){toast('⚠️ '+(x&&x.message||''),4000)}render();return}
  if(a==='sComp'&&s){toast('⏳ بركّب…');try{await composeSave(i);toast('🎞️ اتركّب ✓');render()}catch(x){toast('⚠️ '+(x&&x.message||'مش قادر أركّب'),4000)}return}
  if(a==='compAll'){toast('⏳ بركّب '+P.slides.filter(x=>x.pic).length+' سلايد…');try{for(let j=0;j<P.slides.length;j++)if(P.slides[j].pic)await composeSave(j);toast('🎞️ اتركّبوا كلهم ✓');render()}catch(x){toast('⚠️ '+(x&&x.message||'مش قادر أركّب'),4000)}return}
- if(a==='sFix'&&s){const t=postFixCompose([],i),b=await IMG.get(sid(s)),fs=b?[new File([b],'slide-'+(i+1)+'.jpg',{type:'image/jpeg'})]:[],ex=await attachFiles();await CORE.copy(t,'اتنسخ أمر إصلاح السلايد '+(i+1)+' ✓');try{const all=fs.concat(ex);if(all.length&&navigator.canShare&&navigator.canShare({files:all})){await navigator.share({files:all,text:t.length<=6000?t:'الصق الأمر هنا (اتنسخ)'});return}}catch(x){if(x&&x.name==='AbortError')return}toast('ارفق الصورة بإيدك في التطبيق والصق الأمر',5000);return}
+ if(a==='sFix'&&s){const t=postFixCompose([],i),b=await IMG.get(sid(s)),fs=b?[new File([b],'slide-'+(i+1)+'.jpg',{type:'image/jpeg'})]:[],ex=await attachFiles();if(CORE.gptUrl()){CORE.toGPT(t,fs.concat(ex),()=>shareOld(t,fs.concat(ex)));return}await CORE.copy(t,'اتنسخ أمر إصلاح السلايد '+(i+1)+' ✓');try{const all=fs.concat(ex);if(all.length&&navigator.canShare&&navigator.canShare({files:all})){await navigator.share({files:all,text:t.length<=6000?t:'الصق الأمر هنا (اتنسخ)'});return}}catch(x){if(x&&x.name==='AbortError')return}toast('ارفق الصورة بإيدك في التطبيق والصق الأمر',5000);return}
  if(a==='sPicDel'&&s){if(confirm('تشيل صورة السلايد '+(i+1)+'؟')){IMG.del(sid(s));IMG.del(sid(s)+':f');s.fin=false;s.pic=false;st.save();render()}return}
  if(a==='sDone'&&s){s.done=!s.done;st.save();render();return}
  if(a==='sDel'&&s){if(confirm('تمسح السلايد '+(i+1)+'؟')){st.snap('قبل حذف سلايد',true);P.slides.splice(i,1);st.save();render()}return}
  if(a==='postFixCp'){CORE.copy(postFix(P.slides.map((s,j)=>j+1)),'اتنسخ أمر الإصلاح الشامل ✓ ارفق الصور بإيدك في التطبيق');return}
  if(a==='postFix'){const l=P.slides.filter(x=>x.pic);if(!l.length){toast('ارفع صور السلايدات الأول');return}
   const bl=await Promise.all(l.map(x=>IMG.get(x.id))),files=[];bl.forEach((b,j)=>{if(b)files.push(new File([b],'slide-'+(P.slides.indexOf(l[j])+1)+'.jpg',{type:'image/jpeg'}))});
-  const t=postFix(l.map(x=>P.slides.indexOf(x)+1));await CORE.copy(t,'اتنسخ أمر الإصلاح ✓ (لو ما اتلصقش لوحده الصقه)');
+  const t=postFix(l.map(x=>P.slides.indexOf(x)+1));if(CORE.gptUrl()){const x=files.concat(await attachFiles());CORE.toGPT(t,x,()=>shareOld(t,x));return}
+  await CORE.copy(t,'اتنسخ أمر الإصلاح ✓ (لو ما اتلصقش لوحده الصقه)');
   const ex=await attachFiles();try{const all=files.concat(ex);if(all.length&&navigator.canShare&&navigator.canShare({files:all})){await navigator.share({files:all,text:t.length<=6000?t:'الصق الأمر هنا (اتنسخ)'});return}}catch(x){if(x&&x.name==='AbortError')return}
   toast('ارفق صور السلايدات بإيدك في التطبيق والصق الأمر',5000);return}
  if(a==='postAI'){const l=P.slides.filter(x=>x.pic);if(!l.length){toast('ارفع صور السلايدات الأول');return}
   const bl=await Promise.all(l.map(x=>slideBlob(x))),files=[];bl.forEach((b,j)=>{if(b)files.push(new File([b],'slide-'+(P.slides.indexOf(l[j])+1)+'.jpg',{type:'image/jpeg'}))});
-  const t=postReview(l.map(x=>P.slides.indexOf(x)+1));await CORE.copy(t,'اتنسخ أمر المراجعة ✓ (لو ما اتلصقش لوحده الصقه)');
+  const t=postReview(l.map(x=>P.slides.indexOf(x)+1));if(CORE.gptUrl()){CORE.toGPT(t,files,()=>shareOld(t,files));return}
+  await CORE.copy(t,'اتنسخ أمر المراجعة ✓ (لو ما اتلصقش لوحده الصقه)');
   try{if(files.length&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:t.length<=6000?t:'الصق الأمر هنا (اتنسخ)'});return}}catch(x){if(x&&x.name==='AbortError')return}
   toast('ارفق صور السلايدات بإيدك في التطبيق والصق الأمر',5000);return}
  if(a==='postShare'||a==='postDl'){const l=P.slides.filter(x=>x.pic);if(!l.length){toast('ارفع صور السلايدات الأول');return}

@@ -234,7 +234,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='lesson'){const t=prompt('اكتب الغلطة اللي حصلت في اللقطة '+(i+1)+' عشان الأوامر الجاية تتجنبها:');if(t)CORE.addLesson(t);return}
  if(a==='shotEn'){CORE.copy(PR.shotEn(i),'اتنسخ أمر الترجمة ✓ الصقه في أي تطبيق ذكاء');return}
  const send=a.endsWith('!');if(send)a=a.slice(0,-1);const [fn,arg]=a.split(':');if(!PR[fn])return;
- const txt=PR[fn](arg===undefined?undefined:+arg);if(!txt)return;st.snap('قبل '+fn);const en=['shotP','imgP'].includes(fn);if(send)(en?CORE.sendEn:CORE.send)(txt);else (en?CORE.copyEn:CORE.copy)(txt,'تم النسخ ✓')});
+ const txt=PR[fn](arg===undefined?undefined:+arg);if(!txt)return;st.snap('قبل '+fn);const en=['shotP','imgP'].includes(fn);if(send){if(fn==='shotP')CORE.sendEn(txt,CORE.sendAny);else (en?CORE.sendEn:CORE.send)(txt)}else (en?CORE.copyEn:CORE.copy)(txt,'تم النسخ ✓')});
 (()=>{let drag=null;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-gh]');if(!h)return;e.preventDefault();drag={from:+h.dataset.gh,to:+h.dataset.gh};h.closest('.gt').style.opacity='.5'});
 document.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest('.gt');document.querySelectorAll('.gt').forEach(x=>x.style.outline='');if(t){drag.to=+t.dataset.gi;t.style.outline='2px solid #38bdf8'}},{passive:false});

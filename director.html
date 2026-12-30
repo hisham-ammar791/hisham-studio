@@ -688,6 +688,7 @@ async function sendConv(which){if(!S['snap'+which]){toast(which==='A'?'صوّر 
  const files=[];try{const b=await (await fetch(url)).blob();files.push(new File([b],(which==='A'?'start':'end')+'-mannequins.jpg',{type:'image/jpeg'}))}catch(e){}
  for(const A of S['snap'+which].actors){const c=libChar(A);if(c&&c.img&&/^data:|^blob:|^https?:/.test(c.img)){try{const b=await (await fetch(c.img)).blob();files.push(new File([b],'ref-'+(A.name||'char').replace(/[^\p{L}\p{N}]+/gu,'_')+'.jpg',{type:b.type||'image/jpeg'}))}catch(e){}}}
  if(S.sketch&&S.sketch.mode==='img'&&hasSketch()){try{const b=await new Promise(r=>skc.toBlob(r,'image/jpeg',.85));if(b)files.push(new File([b],'layout-sketch.jpg',{type:'image/jpeg'}))}catch(e){}}
+ if(CORE.gptUrl())return CORE.toGPT(t,files,async()=>{try{await CORE.rawShare({files,text:t})}catch(e){}});
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
  CORE.shareImage(url,(which==='A'?'start':'end')+'-mannequins.jpg')}
 
@@ -2137,6 +2138,7 @@ function abSheet(blk,photo){let o=$('planSheet');if(o)o.remove();o=document.crea
   if(k==='up'){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;gemPhoto=URL.createObjectURL(f);abSheet(blk,gemPhoto);toast('✅ صورة المكان اتضافت')};inp.click();return}
   const w=k[1],i=w==='A'?0:1,txt=P[i];if(k[0]==='c'){await CORE.copy(txt,'اتنسخ برومبت '+w+' ✓');return}
   const fs=[];const f1=await urlFile(blk[i],'1-blockout-'+w+'.jpg');if(f1)fs.push(f1);if(photo){const f2=await urlFile(photo,'2-place-photo.jpg');if(f2)fs.push(f2)}
+  if(k[0]==='s'&&CORE.gptUrl()){CORE.toGPT(txt,fs,async()=>{try{await CORE.rawShare({files:fs,text:txt})}catch(_){}});return}
   if(k[0]==='s'&&navigator.canShare&&fs.length&&navigator.canShare({files:fs})){try{await navigator.share({files:fs,text:txt})}catch(_){}return}
   for(const f of fs){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
   if(k[0]==='s')await CORE.copy(txt,'الصور اتحفظت والبرومبت اتنسخ ✓');else toast('الصور اتحفظت ✓')}}
@@ -2148,6 +2150,7 @@ function planSheet(title,imgs,text,names){let o=$('planSheet');if(o)o.remove();o
  o.onclick=async e=>{const kb=e.target.closest('[data-k]');if(!kb){if(e.target===o)o.remove();return}const k=kb.dataset.k;
   if(k==='x')o.remove();else if(k==='copy')await CORE.copy(text,'اتنسخ ✓');
   else{const fs=[];for(let i=0;i<imgs.length;i++){const f=await urlFile(imgs[i],names[i]);if(f)fs.push(f)}
+   if(k==='share'&&CORE.gptUrl()){CORE.toGPT(text,fs,async()=>{try{await CORE.rawShare({files:fs,text})}catch(_){}});return}
    if(k==='share'&&navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs,text});return}catch(_){return}}
    for(const f of fs){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}if(k==='share'){await CORE.copy(text,'الصور اتحفظت والنص اتنسخ ✓')}else toast('الصور اتحفظت ✓')}}}
 $('planBtn').onclick=()=>{const cv=planDraw();planSheet('🗺️ المكان من فوق بالأبعاد',[cv.toDataURL('image/png')],planTxt(),['floor-plan.png'])};
