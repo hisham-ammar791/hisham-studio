@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro210';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro211';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1812,12 +1812,16 @@ C.hardShot=s=>{const cam=[s.cam,s.move].join(' '),t=[s.desc,s.act,s.move,s.start
  if(camMv&&/يدخل|يخرج|يمشي|بيمشي|يقترب من|يتقدم|يتحرك نحو|يتجه|رايح|walks|enters/i.test(t))return 'حد بيغيّر مكانه والكاميرا بتتحرك';return ''};
 /* 🧊 أمر Blender لـ Claude: وصف اللقطة، ولو متظبطة بالدمى بيروح ترتيبها بالأرقام */
 const BLC=['yellow','teal','red','blue','green','purple'],BLP=['idle','walk','run','talk','sit','crouch','guard','punch','push','stagger','fallen','shocked','handsup','hug','point'],r2=v=>+(+v||0).toFixed(2);
+/* لون المجسم زي لبس الشخصية الثابتة، والباقي من الألوان العامة */
+const BLFIX=[[/dr\s*\/?\s*h|د(كتور|\.)\s*(اتش|إتش|هشام)/i,'white'],[/فهيم/,'brown'],[/وفاء/,'pink']];
+C.blColors=n=>{let k=0;const used=[];return n.map(x=>{const f=BLFIX.find(r=>r[0].test(x));let c=f&&!used.includes(f[1])?f[1]:'';if(!c){while(used.includes(BLC[k])&&k<BLC.length-1)k++;c=BLC[k]}used.push(c);return c})};
+C.BLACT='Use the video only for camera movement, where each person stands, the order of who moves when, and timing. Never take body language, the nature of the movement, poses or faces from it. All performance and the way people move come from the text: natural living movement, breathing, blinking, head turns, hand gestures and reactions. Nobody freezes or looks like a statue.';
 C.blCast=(P,s)=>{let n=[];try{const o=s.dolls&&s.dolls.state&&JSON.parse(s.dolls.state);if(o)n=(o.snapA&&o.snapA.actors||o.actors).map(a=>a.name)}catch(e){}if(!n.length)try{n=C.shotCast(P,s).chars.map(c=>c.name)}catch(e){}return n.slice(0,6)};
 C.blSpec=function(P,s){let o=null;try{o=JSON.parse(s.dolls.state)}catch(e){}if(!o)return null;const A=o.snapA?o.snapA.actors:o.actors,B=o.snapB?o.snapB.actors:A,D=Math.max(2,+s.dur||4),notes=[];
  const pose=a=>{if(BLP.includes(a.pose)&&!(a.j&&Object.keys(a.j).length))return a.pose;notes.push(a.name+': '+(a.pose||'وضعية معدّلة'));return BLP.includes(a.pose)?a.pose:'idle'};
- const key=(a,t)=>({t,x:r2(a.x),y:r2(-a.z),face:Math.round(a.rot||0),pose:pose(a)}),cm=(c,t)=>({t,pos:[r2(c.tx+Math.sin(c.az*Math.PI/180)*c.d),r2(-(c.tz+Math.cos(c.az*Math.PI/180)*c.d)),r2(c.h)],look:[r2(c.tx),r2(-c.tz),r2(c.ty)],lens:c.lens});
+ const key=(a,t)=>({t,x:r2(a.x),y:r2(-a.z),face:Math.round(a.rot||0),pose:pose(a)}),col=C.blColors(A.slice(0,6).map(a=>a.name)),cm=(c,t)=>({t,pos:[r2(c.tx+Math.sin(c.az*Math.PI/180)*c.d),r2(-(c.tz+Math.cos(c.az*Math.PI/180)*c.d)),r2(c.h)],look:[r2(c.tx),r2(-c.tz),r2(c.ty)],lens:c.lens});
  /* كادر في النص عشان اللفّة تفضل قوس مش خط مستقيم */const mid=(a,b)=>{const m={};['h','d','lens','tx','ty','tz'].forEach(k=>m[k]=r2((a[k]+b[k])/2));m.az=a.az+(((b.az-a.az+540)%360+360)%360-180)/2;return m};
- const spec={dur:D,ratio:P.aspect||o.ratio||'9:16',place:['pharmacy','room','street'].includes(o.place)?o.place:'none',chars:A.slice(0,6).map((a,k)=>{const b=B.find(x=>x.id===a.id)||a,ks=[key(a,0)];if(b!==a&&o.snapB)ks.push(key(b,r2(D*.85)));return {name:a.name,color:BLC[k],height:r2(1.75*(a.h||1)),keys:ks}}),
+ const spec={dur:D,ratio:P.aspect||o.ratio||'9:16',place:['pharmacy','room','street'].includes(o.place)?o.place:'none',chars:A.slice(0,6).map((a,k)=>{const b=B.find(x=>x.id===a.id)||a,ks=[key(a,0)];if(b!==a&&o.snapB)ks.push(key(b,r2(D*.85)));return {name:a.name,color:col[k],height:r2(1.75*(a.h||1)),keys:ks}}),
   props:(o.props||[]).map(p=>({type:p.type,pos_xy:[r2(p.x),r2(-p.z)],rot:p.rot||0})),camera:[cm(o.cam,0)].concat(o.move==='path'&&o.camB?[cm(mid(o.cam,o.camB),r2(D/2)),cm(o.camB,D)]:[])};
  return {spec,move:o.move,notes:[...new Set(notes)]}};
 C.blCmd=function(P,i){const s=P.shots[i],lb=window.__slbl?window.__slbl(i):i+1,n=C.blCast(P,s),b=C.blSpec(P,s),mv=(C.DMOVES.find(x=>x[0]===s.dmove)||[])[1],L=[];
@@ -1828,13 +1832,19 @@ C.blCmd=function(P,i){const s=P.shots[i],lb=window.__slbl?window.__slbl(i):i+1,n
 ابنيلي اللقطة دي في Blender بمجسمات بسيطة وكاميرا متحركة، وسلّمني ملف MP4 (720p، 24 كادر، لقطة واحدة من غير قطع). الفيديو ده مرجع للكاميرا والأماكن والتوقيت في Seedance، فالشكل مش مهم والحركة هي المهمة. راجع كام كادر بنفسك قبل ما تسلّم.
 
 ${L.join('\n')}
-الألوان (التزم بيها، البرومبت مبني عليها): ${n.length?n.map((x,k)=>x+' = '+BLC[k]).join('، '):'أول شخصية yellow، التانية teal، التالتة red'}
+الألوان (التزم بيها، البرومبت مبني عليها): ${n.length?n.map((x,k)=>x+' = '+C.blColors(n)[k]).join('، '):'أول شخصية yellow، التانية teal، التالتة red'}
 ${b?`
 SPEC (من ترتيب الدمى. الوحدات متر، x يمين، y لجوه، z لفوق، face: 0 ناحية المدخل ‎-y و90 يمين. الأماكن والكاميرا دي قراري، كمّل عليها الحركة من الوصف):
 ${JSON.stringify(b.spec)}
 ${b.move&&b.move!=='still'&&b.move!=='path'?'حركة الكاميرا على اللوحة: '+b.move+'\n':''}${b.notes.length?'وضعيات خاصة: '+b.notes.join('، ')+'\n':''}`:''}
+قواعد المجسمات:
+- المجسمات للأماكن وترتيب الحركة والوقوف والكاميرا فقط. ما تعملش تمثيل ولا إشارات، الأداء كله من برومبت الفيديو.
+- وقفة الشخصيات بزاوية تبيّن وشوشها، والكاميرا قريبة على قد ما اللقطة تسمح.
+- الأقصى شخصين بيمشوا في نفس الوقت.
+لو ألوان white أو brown أو pink مش موجودة في الأداة، ضيفها.
+
 سلّم الفيديو باسم «لقطة ${lb} - مرجع حركة.mp4».`};
-const blTxt=(P,s)=>{const n=C.blCast(P,s);return 'MOTION REFERENCE: use the attached video "motion-ref" ONLY for camera movement, blocking, body movement and timing.'+(n.length?' In it: '+n.map((x,k)=>'the '+BLC[k]+' mannequin = '+x).join('; ')+'.':'')+' Never copy its look: no mannequins, no plain grey surfaces, no flat colors. Faces, outfits, location and art style come only from the attached images and the text. One continuous shot, no cuts.'};
+const blTxt=(P,s)=>{const n=C.blCast(P,s);return 'MOTION REFERENCE: use the attached video "motion-ref" ONLY for camera movement, standing positions, order of movement and timing.'+(n.length?' In it: '+n.map((x,k)=>'the '+C.blColors(n)[k]+' mannequin = '+x).join('; ')+'.':'')+' '+C.BLACT+' Never copy its look: no mannequins, no plain grey surfaces, no flat colors. Faces, outfits, location and art style come only from the attached images and the text. One continuous shot, no cuts.'};
 C.mrefRow=(s,i)=>{const m=mvOf(s),h=C.hardShot(s);if(!m&&!h)return '';
  const bl='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b" data-blc="'+i+'" style="margin:0">🧊 أمر Blender لـ Claude</button><label class="b" style="margin:0;display:inline-block">📥 ارفع فيديو Blender<input type="file" accept="video/*" data-blup="'+i+'" hidden></label></div>';
  if(!m)return '<div class="m" style="color:#fcd34d;margin-top:4px">🎥 لقطة صعبة ('+h+'). اعملها مرجع حركة بطريقة من الاتنين: '+(s.dolls?'افتح الدمى':'رتّبها بالدمى')+' وصدّر الفيديو من «📝 اللقطة»، أو خلّي Claude يعملها في Blender.</div>'+bl;
@@ -1854,7 +1864,7 @@ const _vf=C.videoFiles;C.videoFiles=async function(P,i){const v=await _vf.call(C
  if(!v.files.length)v.files.push(...C.refFiles(P,s));
  v.files.push(new File([r.blob],'motion-ref.'+(/webm/.test(r.type)?'webm':'mp4'),{type:r.type}));return v};
 /* نص المرجع جوه أمر الفيديو نفسه، والملف بيتحفظ في التنزيلات مع النسخ عشان يترفع بإيده */
-C.mrefTxt=(P,i)=>{const s=(P&&P.shots||[])[i];return C.mrefOn(s)?'\n'+mvOf(s).v.txt+'\n':''};
+C.mrefTxt=(P,i)=>{const s=(P&&P.shots||[])[i];if(!C.mrefOn(s))return '';const m=mvOf(s);return '\n'+(m.bl?blTxt(P,s):m.v.txt)+'\n'};
 C.mrefSave=async function(i){const P=gP(),s=P&&(P.shots||[])[i],m=mvOf(s);if(!m)return false;const r=await C.idb.get('mref:'+m.v.id);if(!r||!r.blob){C.toast('⚠️ فيديو الحركة مش على الجهاز ده. ارفعه أو صدّره تاني',4500);return false}
  const u=URL.createObjectURL(r.blob),a=document.createElement('a');a.href=u;a.download='لقطة '+(window.__slbl?window.__slbl(i):i+1)+' - motion-ref.'+(/webm/.test(r.type)?'webm':'mp4');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true};
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mrs],[data-fo],[data-nd^="go:"]');if(!b)return;const d=b.dataset;
