@@ -75,10 +75,12 @@ const MK='hs_media_';
 const blobs={},urls={};
 async function blobOf(id){if(id.startsWith('wf:'))return (await WF.blob(id.slice(3)))||null;/* من ملفات العمل، من غير نسخة تانية */
  if(blobs[id])return blobs[id];const r=await CORE.idb.get(MK+id);if(r&&r.blob){blobs[id]=r.blob;return r.blob}return null}
+/* شعار كل مونتاج بملفه: القديم اسمه logo، والجديد برقم لوحده */
+const LG=()=>(p().logo&&p().logo.id)||'logo';
 async function urlOf(id){if(urls[id])return urls[id];const b=await blobOf(id);if(!b)return '';return urls[id]=URL.createObjectURL(b)}
 async function setLogo(file){const P=p();const info=await probe(file);if(!info||info.kind!=='image'){toast('⚠️ اللوجو لازم يكون صورة (PNG شفافة أحسن)');return}
- await CORE.idb.set(MK+'logo',{blob:file,name:file.name,type:file.type});blobs.logo=file;if(urls.logo){URL.revokeObjectURL(urls.logo);delete urls.logo}
- P.logo={name:file.name,thumb:info.thumb,w:info.w,h:info.h};if(P.edl&&!P.edl.logo)P.edl.logo=defLogo();st.save();render();toast('🏷️ اتحط اللوجو ✓')}
+ const lid='logo_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!await CORE.idb.set(MK+lid,{blob:file,name:file.name,type:file.type})){toast('⚠️ الشعار ما اتحفظش: المساحة مليانة');return}blobs[lid]=file;
+ P.logo={id:lid,name:file.name,thumb:info.thumb,w:info.w,h:info.h};if(P.edl&&!P.edl.logo)P.edl.logo=defLogo();st.save();render();toast('🏷️ اتحط اللوجو ✓')}
 const LPOS=[['tr','فوق يمين'],['tl','فوق شمال'],['br','تحت يمين'],['bl','تحت شمال'],['center','في النص']];
 const LMODE=[['always','طول الفيديو (علامة مائية)'],['start','أول 3 ثواني'],['end','آخر 3 ثواني'],['startend','البداية والنهاية'],['off','مخفي (في الكروت بس)']];
 const defLogo=()=>({pos:'tr',size:.16,opacity:.85,mode:'always'});
@@ -340,7 +342,7 @@ function drawScene(ctx,W,H,E,T,now,getEl,LOGO,seed){const total=T.length?T[T.len
  const sub=(E.subtitles||[]).find(x=>now>=x.t0&&now<x.t1);if(sub){if(E.subMode==='karaoke')drawKaraoke(ctx,W,H,sub,now,E.subFont||'cairo',E.subStyle||'outline');else drawText(ctx,W,H,{text:sub.text,textPos:'bottom',font:E.subFont||'cairo',tstyle:E.subStyle||'box',anim:'fade',size:44},now-sub.t0,sub.t1-sub.t0,1)}
  const fi=+E.fadeIn||0,fo=+E.fadeOut||0;let blk=0;if(fi&&now<fi)blk=1-now/fi;if(fo&&now>total-fo)blk=Math.max(blk,(now-(total-fo))/fo);if(blk>0){ctx.save();ctx.globalAlpha=Math.min(1,blk);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore()}
  return act}
-async function loadLogo(E){if(!E.logo||!p().logo)return null;const u=await urlOf('logo');if(!u)return null;const im=new Image();im.src=u;try{await im.decode();return im}catch(e){return null}}
+async function loadLogo(E){if(!E.logo||!p().logo)return null;const u=await urlOf(LG());if(!u)return null;const im=new Image();im.src=u;try{await im.decode();return im}catch(e){return null}}
 /* ---------- معاينة فريم بفريم ---------- */
 const FPS=30;let SCRUB={t:0,vids:{},busy:false,again:false};
 async function renderAt(t){const P=p(),E=P.edl;if(!E||!E.clips.length||RUN)return;const cv=document.getElementById('cv');if(!cv)return;
@@ -571,7 +573,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='notesApply'){const v=document.getElementById('notesIn').value;let n=0;v.split('\n').forEach(l=>{const m=l.match(/^\s*\**\s*([VIAvia]\d+)\s*\**\s*[:：\-–]\s*(.+)$/);if(m){const x=P.media.find(y=>y.tag.toLowerCase()===m[1].toLowerCase());if(x){x.note=m[2].trim();n++}}});st.save();render();toast(n?'اتوزع الوصف على '+n+' ملف ✓':'مش لاقي سطور بالشكل V1: ...');return}
  if(a==='auto'){autoEDL();return}
  if(a==='tpl'){if(P.edl&&!confirm('القالب هيستبدل خطة المونتاج الحالية (القديمة في 🕘). تكمل؟'))return;buildTpl(b.dataset.k);return}
- if(a==='logoDel'){if(!confirm('تشيل اللوجو؟'))return;P.logo=null;if(P.edl)P.edl.logo=null;CORE.idb.del(MK+'logo');delete blobs.logo;st.save();render();return}
+ if(a==='logoDel'){if(!confirm('تشيل اللوجو؟'))return;P.logo=null;if(P.edl)P.edl.logo=null;st.save();render();return}
  if(a==='logoOn'){P.edl.logo=defLogo();st.save();render();return}
  if(a==='cadd'){P.edl.clips.push({src:'CARD',in:0,out:2,speed:1,transition:'zoom',tdur:.4,grade:'none',bright:0,zoom:'none',volume:1,bg:'#0b1220',bg2:'#1d4ed8',text:'اكتب هنا',textPos:'center',font:P.font,tstyle:'shadow',anim:'pop',color:'#ffffff',size:76});st.save();render();return}
  if(a==='parse'){applyPaste();return}

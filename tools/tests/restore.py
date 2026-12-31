@@ -15,7 +15,7 @@ FILL="""async tag=>{const g=n=>fetch('/md/'+n).then(r=>r.blob()),ab=n=>g(n).then
  const V=[[{n:tag+'.mp3',b:await add('v.mp3')},'aud_voice'],[{n:tag+'.wav',b:await add('m.wav')},'aud_music'],[{n:'s',b:await add('s.mp3')},'fx_1'],[new File([await add('a.webm')],tag+'.webm',{type:'video/webm'}),'vid_1'],[png,'img_1'],[{n:'x',b:await add('s.mp3')},'fx_only_'+tag]];
  await new Promise(r=>{const t=db.transaction('media','readwrite'),s=t.objectStore('media');V.forEach(([v,k])=>s.put(v,k));t.oncomplete=r});db.close();await CORE.idb.set('hs_media_m1'+tag,{blob:await g('a.webm'),name:'m',type:'video/webm'});P.x=1;await new Promise(r=>setTimeout(r,1500))}"""
 SNAP="""async()=>{const H=async v=>{const b=v instanceof Blob?await v.arrayBuffer():v instanceof ArrayBuffer?v:new TextEncoder().encode(typeof v==='string'?v:JSON.stringify(v)).buffer;return [...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,6).join('.')},o={};
- for(const k of Object.keys(localStorage).sort())if(/^(hs_|vss|agency)/.test(k)&&!/restored|devid|gate|gdtrash|gdseen|gdtry|trc|hs_hist/.test(k))o['L:'+k]=await H(localStorage.getItem(k));
+ for(const k of Object.keys(localStorage).sort())if(/^(hs_|vss|agency)/.test(k)&&!/restored|devid|gate|gdtrash|gdseen|gdtry|trc|wseed|hs_hist/.test(k))o['L:'+k]=await H(localStorage.getItem(k));
  for(const k of await CORE.idb.keys())if(!/hist/.test(k)){const r=await CORE.idb.get(k);o['I:'+k]=r.blob?await H(r.blob):r.ts+'|'+await H(r.raw)}
  const db=await new Promise(r=>{const q=indexedDB.open('ad-machine-pro-db',1);q.onsuccess=()=>r(q.result)});const E=await new Promise(r=>{const a=[],q=db.transaction('media').objectStore('media').openCursor();q.onsuccess=()=>{const c=q.result;c?(a.push([c.key,c.value]),c.continue()):r(a)}});db.close();for(const [k,v] of E)o['E:'+k]=v&&v.b?v.n+'|'+await H(v.b):(v.name||'')+'|'+(v.type||'')+'|'+await H(v);return o}"""
 FAKE="""()=>{const up=window._up=window._up||{};let n=0;const F=window.fetch;window.fetch=async(u,o)=>{u=String(u);if(!u.includes('googleapis'))return F(u,o);const J=x=>new Response(JSON.stringify(x));if(o&&o.method==='POST'&&u.includes('resumable')){const id='u'+(++n);window._last=id;return new Response('{}',{headers:{Location:'https://www.googleapis.com/put/'+id}})}if(u.includes('/put/')){const i=u.split('/').pop();up[i]=o.body;return J({id:i})}if(u.includes('alt=media')){const b=up[/files\\/(\\w+)/.exec(u)[1]];return b?new Response(b):new Response('',{status:404})}if(u.includes('q='))return J({files:[]});return J({id:'fold',trashed:false})};CORE.gdConnect=async()=>true}"""
@@ -28,7 +28,7 @@ async def main():
     br=await pw.chromium.launch();errs=[]
     async def dev():
         c=await br.new_context(service_workers='block',viewport={'width':360,'height':740});await c.route(lambda u:not u.startswith('http://localhost'),lambda r:r.abort());p=await c.new_page();p.dl=[];p.yes=True;p.on('pageerror',lambda e:errs.append(str(e)));p.on('dialog',lambda d:(p.dl.append(d.message),asyncio.ensure_future(d.accept() if p.yes or not d.message else d.dismiss())));return c,p
-    async def go(p,u='index.html',w=1200):
+    async def go(p,u='index.html?v=tools',w=1200):
         await p.evaluate("()=>{if(window.CORE)CORE._leaving=true}") if p.url!='about:blank' else None
         await p.goto(B+u);await p.wait_for_timeout(w)
     # source device makes backup "new"

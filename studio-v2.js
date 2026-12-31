@@ -262,7 +262,95 @@
     logEvent
   };
 
+  /* ================= أعمالي: قراءة بس، والهوية هي wid (مش القسم ولا الاسم) =================
+     المصادر بالترتيب: العمل المفتوح في كل قسم، ومخزن الأعمال (CORE.WK: نسخة كاملة من كل عمل)، وملفات الأعمال (وسائط)، وDrive.
+     مفيش مرحلة بتتكتب من غير دليل. */
+  const arr = v => (Array.isArray(v) ? v : []);
+  const str = v => String(v == null ? '' : v).trim();
+  const TEXT = { film: ['script', 'السيناريو'], ad: ['script', 'النص'], song: ['lyrics', 'الكلمات'], doc: ['script', 'النص'] };
+
+  function facts(ns, P) {
+    const S = arr(P.shots), T = TEXT[ns];
+    return { text: T ? !!str(P[T[0]]) : null, shots: S.length, ok: S.filter(s => s && (s.done || s.okVid)).length, clips: P.edl ? arr(P.edl.clips).length : 0, media: arr(P.media).length };
+  }
+  /* أول حاجة ناقصة مؤكدة. لو مش مؤكد بنقول «راجع» وما بنألفش حالة */
+  function next(ns, P, f) {
+    const T = TEXT[ns];
+    if (!T) return 'افتح العمل للمراجعة';
+    const video = ns !== 'ad' || !P.kind || P.kind === 'video';
+    if (!f.text && P.start === 'media') return 'راجع المواد اللي رفعتها';
+    if (!f.text) return f.shots ? T[1] + ' ناقص، وفيه لقطات موجودة' : 'اكتب ' + T[1];
+    if (!f.shots) return ns === 'song' || !video ? 'راجع ' + T[1] : 'راجع ' + T[1] + ' وبعده قسّمه لقطات';
+    return 'افتح العمل للمراجعة';
+  }
+  const make = (ns, P, src, t) => {
+    const f = facts(ns, P);
+    return { ns, wid: str(P.wid), name: getTitle(ns, P, ''), src, t: +t || 0, f, next: next(ns, P, f), line: (str(P.script || P.lyrics || P.idea || P.topic).split('\n').find(x => x.trim()) || '').trim().slice(0, 70), files: 0, from: str(P.fromWork) };
+  };
+
+  const Works = {
+    async list(drive) {
+      const C = root.CORE, M = new Map(), loose = [], sig = C.sigs ? C.sigs() : {};
+      for (const st of STUDIOS) {
+        const ns = st.ns, K = 'hs_' + ns;
+        let raw = null, idb = null;
+        try { raw = (await C.restoreBig(K)) || root.localStorage.getItem(K); idb = await C.idb.get(K); } catch (e) {}
+        let P = null; try { P = JSON.parse(raw || 'null'); } catch (e) {}
+        if (P && hasMeaningfulData(ns, P)) {
+          let t = 0; try { t = +root.localStorage.getItem('hs_ts~' + K) || 0; } catch (e) {}
+          const w = make(ns, P, 'open', Math.max(t, idb && idb.ts || 0));
+          w.synced = !!w.wid && !!sig[w.wid] && sig[w.wid] === C.workSig(P); /* بالمحتوى الفعلي، مش بوجود البصمة */
+          if (w.wid) M.set(w.wid, w); else loose.push(w);
+        }
+      }
+      /* مخزن الأعمال: نسخة كاملة من كل عمل اتساب */
+      await C.WK.seed();
+      for (const x of await C.WK.list()) { if (M.has(x.wid)) continue; const w = make(x.ns, x.P, 'saved', x.ts); w.synced = !!sig[x.wid] && sig[x.wid] === x.sig; M.set(x.wid, w); }
+      /* ملفات الأعمال: عددها، والأعمال اللي مالهاش نص كامل على الجهاز */
+      if (root.WF && WF.works) try {
+        const [W, F] = await Promise.all([WF.works(), WF.allFiles()]), n = {};
+        F.forEach(f => { n[f.w] = (n[f.w] || 0) + 1; });
+        W.forEach(w => { if (w.pend && M.has(w.from)) return; const x = M.get(w.id); if (x) { x.files = n[w.id] || 0; return; }
+          const q = make(w.ns, { wid: w.id, wname: w.name, script: w.script, shots: w.shots }, 'media', w.t); q.files = n[w.id] || 0; q.next = 'افتحه من Drive عشان تكمّل'; if (q.name || q.files) M.set(w.id, q); });
+      } catch (e) { C.log && C.log('works.files', e); }
+      /* Drive: بالرقم بس. القديم من غير رقم بيظهر لوحده ومش بيتدمج بالاسم */
+      arr(drive).forEach(x => { const ap = x.appProperties || {}, id = ap.wid, t = Date.parse(x.modifiedTime) || 0, w = id && M.get(id);
+        if (w && w.ns === x.ns) { w.drive = x.id; w.newer = !!(C.gdStale && C.gdStale(x)); if (w.src === 'media') w.next = 'افتحه من Drive وكمّل'; return; }
+        const q = { ns: x.ns, wid: id || '', name: str(ap.name), src: 'drive', t, drive: x.id, f: {}, files: 0, line: '', next: 'بياناته هتظهر لما تفتحه', noid: !id }; if (id) M.set(id, q); else loose.push(q); });
+      /* المونتاج خطوة في عمله، مش عمل تاني */
+      const all = [...M.values(), ...loose], out = all.filter(w => { const p = w.ns === 'montage' && w.from && M.get(w.from); if (p) (p.montages = p.montages || []).push(w); return !p; });
+      return out.sort((a, b) => b.t - a.t);
+    },
+    twin: (w, L) => !!w.name && L.some(x => x !== w && x.ns === w.ns && x.name === w.name),
+    href(w) {
+      const p = w.ns + '.html';
+      if (w.src === 'open') return w.wid ? p + '?resume=' + encodeURIComponent(w.wid) : p;
+      if (w.src === 'saved') return p + '?resume=' + encodeURIComponent(w.wid);
+      return w.drive ? p + '?open=' + encodeURIComponent(w.drive) : 'files.html?w=' + encodeURIComponent(w.wid);
+    },
+    state(w) {
+      if (w.src === 'drive') return ['☁️ على Drive بس', ''];
+      if (w.src === 'media') return [w.drive ? '☁️ النص على Drive والملفات على الجهاز' : '⚠️ ملفاته بس على الجهاز، والنص الكامل مش هنا', w.drive ? '' : 'warn'];
+      if (w.newer) return ['⚠️ فيه نسخة أحدث على Drive', 'warn'];
+      return w.synced ? ['✓ محفوظ على الجهاز وDrive', 'ok'] : ['📱 محفوظ على الجهاز', ''];
+    },
+    card(w, L, del) {
+      const E = root.CORE.esc, st = STUDIOS.find(s => s.ns === w.ns) || STUDIOS[0], tw = Works.twin(w, L), [s, c] = Works.state(w), f = w.f || {}, k = [];
+      if (f.shots) k.push(f.shots + ' لقطة' + (f.ok ? '، معتمد ' + f.ok : ''));
+      if (w.files) k.push(w.files + ' ملف');
+      const only = w.src === 'media' && !w.drive;
+      return `<article class="wk2" data-wid="${E(w.wid)}" data-src="${w.src}"><div class="wh"><span class="wi">${st.icon}</span><div class="wt"><b>${E(w.name || 'بدون اسم')}</b><span>${E(st.name)}${tw && w.wid ? ` • رقم <bdi>${E(w.wid.slice(-4))}</bdi>` : ''}${w.noid ? ' • نسخة قديمة من غير رقم' : ''}${k.length ? ' • ' + k.join(' • ') : ''}</span></div></div>
+${tw && w.line ? `<div class="wl">«${E(w.line)}»</div>` : ''}<div class="wn">${only ? 'النص الكامل مش على الجهاز ده' : 'التالي: ' + E(w.next)}</div><div class="ws ${c}">${s}${w.t ? ' • ' + new Date(w.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : ''}</div>
+<div class="wa"><a class="p" href="${E(Works.href(w))}">${only ? '📁 ملفاته' : w.src === 'drive' || w.src === 'media' ? '☁️ افتح' : '▶️ استكمل'}</a>${w.files && !only ? `<a href="files.html?w=${encodeURIComponent(w.wid)}">📁 ملفاته</a>` : ''}${w.newer && w.drive ? `<a href="${w.ns}.html?open=${encodeURIComponent(w.drive)}">☁️ نسخة Drive</a>` : ''}${(w.montages || []).map((m, i, A) => `<a data-mont="${E(m.wid)}" href="${m.wid ? 'montage.html?resume=' + encodeURIComponent(m.wid) + '&of=' + encodeURIComponent(w.wid) : 'montage.html'}">🎞️ مونتاجه${A.length > 1 ? ' <bdi>' + E(m.wid.slice(-4)) + '</bdi>' : ''}</a>`).join('')}</div>${del && w.src === 'saved' ? `<button type="button" class="wx" data-wdel="${E(w.wid)}">🗑️ شيله من الجهاز</button>` : ''}</article>`;
+    },
+    async drive() {
+      const C = root.CORE, all = await Promise.all(STUDIOS.map(s => C.gdList(s.ns).then(l => l.map(x => Object.assign(x, { ns: s.ns })))));
+      return all.flat();
+    }
+  };
+
   root.HS2 = {
+    Works,
     SCHEMA_VERSION,
     STUDIOS,
     STAGES,

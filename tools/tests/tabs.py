@@ -16,7 +16,7 @@ async def main():
         c=await br.new_context(service_workers='block',viewport={'width':360,'height':740});await c.route(lambda u:not u.startswith('http://localhost'),lambda r:r.abort())
         if init: await c.add_init_script(init)
         return c
-    async def tab(c,u='index.html',w=1200):
+    async def tab(c,u='index.html?v=tools',w=1200):
         p=await c.new_page();p.on('pageerror',lambda e:errs.append(str(e)));p.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await p.goto(B+u);await p.wait_for_timeout(w);return p
     async def ev(p,js,a=None,t=40):
         try: return await asyncio.wait_for(p.evaluate(js,a) if a is not None else p.evaluate(js),t)
@@ -37,12 +37,12 @@ async def main():
     # 3 double undo: same window, then two windows
     for two in (0,1):
         c,a,base=await fresh();b=await tab(c);d=await tab(c) if two else b;await ev(b,APPLY,body);
-        for q in {b,d}: await q.goto(B+'index.html');await q.wait_for_timeout(900)
+        for q in {b,d}: await q.goto(B+'index.html?v=tools');await q.wait_for_timeout(900)
         R2=await asyncio.gather(ev(b,UNDO),ev(d,UNDO));s=await look(c);ok('تراجع مرتين في نفس اللحظة'+(' من نافذتين' if two else ' (ضغط مزدوج)')+': واحد بس اتنفذ والشغل كامل',R2.count('OK')==1 and same(base,s),[R2,diff(core(base),core(s))]);await c.close()
     # 4 restore and undo at once, several rounds
     good=True;log=[]
     for i in range(4):
-        c,a,base=await fresh();b=await tab(c);await ev(b,APPLY,body);await b.goto(B+'index.html');d=await tab(c);b2=json.loads(body);R2=await asyncio.gather(ev(b,UNDO),ev(d,APPLY,body)) if i%2 else await asyncio.gather(ev(d,APPLY,body),ev(b,UNDO));s=await look(c);k=['E:aud_voice','E:fx_1','E:vid_1','L:hs_misc','L:hs_film'];isb=[s.get(q)==base.get(q) for q in k];log.append([R2,isb]);good&=len(set(isb))==1 and 'TIMEOUT' not in R2;await c.close()
+        c,a,base=await fresh();b=await tab(c);await ev(b,APPLY,body);await b.goto(B+'index.html?v=tools');d=await tab(c);b2=json.loads(body);R2=await asyncio.gather(ev(b,UNDO),ev(d,APPLY,body)) if i%2 else await asyncio.gather(ev(d,APPLY,body),ev(b,UNDO));s=await look(c);k=['E:aud_voice','E:fx_1','E:vid_1','L:hs_misc','L:hs_film'];isb=[s.get(q)==base.get(q) for q in k];log.append([R2,isb]);good&=len(set(isb))==1 and 'TIMEOUT' not in R2;await c.close()
     ok('استرجاع وتراجع مع بعض من نافذتين (4 جولات): الشغل كله من نسخة واحدة، مش خليط',good,log)
     # 5 the restoring window is closed half-way, another one is open
     c,a,base=await fresh();b=await tab(c);await b.evaluate(HANG);await b.evaluate("t=>{CORE.backupApply(JSON.parse(t))}",body);await b.wait_for_function("window._stuck");await b.close();await a.wait_for_timeout(5000);s=await look(c);ok('النافذة اتقفلت في نص الاسترجاع والتانية مفتوحة: رجع كل حاجة',same(base,s),diff(core(base),core(s)))
@@ -61,14 +61,14 @@ async def main():
     except Exception: pass
     await b.wait_for_timeout(3000);s=await look(c);ok('زرار «جرّب تاني» كمّل التراجع',same(base,s) and not await b.evaluate("!!document.getElementById('hsGate')"),diff(core(base),core(s)));await c.close()
     # 6b the ad machine is open with an edit still waiting for its save timer
-    c,a,base=await fresh();await a.close();m=await tab(c,'adm.html',5000);b=await tab(c);await m.evaluate("()=>{P.brand.name='آخر لحظة';save()}");r=await ev(b,APPLY,body);await b.goto(B+'index.html');await b.wait_for_timeout(900);r2=await ev(b,UNDO);x=await b.evaluate("(localStorage.getItem('hs_adm')||'').includes('آخر لحظة')");ok('الماكينة مفتوحة وفيها تعديل لسه ما اتكتبش: دخل نسخة التراجع ورجع',[r,r2,x]==['OK','OK',True],[r,r2,x]);await c.close()
+    c,a,base=await fresh();await a.close();m=await tab(c,'adm.html',5000);b=await tab(c);await m.evaluate("()=>{P.brand.name='آخر لحظة';save()}");r=await ev(b,APPLY,body);await b.goto(B+'index.html?v=tools');await b.wait_for_timeout(900);r2=await ev(b,UNDO);x=await b.evaluate("(localStorage.getItem('hs_adm')||'').includes('آخر لحظة')");ok('الماكينة مفتوحة وفيها تعديل لسه ما اتكتبش: دخل نسخة التراجع ورجع',[r,r2,x]==['OK','OK',True],[r,r2,x]);await c.close()
     # 7 unsaved edit in another window
     c,a,base=await fresh();await a.evaluate("()=>{CORE.idb.set=async()=>false;const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='hs_film')throw new DOMException('q','QuotaExceededError');return o.call(this,k,v)};CORE._page.st.get().idea='لسه ما اتحفظش';CORE._page.st.save()}");b=await tab(c);r=await ev(b,APPLY,body);x=await b.evaluate(READ);ok('نافذة تانية فيها تعديل ما اتحفظش: الاسترجاع وقف وقال',r.startswith('ERR') and 'ما اتحفظش' in r and x[0]=='حالي' and await ev(a,IDEA)=='لسه ما اتحفظش',[r,x]);await c.close()
     # 8 browser without Web Locks: refuse, touch nothing
     NL="Object.defineProperty(Navigator.prototype,'locks',{get:()=>undefined})";c,a,base=await fresh(NL);await a.close();b=await tab(c);r=await ev(b,APPLY,body);r2=await ev(b,UNDO);ok('متصفح من غير أقفال: الاسترجاع والتراجع مرفوضين حتى لو نافذة واحدة، ومفيش حاجة اتلمست',r.startswith('ERR') and 'قديم' in r and r2.startswith('ERR') and same(base,await look(c)),[r,r2])
     d=await tab(c,'film.html');await ev(d,SAVE,'شغل عادي');await d.wait_for_timeout(500);ok('والحفظ العادي عليه شغال',(await d.evaluate(READ))[0]=='شغل عادي');await c.close()
     # 9 the phone stops the restoring window in the middle for 20 s; another window tries to restore and undo
-    c,a,base=await fresh();await a.close();b=await tab(c);await b.evaluate("()=>{const o=HSG.ext;let i=0;HSG.ext=async(...x)=>{if(x[2]==='readwrite'&&x[1]==='media'&&++i===2){window._stop=1;await new Promise(r=>window._go=r)}return o(...x)}}");job=asyncio.ensure_future(ev(b,APPLY,body,70));await b.wait_for_function("!!window._stop");d=await c.new_page();d.on('dialog',lambda q:asyncio.ensure_future(q.accept()));await d.goto(B+'index.html')
+    c,a,base=await fresh();await a.close();b=await tab(c);await b.evaluate("()=>{const o=HSG.ext;let i=0;HSG.ext=async(...x)=>{if(x[2]==='readwrite'&&x[1]==='media'&&++i===2){window._stop=1;await new Promise(r=>window._go=r)}return o(...x)}}");job=asyncio.ensure_future(ev(b,APPLY,body,70));await b.wait_for_function("!!window._stop");d=await c.new_page();d.on('dialog',lambda q:asyncio.ensure_future(q.accept()));await d.goto(B+'index.html?v=tools')
     t=[]
     for _ in range(20): t.append(await d.evaluate("[HSG.frozen,CORE.persist('hs_misc2','x'),localStorage.getItem('hs_gate')]"));await d.wait_for_timeout(1000)
     r2=await ev(d,APPLY,body,5);r3=await ev(d,UNDO,None,5);wrote=await d.evaluate("localStorage.getItem('hs_misc2')");await b.evaluate("()=>{window._go()}");r=await job;await b.wait_for_timeout(500);s=await look(c)
