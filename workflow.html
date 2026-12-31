@@ -28,7 +28,7 @@ button,.btn{display:inline-block;background:#2f3a56;color:#fff;border:0;border-r
 <main>
 <a class="btn" href="index.html">↩ الرئيسية</a>
 <h1>🧭 متابعة العمل</h1>
-<div class="m">العمل المفتوح في أي استوديو بيظهر هنا لوحده، ولقطاته بتتعلّم ✅ لما تضغط «تمت» هناك. الخطوات اللي محتاجة رأيك إنت اللي بتعلّمها.</div>
+<div class="m">كل أعمالك بمرحلتها الفعلية، من نفس المصدر اللي بتقراه «أعمالي» والخريطة. الاعتماد من جوه العمل نفسه.</div>
 
 <div class="card">
  <label class="m">العمل</label>
@@ -40,7 +40,7 @@ button,.btn{display:inline-block;background:#2f3a56;color:#fff;border:0;border-r
 <div id="body"></div>
 <a class="btn" href="dashboard.html">🎛️ كل الأعمال وصحة التخزين</a>
 </main>
-<script src="copyopt.js"></script><script src="core.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script><script src="files.js"></script><script src="studio-v2.js"></script>
 <script>
 (function(){
 const K='hs_workflow',$=id=>document.getElementById(id);
@@ -59,43 +59,69 @@ const SH=[['⚪','لم تبدأ'],['🟡','اتولدت'],['🔵','اتراجع�
 let S;try{S=JSON.parse(localStorage.getItem(K)||'')}catch(e){}
 if(!S||!Array.isArray(S.eps))S={eps:[],cur:''};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-const cur=()=>S.eps.find(e=>e.id===S.cur)||S.eps[0];
+const cur=()=>{const M=S.eps.filter(e=>!e.wid);return M.find(e=>e.id===S.cur)||M[0]};
 function copy(t,msg){const done=()=>toast(msg||'اتنسخ ✓');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fb(t,done))}else fb(t,done)}
 function fb(t,done){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){alert('انسخ النص يدويًا:\n'+t)}a.remove()}
 function toast(m){let d=$('tt');if(!d){d=document.createElement('div');d.id='tt';d.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f8a6d;color:#fff;padding:10px 16px;border-radius:10px;z-index:9';document.body.appendChild(d)}d.textContent=m;d.style.display='block';setTimeout(()=>d.style.display='none',2500)}
+/* المراجعة الطبية للأعمال الطبية بس */
+const isMed=e=>e.med!==undefined?!!e.med:!!(e.stages&&e.stages.med),stages=e=>STAGES.filter(s=>s[0]!=='med'||isMed(e));
 function nextStep(e){
  const g=e.gates||{};
- for(const [k,l] of STAGES){if(!on(e,k)){
-   if(k==='gen'&&!(on(e,'med')&&on(e,'review')))return 'قبل التوليد لازم تعتمد: مراجعة الادعاء طبيًا ومراجعة اللقطات.';
+ for(const [k,l] of stages(e)){if(!on(e,k)){
+   if(k==='gen'&&!((!isMed(e)||on(e,'med'))&&on(e,'review')))return 'قبل التوليد لازم تعتمد: '+(isMed(e)?'مراجعة المعلومة طبيًا و':'')+'مراجعة اللقطات.';
    return 'الخطوة الجاية: '+l}}
  const n=e.shots.findIndex(s=>s<3);
  return n>=0?'كل الخطوات خلصت. باقي لقطات غير معتمدة، ابدأ بلقطة '+(n+1)+'.':'الحلقة جاهزة. راجع التصدير وانشر.'}
-/* العمل المفتوح في الاستوديوهات: حالته بتتقري لوحدها (قراية بس، مفيش كتابة في شغل الاستوديو) */
-const ST={film:'🎬 الأفلام',ad:'📣 الإعلانات',song:'🎼 الأغاني',doc:'🎙️ الوثائقي'};
-async function sync(){let ch=0;
- for(const ns in ST){let P=null;try{P=JSON.parse((await CORE.restoreBig('hs_'+ns))||localStorage.getItem('hs_'+ns)||'null')}catch(x){}
-  S.eps.forEach(x=>{if(x.ns===ns&&(!P||x.name!==String(P.wname||'').trim())){x.ns='';x.was=ns;ch=1}});
-  if(!P)continue;const n=String(P.wname||'').trim(),sh=Array.isArray(P.shots)?P.shots:[],txt=String(P.script||P.lyrics||'').trim();if(!n||!sh.length&&!txt)continue;
-  let e=S.eps.find(x=>x.ns===ns&&x.name===n)||S.eps.find(x=>!x.ns&&x.name===n&&(!x.was||x.was===ns));
-  if(!e){e={id:'w'+Date.now()+ns,name:n,stages:{},shots:[],note:''};S.eps.push(e);if(!cur()||S.eps.length===1)S.cur=e.id}
-  e.ns=ns;const a={idea:!!(P.idea||P.topic||txt),script:!!txt||sh.length>0,gen:sh.length>0&&sh.every(x=>x.done)};
-  e.auto=a;if(sh.length)e.shots=sh.map((x,i)=>x.done?3:e.shots[i]===3?1:e.shots[i]||0);ch=1}
- if(ch)save();render()}
+/* ---------- أعمال الاستوديو: المرحلة من CORE.flow، والربط برقم العمل (wid) وعلامات اللقطات برقم اللقطة (sid) ---------- */
+const ST={film:'🎬 الأفلام',ad:'📣 الإعلانات',song:'🎼 الأغاني',doc:'🎙️ الوثائقي'},F=CORE.flow;
+let L=[],full={};
+const tw=w=>L.filter(x=>x.ns===w.ns&&x.name===w.name).length>1,rec=w=>S.eps.find(x=>x.wid===w.wid),
+ /* متابعة من قبل الأرقام: كانت مربوطة بالاسم */
+ cand=w=>S.eps.filter(x=>!x.wid&&x.name===w.name&&(x.ns===w.ns||!x.ns&&(!x.was||x.was===w.ns)));
+const mk=w=>{let e=rec(w);if(!e){e={id:'w'+w.wid,wid:w.wid,ns:w.ns,name:w.name,stages:{},shots:[],marks:{},note:''};S.eps.push(e)}e.marks=e.marks||{};return e};
+/* الربط بينقل الملاحظات، وعلامات اللقطات لو العدد زي ما هو. القديم كله بيفضل متسجل في hs_workflow_old */
+function link(e,w,P){try{if(!localStorage.getItem('hs_workflow_old'))localStorage.setItem('hs_workflow_old',JSON.stringify(S))}catch(x){}
+ const sh=P&&P.shots||[],same=e.shots.length===sh.length&&sh.every(s=>s&&s.sid);e.wid=w.wid;e.ns=w.ns;e.marks={};if(same)e.shots.forEach((v,i)=>{if(v===1||v===2)e.marks[sh[i].sid]=v});if(S.cur===e.id)S.cur='w:'+w.wid;return same}
+async function load(w){if(w.src==='open'){const o=await F.open(w.ns);return o&&o.P.wid===w.wid?o.P:null}return CORE.WK.get(w.ns,w.wid)}
+async function sync(){try{L=(await HS2.Works.list()).filter(w=>w.wid&&F.T[w.ns]&&(w.src==='open'||w.src==='saved'))}catch(x){CORE.log('workflow',x)}
+ let ch=0;full={};for(const w of L){if(rec(w))continue;const c=cand(w);if(c.length===1&&c[0].ns===w.ns&&!tw(w)){link(c[0],w,await load(w));ch=1}}
+ /* متابعة ما عرفناش عملها: بتبقى يدوية بكل اللي متعلّم فيها، لحد ما تربطها */
+ S.eps.forEach(x=>{if(!x.wid&&x.ns){try{if(!localStorage.getItem('hs_workflow_old'))localStorage.setItem('hs_workflow_old',JSON.stringify(S))}catch(z){}x.was=x.ns;x.ns='';for(const k in x.auto||{})if(x.auto[k])x.stages[k]=true;delete x.auto;ch=1}});
+ if(L.length&&(!S.cur||!curW()&&!S.eps.some(e=>e.id===S.cur&&!e.wid)))S.cur='w:'+L[0].wid;
+ if(ch)save();await show()}
+const curW=()=>L.find(w=>'w:'+w.wid===S.cur)||null;
+async function show(){const w=curW();if(w&&!full[w.wid])full[w.wid]=await load(w);render()}
 const on=(e,k)=>e.stages[k]||!!(e.auto&&e.auto[k]);
+const opt=()=>{const M=S.eps.filter(e=>!e.wid),o=(v,t)=>`<option value="${esc(v)}" ${v===S.cur?'selected':''}>${esc(t)}</option>`;return (L.length?'<optgroup label="أعمال الاستوديو">'+L.map(w=>o('w:'+w.wid,ST[w.ns].split(' ')[0]+' '+(w.name||'بدون اسم')+(tw(w)?' (رقم '+w.wid.slice(-4)+')':''))).join('')+'</optgroup>':'')+(M.length?'<optgroup label="متابعات بإيدك">'+M.map(e=>o(e.id,e.name)).join('')+'</optgroup>':'')||'<option>مفيش أعمال لسه</option>'};
+const SG={ok:'✅ تمام',na:'➖ مش مطلوبة',no:'▫️ لسه',old:'⚠️ محتاجة مراجعة تاني'};
+function renderW(w){const P=full[w.wid],f=P&&F.eval(w.ns,P)||w.flow,sh=P&&P.shots||[],m=(rec(w)||{}).marks||{},stt=s=>F.ok(P,s)?3:m[s.sid]||0,ap=sh.filter(s=>stt(s)===3).length,c=rec(w)?[]:cand(w);
+ $('ep').innerHTML=opt();$('del').style.display='none';
+ let h=`<div class="next"><b>🧭 ${esc(F.label(f))} • ${esc(f?f.title:'افتح العمل للمراجعة')}</b><div class="m">${esc(f&&f.why||'')}</div><a class="btn primary" href="${esc(HS2.Works.href(w))}">افتح العمل على الخطوة دي</a></div>`;
+ if(c.length)h+=`<div class="card" style="border-color:#f59e0b"><h2>⚠️ فيه متابعة قديمة بنفس الاسم</h2><div class="m">كانت مربوطة بالاسم بس، ومش متأكد إنها بتاعة العمل ده. لو هي بتاعته اربطها عشان الملاحظات وعلامات اللقطات تنتقل.</div>${c.map(e=>`<button data-ln="${esc(e.id)}">🔗 اربط متابعة «${esc(e.name)}» (${e.shots.length} لقطة)</button>`).join('')}</div>`;
+ if(f)h+='<div class="card"><h2>المراحل</h2>'+F.G.map(([k,n])=>`<div class="st"><div class="t">${k===f.k?'👉 ':''}${k} ${esc(n)}</div><span class="m">${SG[f.g[k]]||''}</span></div>`).join('')+'</div>';
+ if(sh.length)h+=`<div class="card"><h2>اللقطات (${ap} معتمدة من ${sh.length})</h2><div class="m">✅ بتيجي لوحدها من «تمت» أو اعتماد المحاولة جوه العمل. اضغط على لقطة عشان تعلّم 🟡 اتولدت أو 🔵 اتراجعت، والعلامة بتفضل مع اللقطة لو غيّرت ترتيبها. ⚠️ ناتج محتاج مراجعة.</div><div id="shots" style="margin-top:6px">${sh.map((s,i)=>`<div class="shot" data-i="${i}"><span>${F.stale(P,s)?'⚠️':SH[stt(s)][0]}</span><b>${esc(F.lbl(P,i))}</b></div>`).join('')}</div></div>
+ <div class="card"><h2>📦 حزمة المونتاج</h2><div class="m">بتنسخ طلب جاهز لجيمناي: يتفرج على اللقطات ويكتب خطة مونتاج بالتوقيتات بشكل ثابت.</div><button id="pk" class="primary">📋 انسخ حزمة المونتاج</button></div>`;
+ h+=`<div class="card"><h2>ملاحظات</h2><textarea id="note" rows="3" placeholder="أي ملاحظة على العمل ده">${esc((rec(w)||{}).note||'')}</textarea></div>`;$('body').innerHTML=h;
+ $('body').querySelectorAll('.shot').forEach(d=>d.onclick=()=>{const s=sh[+d.dataset.i];if(stt(s)===3){toast('دي معتمدة من جوه العمل. رجّعها من هناك');return}if(!s.sid){toast('افتح العمل مرة الأول عشان اللقطات تاخد أرقامها');return}const e=mk(w);e.marks[s.sid]=(stt(s)+1)%3;save();renderW(w)});
+ $('body').querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>{const e=S.eps.find(x=>x.id===b.dataset.ln),same=link(e,w,P);save();renderW(w);toast(same?'اتربطت ✓':'اتربطت ✓ بس عدد اللقطات مختلف، فعلاماتها القديمة ما اتنقلتش')});
+ $('note').oninput=()=>{const e=mk(w);e.note=$('note').value;save()};
+ if($('pk'))$('pk').onclick=()=>copy(pack({name:w.name,shots:sh.map(stt)}),'اتنسخت الحزمة ✓ الصقها في جيمناي ومعاها اللقطات')}
 function render(){
+ const w=curW();if(w){renderW(w);return}
  const e=cur(),sel=$('ep');
- sel.innerHTML=S.eps.map(x=>`<option value="${x.id}" ${x.id===(e&&e.id)?'selected':''}>${x.ns?'🟢 ':''}${esc(x.name)}</option>`).join('')||'<option>مفيش حلقات، أضف واحدة</option>';
+ sel.innerHTML=opt();if(e)sel.value=e.id;
  $('del').style.display=e?'':'none';
  if(!e){$('body').innerHTML='';return}
- const done=STAGES.filter(s=>on(e,s[0])).length,ap=e.shots.filter(s=>s===3).length;
- let h=`<div class="next"><b>🧭 ${esc(nextStep(e))}</b><div class="m">الخطوات: ${done}/${STAGES.length}${e.shots.length?' · اللقطات المعتمدة: '+ap+'/'+e.shots.length:''}</div>${e.shots.length?`<div style="height:8px;background:#0e1320;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(ap/e.shots.length*100)}%;background:#6fe0bd"></div></div>`:''}${e.ns?`<a class="btn primary" href="${e.ns}.html${e.ns==='film'&&ap<e.shots.length?'?shot='+(e.shots.findIndex(s=>s<3)+1):''}">${e.ns==='film'&&ap<e.shots.length?'كمّل لقطة '+(e.shots.findIndex(s=>s<3)+1):'افتح '+ST[e.ns]}</a>`:''}</div>`;
- h+='<div class="card"><h2>الخطوات</h2>'+STAGES.map(([k,l,href,hl,gate])=>`<div class="st ${gate?'gate':''}"><input type="checkbox" data-s="${k}" ${on(e,k)?'checked':''}${e.auto&&e.auto[k]?' disabled':''}><div class="t">${l}${e.auto&&e.auto[k]?' <span class="ok" style="font-size:.8rem">تلقائي</span>':''}</div>${href?`<a class="btn" href="${href}">${hl}</a>`:''}</div>`).join('')+'</div>';
+ const Q=stages(e),done=Q.filter(s=>on(e,s[0])).length,ap=e.shots.filter(s=>s===3).length;
+ let h=`<div class="next"><b>🧭 ${esc(nextStep(e))}</b><div class="m">الخطوات: ${done}/${Q.length}${e.shots.length?' · اللقطات المعتمدة: '+ap+'/'+e.shots.length:''}</div>${e.shots.length?`<div style="height:8px;background:#0e1320;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(ap/e.shots.length*100)}%;background:#6fe0bd"></div></div>`:''}${e.ns?`<a class="btn primary" href="${e.ns}.html${e.ns==='film'&&ap<e.shots.length?'?shot='+(e.shots.findIndex(s=>s<3)+1):''}">${e.ns==='film'&&ap<e.shots.length?'كمّل لقطة '+(e.shots.findIndex(s=>s<3)+1):'افتح '+ST[e.ns]}</a>`:''}</div>`;
+ h+='<div class="card"><h2>الخطوات</h2><label class="st"><input type="checkbox" id="md" '+(isMed(e)?'checked':'')+'><span class="t">العمل ده فيه معلومة طبية</span></label>'+Q.map(([k,l,href,hl,gate])=>`<div class="st ${gate?'gate':''}"><input type="checkbox" data-s="${k}" ${on(e,k)?'checked':''}${e.auto&&e.auto[k]?' disabled':''}><div class="t">${l}${e.auto&&e.auto[k]?' <span class="ok" style="font-size:.8rem">تلقائي</span>':''}</div>${href?`<a class="btn" href="${href}">${hl}</a>`:''}</div>`).join('')+'</div>';
  h+=`<div class="card"><h2>اللقطات</h2><div class="m">${e.ns?'✅ بتيجي لوحدها من «تمت» في '+ST[e.ns]+'. اضغط على لقطة عشان تعلّم 🟡 اتولدت أو 🔵 اتراجعت.':'اضغط على اللقطة عشان تغيّر حالتها: ⚪ لم تبدأ ← 🟡 اتولدت ← 🔵 اتراجعت ← ✅ معتمدة'}</div>
  <div style="display:${e.ns?'none':'flex'};gap:6px;margin-top:8px"><input id="cnt" type="number" min="1" max="60" placeholder="عدد اللقطات (25 إلى 30)" value="${e.shots.length||''}"><button id="mk">اعمل القايمة</button></div>
  <div id="shots" style="margin-top:6px">${e.shots.map((s,i)=>`<div class="shot" data-i="${i}"><span>${SH[s][0]}</span><b>${i+1}</b></div>`).join('')}</div></div>`;
  h+=`<div class="card"><h2>📦 حزمة المونتاج</h2><div class="m">بتنسخ طلب جاهز لجيمناي: يتفرج على اللقطات ويكتب خطة مونتاج بالتوقيتات بشكل ثابت. بعدها ابعت لي الخطة واللقطات وأنا أراجعها وأنفذها.</div><button id="pk" class="primary">📋 انسخ حزمة المونتاج</button></div>`;
  h+=`<div class="card"><h2>ملاحظات</h2><textarea id="note" rows="3" placeholder="أي ملاحظة على الحلقة دي">${esc(e.note||'')}</textarea></div>`;
  $('body').innerHTML=h;
+ $('md').onchange=()=>{e.med=$('md').checked;save();render()};
  $('body').querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{e.stages[c.dataset.s]=c.checked;save();render()});
  $('body').querySelectorAll('.shot').forEach(d=>d.onclick=()=>{const i=+d.dataset.i;if(e.ns){if(e.shots[i]===3){toast('دي معتمدة من الاستوديو. رجّعها من هناك');return}e.shots[i]=(e.shots[i]+1)%3}else e.shots[i]=(e.shots[i]+1)%4;save();render()});
  $('mk').onclick=()=>{const n=Math.max(0,Math.min(60,+$('cnt').value||0));if(!n)return;if(e.shots.length&&e.shots.some(s=>s>0)&&!confirm('ده هيغيّر عدد اللقطات. اللقطات الحالية تفضل زي ما هي لحد العدد الجديد.'))return;e.shots=Array.from({length:n},(_,i)=>e.shots[i]||0);save();render()};
@@ -117,10 +143,10 @@ function pack(e){
 قاعدة: لا تغيّر معنى أي جملة طبية. لو فيه تصحيح علمي لازم يظهر بوضوح قبل النهاية.
 حالة اللقطات:
 ${st}`}
-$('ep').onchange=()=>{S.cur=$('ep').value;save();render()};
+$('ep').onchange=()=>{S.cur=$('ep').value;save();show()};
 $('add').onclick=()=>{const n=$('newName').value.trim();if(!n)return;const e={id:'e'+Date.now(),name:n,stages:{},shots:[],note:''};S.eps.push(e);S.cur=e.id;$('newName').value='';save();render()};
-$('del').onclick=()=>{const e=cur();if(!e)return;if(!confirm('تمسح حلقة «'+e.name+'»؟'))return;S.eps=S.eps.filter(x=>x.id!==e.id);S.cur=(S.eps[0]||{}).id||'';save();render()};
-render();sync();window.addEventListener('pageshow',e=>{if(e.persisted)sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+$('del').onclick=()=>{const e=cur();if(!e)return;if(!confirm('تمسح حلقة «'+e.name+'»؟'))return;S.eps=S.eps.filter(x=>x.id!==e.id);S.cur=L[0]?'w:'+L[0].wid:(S.eps.find(x=>!x.wid)||{}).id||'';save();show()};
+sync().then(render);window.addEventListener('pageshow',e=>{if(e.persisted)sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 })();
 </script>
 <script src="mapbtn.js"></script>

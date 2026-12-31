@@ -84,7 +84,7 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16p
 .wk2{background:#111827;border:1px solid #26344f;border-radius:16px;padding:12px 14px;margin-top:12px;min-width:0}
 .wk2 .wh{display:flex;gap:10px;align-items:center}.wk2 .wi{font-size:26px;flex:none}.wk2 .wt{min-width:0;flex:1}.wk2 .wt b{display:block;font-size:17px;overflow-wrap:anywhere;line-height:1.4}.wk2 .wt span{font-size:13px;color:#a9b6c9;line-height:1.6}
 .wk2 .wl{font-size:13px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
-.wk2 .wn{margin-top:8px;font-size:15px;color:#fde68a;line-height:1.6}.wk2 .ws{font-size:12.5px;color:#a9b6c9;margin-top:2px}.wk2 .ws.ok{color:#86efac}.wk2 .ws.warn{color:#fcd34d}
+.wk2 .wg{font-size:12px;background:#0b1220;border:1px solid #3a4a68;color:#a9b6c9;border-radius:20px;padding:1px 9px;white-space:nowrap}.wk2 .wn{margin-top:8px;font-size:15px;color:#fde68a;line-height:1.6}.wk2 .ws{font-size:12.5px;color:#a9b6c9;margin-top:2px}.wk2 .ws.ok{color:#86efac}.wk2 .ws.warn{color:#fcd34d}
 .wk2 .wa{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.wk2 .wa a{flex:1 1 auto;text-align:center;text-decoration:none;font-size:15px;padding:11px 14px;border-radius:12px;background:#1b2740;color:#e5e7eb;border:1px solid #33456a}.wk2 .wa a.p{flex:2 1 130px;background:#10b981;border-color:#10b981;color:#04130d;font-weight:700}
 .ttop{display:flex;align-items:center;gap:10px;margin-bottom:4px}.ttop h1{font-size:22px;margin:0}.ttop a,.newb{text-decoration:none;color:#cfe3ff;background:#1b2740;border-radius:12px;padding:10px 14px;font-size:15px}
 .newb{display:block;text-align:center;background:#10b981;color:#04130d;font-weight:700;font-size:17px;padding:14px;margin:12px 0}
@@ -101,7 +101,7 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16p
 <div class="fl"><input id="wkQ" type="search" placeholder="دوّر باسم العمل" aria-label="دوّر باسم العمل"><select id="wkT" aria-label="النوع"><option value="">كل الأنواع</option></select></div>
 <button id="dvB" type="button">☁️ هات أعمال Drive كمان</button><div id="wkM" class="mm" role="status"></div>
 <div id="wkL"></div>
-<details class="oldb" id="oldb"><summary>لوحة المتابعة القديمة وصحة التخزين (علامات يدوية، مش حالة العمل الفعلية)</summary>
+<details class="oldb" id="oldb"><summary>صحة التخزين وملاحظات الأعمال المفتوحة</summary>
   <header>
     <div class="brand">
       <h1>🎛️ لوحة قيادة الإنتاج <span class="badge-v2">STUDIO 2.0 • M01</span></h1>
@@ -115,7 +115,7 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16p
   </header>
 
   <div class="banner" id="modeBanner">
-    <span>🛡️ <strong>وضع القراءة الآمنة:</strong> بيانات الاستوديوهات (<code>hs_*</code>) محفوظة كما هي، والمرحلة وبوابات الاعتماد (G0–G7) والملاحظات تُحفظ في طبقة مستقلة. <strong>البوابات G0–G7</strong> علامات متابعة للتنظيم فقط، ولا تمنع العمل داخل الاستوديوهات.</span>
+    <span>🛡️ <strong>وضع القراءة الآمنة:</strong> بيانات الاستوديوهات (<code>hs_*</code>) محفوظة كما هي، والملاحظات بس هي اللي بتتحفظ هنا. المراحل (G0–G6) بتتقري من العمل نفسه، والاعتماد من جوه العمل.</span>
     <span id="schemaTag" style="color:#7dd3fc;font-size:11.5px"></span>
   </div>
 
@@ -174,17 +174,17 @@ $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEv
   const DEMO_PROJECTS = [
     {
       id:'demo_film', type:'film', studioName:'أفلام ومسلسلات', studioIcon:'🎬', studioUrl:'film.html',
-      title:'الرحلة الأخيرة (معاينة)', activeStage:'storyboard', shotsTotal:12, shotsDone:4, mediaCount:0, edlClips:0,
+      title:'الرحلة الأخيرة (معاينة)', activeStage:'G3', stageName:'G3 التخطيط', shotsTotal:12, shotsDone:4, mediaCount:0, edlClips:0,
       dirty:false, note:'اختبار المرجع البصري للبطل في المشهد 2', gates:{G0:true,G1:true,G2:true}, demo:true
     },
     {
       id:'demo_ad', type:'ad', studioName:'إعلانات', studioIcon:'📣', studioUrl:'ad.html',
-      title:'حملة صيدلية هشام عمار (معاينة)', activeStage:'production', shotsTotal:5, shotsDone:3, mediaCount:0, edlClips:0,
+      title:'حملة صيدلية هشام عمار (معاينة)', activeStage:'G5', stageName:'G5 التنفيذ', shotsTotal:5, shotsDone:3, mediaCount:0, edlClips:0,
       dirty:true, note:'في انتظار اعتماد اللقطة الختامية CTA', gates:{G0:true,G1:true,G2:true,G3:true}, demo:true
     },
     {
       id:'demo_montage', type:'montage', studioName:'استوديو المونتاج', studioIcon:'🎞️', studioUrl:'montage.html',
-      title:'تجميع ريلز الإطلاق (معاينة)', activeStage:'editing', shotsTotal:0, shotsDone:0, mediaCount:7, edlClips:5,
+      title:'تجميع ريلز الإطلاق (معاينة)', activeStage:'G6', stageName:'G6 التسليم', shotsTotal:0, shotsDone:0, mediaCount:7, edlClips:5,
       dirty:false, note:'جاهز لمراجعة توقيت الصوت', gates:{G0:true,G1:true}, demo:true
     }
   ];
@@ -205,17 +205,12 @@ $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEv
       opt.textContent = s.icon + ' ' + s.name;
       $('qType').appendChild(opt);
     });
-    HS2.STAGES.forEach(st => {
+    HS2.GATES.forEach(st => {
       const opt = document.createElement('option');
       opt.value = st.id;
-      opt.textContent = st.label;
+      opt.textContent = st.id + ' ' + st.label;
       $('qStage').appendChild(opt);
     });
-  }
-
-  function stageLabel(id) {
-    const f = HS2.STAGES.find(s => s.id === id);
-    return f ? f.label : id;
   }
 
   function renderKPIs(projects, health) {
@@ -249,7 +244,7 @@ $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEv
   function renderEvents() {
     const evs = HS2.ProjectService.getEvents(12);
     if (!evs.length) {
-      $('eventsBox').innerHTML = '<div style="font-size:12.5px;color:var(--muted)">لا توجد أحداث مسجلة بعد. غيّر مرحلة مشروع أو اعتمد بوابة لبدء التسجيل.</div>';
+      $('eventsBox').innerHTML = '<div style="font-size:12.5px;color:var(--muted)">لا توجد أحداث مسجلة بعد. اكتب ملاحظة أو افتح عمل من هنا لبدء التسجيل.</div>';
       return;
     }
     $('eventsBox').innerHTML = evs.map(e => `
@@ -272,9 +267,8 @@ $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEv
     }
     box.innerHTML = '<div class="grid">' + list.map(p => {
       const pct = p.shotsTotal ? Math.round((p.shotsDone / p.shotsTotal) * 100) : (p.edlClips ? 80 : p.mediaCount ? 40 : 15);
-      const stageOpts = HS2.STAGES.map(st => `<option value="${st.id}"${p.activeStage === st.id ? ' selected' : ''}>${st.label}</option>`).join('');
-      const gateBtns = HS2.GATES.map(g => `<button type="button" class="gate${p.gates && p.gates[g.id] ? ' on' : ''}" data-gate="${g.id}" data-pid="${esc(p.id)}" title="${g.label}">${g.id} ${g.label}</button>`).join('');
-      const extraBadge = p.demo ? '<span class="pill demo">تجريبي</span>' : (p.dirty ? '<span class="pill dirty">● غير مزامن</span>' : '<span class="pill">' + esc(stageLabel(p.activeStage)) + '</span>');
+      const gateBtns = HS2.GATES.map(g => { const s = p.gates && p.gates[g.id]; return `<span class="gate${s === 'ok' || s === true ? ' on' : ''}"${s === 'na' ? ' style="opacity:.5"' : ''}>${g.id} ${g.label}${s === 'na' ? ' (مش مطلوب)' : ''}</span>`; }).join('');
+      const extraBadge = p.demo ? '<span class="pill demo">تجريبي</span>' : (p.dirty ? '<span class="pill dirty">● غير مزامن</span>' : '<span class="pill">' + esc(p.stageName || p.activeStage) + '</span>');
       const countLine = p.type === 'montage'
         ? (p.edlClips ? p.edlClips + ' لقطة في EDL' : p.mediaCount + ' ملف وسائط')
         : (p.shotsTotal ? p.shotsDone + ' / ' + p.shotsTotal + ' لقطة' : (p.planCount ? p.planCount + ' بند في الخطة' : 'مرحلة الإعداد'));
@@ -291,7 +285,7 @@ $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEv
           <div class="prog"><i style="width:${pct}%"></i></div>
           <div class="meta-row">
             <span>المرحلة الحالية:</span>
-            <select data-stage="${esc(p.id)}"${p.demo ? ' disabled' : ''}>${stageOpts}</select>
+            <strong>${esc(p.stageName || p.activeStage)}${p.next ? ' • التالي: ' + esc(p.next) : ''}</strong>
           </div>
           <div class="gates">${gateBtns}</div>
           <input class="note-input" data-note="${esc(p.id)}" value="${esc(p.note || '')}" placeholder="ملاحظة سريعة أو خطوة تالية…"${p.demo ? ' readonly' : ''}>
@@ -336,14 +330,6 @@ $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEv
   $('btnClearDemo').onclick = () => { demoMode = false; refresh(); };
 
   $('projectsBox').addEventListener('change', e => {
-    const sel = e.target.closest('select[data-stage]');
-    if (sel) {
-      const pid = sel.dataset.stage;
-      const res = HS2.ProjectService.updateMeta(pid, { activeStage: sel.value });
-      if (res.ok) { toast('تم تحديث المرحلة'); refresh(); }
-      else toast(res.message);
-      return;
-    }
     const ni = e.target.closest('input[data-note]');
     if (ni) {
       const res = HS2.ProjectService.updateMeta(ni.dataset.note, { note: ni.value.trim() });
@@ -353,19 +339,6 @@ $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEv
   });
 
   $('projectsBox').addEventListener('click', e => {
-    const gb = e.target.closest('button[data-gate]');
-    if (gb) {
-      const pid = gb.dataset.pid, gid = gb.dataset.gate;
-      if (demoMode) {
-        const dp = allProjects.find(x => x.id === pid);
-        if (dp) { dp.gates[gid] = !dp.gates[gid]; applyFilters(); toast('تم تحديث البوابة ' + gid + ' (معاينة)'); }
-        return;
-      }
-      const res = HS2.ProjectService.toggleGate(pid, gid);
-      if (res.ok) { toast((res.approved ? 'تم اعتماد ' : 'تم إعادة فتح ') + gid); refresh(); }
-      else toast(res.message);
-      return;
-    }
     const op = e.target.closest('a[data-open]');
     if (op && !demoMode) {
       HS2.ProjectService.logEvent(op.dataset.open, 'OPENED_STUDIO', op.getAttribute('href'));

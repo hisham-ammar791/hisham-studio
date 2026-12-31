@@ -394,7 +394,7 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
  if(a==='agentAll'){startAgent();return}
- if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{const e=document.getElementById('castCard');e&&e.scrollIntoView({block:'start'})},60);return}
+ if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{CORE.reveal(document.getElementById('castCard'))},60);return}
  if(a==='home'){CORE.leaveOk().then(ok=>{if(ok)location.href='./'});return}
  if(a==='ins'){st.snap('قبل إضافة لقطة',true);ED.clear();ED.add(i+1);if(P.focus!=null)P.focus=i+1;P.shots.splice(i+1,0,{dur:4,lyric:'',desc:'',cam:'',move:'',light:'',look:'',img:'',done:false});st.save();render();setTimeout(()=>{const e=document.getElementById('shot'+(i+1));if(e){e.scrollIntoView({block:'center'});const t=e.querySelector('[data-sf=desc]');t&&t.focus()}},50);return}
  if(a==='view'){P.view=b.dataset.k;P.focus=null;st.save();render();return}
@@ -449,7 +449,7 @@ CORE.work({presets:[{"name": "💊 سكتش صيدلية كوميدي — 3D", "
  text:()=>{const P=p(),a=(P.script||'').trim(),b=shotsTxt();return (a?'[السيناريو]\n'+a+'\n\n':'')+(b?'[اللقطات]\n'+b:'')},
  apply:v=>{const P=p(),i=v.search(new RegExp(HDR.source,'im')),head=(i>0?v.slice(0,i):(i<0?v:'')).replace(/\[(?:السيناريو|اللقطات)\]/g,'').trim(),sh=i>=0?parseShots(v.slice(i)):[];
   if(!head&&!sh.length){alert('مش لاقي حاجة أطبقها');return false}
-  if(head)P.script=head;if(sh.length){sh.forEach((x,k)=>{const o=P.shots[k];if(o){x.img=o.img;x.frame=o.frame;x.done=o.done;x.fm=o.fm;x.endImg=o.endImg;x.endDesc=o.endDesc;x.test=o.test}});P.shots=sh}
+  if(head)P.script=head;if(sh.length){sh.forEach((x,k)=>{const o=P.shots[k];if(o){x.img=o.img;x.frame=o.frame;x.done=o.done;x.ap=o.ap;x.ra=o.ra;x.fm=o.fm;x.endImg=o.endImg;x.endDesc=o.endDesc;x.test=o.test}});P.shots=sh}
   st.save();return [head&&'السيناريو',sh.length&&sh.length+' لقطة'].filter(Boolean).join(' + ')}}});CORE.bindMusic(p,()=>st.save(),()=>MCTX());CORE.bindPub(p,()=>st.save(),render,()=>MCTX()+'\n'+shotsTxt().slice(0,2500));
 if(matchMedia('(display-mode: standalone)').matches){const ib=document.getElementById('instBtn');if(ib)ib.style.display='none'}
 {const q=new URLSearchParams(location.search).get('shot'),go=()=>{if(q!==null&&p().shots[+q-1]){history.replaceState(null,'',location.pathname);goFocus(+q-1);return true}};if(q!==null)setTimeout(()=>{if(!go())window.addEventListener('hs-store',go,{once:true})},0)}
@@ -464,6 +464,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator
 <script src="seam.js"></script>
 <script src="crew.js"></script>
 <script src="film-status.js"></script>
-<script src="scheme.js"></script><script src="team.js"></script><script src="mapbtn.js"></script>
+<script src="scheme.js"></script><script src="team.js"></script><script src="flow-ui.js"></script><script src="mapbtn.js"></script>
 </body>
 </html>
