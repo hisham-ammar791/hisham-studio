@@ -59,9 +59,9 @@ async def main():
         await go(p,'dashboard.html',1500);await p.tap(f'.wk2[data-wid="{w}"] a.p');await p.wait_for_function("window.CORE&&CORE._page");await p.wait_for_timeout(600);x=await ask(p,k);await p.wait_for_timeout(1500);return await p.evaluate(CUR)
     x=await cont(p,f['wid']);y=await cont(p,h['wid']);z=await cont(p,f['wid']);ok('استكمال عملين بنفس الاسم رايح جاي: كل واحد ببياناته',x['wid']==z['wid']==f['wid'] and x['idea']==f['idea'] and not x['script'] and y['wid']==h['wid'] and y['script']==h['script'],[x['wid'],y['wid'],z['wid']])
     x=await cont(p,h['wid'],'x');ok('إلغاء عند التبديل: العمل الحالي زي ما هو',x['wid']==f['wid'],x['wid'])
-    await go(p,'film.html?work=w-unknown',1800);ok('رقم مش موجود: ما بيفتحش عمل مكانه، وبيقول',(await p.evaluate(CUR))['wid']==f['wid'] and 'مش كامل' in await p.inner_text('#coreToast'))
+    await go(p,'film.html?resume=w-unknown',1800);ok('رقم مش موجود: ما بيفتحش عمل مكانه، وبيقول',(await p.evaluate(CUR))['wid']==f['wid'] and 'مش كامل' in await p.inner_text('#coreToast'))
     # سجل النسخ المليان ما يضيّعش عمل
-    await p.evaluate("async()=>{const s=CORE._page.st;for(let i=0;i<45;i++){s.get().idea='تعديل '+i;await s.snap('يدوي',true)}}");n=await p.evaluate("CORE._page.st.hist().length");x=await cont(p,h['wid']);ok('45 نسخة من عمل واحد: العمل التاني لسه بيرجع كامل',x['wid']==h['wid'] and x['script']==h['script'] and n<=30,n)
+    await p.evaluate("async()=>{const s=CORE._page.st;for(let i=0;i<45;i++){s.get().idea='تعديل '+i;await s.snap('يدوي',true)}}");n=await p.evaluate("CORE._page.st.hist().length");x=await cont(p,h['wid']);ok('45 نسخة من عمل واحد: العمل التاني لسه بيرجع كامل',x['wid']==h['wid'] and x['script']==h['script'] and n<=20,n)
     # فشل
     k=await p.evaluate(CUR);x=await new(p,'film','idea','يفشل',k='go',js="()=>{Storage.prototype.setItem=function(){throw new DOMException('q','QuotaExceededError')};IDBObjectStore.prototype.put=function(){throw new DOMException('q','QuotaExceededError')}}");ok('التخزين مليان: ما بدأش عمل جديد والقديم زي ما هو',x['wid']==k['wid'] and x['script']==k['script'],x['wname']);await p.reload();await p.wait_for_timeout(1200);ok('وبعد إعادة الفتح كمان',(await p.evaluate(CUR))['wid']==k['wid'])
     x=await new(p,'film','idea','يتلغي',k='x');ok('إلغاء البداية: العمل الحالي زي ما هو',x['wid']==k['wid'],x['wname'])

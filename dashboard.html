@@ -90,6 +90,7 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16p
 .newb{display:block;text-align:center;background:#10b981;color:#04130d;font-weight:700;font-size:17px;padding:14px;margin:12px 0}
 .fl{display:flex;gap:8px;margin-top:10px}.fl input,.fl select{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid #3a4a68;background:#0b1220;color:#fff;min-width:0}.fl input{flex:2}.fl select{flex:1}
 #dvB{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:12px;border:1px solid #33456a;background:#1b2740;color:#e5e7eb;margin-top:10px}.mm{font-size:13.5px;color:#a9b6c9;line-height:1.7}
+.wx{display:block;width:100%;margin-top:8px;font:inherit;font-size:13px;padding:8px;border:0;background:none;color:#a9b6c9;text-align:center}
 .oldb{margin-top:26px;border-top:1px solid #26344f;padding-top:8px}.oldb>summary{cursor:pointer;padding:12px 2px;color:#a9b6c9;font-size:14px}
 </style>
 </head>
@@ -155,9 +156,11 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16p
 (function(){const $=i=>document.getElementById(i),W=HS2.Works;let L=[],D=null;
 HS2.STUDIOS.forEach(s=>{const o=document.createElement('option');o.value=s.ns;o.textContent=s.icon+' '+s.name;$('wkT').append(o)});
 const nz=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
-function draw(){const q=nz($('wkQ').value.trim()),t=$('wkT').value,V=L.filter(w=>(!t||w.ns===t)&&(!q||nz(w.name).includes(q)));$('wkL').innerHTML=V.map(w=>W.card(w,L)).join('')||'<p class="mm">'+(L.length?'مفيش عمل بالاسم أو النوع ده.':'لسه مفيش أعمال على الجهاز ده. ابدأ عمل جديد، أو هات أعمالك من Drive.')+'</p>'}
+function draw(){const q=nz($('wkQ').value.trim()),t=$('wkT').value,V=L.filter(w=>(!t||w.ns===t)&&(!q||nz(w.name).includes(q)));$('wkL').innerHTML=V.map(w=>W.card(w,L,1)).join('')||'<p class="mm">'+(L.length?'مفيش عمل بالاسم أو النوع ده.':'لسه مفيش أعمال على الجهاز ده. ابدأ عمل جديد، أو هات أعمالك من Drive.')+'</p>'}
 let n=0;async function load(){const me=++n;try{const x=await W.list(D);if(me!==n)return;L=x;draw()}catch(e){CORE.log('works',e);$('wkM').textContent='⚠️ معرفتش أقرا أعمالك من الجهاز: '+e.message}}
 async function drive(ask){if(!CORE.gdOk()&&(!ask||!await CORE.gdConnect()))return;$('dvB').disabled=true;$('wkM').textContent='⏳ بجيب أعمال Drive…';try{D=await W.drive();await load();$('wkM').textContent='✓ ظهرت أعمال Drive كمان ('+D.length+')';$('dvB').textContent='↻ حدّث من Drive'}catch(e){$('wkM').textContent='⚠️ Drive: '+e.message+'. أعمال الجهاز ظاهرة زي ما هي.'}$('dvB').disabled=false}
+/* المخزن الدايم ما بيمسحش لوحده، فالمسح بإيدك وبس */
+$('wkL').onclick=async e=>{const b=e.target.closest('[data-wdel]');if(!b)return;const w=L.find(x=>x.wid===b.dataset.wdel);if(!w||!confirm((w.synced?'«'+w.name+'» محفوظ على Drive زي ما هو.':'⚠️ «'+w.name+'»: آخر نسخة منه مش مؤكدة على Drive، ولو شلته ممكن ما ترجعش.')+'\n\nتشيل النص واللقطات من الجهاز ده؟ (الصور والفيديوهات في «ملفات الأعمال» بتفضل)'))return;await CORE.WK.del(w.ns,w.wid);load()};
 $('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEventListener('pageshow',()=>load());load().then(()=>drive(0))})();
 </script>
 <script>
