@@ -1176,9 +1176,12 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
  const still=async()=>rev===okRev||await C.leaveOk();
  const swap=async(d,id)=>{if(id&&!await C.gdClaim(ns,d,id))return false;if(!await still())return false;if(!await C.keepOld(st,'قبل فتح عمل من Drive'))return false;if(rev!==okRev)return swap(d);st.set(d);clean();return true};
  /* ينقل ملفات العمل للرقم الجديد، وبعد ما يتأكد يغيّر رقم العمل ويتأكد إنه اتكتب. أي فشل = كله يرجع للرقم القديم */
- const forkTo=async(a,b)=>{const W=window.WF&&WF.move?WF:null,K='hs_'+ns;let open=null;try{if(W&&W.capture){await W.capture();await W.idle();W.hold=new Promise(r=>open=r)}
-  if(W&&!await W.move(a,b))return false;const Q=P();if(Q.wid!==a)return true;Q.wid=b;C.persist(K,JSON.stringify(Q));const has=t=>{try{return JSON.parse(t).wid===b}catch(e){return false}};
-  if(has(localStorage.getItem(K))||has(((await C.idb.get(K))||{}).raw))return true;Q.wid=a;C.persist(K,JSON.stringify(Q));if(W&&!await W.move(b,a))C.log('fork back',b);return false}finally{if(open){W.hold=null;open()}}};
+ const forkTo=async(a,b)=>{const W=window.WF&&WF.move?WF:null,K='hs_'+ns;let open=null;const go=async()=>{
+   if(W&&!await W.move(a,b,1))return false;const Q=P();if(Q.wid!==a){W&&await W.settle(b);return true}
+   const has=t=>{try{return JSON.parse(t).wid===b}catch(e){return false}};let ok=false;try{Q.wid=b;C.persist(K,JSON.stringify(Q));ok=has(localStorage.getItem(K))||has(((await C.idb.get(K))||{}).raw)}catch(e){C.log('fork',e)}
+   if(ok){W&&await W.settle(b);return true}
+   Q.wid=a;try{C.persist(K,JSON.stringify(Q))}catch(e){C.log('fork back',e)}/* لو الرجوع نفسه فشل، WF.recover بيكمّله مع أول فتح */if(W)await W.move(b,a);return false};
+  try{if(W&&W.capture){await W.capture();await W.idle();W.hold=new Promise(r=>open=r)}return await(W?W.lock(go):go())}finally{if(open){W.hold=null;open()}}};
  /* العلامة بتتشال بس لو اللي اترفع هو نفسه اللي على الشاشة دلوقتي */
  async function save(silent){const n=(P().wname||'').trim();if(!n){alert('اكتب اسم العمل الأول');return false}if(!P().wid){P().wid=C.uid('w');st.save()}try{C.toast('⏳ بحفظ على Drive…',8000);const P0=P(),r0=rev,out={fork:nw=>forkTo(P0.wid,nw)},r=await C.gdSave(ns,n,C.packWork(P0),out);
   if(r){const same=rev===r0&&P()===P0;if(out.name!==n&&P()===P0&&(P0.wname||'').trim()===n){P0.wname=out.name;st.save()}const w=C.gdSplit(out);if(same)clean();else bar();C.toast(w||(same?'☁️ اتحفظ «'+out.name+'» على Drive ✓':'☁️ اتحفظ «'+out.name+'» زي ما كان وقت ما دوست، وفيه تعديل بعدها لسه ما اترفعش. احفظ تاني'),w||!same?9000:undefined)}return r}catch(e){C.toast('⚠️ '+e.message,4000);return false}}

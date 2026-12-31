@@ -107,6 +107,22 @@ async def main():
     await a.evaluate(FREE);await save(a);await a.click('#gdClash [data-c=copy]');await a.wait_for_timeout(1200);x=await a.evaluate(cur);n=await a.evaluate("async w=>[(await WF.files(CORE._page.st.get().wid)).length,(await WF.files(w)).length]",w['wid'])
     ok('ولما المساحة رجعت: حفظ تاني كمّل الفصل بملفاته',x['wid']!=w['wid'] and n==[1,0] and {J(f)['script']:f['appProperties']['wid'] for f in d.live()}=={'ب':w['wid'],'أ':x['wid']},[x,n])
     await a.reload();await a.wait_for_timeout(1500);y=await a.evaluate(cur);ok('وبعد إعادة الفتح نفس الرقم',y['wid']==x['wid'],[x,y])
+    # 5ج النقل نجح وبعده حصل فشل: الملفات والرقم لازم يفضلوا مع بعض بعد إعادة الفتح، من غير فقد ولا تكرار
+    ALL="async()=>{await WF.capture();const P=CORE._page.st.get(),F=await WF.allFiles(),W=await WF.works();const m=F.filter(f=>[P.wid,...W.filter(w=>/^Z/.test(w.name)).map(w=>w.id)].includes(f.w));return {wid:P.wid,mine:F.filter(f=>f.w===P.wid).length,all:m.length,blob:!!(await WF.blob((F.find(f=>f.w===P.wid)||{}).id||'x')),works:W.filter(w=>/^Z/.test(w.name)).length,pend:W.filter(w=>w.pend).length,script:P.script}}"
+    CASES={
+     'قراءة التحقق بعد النقل فشلت':("()=>{const u=IDBCursor.prototype.update,g=IDBIndex.prototype.getAll;let on=0;IDBCursor.prototype.update=function(v){on=1;return u.call(this,v)};IDBIndex.prototype.getAll=function(...x){if(on)throw new DOMException('r','UnknownError');return g.apply(this,x)}}",'new'),
+     'العدّ جوه المعاملة فشل':("()=>{const u=IDBCursor.prototype.update,g=IDBIndex.prototype.count;let on=0;IDBCursor.prototype.update=function(v){on=1;return u.call(this,v)};IDBIndex.prototype.count=function(...x){if(on)throw new DOMException('r','UnknownError');return g.apply(this,x)}}",'old'),
+     'تثبيت الرقم فشل والرجوع كمان فشل':("()=>{const u=IDBCursor.prototype.update;let n=0;IDBCursor.prototype.update=function(v){if(++n>2)throw new DOMException('q','QuotaExceededError');return u.call(this,v)};const p=CORE.persist;CORE.persist=(k,r)=>{const o=JSON.parse(r);if(n&&o.wid!==W0)return;return p.call(CORE,k,r)}}",'old'),
+     'التطبيق اتقفل بعد النقل وقبل تثبيت الرقم':("()=>{const m=WF.move;WF.move=async(...x)=>{await m(...x);window._dead=1;return new Promise(()=>{})}}",'old')}
+    for nm,(js,want) in CASES.items():
+        d=D[0]=Drive();await a.evaluate("async()=>{for(const w of await WF.works())if(/^Z/.test(w.name))await WF.delWork(w.id)}")
+        w=await a.evaluate(SET,{'fresh':1,'set':{'wname':'Z','script':'أصل','shots':SHOT}});await a.evaluate(AUD);await a.evaluate(AUD.replace("'x'","'y'"));await save(a);await opn(b,d.live()[0]['id']);await b.evaluate(SET,{'set':{'script':'ب'}});await save(b)
+        await a.evaluate(SET,{'set':{'script':'أ'}});await a.evaluate("w=>{window.W0=w}",w['wid']);await a.evaluate(js);await save(a);await a.click('#gdClash [data-c=copy]');await a.wait_for_timeout(1500)
+        await a.evaluate("CORE._leaving=true");await a.reload();await a.wait_for_timeout(2500);x=await a.evaluate(ALL)
+        ok(nm+': بعد إعادة الفتح كل الملفات مع الرقم الصح',(x['wid']!=w['wid'])==(want=='new') and x['mine']==2 and x['all']==2 and x['blob'] and x['works']==1 and not x['pend'] and x['script']=='أ',[w['wid'],x])
+        await save(a)
+        if await a.evaluate("!!document.getElementById('gdClash')"): await a.click('#gdClash [data-c=copy]');await a.wait_for_timeout(1500)
+        x=await a.evaluate(ALL);V={J(f)['script']:f['appProperties']['wid'] for f in d.live()};ok(nm+': والحفظ بعدها بيكمّل صح',V.get('أ')==x['wid'] and V.get('ب')==w['wid'] and x['wid']!=w['wid'] and x['mine']==2 and x['all']==2,[x,V])
     for both in (0,1):
         d=D[0]=Drive();w=await a.evaluate(SET,{'fresh':1,'set':{'wname':'R','script':'أصل','shots':SHOT}});await a.evaluate(AUD);await save(a);await opn(b,d.live()[0]['id']);gate=asyncio.Event();n=[0]
         if both: await b.evaluate(AUD)

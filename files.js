@@ -13,12 +13,17 @@ WF.dropBlob=id=>tx(['f','b'],'readwrite',t=>{const s=t.objectStore('f'),q=s.get(
 WF.putBlob=(id,b)=>tx(['f','b'],'readwrite',t=>{const s=t.objectStore('f'),q=s.get(id);q.onsuccess=()=>{if(q.result){delete q.result.gone;s.put(q.result);t.objectStore('b').put(b,id)}};return q});
 WF.delWork=async id=>{const L=await WF.files(id);await tx(['w','f','b'],'readwrite',t=>{L.forEach(x=>{t.objectStore('f').delete(x.id);t.objectStore('b').delete(x.id)});return t.objectStore('w').delete(id)})};
 const uid=C.uid;
-/* شغل الجهاز ده اتفرّق لعمل مستقل: سجله وملفاته بيتنقلوا للرقم الجديد */
-WF.move=async(a,b)=>{if(a===b)return true;try{const n=(await WF.files(a)).length;
- /* كله في عملية واحدة: يا الكل يتنقل يا ولا حاجة */await tx(['w','f'],'readwrite',t=>{const w=t.objectStore('w'),f=t.objectStore('f'),q=w.get(a),go=fn=>()=>{try{fn()}catch(e){C.log('files.move',e);try{t.abort()}catch(x){}}};
-  q.onsuccess=go(()=>{if(q.result){const r=Object.assign({},q.result,{id:b});delete r.gd;w.put(r);w.delete(a)}});
-  const c=f.index('w').openCursor(IDBKeyRange.only(a));c.onsuccess=go(()=>{const k=c.result;if(!k)return;const v=k.value;v.w=b;k.update(v);k.continue()});return c});
- return (await WF.files(b)).length>=n&&!(await WF.files(a)).length}catch(e){C.log('files.move',e);return false}};
+/* شغل الجهاز ده اتفرّق لعمل مستقل: سجله وملفاته بيتنقلوا للرقم الجديد.
+   النقل والتحقق في معاملة واحدة: أي فشل بيلغيها كلها، ولو اتثبتت يبقى النقل تم (مفيش قراءة بعدها تغيّر النتيجة).
+   pend = النقل تم والرقم الجديد لسه ما اتثبتش على العمل. لو التطبيق اتقفل في النص، WF.recover بترجّع الملفات */
+WF.move=async(a,b,pend)=>{if(a===b)return true;try{await tx(['w','f'],'readwrite',t=>{const w=t.objectStore('w'),f=t.objectStore('f'),x=f.index('w'),no=e=>{C.log('files.move',e);try{t.abort()}catch(z){}},on=(q,fn)=>{q.onsuccess=()=>{try{fn(q.result)}catch(e){no(e)}};return q};let A=0,B=0;
+  on(x.count(a),n=>{A=n;on(x.count(b),m=>{B=m;on(w.get(a),o=>{if(!o){if(A)no(new Error('no work'));return}on(w.get(b),p=>{const r=Object.assign({},o,p||{},{id:b});delete r.gd;delete r.pend;delete r.from;if(pend){r.pend=1;r.from=a}w.put(r);w.delete(a);
+   on(x.openCursor(IDBKeyRange.only(a)),k=>{if(k){const v=k.value;v.w=b;k.update(v);k.continue();return}
+    on(x.count(a),n=>{if(n)return no(new Error('left '+n));on(x.count(b),m=>{if(m!==A+B)no(new Error('count '+m))})})})})})})})});return true}catch(e){C.log('files.move',e);return false}};
+const flock=fn=>navigator.locks&&navigator.locks.request?navigator.locks.request('hs-fork',fn):fn();WF.lock=flock;
+/* الرقم الجديد اتثبت */WF.settle=async id=>{try{await tx(['w'],'readwrite',t=>{const s=t.objectStore('w'),q=s.get(id);q.onsuccess=()=>{if(q.result&&q.result.pend){delete q.result.pend;delete q.result.from;s.put(q.result)}};return q})}catch(e){C.log('files.settle',e)}};
+/* العمل لسه برقمه القديم وملفاته اتنقلت: ترجع له. false = لسه ما رجعتش، نجرّب تاني بعدين */
+WF.recover=id=>flock(async()=>{for(const w of await WF.works())if(w.pend&&w.from===id&&!await WF.move(w.id,id))return false;return true});
 /* عمل قديم من غير رقم بيتفتح من Drive أو سجل النسخ: بنعرض المرشحين وهو يختار. مفيش مطابقة لوحدها */
 WF.adopt=async function(d,ns,taken){const n=String(d.wname||'').trim(),L=(n?await WF.works():[]).filter(w=>w.ns===ns&&w.name===n&&!(taken&&taken.has(w.id)));if(!L.length){d.wid=uid('w');return true}
  const cn=[];for(const w of L)cn.push((await WF.files(w.id)).length);const E=C.esc,o=document.createElement('div');o.id='wfAdopt';o.style.cssText='position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:flex-end';
@@ -70,8 +75,9 @@ const who=(P,s)=>{try{const r=C.shotCast(P,s);return {ch:r.chars.map(c=>c.name),
 let busy=null,again=null;
 WF.idle=async()=>{while(busy)await busy};
 async function capture(P,ns){if(!P||!has(P))return;/* نقل ملفات شغال: نستنى رقم العمل يثبت */while(WF.hold)await WF.hold;if(busy){again=[P,ns];return busy}busy=(async()=>{try{
+ if(P.wid&&!await WF.recover(P.wid)){C.log('files.recover',new Error(P.wid));return}
  if(await ids(P,ns)&&PG()&&PG().st.get()===P)C.persist('hs_'+ns,JSON.stringify(P));
- const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,ok:s.okVid||'',grp:s.grp||'',last:s.imgMode==='last',cam:[s.cam,s.move].filter(Boolean).join('، '),light:s.light||'',ends:[s.start||'',s.end||''],...who(P,s),p}})});
+ const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{pend:undefined,from:undefined,ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,ok:s.okVid||'',grp:s.grp||'',last:s.imgMode==='last',cam:[s.cam,s.move].filter(Boolean).join('، '),light:s.light||'',ends:[s.start||'',s.end||''],...who(P,s),p}})});
  const a=Object.assign({},old,{t:0}),b=Object.assign({},w,{t:0});if(JSON.stringify(a)!==JSON.stringify(b))await WF.putWork(w);
  const L=await WF.files(P.wid),hs=new Set(L.map(f=>[f.sid||'',f.role,f.label||'',f.h].join('|')));let n=0;
  const put=async(d,o)=>{if(typeof d!=='string'||!d.startsWith('data:'))return;o.h=H(d);const k=[o.sid||'',o.role,o.label||'',o.h].join('|');if(hs.has(k))return;hs.add(k);const f=C.dataFile(d,'x');if(f&&await WF.add(f,Object.assign({w:P.wid,cat:'img'},o)))n++};
