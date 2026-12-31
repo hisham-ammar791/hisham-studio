@@ -4,9 +4,9 @@ const C=CORE,E=C.esc,$=i=>document.getElementById(i),rd=async k=>{try{return JSO
 let K=location.hash.slice(1);if(!TRAILS.some(t=>t.k===K))try{K=localStorage.getItem('hs_trail')||''}catch(e){}if(!TRAILS.some(t=>t.k===K))K='film';
 const A='<svg aria-hidden="true" width="9" height="16" viewBox="0 0 9 16"><path d="M7 2 2 8l5 6" fill="none" stroke="currentColor" stroke-width="3"/></svg>',cnt=n=>n===1?'لقطة واحدة':n===2?'لقطتين':n+(n<11?' لقطات':' لقطة');let seq=0;
 async function draw(){
- const me=++seq,t=TRAILS.find(x=>x.k===K),TI=TRAILS.indexOf(t),st={},ix={img:0,vid:0,rev:0};let nm='',X=null,go='',fl=null,at=-1;try{localStorage.setItem('hs_trail',K)}catch(e){}
+ const me=++seq,t=TRAILS.find(x=>x.k===K),TI=TRAILS.indexOf(t),st={},ix={img:0,vid:0,rev:0};let nm='',wid='',X=null,go='',fl=null,at=-1;try{localStorage.setItem('hs_trail',K)}catch(e){}
  if(t.ns){const P=await rd('hs_'+t.ns),M=await rd('hs_montage');try{await C.libReady()}catch(e){}
-  const S=P.shots||[],N=S.length,f=C.flow.eval(t.ns,P),yes=k=>!!f&&(f.g[k]==='ok'||f.g[k]==='na'),ids=(P.cast&&P.cast.places)||[],PL=(C.lib.places||[]).filter(x=>ids.includes(x.id));X=PL.find(x=>x.maket)||PL[0];nm=P.wname||P.series||'';
+  const S=P.shots||[],N=S.length,f=C.flow.eval(t.ns,P),yes=k=>!!f&&(f.g[k]==='ok'||f.g[k]==='na'),ids=(P.cast&&P.cast.places)||[],PL=(C.lib.places||[]).filter(x=>ids.includes(x.id));X=PL.find(x=>x.maket)||PL[0];nm=P.wname||P.series||'';wid=C.hasWork(P)&&P.wid||'';
   let V=new Set();try{if(P.wid&&window.WF)V=new Set((await WF.files(P.wid)).filter(f=>f.cat==='vid'&&!f.gone&&f.sid).map(f=>f.sid))}catch(e){}
   const im=s=>!!s.img||s.imgMode==='last',vd=s=>!!(s.done||s.okVid||s.sid&&V.has(s.sid)),ok=s=>C.flow.ok(P,s),cn=f=>S.filter(f).length,nx=f=>Math.max(0,S.findIndex(s=>!f(s))),tx=v=>!!(v||'').trim(),of=k=>N?k+' من '+N:'',a=cn(im),b=cn(vd),c=cn(ok);
   ix.img=nx(im);ix.vid=nx(vd);ix.rev=Math.max(0,S.findIndex(s=>vd(s)&&!ok(s)));
@@ -15,7 +15,7 @@ async function draw(){
   /* مكانك من المحرك: أول شرط ناقص، مش بعد آخر محطة خلصت */
   if(f){fl=f;const z=S[f.shot],k={idea:t.k==='ad'&&!tx(P.bName)?'brand':t.k==='doc'?'research':'text',research:'research',write:'text',okText:'text',media:'text',cast:'text',okCast:'text',split:'split',okPlan:'split',make:'split',test:'vid',testRun:'vid',stale:'rev',shot:!z||!im(z)?'img':vd(z)?'rev':'vid',cut:'cut',final:'cut',done:'pub'}[f.act];at=t.r.findIndex(r=>r[1]===k)}}
  if(me!==seq)return;
- const href=(i,j,o)=>{let p=o.p,q='go='+t.k+'.'+i+'.'+j;if(p==='place'){p='library.html?tab=places'+(X?'&kit='+encodeURIComponent(X.id):'')}else{const m=p.split('?');p=m[0]+'.html'+(m[1]?'?'+m[1]:'')}if(o.sh)q+='&n='+ix[o.sh];if(o.t!=null)q+='&tab='+o.t;return !o.q?p:p+(p.includes('?')?'&':'?')+q};
+ const href=(i,j,o)=>{let p=o.p,q='go='+t.k+'.'+i+'.'+j;if(p==='place'){p='library.html?tab=places'+(X?'&kit='+encodeURIComponent(X.id):'')}else{const m=p.split('?');p=m[0]+'.html'+(m[1]?'?'+m[1]:'')}if(o.sh)q+='&n='+ix[o.sh];if(o.t!=null)q+='&tab='+o.t;/* رابط صفحة العمل نفسه بياخد رقمه */if(wid&&p.split('?')[0]===t.ns+'.html')p+=(p.includes('?')?'&':'?')+'resume='+encodeURIComponent(wid);return !o.q?p:p+(p.includes('?')?'&':'?')+q};
  const cur=t.ns?Math.max(0,at):-1;
  $('tabs').innerHTML=TRAILS.map((x,i)=>`<button data-k="${x.k}" aria-pressed="${x.k===K}" style="--c:${TRAILS.C[i%8]};--i:${i%8>=1&&i%8<=4?'#1d1433':'#fff'}">${x.n}</button>`).join('');
  $('h').textContent=t.h;$('h').style.setProperty('--t',['#ff8fa8','#ffa766','#ffd866','#9be383','#6fe0d8','#8fb8ff','#b9a6ff','#eaa0f7'][TI%8]);$('now').textContent=t.ns?(nm?'«'+nm+'»: ':'')+(fl?C.flow.label(fl)+' • التالي: '+fl.title:'الخطوة الجاية «'+t.r[cur][0]+'»'):t.sub||'';

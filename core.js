@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro217';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro218';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -254,6 +254,7 @@ CORE.flow=(function(){
   /* شغل قديم خلص قبل ما المحرك يتعمل: مراحل محتواها كامل ومستنية اعتمادك بس */
   if(okN&&now.act!=='done'){if(t&&g.G1==='no')L.push('G1');if(ns==='film'&&g.G2==='no'&&nCast(P))L.push('G2');if(vid&&n&&!H.length&&g.G3==='no')L.push('G3')}
   return Object.assign(now,{v:V,ns,g,n:+now.k[1]+1,name:(G.find(x=>x[0]===now.k)||[])[1],bulk:L,okN})}
+ const href=(ns,w)=>ns+'.html'+(w?'?resume='+encodeURIComponent(w):'');
  return {V,G,T,eval:(ns,P)=>{try{return run(ns,P)}catch(e){CORE.log&&CORE.log('flow '+ns,e);return null}},state,key,holes,gaps,need,lbl,medical,video,ok,passed,stale,stamp,refs,nCast,
   /* شفت الناتج القديم ولسه صالح */keep(P,i){const s=P.shots[i],t=Date.now();if(has(s)){s.ap=Object.assign(mk(P,s),{d:s.done?1:0,f:c(s.okVid),t})}if(good(s).length)s.tp=Object.assign(mk(P,s),{m:s.tp?s.tp.m:0,t});if(P.gates&&P.gates.G6&&P.g6){P.g6.play=0;P.g6.pack=0}},
   /* محتاجة تنفيذ تاني: العلامة بس بتتشال، والملفات والمحاولات زي ما هي */redo(P,i){const s=P.shots[i];if(c(s.okVid))s.prevVid=s.okVid;delete s.okVid;s.done=false;stamp(P)},
@@ -261,7 +262,9 @@ CORE.flow=(function(){
   sign(ns,P,k,x){stamp(P,1);if(!(x&&x.na)){if(need(ns,P,k).length)return null;if(k==='G6'&&(run(ns,P)||{}).k!=='G6')return null}(P.gates&&typeof P.gates==='object'?P.gates:(P.gates={}))[k]=Object.assign({d:new Date().toISOString().slice(0,10),v:key(ns,P,k)},x||{});return P.gates[k]},
   /* العمل المفتوح في قسم، أو آخر عمل اشتغلت عليه في الأقسام الأربعة */
   async open(n){let o=null;for(const k of n?[n]:Object.keys(T)){if(!T[k])continue;const K='hs_'+k;let P=null;try{P=JSON.parse((await CORE.restoreBig(K))||localStorage.getItem(K)||'null')}catch(e){}if(!P||!CORE.hasWork(P)&&!c(P.wname))continue;
-   let ts=CORE.lsTs(K)||0;try{const r=await CORE.idb.get(K);ts=Math.max(ts,r&&r.ts||0)}catch(e){}if(!o||ts>o.ts)o={ns:k,P,ts}}if(o){o.f=CORE.flow.eval(o.ns,o.P);o.href=o.ns+'.html'+(o.P.wid?'?resume='+encodeURIComponent(o.P.wid):'')}return o},
+   let ts=CORE.lsTs(K)||0;try{const r=await CORE.idb.get(K);ts=Math.max(ts,r&&r.ts||0)}catch(e){}if(!o||ts>o.ts)o={ns:k,P,ts}}if(o){o.f=CORE.flow.eval(o.ns,o.P);o.href=href(o.ns,o.P.wid)}return o},
+  /* عمل بعينه برقمه: الأحدث بين المفتوح والمخزن الدايم. مش موجود؟ null، وعمره ما يرجّع عمل غيره */
+  async find(n,w){if(!T[n]||!w)return null;const a=await CORE.WK.rec(n,w),b=await CORE.flow.open(n);let o=b&&b.P.wid===w?b:null;if(a&&(!o||a.ts>o.ts))o={ns:n,P:a.P,ts:a.ts};if(!o)return null;o.f=CORE.flow.eval(n,o.P);o.href=href(n,w);return o},href,
   label:f=>f?f.k+' '+f.name:''}})();
 /* ---------- مخزن الأعمال: أحدث نسخة كاملة من كل عمل، برقمه ----------
    منفصل عن سجل النسخ المحدود، ومفيش حاجة بتتمسح منه لوحدها. بيتكتب قبل ما أي عمل يتبدّل، ولو الكتابة فشلت التبديل بيقف.
@@ -279,7 +282,8 @@ CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_
    let was=null;try{was=localStorage.getItem(T);localStorage.setItem(T,ts)}catch(e){CORE.log('work ls',e);return false}
    try{localStorage.setItem(k,raw);if(localStorage.getItem(k)===raw)return true}catch(e){CORE.log('work ls',e)}
    try{was===null?localStorage.removeItem(T):localStorage.setItem(T,was)}catch(e){CORE.log('work ts',e)}return false},
-  async get(ns,w){const r=await read(ns,w);if(!r)return null;try{const P=JSON.parse(r.raw);return P&&P.wid===w?P:null}catch(e){CORE.log('work '+w,e);return null}},
+  async rec(ns,w){const r=await read(ns,w);if(!r)return null;try{const P=JSON.parse(r.raw);return P&&P.wid===w?{P,ts:r.ts||0}:null}catch(e){CORE.log('work '+w,e);return null}},
+  async get(ns,w){const r=await W.rec(ns,w);return r&&r.P},
   /* القايمة من الملخصات. ملخص ناقص أو من قبل استرجاع: بيتبني من العمل نفسه */
   async list(){const S=new Set();for(const k of await CORE.idb.keys())if(RX.test(k))S.add(k);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(RX.test(k))S.add(k)}
    const o=[];for(const k of S){const [,ns,w]=RX.exec(k);let m=localStorage.getItem(k)?null:await CORE.idb.get(M(ns,w));if(!m||m.gen!==gen()||!m.m||(m.m.flow||{}).v!==CORE.flow.V){const r=await read(ns,w);let P=null;try{P=JSON.parse(r.raw)}catch(e){}if(!P||P.wid!==w){CORE.log('work list',new Error(k));continue}m=meta(ns,P,r.ts);/* من غير ما يكتب فوق حفظ أحدث حصل دلوقتي */if(!r.ls)CORE.idb.setIf(M(ns,w),m,k,r.ts)}o.push({ns,wid:w,ts:m.ts,P:m.m,sig:m.sig})}return o},
@@ -1376,7 +1380,7 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
   if(P().wid!==id){if(!(await C.leaveOk())){C.toast('فضلنا على العمل الحالي');return false}C._leaving=false}
   if(!await C.keepOld(st,'قبل فتح عمل تاني'))return false;const go=st.put(d),r1=rev;if(!await go||!cur()){bar();render();C.toast(C.NOPUT,9000);return false}
   if(rev===r1&&C.sigs()[id]===C.workSig(P()))clean();else bar();render();window.scrollTo(0,0);C.toast('📂 فتحنا «'+(P().wname||'')+'»');return true};
- {const q=new URLSearchParams(location.search),id=q.get('resume');if(id){history.replaceState(null,'',location.pathname+location.hash);C.resume(id,q.get('of')||'').catch(e=>{C.log('resume',e);C.toast('⚠️ ما قدرتش أفتحه، والعمل الحالي زي ما هو',7000)})}}
+ {const q=new URLSearchParams(location.search),id=q.get('resume');if(id){const of=q.get('of')||'';q.delete('resume');q.delete('of');const r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+location.hash);/* go.js بيستناه قبل ما يعلّم على زرار */C._resuming=C.resume(id,of).catch(e=>{C.log('resume',e);C.toast('⚠️ ما قدرتش أفتحه، والعمل الحالي زي ما هو',7000);return false})}}
  const qo=new URLSearchParams(location.search).get('open');
  if(qo)setTimeout(async()=>{history.replaceState(null,'',location.pathname);if(!(await C.leaveOk()))return;C._leaving=false;if(!(await C.gdConnect()))return;try{C.toast('⏳ بفتح العمل…',8000);const d=C.unpackWork(await C.gdLoad(qo));if(!await swap(d,qo))return;render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message,4000)}},300)};
 })();

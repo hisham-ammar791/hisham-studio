@@ -16,6 +16,6 @@ function run(o){var S=window.CORE&&CORE._page;
   P.step=o.s;if('sendMode' in P)P.sendMode=false;if(location.pathname.indexOf('film')>0){P.focus=null;P.view='board'}sv()}
  if(o.c){var b=document.querySelector(o.c);b&&b.click()}
  show(o)}
-function go(){var s=document.createElement('script');s.src='trail-data.js';s.onload=function(){var a=k.split('.'),t=TRAILS.find(function(x){return x.k===a[0]}),r=t&&t.r[a[1]],c=r&&r[2][a[2]];if(!c)return;var o=c[1],f=function(){setTimeout(function(){run(o)},o.p==='place'?900:450)};if(o.p==='place'&&/[?&]tab=places$/.test('?'+rest))o={q:'[data-ca="add:places"]'};window.CORE&&CORE.libReady?CORE.libReady().then(f,f):f()};document.head.appendChild(s)}
+function go(){var s=document.createElement('script');s.src='trail-data.js';s.onload=function(){var a=k.split('.'),t=TRAILS.find(function(x){return x.k===a[0]}),r=t&&t.r[a[1]],c=r&&r[2][a[2]];if(!c)return;var o=c[1],f=function(){setTimeout(function(){run(o)},o.p==='place'?900:450)};if(o.p==='place'&&/[?&]tab=places$/.test('?'+rest))o={q:'[data-ca="add:places"]'};var w=function(){window.CORE&&CORE.libReady?CORE.libReady().then(f,f):f()};/* العمل المطلوب ما اتفتحش؟ ما نعلّمش على زرار في عمل غيره */window.CORE&&CORE._resuming?CORE._resuming.then(function(ok){if(ok!==false)w()}):w()};document.head.appendChild(s)}
 if(document.readyState==='complete')go();else addEventListener('load',go);
 })();
