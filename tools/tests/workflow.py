@@ -150,6 +150,32 @@ async def main():
     q=await dev({'hs_film':F(wid='wB',script='نص')});await go(q,'ad.html');await q.click('#mapBtn');await q.wait_for_timeout(1300);x=await q.inner_text('#work');ok('قسم من غير عمل: الخريطة ما بتعرضش عمل من قسم تاني','«' not in x,x)
     await go(q,'trail.html#film');h=await q.evaluate("[...document.querySelectorAll('#m a')].map(a=>a.getAttribute('href')).filter(h=>/^film\\.html/.test(h))");ok('«خطوة بخطوة»: كل روابط الفيلم فيها رقم العمل',len(h)>5 and all('resume=wB' in u for u in h),h[:4])
     await q.click('#m a[href^="film.html"]');await q.wait_for_url('**/film.html**');await q.wait_for_timeout(3000);x=await q.evaluate("[CORE._page.st.get().wid,window.GOT]");ok('ولسه بتوصّل للزرار وتعلّم عليه',x==['wB',1],x)
+    # 15) نفس العمل في تبويبين (مراجعة Dot على b6759c0)
+    async def two(P,sync=True):
+        # sync=False: التبويب القديم ما بياخدش أي إشارة من التاني (أصعب حالة)
+        q=await dev({'hs_film':P});await go(q,'film.html');z=await q.context.new_page();z.on('dialog',lambda d:asyncio.ensure_future(d.accept()));z.on('pageerror',lambda e:errs.append(str(e)))
+        if not sync: await z.add_init_script("for(const t of ['storage','focus','visibilitychange'])for(const o of [window,document])o.addEventListener(t,e=>e.stopImmediatePropagation(),true)")
+        await z.goto(B+'film.html');await z.wait_for_timeout(1300);return q,z
+    SC="t=>{const e=document.querySelector('[data-f=script]');e.value=t;e.dispatchEvent(new Event('input',{bubbles:true}))}"
+    SEE="async()=>{const a=JSON.parse(localStorage.getItem('hs_film')||'null'),b=await CORE.WK.get('film','w1');return {open:a&&a.wid+'|'+a.script,arc:b&&b.script,g:Object.keys((b||{}).gates||{})}}"
+    for S in (True,False):
+        q,z=await two(F(idea='فكرة'),S);nm=' (من غير إشارة بين التبويبين)' if not S else ''
+        await q.bring_to_front();await q.evaluate(SC,'السيناريو الجديد');await q.wait_for_timeout(900);await q.click('#flBox .go');await q.click('[data-fs=ok]');await q.wait_for_timeout(500);a=await mp(q)
+        b=await mp(z);s=await z.evaluate(SEE);ok('خريطة التبويب القديم ما بتخفيش السيناريو الأحدث ولا اعتماده'+nm,a[0]==b[0]=='اختار الشخصيات والأماكن' and s=={'open':'w1|السيناريو الجديد','arc':'السيناريو الجديد','g':['G1']},[a[0],b[0],s])
+        q,z=await two(F(idea='فكرة'),S);await q.evaluate(SC,'نص أحدث');await q.wait_for_timeout(900);await z.bring_to_front();await z.evaluate("()=>{CORE._page.st.get().step=1;CORE._page.st.save()}");await z.wait_for_timeout(1200);s=await z.evaluate(SEE);x=await z.evaluate("CORE._page.st.get().script")
+        ok('التنقل في التبويب القديم ما بيكتبش فوق الأحدث، وبيتحدّث لوحده'+nm,s['open']=='w1|نص أحدث' and x=='نص أحدث',[s,x])
+    # تعديلين مختلفين: الاتنين يفضلوا
+    for pick in ('both','other'):
+        q,z=await two(F(idea='فكرة'),False);await q.evaluate(SC,'تعديل الأول');await q.wait_for_timeout(900);await z.evaluate("()=>{CORE._page.st.get().script='تعديل التاني';CORE._page.st.save()}");await z.wait_for_timeout(1200);s=await z.evaluate(SEE);n=await z.locator('#hsClash').count()
+        ok('تعديلين مختلفين: ما بيكتبش فوق بعض، وبيسألك ('+pick+')',s['open']=='w1|تعديل الأول' and n==1,[s,n]);await z.click('#hsClash [data-c='+pick+']');await z.wait_for_timeout(1500);w=await z.evaluate("async()=>{const o=[];for(const x of await CORE.WK.list())o.push(x.wid+'|'+x.P.script);const P=CORE._page.st.get();return {arc:o,cur:[P.wid,P.script,P.wname],hist:CORE._page.st.hist().some(h=>h.raw.includes('تعديل التاني'))}}")
+        if pick=='both': ok('«احتفظ بالاتنين»: عمل منفصل برقم جديد، والأول زي ما هو',w['cur'][0]!='w1' and w['cur'][1]=='تعديل التاني' and 'w1|تعديل الأول' in w['arc'],w)
+        else: ok('«افتح التانية»: بتتفتح، واللي هنا في سجل النسخ',w['cur'][:2]==['w1','تعديل الأول'] and w['hist'],w)
+    # المخزن نفسه
+    q=await dev({'hs_film':F(script='أصل')});await go(q,'film.html')
+    e=await q.evaluate("""async()=>{const W=CORE.WK,P=CORE._page.st.get();CORE._page.st.save();const old=JSON.parse(JSON.stringify(P));P.script='أحدث';CORE._page.st.save();const o=[await W.put('film',P)];o.push(await W.put('film',old,Date.now()+9e6),(await W.get('film','w1')).script);const c=JSON.parse(JSON.stringify(old));c.script='متفرع';c._v={h:['zz',1],m:{zz:1}};o.push(await W.put('film',c),(await W.get('film','w1')).script);return o}""");ok('المخزن بيرفض القديم حتى لو ختمه أحدث، وبيرفض المتفرع',e==[True,'older','أحدث','clash','أحدث'],e)
+    # الرجوع لنسخة قديمة بإيده قرار، مش تعارض
+    e=await q.evaluate("""async()=>{const st=CORE._page.st;await st.snap('أ',true);const ts=st.hist()[0].ts;st.get().script='بعدها';st.save();await CORE.WK.put('film',st.get());await st.restore(ts);await new Promise(r=>setTimeout(r,400));const a=st.get().script,b=await CORE.WK.put('film',st.get());return [a,b,(await CORE.WK.get('film','w1')).script,!!document.getElementById('hsClash')]}""");ok('استرجاع نسخة من السجل بيتحفظ عادي',e==['أحدث',True,'أحدث',False],e)
+    e=await q.evaluate("P=>{const a=JSON.parse(JSON.stringify(P));return [CORE.workSig(a)===CORE.workSig(Object.assign({},a,{_v:{h:['x',9],m:{x:9}}})),CORE.hasWork({_v:{h:['x',1],m:{x:1}}},CORE._page.st.def)]}",F(script='x'));ok('رقم الإصدار مش محتوى: ما بيغيّرش حالة Drive ولا بيعمل عمل من فاضي',e==[True,False],e)
     ok('مفيش أخطاء JavaScript',not errs,errs[:4]);await br.close()
 try: asyncio.run(main())
 finally: srv.kill()

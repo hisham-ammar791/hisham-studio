@@ -76,7 +76,7 @@ let busy=null,again=null;
 WF.idle=async()=>{while(busy)await busy};
 async function capture(P,ns){if(!P||!has(P))return;/* نقل ملفات شغال: نستنى رقم العمل يثبت */while(WF.hold)await WF.hold;if(busy){again=[P,ns];return busy}busy=(async()=>{try{
  if(P.wid&&!await WF.recover(P.wid)){C.log('files.recover',new Error(P.wid));return}
- if(await ids(P,ns)&&PG()&&PG().st.get()===P)C.persist('hs_'+ns,JSON.stringify(P));
+ if(await ids(P,ns)&&PG()&&PG().st.get()===P)PG().st.write();
  const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{pend:undefined,from:undefined,ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,ok:s.okVid||'',grp:s.grp||'',last:s.imgMode==='last',cam:[s.cam,s.move].filter(Boolean).join('، '),light:s.light||'',ends:[s.start||'',s.end||''],...who(P,s),p}})});
  const a=Object.assign({},old,{t:0}),b=Object.assign({},w,{t:0});if(JSON.stringify(a)!==JSON.stringify(b))await WF.putWork(w);
  const L=await WF.files(P.wid),hs=new Set(L.map(f=>[f.sid||'',f.role,f.label||'',f.h].join('|')));let n=0;
