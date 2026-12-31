@@ -94,8 +94,11 @@ async def main():
     for f in d.live(): u|={c['id'] for c in json.loads(f['data'])['lib']['chars']}
     ok('المكتبة من جهازين في نفس اللحظة: الشخصيتين موجودين',u=={'ليلى','سالم'},[r,u])
     # 9 the UI path tells the user
-    d=D[0]=Drive();S="i=>{const P=CORE._page.st.get();P.wname='واجهة';P.idea=i;CORE._page.st.save();CORE._wbar();document.querySelector('[data-w=save]').click()}";gate=asyncio.Event();n=[0];d.hook=hk;await asyncio.gather(a.evaluate(S,'x'),b.evaluate(S,'y'));await a.wait_for_timeout(1500);d.hook=None
+    d=D[0]=Drive();S="i=>{const P=CORE._page.st.get();P.wid='w-same';P.wname='واجهة';P.idea=i;CORE._page.st.save();CORE._wbar();document.querySelector('[data-w=save]').click()}";gate=asyncio.Event();n=[0];d.hook=hk;await asyncio.gather(a.evaluate(S,'x'),b.evaluate(S,'y'));await a.wait_for_timeout(1500);d.hook=None
     N=[await p.evaluate("[CORE._page.st.get().wname,document.getElementById('coreToast').textContent]") for p in (a,b)];ok('الصفحة نفسها بتقول وبتغيّر اسم العمل',N[0][0]!=N[1][0] and any('نفس اللحظة' in x[1] for x in N) and len(d.live())==2,N)
+    # 10 two unrelated new works that happen to share a name stay separate, no rename and no question
+    d=D[0]=Drive();S=S.replace("P.wid='w-same'","P.wid=''");await asyncio.gather(a.evaluate(S,'x'),b.evaluate(S,'y'));await a.wait_for_timeout(1500)
+    N=[await p.evaluate("CORE._page.st.get().wname") for p in (a,b)];ok('عملين جداد بنفس الاسم على جهازين: مستقلين من غير تغيير اسم',N==['واجهة']*2 and len({f['appProperties']['wid'] for f in d.live()})==2 and sorted(json.loads(f['data'])['idea'] for f in d.live())==['x','y'],[N,len(d.live())])
     ok('مفيش أخطاء JavaScript',not errs,errs[:3]);print(sum(R),'/',len(R));await br.close()
 try: asyncio.run(main())
 finally: srv.kill();shutil.rmtree(TMP,1)

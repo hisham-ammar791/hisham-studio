@@ -7,8 +7,8 @@ srv=subprocess.Popen(['python3','-m','http.server','8779','-d',ROOT],stdout=subp
 B='http://localhost:8779/';R=[]
 def ok(n,c,e=''): R.append(bool(c));print(('PASS ' if c else 'FAIL ')+n,e if not c else '')
 SEED='''async t=>{const g=CORE._page,P=g.st.get();P.wname='A';P[t]='نص العمل الأول طويل كفاية للمقارنة';P.idea='فكرة';P.genre='horror';P.aspect='16:9';
- P.shots=[{desc:'رجل يفتح باب الصيدلية',dur:4,done:true},{desc:'الباب يتقفل وراه بهدوء',dur:4}];P.cast={chars:[],places:[],props:[],frames:[],ver:{},ov:[{id:'1',who:'chars:x',sc:'',text:'نظارة'},{id:'2',who:'chars:x',sc:'3',text:'جرح'}]};
- P.gates={G0:{d:'x',s:'ok'},G6:{d:'x',h:'h'}};P.g6={rights:1,play:1};P.teamB='رد قديم';P.sug=[{i:0}];P.rv={code:'AAAA',map:[],items:{}};P.logline='لوج';g.st.save();await WF.capture();
+ P.shots=[{desc:'رجل يفتح باب الصيدلية',dur:4,done:true},{desc:'الباب يتقفل وراه بهدوء',dur:4}];P.cast={chars:[],places:[],props:[],frames:[],ver:{c1:'v2'},ov:[{id:'1',who:'chars:x',sc:'',text:'نظارة'},{id:'2',who:'chars:x',sc:'3',text:'جرح'}]};
+ P.gates={G0:{d:'x',s:'ok'},G6:{d:'x',h:'h'}};P.g6={rights:1,play:1};P.teamB='رد قديم';P.sug=[{i:0}];P.rv={code:'AAAA',map:[],items:{}};P.logline='لوج';P.ebda='## السيناريو\\nقديم';P.cont='data:image/jpeg;base64,AA';P.contLock=true;P.criticR='نقد';P.wear={c1:'x'};P.dlv={res:'x'};P.anyNew='حقل جديد';g.st.save();await WF.capture();
  await WF.add(new Blob(['a'],{type:'audio/mpeg'}),{w:P.wid,cat:'aud',role:'voice',sid:P.shots[0].sid});return {wid:P.wid,sids:P.shots.map(s=>s.sid)}}'''
 INFO='''async()=>{await WF.capture();const P=CORE._page.st.get(),L=await WF.works(),o=[];for(const w of L)o.push({id:w.id,name:w.name,shots:w.shots.length,files:(await WF.files(w.id)).length});return {P:JSON.parse(JSON.stringify(P)),L:o}}'''
 async def main():
@@ -33,14 +33,12 @@ async def main():
       ok(page+': المكرر له رقم جديد',P.get('wid') and P['wid']!=A['wid'],P.get('wid'))
       ok(page+': القديم فاضل بلقطاته وملفه',W.get(A['wid'],{}).get('shots')==2 and W[A['wid']]['files']==1,r['L'])
       ok(page+': ملفات المكرر فاضية',W.get(P['wid'],{}).get('files')==0,r['L'])
-      ok(page+': الاعتمادات والردود القديمة ما اتنقلتش',not [k for k in ('gates','g6','teamB','sug','rv','logline') if P.get(k)],P.get('gates'))
-      ok(page+': الإعدادات والشخصيات اتنقلت',P['genre']=='horror' and P['aspect']=='16:9' and [o['id'] for o in P['cast']['ov']]==['1'],P.get('cast'))
+      ok(page+': الاعتمادات والردود القديمة ما اتنقلتش',not [k for k in ('gates','g6','teamB','sug','rv','logline','ebda','cont','contLock','criticR','wear','dlv','anyNew','idea','script','lyrics','topic') if P.get(k)],P.get('gates'))
+      ok(page+': الإعدادات والشخصيات اتنقلت',P['genre']=='horror' and P['aspect']=='16:9' and P['cast'].get('ver')=={'c1':'v2'} and not P['cast'].get('ov'),P.get('cast'))
       # عمل جديد من الأول بنفس الاسم
-      r=await pg.evaluate('''async t=>{const g=CORE._page;g.st.reset();const P=g.st.get();P.wname='A';g.st.save();await WF.capture();const w=P.wid;P[t]='كلام مختلف خالص عن العمل الأول';g.st.save();await WF.capture();return {w,w2:P.wid,n:(await WF.works()).length}}''',t)
-      ok(page+': نفس الاسم من الأول = رقم جديد وثابت',r['w']==r['w2'] and r['w'] not in (A['wid'],P['wid']) and r['n']==3,r)
-      # عمل قديم من غير رقم: نفس المحتوى يرجع لرقمه
-      r=await pg.evaluate('''async t=>{const g=CORE._page;g.st.set({wname:'A',[t]:'نص العمل الأول طويل كفاية للمقارنة',shots:[{desc:'رجل يفتح باب الصيدلية',dur:4},{desc:'الباب يتقفل وراه بهدوء',dur:4}]});await WF.capture();const P=g.st.get();return {wid:P.wid,sids:P.shots.map(s=>s.sid)}}''',t)
-      ok(page+': القديم من غير رقم يرجع لرقمه ولقطاته',r==A,r)
+      r=await pg.evaluate('''async t=>{const g=CORE._page;g.st.reset();const P=g.st.get();P.wname='A';g.st.save();await WF.capture();const w=P.wid;P[t]='كلام مختلف خالص عن العمل الأول';P.shots=[{desc:'رجل يفتح باب الصيدلية',dur:4}];g.st.save();await WF.capture();return {w,w2:P.wid,sid:P.shots[0].sid,n:(await WF.works()).length}}''',t)
+      ok(page+': نفس الاسم ونفس أول لقطة = رقم جديد وثابت',r['w']==r['w2'] and r['w'] not in (A['wid'],P['wid']) and r['n']==3 and r['sid'] not in A['sids'],r)
+      await pg.evaluate("([t,a])=>{const g=CORE._page;g.st.set({wid:a.wid,wname:'A',[t]:'نص العمل الأول طويل كفاية للمقارنة',shots:[{sid:a.sids[0],desc:'رجل يفتح باب الصيدلية',dur:4},{sid:a.sids[1],desc:'الباب يتقفل وراه بهدوء',dur:4}]})}",[t,A])
       # تغيير الاسم وإعادة الفتح
       await pg.evaluate("async()=>{const g=CORE._page;g.st.get().wname='اسم تاني';g.st.save();await WF.capture()}");await pg.reload();await pg.wait_for_function('window.WF&&WF.capture&&CORE._page');await pg.wait_for_timeout(1800)
       r=await pg.evaluate(INFO);ok(page+': تغيير الاسم وإعادة الفتح يحافظوا على الرقم',r['P']['wid']==A['wid'] and len(r['L'])==3,r['L'])

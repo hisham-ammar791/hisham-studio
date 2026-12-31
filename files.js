@@ -12,7 +12,15 @@ WF.del=id=>tx(['f','b'],'readwrite',t=>{t.objectStore('b').delete(id);return t.o
 WF.dropBlob=id=>tx(['f','b'],'readwrite',t=>{const s=t.objectStore('f'),q=s.get(id);q.onsuccess=()=>{if(q.result){q.result.gone=1;s.put(q.result);t.objectStore('b').delete(id)}};return q});
 WF.putBlob=(id,b)=>tx(['f','b'],'readwrite',t=>{const s=t.objectStore('f'),q=s.get(id);q.onsuccess=()=>{if(q.result){delete q.result.gone;s.put(q.result);t.objectStore('b').put(b,id)}};return q});
 WF.delWork=async id=>{const L=await WF.files(id);await tx(['w','f','b'],'readwrite',t=>{L.forEach(x=>{t.objectStore('f').delete(x.id);t.objectStore('b').delete(x.id)});return t.objectStore('w').delete(id)})};
-const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const uid=C.uid;
+/* شغل الجهاز ده اتفرّق لعمل مستقل: سجله وملفاته بيتنقلوا للرقم الجديد */
+WF.move=(a,b)=>a===b?Promise.resolve():tx(['w','f'],'readwrite',t=>{const w=t.objectStore('w'),f=t.objectStore('f'),q=w.get(a);q.onsuccess=()=>{if(q.result){const r=Object.assign({},q.result,{id:b});delete r.gd;w.put(r);w.delete(a)}};
+ const c=f.index('w').openCursor(IDBKeyRange.only(a));c.onsuccess=()=>{const k=c.result;if(!k)return;const v=k.value;v.w=b;k.update(v);k.continue()};return c}).catch(e=>C.log('files.move',e));
+/* عمل قديم من غير رقم بيتفتح من Drive أو سجل النسخ: بنعرض المرشحين وهو يختار. مفيش مطابقة لوحدها */
+WF.adopt=async function(d,ns,taken){const n=String(d.wname||'').trim(),L=(n?await WF.works():[]).filter(w=>w.ns===ns&&w.name===n&&!(taken&&taken.has(w.id)));if(!L.length){d.wid=uid('w');return true}
+ const cn=[];for(const w of L)cn.push((await WF.files(w.id)).length);const E=C.esc,o=document.createElement('div');o.id='wfAdopt';o.style.cssText='position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:flex-end';
+ o.innerHTML=`<div style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:14px;color:#fff"><b style="font-size:16px">«${E(n)}» نسخة قديمة من غير رقم</b><div class="m" style="margin:6px 0 10px">على الجهاز عمل بنفس الاسم. هو نفسه؟ لو مش متأكد اختار «عمل مستقل»، ومفيش حاجة هتتمسح.</div>${L.map((w,i)=>`<button class="b" data-ad="${i}" style="width:100%;margin:0 0 8px">هو ده: ${E(new Date(w.t).toLocaleDateString('ar-EG',{dateStyle:'medium'}))} • ${(w.shots||[]).length} لقطة • ${cn[i]} ملف</button>`).join('')}<button class="b g" data-ad="n" style="width:100%;margin:0 0 8px">📄 عمل مستقل</button><button class="b" data-ad="" style="width:100%;margin:0">إلغاء</button></div>`;
+ document.body.appendChild(o);const r=await new Promise(ok=>{o.onclick=e=>{const b=e.target.closest('[data-ad]');if(e.target!==o&&!b)return;o.remove();ok(b?b.dataset.ad:'')}});if(r==='')return false;d.wid=r==='n'?uid('w'):L[+r].id;return true};
 /* ---------- صورة مصغّرة ---------- */
 const small=(el,w,h)=>{try{const k=Math.min(1,260/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,w*k);c.height=Math.max(1,h*k);c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}catch(e){return ''}};
 const thumb=(b,cat)=>new Promise(ok=>{const u=URL.createObjectURL(b);let done=false;const fin=(th,d)=>{if(done)return;done=true;URL.revokeObjectURL(u);ok({th:th||'',d:d||0})};setTimeout(()=>fin(),9000);
@@ -51,10 +59,8 @@ const app=()=>document.getElementById('app'),PG=()=>C._page;if(!C.work||/(files|
 const has=P=>!!((P.wname||'').trim()||(P.shots||[]).length||['script','idea','lyrics','topic','bName','title'].some(k=>String(P[k]||'').trim().length>2));
 let PRX=null;const wp=C.wrapPR;C.wrapPR=function(PR){const r=wp.apply(this,arguments);PRX=PR;return r};
 /* رقم ثابت للعمل ولكل لقطة: بيفضل معاهم مهما اتغيّر الاسم أو الترتيب */
-/* الاسم لوحده مش دليل: عمل قديم من غير رقم بياخد رقمه المسجل بس لو نفس السيناريو أو فيه لقطة بنفس الوصف */
-const same=(w,P)=>{const n=v=>String(v||'').trim(),s=n(P.script||P.lyrics),D=new Set((w.shots||[]).map(x=>n(x.desc)).filter(d=>d.length>9));return s.length>19&&s===n(w.script)||(P.shots||[]).some(x=>D.has(n(x.desc)))};
-async function ids(P,ns){let ch=false;const name=(P.wname||'').trim();
- if(!P.wid){const L=await WF.works(),m=name&&L.find(w=>w.ns===ns&&w.name===name&&same(w,P));if(P.wid)return ch;P.wid=m?m.id:uid('w');ch=true}
+async function ids(P,ns){let ch=false;
+ if(!P.wid){P.wid=C.uid('w');ch=true}
  const old=await WF.work(P.wid),used=new Set(),now=new Set((P.shots||[]).map(s=>s.sid).filter(Boolean));
  (P.shots||[]).forEach((s,i)=>{if(s.sid&&!used.has(s.sid)){used.add(s.sid);return}const o=!s.sid&&old&&old.shots&&old.shots[i]&&old.shots[i].sid;s.sid=o&&!used.has(o)&&!now.has(o)?o:uid('s');used.add(s.sid);ch=true});return ch}
 const who=(P,s)=>{try{const r=C.shotCast(P,s);return {ch:r.chars.map(c=>c.name),pl:r.places.slice(0,1).map(c=>c.base||c.name)}}catch(e){return {}}};
