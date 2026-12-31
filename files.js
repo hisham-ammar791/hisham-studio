@@ -51,8 +51,10 @@ const app=()=>document.getElementById('app'),PG=()=>C._page;if(!C.work||/(files|
 const has=P=>!!((P.wname||'').trim()||(P.shots||[]).length||['script','idea','lyrics','topic','bName','title'].some(k=>String(P[k]||'').trim().length>2));
 let PRX=null;const wp=C.wrapPR;C.wrapPR=function(PR){const r=wp.apply(this,arguments);PRX=PR;return r};
 /* رقم ثابت للعمل ولكل لقطة: بيفضل معاهم مهما اتغيّر الاسم أو الترتيب */
+/* الاسم لوحده مش دليل: عمل قديم من غير رقم بياخد رقمه المسجل بس لو نفس السيناريو أو فيه لقطة بنفس الوصف */
+const same=(w,P)=>{const n=v=>String(v||'').trim(),s=n(P.script||P.lyrics),D=new Set((w.shots||[]).map(x=>n(x.desc)).filter(d=>d.length>9));return s.length>19&&s===n(w.script)||(P.shots||[]).some(x=>D.has(n(x.desc)))};
 async function ids(P,ns){let ch=false;const name=(P.wname||'').trim();
- if(!P.wid){const L=await WF.works(),m=name&&L.find(w=>w.ns===ns&&w.name===name);if(P.wid)return ch;P.wid=m?m.id:uid('w');ch=true}
+ if(!P.wid){const L=await WF.works(),m=name&&L.find(w=>w.ns===ns&&w.name===name&&same(w,P));if(P.wid)return ch;P.wid=m?m.id:uid('w');ch=true}
  const old=await WF.work(P.wid),used=new Set(),now=new Set((P.shots||[]).map(s=>s.sid).filter(Boolean));
  (P.shots||[]).forEach((s,i)=>{if(s.sid&&!used.has(s.sid)){used.add(s.sid);return}const o=!s.sid&&old&&old.shots&&old.shots[i]&&old.shots[i].sid;s.sid=o&&!used.has(o)&&!now.has(o)?o:uid('s');used.add(s.sid);ch=true});return ch}
 const who=(P,s)=>{try{const r=C.shotCast(P,s);return {ch:r.chars.map(c=>c.name),pl:r.places.slice(0,1).map(c=>c.base||c.name)}}catch(e){return {}}};
