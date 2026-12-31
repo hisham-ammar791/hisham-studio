@@ -1,0 +1,86 @@
+# محرك الخطوات الموحد: نفس المرحلة والخطوة الجاية في كل الصفحات، والاعتماد مربوط بالمحتوى، والربط برقم العمل
+# تشغيل: python3 tools/tests/workflow.py [مجلد نسخة تانية]
+import os,sys,asyncio,json
+HERE=os.path.dirname(os.path.abspath(__file__));sys.dont_write_bytecode=True;ROOT=os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else os.path.dirname(os.path.dirname(HERE))
+import subprocess,time
+from playwright.async_api import async_playwright
+srv=subprocess.Popen(['python3','-m','http.server','8787','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1);B='http://localhost:8787/';R=[]
+def ok(n,c,e=''): R.append(bool(c));print(('PASS ' if c else 'FAIL ')+n,e if not c else '',flush=True)
+SH=lambda n,d=0:[{'sid':'s%d'%i,'dur':4,'desc':'مشهد %d'%i,'cam':'متوسطة','act':'يمشي','move':'','light':'نهار','lyric':'','look':'','img':'','done':i<d} for i in range(n)]
+async def main():
+  async with async_playwright() as pw:
+    br=await pw.chromium.launch();errs=[]
+    async def dev(set=None):
+        c=await br.new_context(service_workers='block',viewport={'width':360,'height':740},has_touch=True);await c.route(lambda u:not u.startswith('http://localhost'),lambda r:r.abort())
+        p=await c.new_page();p.on('pageerror',lambda e:errs.append(str(e)));p.on('dialog',lambda d:asyncio.ensure_future(d.accept()))
+        if set:
+            await p.goto(B+'fest.html');await p.evaluate("m=>{for(const k in m)localStorage.setItem(k,typeof m[k]==='string'?m[k]:JSON.stringify(m[k]))}",set)
+        return p
+    async def go(p,u,t=1500):
+        try: await p.evaluate("window.CORE&&(CORE._leaving=true)")
+        except Exception: pass
+        await p.goto(B+u);await p.wait_for_timeout(t)
+    async def says(p,ns='film'):
+        o={}
+        await go(p,'index.html');o['الرئيسية']=await p.inner_text('#last .wn');await go(p,'index.html?v=tools',900);o['بطاقة الخريطة']=await p.text_content('#mapNow')
+        await go(p,'dashboard.html');o['أعمالي']=await p.inner_text('#wkL .wn')
+        await go(p,ns+'.html');o['العمل']=await p.inner_text('#flBox .t')
+        await go(p,'map.html#'+ns);o['خريطة القسم']=await p.inner_text('#work .wt');await go(p,'map.html');o['خريطة الإنتاج']=await p.inner_text('#work .wt')
+        await go(p,'trail.html#'+ns);o['خطوة بخطوة']=await p.inner_text('#now');await go(p,'workflow.html');o['المتابعة']=await p.inner_text('.next b');return o
+    same=lambda o,t:all(t in v for v in o.values())
+    F=lambda **k:dict({'wid':'w1','wname':'تجربة','step':0,'form':'short','sec':60,'aspect':'9:16','visual':'3d','idea':'','script':'','shots':[]},**k)
+    ev=lambda p,P,ns='film':p.evaluate("([n,P])=>{const f=CORE.flow.eval(n,P);return f&&[f.k,f.act,f.g]}",[ns,P])
+    # 1) سيناريو Dot: نص جاهز مش معتمد
+    p=await dev({'hs_film':F(script='مشهد 1: شارع هادي. راجل واقف قدام محل مقفول.')})
+    o=await says(p);ok('نص جاهز: التمن أماكن بيقولوا نفس الخطوة (راجع السيناريو واعتمده)',same(o,'راجع السيناريو واعتمده'),o)
+    await go(p,'map.html#film');n=await p.evaluate("[document.querySelector('.st.now .t').textContent,localStorage.getItem('hs_map_step'),localStorage.getItem('hs_map_film')]");ok('الخريطة واقفة على «راجع السيناريو»، ومفيش خطوة عامة متسجلة',n==['راجع السيناريو',None,None],n)
+    await p.click('.st >> nth=8');n=await p.evaluate("[document.querySelector('.st.now .t').textContent,localStorage.getItem('hs_map_film')]");ok('التنقل في الخريطة فرجة بس، ومكانك ما بيتغيرش',n==['راجع السيناريو',None],n)
+    # الشاشة: الخطوة الحالية بس
+    await go(p,'film.html');v=await p.evaluate("[...document.querySelectorAll('#app > .c, #app > #castCard')].filter(x=>x.offsetParent).map(x=>(x.querySelector('h3')||{}).textContent||'')")
+    ok('الأفلام: خانة الخطوة الحالية بس هي الظاهرة',len(v)==1 and 'السيناريو' in v[0],v)
+    n=await p.evaluate("[document.querySelectorAll('#flBox .b.g').length,document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('button,select,textarea,input')].filter(e=>e.checkVisibility()).length]");ok('زرار أخضر واحد في الكارت، ومفيش تمرير أفقي',n[0]==1 and n[1],n);print('   عناصر ظاهرة في الصفحة:',n[2])
+    v=await p.evaluate("['agentAll','ideas','write','team','aud','lang','roles','form'].filter(a=>!document.querySelector('#app [data-a^=\"'+a+'\"]')).concat(['open','new','check','tools'].filter(a=>!document.querySelector('#wbar [data-w='+a+']')))");ok('كل الأدوات القديمة لسه موجودة تحت القوايم المطوية',v==[],v)
+    # 2) التقسيم قبل الاعتماد بيسأل
+    await p.click('#nav [data-i="1"]');await p.wait_for_timeout(200);await p.evaluate("window._c=0;CORE.copy=CORE.send=t=>{window._c++;return true};0")
+    await p.click('#app [data-a^="shots:0"]');q=await p.inner_text('#flSheet');c=await p.evaluate('_c');ok('التقسيم قبل الاعتماد بيقف ويسأل','لسه مش معتمد' in q and c==0,[q,c])
+    await p.click('[data-fs=draft]');await p.wait_for_timeout(200);g=await p.evaluate("[_c,(CORE._page.st.get().gates||{}).G1||null]");ok('«كمسودة» بينسخ الأمر من غير ما يعتمد',g==[1,None],g)
+    # 3) الاعتماد
+    await p.click('#flBox .go');await p.click('[data-fs=ok]');await p.wait_for_timeout(700);o=await says(p);ok('بعد الاعتماد: كله على «اختار الشخصيات والأماكن»',same(o,'اختار الشخصيات والأماكن'),o)
+    await go(p,'film.html');await p.click('[data-fl="na:G2"]');await p.wait_for_timeout(700);o=await says(p);ok('«مش محتاج»: كله على «قسّم السيناريو لقطات»',same(o,'قسّم السيناريو لقطات'),o)
+    # 4) تعديل بعد الاعتماد
+    await go(p,'film.html');await p.click('#nav [data-i="0"]');await p.wait_for_timeout(200);await p.evaluate("()=>{const e=document.querySelector('[data-f=script]');e.value+=' وبعدين مشي.';e.dispatchEvent(new Event('input',{bubbles:true}))}");await p.wait_for_timeout(900)
+    t=await p.inner_text('#flBox .y');o=await says(p);ok('تعديل السيناريو بيرجّعه «محتاج مراجعة» في كل الصفحات',same(o,'واعتمده تاني') and 'اتغيّر' in t,[o,t])
+    # 5) المحرك
+    e=await ev(p,F(shots=SH(4,2)));ok('لقطات من غير سيناريو: ما اجتازش G1',e[0]=='G1' and e[1]=='write',e)
+    A={'G1':{'d':'x'},'G2':{'na':1}}
+    e=await ev(p,F(script='نص',shots=SH(4),gates=A));ok('اللقطات محتاجة اعتماد الخطة قبل الاختبار',e[:2]==['G3','okPlan'],e)
+    A2=dict(A,G3={'d':'x'});e=await ev(p,F(script='نص',shots=SH(4),gates=A2));ok('بعد الخطة: لقطة الاختبار',e[:2]==['G4','test'],e)
+    S=SH(4);S[2]['test']=True;S[2]['takes']=[{'ok':1}];e=await ev(p,F(script='نص',shots=S,gates=A2));ok('اختبار ناجح: التنفيذ',e[:2]==['G5','shot'],e)
+    e=await ev(p,F(script='نص',shots=SH(4,4),gates=A2));ok('كل اللقطات خلصت: لسه المونتاج والتسليم، مش «كله تمام»',e[:2]==['G6','cut'],e)
+    e=await ev(p,{'kind':'poster','script':'نص','gates':{'G1':{'d':'x'}}},'ad');ok('بوستر: من غير لقطات ولا اختبار',e[1]=='make' and e[2]['G3']==e[2]['G4']=='na',e)
+    e=await ev(p,{'kind':'video','script':'نص','shots':SH(3),'gates':{'G1':{'d':'x'},'G3':{'d':'x'}}},'ad');ok('إعلان فيديو: الاختبار والأصول ما بيقفلوش الطريق',e[:2]==['G5','shot'],e)
+    e=await ev(p,{'lyrics':'كلمات','clip':'story','gates':{'G1':{'d':'x'},'G3':{'na':1}}},'song');ok('أغنية صوتية: من غير لقطات بتوصل للتسليم',e[:2]==['G6','final'],e)
+    e=await ev(p,{'topic':'مومياء'},'doc');ok('وثائقي: البحث قبل النص',e[1]=='research',e)
+    e=await p.evaluate("""S=>{const P={wid:'w',script:'نص',visual:'3d',shots:S,gates:{G1:{d:'x'},G2:{na:1}}},F=CORE.flow;F.sign('film',P,'G3');const o=[F.state('film',P,'G3')];P.shots[0].img='x';P.shots[0].done=true;o.push(F.state('film',P,'G3'));P.shots[1].act='يجري';o.push(F.state('film',P,'G3'));return o}""",SH(3));ok('صورة أو «تمت» ما بتلغيش اعتماد الخطة، وتغيير الفعل بيلغيه',e==['ok','ok','old'],e)
+    # 6) طبي بشرط
+    q=await dev({'hs_ad':{'wid':'wa','wname':'إعلان','kind':'video','script':'الدواء ده بيعالج الصداع','shots':[],'step':0}});await go(q,'ad.html');await q.click('#flBox .go');a=await q.locator('[name=flMed]').count();await q.click('[data-fs=ok]');b=await q.inner_text('#flErr');g=await q.evaluate("CORE._page.st.get().gates||null");await q.check('[name=flMed][value=ok]');await q.click('[data-fs=ok]');await q.wait_for_timeout(300);d=await q.evaluate("CORE._page.st.get().gates.G1.med");ok('نص طبي: ما بيتعتمدش قبل مراجعة المعلومة',a==2 and 'المعلومة الطبية' in b and not g and d=='ok',[a,b,g,d])
+    q=await dev({'hs_film':F(script='راجل ماشي في الشارع.')});await go(q,'film.html');await q.click('#flBox .go');ok('نص عادي: مفيش سؤال طبي',await q.locator('[name=flMed]').count()==0)
+    # 7) اعتمادات قديمة من مدير الفريق ومن حكّاء
+    q=await dev({'hs_film':F(script='نص',shots=SH(3),gates={'G0':{'d':'2026-12-01'},'G1':{'d':'2026-12-01'},'G2':{'d':'2026-12-01'},'G3':{'d':'2026-12-02','h':'zzz'}})});await go(q,'film.html');g=await q.evaluate("CORE._page.st.get().gates");ok('اعتماد حكّاء بيتربط بالنص، واعتماد قديم مش مطابق بيرجع للمراجعة',bool(g['G1'].get('v')) and g['G3'].get('s')=='old',g)
+    # 8) شغل قديم متنفذ
+    q=await dev({'hs_film':F(script='نص',shots=SH(3,2))});await go(q,'film.html');await q.click('[data-fl=bulk]');await q.click('[data-fs=ok]');await q.wait_for_timeout(300);g=await q.evaluate("Object.keys(CORE._page.st.get().gates)");ok('شغل قديم: اعتماد اللي خلص مرة واحدة',set(g)=={'G1','G3'},g)
+    # 9) المتابعة بالرقم
+    W={'eps':[{'id':'e1','name':'تجربة','ns':'film','stages':{'review':True},'shots':[1,2,0],'note':'ملاحظة مهمة','auto':{'idea':True}},{'id':'e2','name':'حلقة ورقية','stages':{},'shots':[],'note':''}],'cur':'e1'}
+    q=await dev({'hs_film':F(script='نص',shots=SH(3)),'hs_workflow':W});await go(q,'workflow.html',2000);s=json.loads(await q.evaluate("localStorage.getItem('hs_workflow')"));e=s['eps'][0];ok('متابعة قديمة واضحة: اتربطت بالرقم، والعلامات بقت برقم اللقطة، والملاحظة موجودة',e.get('wid')=='w1' and e.get('marks')=={'s0':1,'s1':2} and await q.input_value('#note')=='ملاحظة مهمة',s)
+    x=SH(3);x.reverse();await q.evaluate("P=>localStorage.setItem('hs_film',JSON.stringify(P))",F(script='نص',shots=x));await q.evaluate("CORE.idb.del('hs_film')");await go(q,'workflow.html',2000);n=await q.evaluate("[...document.querySelectorAll('.shot span')].map(x=>x.textContent)");ok('تغيير ترتيب اللقطات: العلامة ماشية مع لقطتها',n==['⚪','🔵','🟡'],n)
+    ok('نسخة من المتابعة القديمة محفوظة',await q.evaluate("!!localStorage.getItem('hs_workflow_old')"))
+    await q.select_option('#ep','e2');await q.wait_for_timeout(300);n=await q.evaluate("[document.querySelectorAll('[data-s]').length,!!document.querySelector('[data-s=med]')]");ok('متابعة يدوية: المراجعة الطبية بس لو العمل طبي',n==[8,False],n)
+    # عملين بنفس الاسم
+    q=await dev({'hs_film':F(script='نص الأول',shots=SH(2)),'hs_workflow':W});await go(q,'film.html');await q.evaluate("P=>CORE.WK.put('film',P,Date.now()-5000)",F(wid='w2',script='نص التاني',shots=SH(3)));await go(q,'workflow.html',2000);await q.select_option('#ep','w:w1');await q.wait_for_timeout(400);s=json.loads(await q.evaluate("localStorage.getItem('hs_workflow')||'{}'"));t=await q.inner_text('#body');n=await q.inner_text('#ep')
+    ok('عملين بنفس الاسم: المتابعة القديمة مش بتتربط لوحدها، وبيسألك، والرقم ظاهر',not any(e.get('wid') for e in s['eps']) and 'اربط متابعة' in t and n.count('رقم')==2,[s,t[:200],n])
+    # 10) عمل محفوظ ملخصه مقصوص: نفس الحكم
+    long='كلام طويل. '*200;await go(q,'film.html');r=await q.evaluate("""async t=>{const P={wid:'wl',wname:'طويل',script:t,visual:'3d',shots:[],gates:{G2:{na:1}}};CORE.flow.sign('film',P,'G1');await CORE.WK.put('film',P,Date.now());const w=(await CORE.WK.list()).find(x=>x.wid==='wl');return [w.P.flow.act,CORE.flow.eval('film',P).act,w.P.script.length]}""",long);ok('العمل المحفوظ: حكمه من النص الكامل مش الملخص المقصوص',r==['split','split',300],r)
+    ok('مفيش أخطاء JavaScript',not errs,errs[:4]);await br.close()
+try: asyncio.run(main())
+finally: srv.kill()
+print(sum(R),'/',len(R));sys.exit(0 if all(R) else 1)

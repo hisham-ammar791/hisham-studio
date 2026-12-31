@@ -41,6 +41,9 @@ header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
 .st.now::after{content:"أنا هنا";position:absolute;top:-11px;inset-inline-start:12px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:1px 10px;border-radius:20px}
 .st .stop{position:absolute;top:10px;inset-inline-end:10px;font-size:11px;font-weight:700;background:#fff;color:#18181c;border-radius:20px;padding:0 8px}
 .st .new{position:absolute;top:10px;inset-inline-end:10px;font-size:11px;font-weight:700;background:#18181c;color:#fff;border-radius:20px;padding:0 8px}
+
+.wk{border:2px solid #10b981;border-radius:16px;padding:12px 14px;margin:14px 0 6px;background:#0c1a1a;line-height:1.7}.wk .wt{font-size:18px;font-weight:700;color:#fde68a}.wk .copy{display:inline-flex;align-items:center;text-decoration:none;margin-top:8px;background:#10b981;color:#04130d}
+.st.see{outline:3px dashed var(--ink);outline-offset:2px}
 .hint{color:var(--mute);font-size:14px;margin:0 0 6px}
 </style>
 <div class="wrap">
@@ -50,6 +53,7 @@ header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
 <p id="gSub"></p>
 <div class="pick" id="pick"></div>
 </header>
+<div class="wk" id="work" hidden></div>
 <p class="hint">الخطوات الباهتة خلصت. «توقف» يعني محتاج موافقتك قبل ما نكمّل.</p>
 <div class="map" id="map"></div>
 </div>
@@ -101,7 +105,7 @@ footer{padding-top:30px;padding-bottom:40px;color:var(--mute);font-size:14px}
 </style>
 <div class="wrap"><footer>كل صفحة في الاستوديو فيها زرار 🗺️ فوق يفتح خريطتها. في Claude: «أفلامي» يشغّل الخط كله، و«خريطة» يقولك إنت فين.</footer></div>
 
-<script src="guides.js"></script>
+<script src="copyopt.js"></script><script src="core.js"></script><script src="guides.js"></script>
 <script>
 {
 const D=[
@@ -124,35 +128,46 @@ const $=i=>document.getElementById(i);
 const PAL=['#7b3fe4','#3c4fe0','#1f7fd6','#0e9aa7','#12a36b','#e2a400','#e0483a','#d63384','#8a4b2a','#3d3d46','#6d28d9'];
 const G=window.GUIDES||[];
 let g=G[0],S=[],cur=0;
-const key=()=>g.k==='production'?'hs_map_step':'hs_map_'+g.k;
-function load(){S=g.steps.map((x,i)=>Object.assign({c:PAL[i%PAL.length]},x));cur=0;try{const v=localStorage.getItem(key());if(v!==null&&+v>=0&&+v<S.length)cur=+v}catch(e){}}
-function save(){try{localStorage.setItem(key(),cur)}catch(e){}}
-function pick(k){g=G.find(x=>x.k===k)||G[0];load();
+/* خرائط الأفلام والإعلانات والأغاني والوثائقي وخط الإنتاج: المكان بييجي من العمل نفسه (CORE.flow). التنقل فيها للفرجة بس ومش بيتسجل.
+   باقي الخرائط شرح أدوات من غير عمل، فمكانك فيها بإيدك */
+const AT={production:{idea:0,research:1,write:1,okText:1,media:3,split:2,cast:3,okCast:3,okPlan:4,test:5,testRun:5,shot:5,make:5,cut:8,final:8,done:9},
+ film:{idea:1,write:2,media:2,okText:3,cast:4,okCast:4,split:5,okPlan:7,test:9,testRun:9,shot:9,cut:11,final:11,done:11},
+ ad:{idea:3,write:3,okText:4,media:6,split:5,make:5,okPlan:6,shot:6,cut:7,final:7,done:7},
+ song:{idea:0,write:0,okText:0,media:5,split:4,make:3,okPlan:5,shot:5,cut:6,final:6,done:6},
+ doc:{idea:1,research:2,write:3,okText:4,media:6,split:6,make:5,okPlan:6,shot:6,cut:7,final:7,done:7}};
+let W=null,at=-1,seq=0;
+const key=()=>'hs_map_'+g.k,live=()=>!!AT[g.k];
+async function load(){const me=++seq;S=g.steps.map((x,i)=>Object.assign({c:PAL[i%PAL.length]},x));cur=0;at=-1;W=null;
+ if(live()){try{const o=await CORE.flow.open(g.k==='production'?'':g.k);if(me!==seq)return false;if(o&&o.f){W=o;at=cur=AT[g.k][o.f.act]||0}}catch(e){CORE.log('map',e)}}
+ else{try{const v=localStorage.getItem(key());if(v!==null&&+v>=0&&+v<S.length)cur=+v}catch(e){}at=cur}return me===seq}
+function save(){if(live())return;at=cur;try{localStorage.setItem(key(),cur)}catch(e){}}
+async function pick(k){g=G.find(x=>x.k===k)||G[0];if(!await load())return;
  $('gTitle').textContent=g.i+' '+(g.k==='production'?'خريطة الإنتاج':'خريطة '+g.n);
- $('gSub').textContent=g.k==='production'?'من الفكرة للنشر. اضغط على الخطوة اللي إنت فيها، وهتعرف الجاية وتبدأها إزاي. في Claude اكتب «خريطة» وأنا أقولك إنت فين.':'خطوات '+g.n+' بالترتيب وبأسماء الأزرار اللي في الصفحة. اضغط على الخطوة اللي إنت فيها.';
+ $('gSub').textContent=g.k==='production'?'من الفكرة للنشر. مكانك بيتحدد من آخر عمل اشتغلت عليه، واضغط على أي خطوة تشوف شرحها.':'خطوات '+g.n+' بالترتيب وبأسماء الأزرار اللي في الصفحة. '+(live()?'مكانك بيتحدد من العمل نفسه.':'اضغط على الخطوة اللي إنت فيها.');
  $('pick').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===g.k));
  $('diag').style.display=g.diag?'':'none';
- drawMap();drawHere();}
+ drawWork();drawMap();drawHere();}
+function drawWork(){const b=$('work'),E=CORE.esc;b.hidden=!live();b.innerHTML=W?`<b>«${E(W.P.wname||'بدون اسم')}»</b><div>إنت في ${E(CORE.flow.label(W.f))} (مرحلة ${W.f.n} من 7)</div><div class="wt">${E(W.f.title)}</div><a class="copy" href="${E(W.href)}">افتح العمل على الخطوة دي</a>`:'لسه مفيش عمل مفتوح هنا. الخريطة للشرح، ومكانك هيظهر لوحده لما تبدأ عمل.'}
 $('pick').innerHTML=G.map(x=>`<button class="pk" data-k="${x.k}" aria-pressed="false">${x.i} ${x.n}</button>`).join('');
 $('pick').addEventListener('click',e=>{const b=e.target.closest('.pk');if(b){location.hash=b.dataset.k}});
 function route(){const h=location.hash.slice(1);if(h==='diag')return;pick(G.some(x=>x.k===h)?h:'production');const b=$('pick').querySelector('[aria-pressed="true"]');b&&b.scrollIntoView({block:'nearest',inline:'center'})}
-addEventListener('hashchange',route);
+addEventListener('hashchange',route);addEventListener('pageshow',e=>{if(e.persisted)route()});
 function drawMap(){
-$('map').innerHTML=S.map((s,i)=>`<button class="st ${i<cur?"done":""} ${i==cur?"now":""}" style="--c:${s.c}" data-i="${i}" aria-current="${i==cur?"step":"false"}">${s.stop?'<span class="stop">توقف</span>':""}${s.nw?'<span class="new">جديد</span>':""}<span class="n">${i+1}</span><span class="t">${s.t}</span><span class="w">${s.w||''}</span></button>`).join("");
+$('map').innerHTML=S.map((s,i)=>`<button class="st ${i<at?"done":""} ${i===at?"now":""} ${i===cur&&i!==at?"see":""}" style="--c:${s.c}" data-i="${i}" aria-current="${i===at?"step":"false"}">${s.stop?'<span class="stop">توقف</span>':""}${s.nw?'<span class="new">جديد</span>':""}<span class="n">${i+1}</span><span class="t">${s.t}</span><span class="w">${s.w||''}</span></button>`).join("");
 }
 function drawHere(){
 const s=S[cur],n=S[cur+1];
 const h=$("here");h.style.setProperty("--cc",s.c);
 const word=g.word?s.w.split(" · ")[0]:'';
 const go=s.go||(g.page?g.page:'');
-h.innerHTML=`<div><div class="lab">إنت في الخطوة ${cur+1} من ${S.length}${s.w?' • '+s.w:''}</div><h2>${s.t}</h2>
+h.innerHTML=`<div><div class="lab">${cur===at?'إنت في':'شرح'} الخطوة ${cur+1} من ${S.length}${s.w?' • '+s.w:''}</div><h2>${s.t}</h2>
 <div class="lab" style="margin-top:10px">تعملها إزاي</div><p style="margin:4px 0">${s.how}</p>
 ${s.tip?`<p style="margin:6px 0;color:#fcd34d">⚠️ ${s.tip}</p>`:''}
 <div class="trig">${word?`<b>${word}</b><button class="copy" id="cp">انسخ الكلمة</button>`:''}${go?`<a class="copy" style="display:inline-flex;align-items:center;text-decoration:none;background:${s.c};color:#fff" href="${go}">${go==='#diag'?'افتح التشخيص':'افتح الصفحة'}</a>`:''}</div>
 <div class="lab" style="margin-top:12px">هتطلع بـ</div><p style="margin:2px 0">${s.out}</p></div>
 <div><div class="next" style="--nc:${n?n.c:"var(--ink)"}"><div class="lab">الخطوة الجاية</div>
 <div class="nt">${n?n.t:"خلصت كل الخطوات"}</div><p style="margin:4px 0 0">${n?n.how:"تمام. ابدأ عمل جديد من الخطوة 1، أو ارجع لخريطة الإنتاج."}</p></div>
-<div class="nav"><button id="prev">رجوع خطوة</button><button id="fw">خلصت، اللي بعدها</button></div></div>`;
+<div class="nav"><button id="prev">رجوع خطوة</button><button id="fw">${live()?'اللي بعدها':'خلصت، اللي بعدها'}</button></div></div>`;
 const cp=$("cp");if(cp)cp.onclick=e=>{navigator.clipboard?.writeText(word).then(()=>e.target.textContent="اتنسخت",()=>{})};
 $("prev").onclick=()=>go2(cur-1);$("fw").onclick=()=>go2(cur+1);
 $("prev").disabled=cur==0;$("fw").disabled=cur==S.length-1;

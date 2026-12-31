@@ -23,7 +23,7 @@ async def main():
       await pg.goto(B+page+'.html');await pg.wait_for_function('window.WF&&WF.capture&&CORE._page');await pg.wait_for_timeout(1800)
       A=await pg.evaluate(SEED,t)
       # التكرار من الزرار الحقيقي، وبنفس الاسم كمان
-      await pg.click('#wbar [data-w="tools"]');await pg.click('[data-x="dup"]')
+      await pg.evaluate("()=>{const d=document.getElementById('wMore');if(d)d.open=true}");await pg.click('#wbar [data-w="tools"]');await pg.click('[data-x="dup"]')
       try: await pg.wait_for_function("CORE._page.st.get().shots.length===0",timeout=2500)
       except Exception:
         b=pg.locator('[data-k="go"]')

@@ -45,7 +45,7 @@ fieldset{border:1px solid #26344f;border-radius:16px;margin:12px 0 0;padding:6px
 .wk2{background:#111827;border:1px solid #26344f;border-radius:16px;padding:12px 14px;margin-top:12px;min-width:0}
 .wk2 .wh{display:flex;gap:10px;align-items:center}.wk2 .wi{font-size:26px;flex:none}.wk2 .wt{min-width:0;flex:1}.wk2 .wt b{display:block;font-size:17px;overflow-wrap:anywhere;line-height:1.4}.wk2 .wt span{font-size:13px;color:#a9b6c9;line-height:1.6}
 .wk2 .wl{font-size:13px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
-.wk2 .wn{margin-top:8px;font-size:15px;color:#fde68a;line-height:1.6}.wk2 .ws{font-size:12.5px;color:#a9b6c9;margin-top:2px}.wk2 .ws.ok{color:#86efac}.wk2 .ws.warn{color:#fcd34d}
+.wk2 .wg{font-size:12px;background:#0b1220;border:1px solid #3a4a68;color:#a9b6c9;border-radius:20px;padding:1px 9px;white-space:nowrap}.wk2 .wn{margin-top:8px;font-size:15px;color:#fde68a;line-height:1.6}.wk2 .ws{font-size:12.5px;color:#a9b6c9;margin-top:2px}.wk2 .ws.ok{color:#86efac}.wk2 .ws.warn{color:#fcd34d}
 .wk2 .wa{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.wk2 .wa a{flex:1 1 auto;text-align:center;text-decoration:none;font-size:15px;padding:11px 14px;border-radius:12px;background:#1b2740;color:#e5e7eb;border:1px solid #33456a}.wk2 .wa a.p{flex:2 1 130px;background:#10b981;border-color:#10b981;color:#04130d;font-weight:700}
 #last .wk2 .wa a.p{background:#0b3b2d;color:#d1fae5}
 </style>
@@ -150,9 +150,10 @@ async function todayPost(){const el=document.getElementById('todayCard');let P={
  if(!l.length){el.style.display='none';return}el.style.display='block';
  el.innerHTML='<b>📌 منشور النهارده</b>'+l.map(r=>'<div style="margin-top:6px;font-size:14px;line-height:1.7">'+(r.done?'✅ ':'')+'<span style="color:#fcd34d">'+E(r.fmt)+'</span> • '+E(r.idea)+(r.hook?'<div style="color:#fde68a">«'+E(r.hook)+'»</div>':'')+'</div>').join('')+'<span style="color:#38bdf8;font-size:13px">افتح الخطة ←</span>'}
 function agClient(){const el=document.getElementById('agClient');try{const d=JSON.parse(localStorage.getItem('agencyOS_v1')||'{}'),c=d.clients&&d.clients[d.current],n=d.clients?Object.keys(d.clients).length:0;el.textContent=c?'👤 العميل الحالي: '+(c.name||'بدون اسم')+(n>1?' • '+n+' عملاء':''):''}catch(e){el.textContent=''}}
-function mapCard(){const N=['الفكرة','السيناريو','التقسيم','المراجع','المراجعة','التوليد','التشخيص','الاستمرارية','المونتاج','النشر'],C=['#7b3fe4','#3c4fe0','#1f7fd6','#0e9aa7','#12a36b','#e2a400','#e0483a','#d63384','#8a4b2a','#3d3d46'];let c=-1;try{const v=localStorage.getItem('hs_map_step');if(v!==null&&+v>=0&&+v<N.length)c=+v}catch(e){}
- document.getElementById('mapBar').innerHTML=N.map((n,i)=>'<div title="'+n+'" style="flex:1;height:'+(i===c?14:8)+'px;align-self:center;border-radius:6px;background:'+C[i]+';opacity:'+(c<0||i>=c?1:.35)+'"></div>').join('');
- if(c>=0)document.getElementById('mapNow').innerHTML='إنت في: <b style="display:inline;color:'+C[c]+';font-size:14px">'+N[c]+'</b> ('+(c+1)+' من '+N.length+')'+(N[c+1]?' • الجاية: '+N[c+1]:' • خلصت ✓')}
+/* الخريطة هنا بتعرض آخر عمل من نفس المحرك (CORE.flow)، مش خطوة متسجلة بالإيد */
+async function mapCard(){const C=['#7b3fe4','#3c4fe0','#0e9aa7','#1f7fd6','#12a36b','#e2a400','#8a4b2a'],o=await CORE.flow.open(),f=o&&o.f;
+ document.getElementById('mapBar').innerHTML=CORE.flow.G.map(([k,n],i)=>'<div title="'+n+'" style="flex:1;height:'+(f&&k===f.k?14:8)+'px;align-self:center;border-radius:6px;background:'+C[i]+';opacity:'+(!f||k===f.k||f.g[k]!=='ok'&&f.g[k]!=='na'?1:.35)+'"></div>').join('');
+ document.getElementById('mapNow').textContent=f?'«'+(o.P.wname||'بدون اسم')+'»: إنت في '+CORE.flow.label(f)+' • التالي: '+f.title:'من الفكرة للتسليم. لسه مفيش عمل مفتوح.'}
 mapCard();window.addEventListener('pageshow',mapCard);
 agClient();window.addEventListener('pageshow',agClient);
 todayPost();window.addEventListener('pageshow',todayPost);

@@ -137,7 +137,7 @@ async def main():
         ok('والاستكمال ('+nm+'): كل شغل برقم لوحده وملفاته معاه',c1==bool(both) and (x['wid']!=w['wid'])==bool(both) and n==1 and V.get('أ2')==x['wid'] and V.get('ب') not in (None,x['wid']),[c1,x,n,V])
     # 6 تكرار عمل من إبداع
     d=D[0]=Drive();w=await a.evaluate(SET,{'fresh':1,'set':{'wname':'A','ebda':'## 1) السيناريو\nمشهد 1 صيدلية ليل\nسيناريو قديم من خطة إبداع طويل كفاية','cont':'data:image/jpeg;base64,AA','script':'','shots':SHOT,'genre':'horror'}});await save(a);a.ans='A'
-    await a.click('#wbar [data-w="tools"]');await a.click('[data-x="dup"]');await a.wait_for_timeout(1500);P=await a.evaluate("CORE._page.st.get()");await save(a)
+    await a.evaluate("()=>{const d=document.getElementById('wMore');if(d)d.open=true}");await a.click('#wbar [data-w="tools"]');await a.click('[data-x="dup"]');await a.wait_for_timeout(1500);P=await a.evaluate("CORE._page.st.get()");await save(a)
     r=await a.evaluate("()=>{let t='';try{t=PR.shots(0)}catch(e){t='ERR '+e.message}return [t,CORE._page.st.get().script]}")
     ok('تكرار عمل إبداع بنفس الاسم: فاضي، والتقسيم ما بيرجّعش سيناريو قديم',not [k for k in ('ebda','cont','script','shots') if P.get(k)] and P['genre']=='horror' and r==['',''],[r,P.get('ebda')])
     ok('والمكرر اتحفظ في ملف لوحده',len(d.live())==2 and [x[1] for x in d.writes]==['create','create'],d.writes)

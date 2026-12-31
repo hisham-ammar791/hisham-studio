@@ -22,30 +22,8 @@
     { ns: 'series',  icon: '🔗', name: 'سلسلة',            url: 'series.html',  color: '#2dd4bf' }
   ];
 
-  const STAGES = [
-    { id: 'idea',          label: 'الفكرة' },
-    { id: 'development',   label: 'التطوير' },
-    { id: 'script',        label: 'السيناريو' },
-    { id: 'storyboard',    label: 'الستوري بورد' },
-    { id: 'preproduction', label: 'التحضير' },
-    { id: 'production',    label: 'التنفيذ' },
-    { id: 'editing',       label: 'المونتاج' },
-    { id: 'review',        label: 'المراجعة' },
-    { id: 'approved',      label: 'معتمد' },
-    { id: 'delivered',     label: 'تم التسليم' },
-    { id: 'archived',      label: 'مؤرشف' }
-  ];
-
-  const GATES = [
-    { id: 'G0', label: 'Brief' },
-    { id: 'G1', label: 'الإبداع' },
-    { id: 'G2', label: 'النص' },
-    { id: 'G3', label: 'الستوري بورد' },
-    { id: 'G4', label: 'قفل الأصول' },
-    { id: 'G5', label: 'الإنتاج' },
-    { id: 'G6', label: 'المونتاج والجودة' },
-    { id: 'G7', label: 'التسليم' }
-  ];
+  /* نفس مراحل المحرك الموحد (CORE.flow): مفيش تعريف تاني */
+  const GATES = ((root.CORE && root.CORE.flow && root.CORE.flow.G) || []).map(([id, label]) => ({ id, label }));
 
   const SHOT_STATUSES = [
     'planned', 'prompt_ready', 'generating', 'generated', 'selected', 'editing', 'approved', 'rejected'
@@ -68,25 +46,6 @@
     } catch (e) {
       return { ok: false, code: 'STORAGE_WRITE_FAILED', message: 'تعذر الحفظ المحلي — قد تكون المساحة ممتلئة.', details: String(e && e.message || e) };
     }
-  }
-
-  function inferStage(ns, raw) {
-    if (!raw || typeof raw !== 'object') return 'idea';
-    const shots = Array.isArray(raw.shots) ? raw.shots : [];
-    const done = shots.filter(s => s && s.done).length;
-    if (ns === 'montage') {
-      if (raw.edl && Array.isArray(raw.edl.clips) && raw.edl.clips.length) return 'review';
-      if (Array.isArray(raw.media) && raw.media.length) return 'editing';
-      return 'idea';
-    }
-    if (shots.length > 0) {
-      if (done === shots.length) return 'review';
-      if (done > 0) return 'production';
-      return 'storyboard';
-    }
-    if (raw.script || raw.lyrics) return 'script';
-    if (raw.idea || raw.topic || raw.brief) return 'development';
-    return 'idea';
   }
 
   function getTitle(ns, raw, fallback) {
@@ -148,7 +107,7 @@
         const done = shots.filter(s => s && s.done).length;
         const mediaCount = Array.isArray(raw.media) ? raw.media.length : 0;
         const edlClips = (raw.edl && Array.isArray(raw.edl.clips)) ? raw.edl.clips.length : 0;
-        const pid = 'legacy_' + st.ns;
+        const pid = 'legacy_' + st.ns, flow = root.CORE.flow.eval(st.ns, raw);
         const meta = metaMap[pid] || {};
         const dirty = Boolean(root.localStorage && root.localStorage.getItem('hs_dirty_' + st.ns));
         projects.push({
@@ -162,7 +121,9 @@
           studioColor: st.color,
           studioUrl: st.url,
           title: meta.titleOverride || getTitle(st.ns, raw, 'بدون اسم — ' + st.name),
-          activeStage: meta.activeStage || inferStage(st.ns, raw),
+          activeStage: flow ? flow.k : '',
+          stageName: flow ? root.CORE.flow.label(flow) : 'افتح العمل للمراجعة',
+          next: flow ? flow.title : '',
           status: meta.status || (dirty ? 'dirty' : 'active'),
           shotsTotal: shots.length,
           shotsDone: done,
@@ -171,7 +132,7 @@
           planCount: Array.isArray(raw.plan) ? raw.plan.length : 0,
           dirty,
           note: meta.note || '',
-          gates: Object.assign({}, meta.gates || {}),
+          gates: flow ? flow.g : {},
           updatedAt: meta.updatedAt || null
         });
       }
@@ -241,19 +202,6 @@
       return res;
     },
 
-    toggleGate(projectId, gateId) {
-      const map = loadMetaMap();
-      const prev = map[projectId] || {};
-      const gates = Object.assign({}, prev.gates || {});
-      gates[gateId] = !gates[gateId];
-      map[projectId] = Object.assign({}, prev, { gates, updatedAt: new Date().toISOString() });
-      const res = safeWriteJSON(META_KEY, map);
-      if (res.ok) {
-        logEvent(projectId, 'GATE_' + (gates[gateId] ? 'APPROVED' : 'REOPENED'), gateId);
-      }
-      return Object.assign({}, res, { approved: gates[gateId] });
-    },
-
     getEvents(limit) {
       const ev = loadEvents();
       return limit ? ev.slice(0, limit) : ev;
@@ -273,19 +221,11 @@
     const S = arr(P.shots), T = TEXT[ns];
     return { text: T ? !!str(P[T[0]]) : null, shots: S.length, ok: S.filter(s => s && (s.done || s.okVid)).length, clips: P.edl ? arr(P.edl.clips).length : 0, media: arr(P.media).length };
   }
-  /* أول حاجة ناقصة مؤكدة. لو مش مؤكد بنقول «راجع» وما بنألفش حالة */
-  function next(ns, P, f) {
-    const T = TEXT[ns];
-    if (!T) return 'افتح العمل للمراجعة';
-    const video = ns !== 'ad' || !P.kind || P.kind === 'video';
-    if (!f.text && P.start === 'media') return 'راجع المواد اللي رفعتها';
-    if (!f.text) return f.shots ? T[1] + ' ناقص، وفيه لقطات موجودة' : 'اكتب ' + T[1];
-    if (!f.shots) return ns === 'song' || !video ? 'راجع ' + T[1] : 'راجع ' + T[1] + ' وبعده قسّمه لقطات';
-    return 'افتح العمل للمراجعة';
-  }
+  /* الخطوة الجاية من المحرك الموحد. الملخص المحفوظ شايل نتيجته جاهزة لأنه مقصوص */
+  const flowOf = (ns, P) => (P.flow && P.flow.v ? (P.flow.k ? P.flow : null) : root.CORE.flow.eval(ns, P));
   const make = (ns, P, src, t) => {
-    const f = facts(ns, P);
-    return { ns, wid: str(P.wid), name: getTitle(ns, P, ''), src, t: +t || 0, f, next: next(ns, P, f), line: (str(P.script || P.lyrics || P.idea || P.topic).split('\n').find(x => x.trim()) || '').trim().slice(0, 70), files: 0, from: str(P.fromWork) };
+    const f = facts(ns, P), flow = flowOf(ns, P);
+    return { flow, ns, wid: str(P.wid), name: getTitle(ns, P, ''), src, t: +t || 0, f, next: flow ? flow.title : 'افتح العمل للمراجعة', line: (str(P.script || P.lyrics || P.idea || P.topic).split('\n').find(x => x.trim()) || '').trim().slice(0, 70), files: 0, from: str(P.fromWork) };
   };
 
   const Works = {
@@ -311,7 +251,7 @@
         const [W, F] = await Promise.all([WF.works(), WF.allFiles()]), n = {};
         F.forEach(f => { n[f.w] = (n[f.w] || 0) + 1; });
         W.forEach(w => { if (w.pend && M.has(w.from)) return; const x = M.get(w.id); if (x) { x.files = n[w.id] || 0; return; }
-          const q = make(w.ns, { wid: w.id, wname: w.name, script: w.script, shots: w.shots }, 'media', w.t); q.files = n[w.id] || 0; q.next = 'افتحه من Drive عشان تكمّل'; if (q.name || q.files) M.set(w.id, q); });
+          const q = make(w.ns, { wid: w.id, wname: w.name, script: w.script, shots: w.shots }, 'media', w.t); q.files = n[w.id] || 0; q.flow = null; q.next = 'افتحه من Drive عشان تكمّل'; if (q.name || q.files) M.set(w.id, q); });
       } catch (e) { C.log && C.log('works.files', e); }
       /* Drive: بالرقم بس. القديم من غير رقم بيظهر لوحده ومش بيتدمج بالاسم */
       arr(drive).forEach(x => { const ap = x.appProperties || {}, id = ap.wid, t = Date.parse(x.modifiedTime) || 0, w = id && M.get(id);
@@ -340,7 +280,7 @@
       if (w.files) k.push(w.files + ' ملف');
       const only = w.src === 'media' && !w.drive;
       return `<article class="wk2" data-wid="${E(w.wid)}" data-src="${w.src}"><div class="wh"><span class="wi">${st.icon}</span><div class="wt"><b>${E(w.name || 'بدون اسم')}</b><span>${E(st.name)}${tw && w.wid ? ` • رقم <bdi>${E(w.wid.slice(-4))}</bdi>` : ''}${w.noid ? ' • نسخة قديمة من غير رقم' : ''}${k.length ? ' • ' + k.join(' • ') : ''}</span></div></div>
-${tw && w.line ? `<div class="wl">«${E(w.line)}»</div>` : ''}<div class="wn">${only ? 'النص الكامل مش على الجهاز ده' : 'التالي: ' + E(w.next)}</div><div class="ws ${c}">${s}${w.t ? ' • ' + new Date(w.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : ''}</div>
+${tw && w.line ? `<div class="wl">«${E(w.line)}»</div>` : ''}<div class="wn">${w.flow && !only && w.src !== 'drive' && w.src !== 'media' ? `<span class="wg">${E(root.CORE.flow.label(w.flow))}</span> ` : ''}${only ? 'النص الكامل مش على الجهاز ده' : 'التالي: ' + E(w.next)}</div><div class="ws ${c}">${s}${w.t ? ' • ' + new Date(w.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : ''}</div>
 <div class="wa"><a class="p" href="${E(Works.href(w))}">${only ? '📁 ملفاته' : w.src === 'drive' || w.src === 'media' ? '☁️ افتح' : '▶️ استكمل'}</a>${w.files && !only ? `<a href="files.html?w=${encodeURIComponent(w.wid)}">📁 ملفاته</a>` : ''}${w.newer && w.drive ? `<a href="${w.ns}.html?open=${encodeURIComponent(w.drive)}">☁️ نسخة Drive</a>` : ''}${(w.montages || []).map((m, i, A) => `<a data-mont="${E(m.wid)}" href="${m.wid ? 'montage.html?resume=' + encodeURIComponent(m.wid) + '&of=' + encodeURIComponent(w.wid) : 'montage.html'}">🎞️ مونتاجه${A.length > 1 ? ' <bdi>' + E(m.wid.slice(-4)) + '</bdi>' : ''}</a>`).join('')}</div>${del && w.src === 'saved' ? `<button type="button" class="wx" data-wdel="${E(w.wid)}">🗑️ شيله من الجهاز</button>` : ''}</article>`;
     },
     async drive() {
@@ -353,7 +293,6 @@ ${tw && w.line ? `<div class="wl">«${E(w.line)}»</div>` : ''}<div class="wn">$
     Works,
     SCHEMA_VERSION,
     STUDIOS,
-    STAGES,
     GATES,
     SHOT_STATUSES,
     LegacyAdapter,

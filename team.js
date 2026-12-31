@@ -3,10 +3,10 @@
    بيشتغل فوق film.html: بيستخدم p و st و render و goFocus و shotFull و visName. */
 (function(){
 const C=window.CORE,esc=C.esc,c=v=>String(v||'').trim(),URLK='hs_mgr_url',HK='../hakkaa/';
-const G=[['G0','الفكرة'],['G1','السيناريو'],['G2','الأصول'],
+const F=C.flow,G=[['G0','الفكرة'],['G1','النص'],['G2','الأصول'],
  ['G3','التخطيط','هل التكوين والمحور والتغطية والحركة واضحة؟','تعارض مكاني أو زمني أو حركة غير محددة'],
  ['G4','الاختبار','هل أثبت اختبار قصير قدرة الأداة على الفعل الحرج؟','لم ينجح اختبار ممثّل للمخاطر'],
- ['G5','الصورة والصوت','هل المواد متسقة واجتازت فحص الجودة؟','عيب مؤثر في الهوية أو المنطق أو الصوت'],
+ ['G5','التنفيذ','هل المواد متسقة واجتازت فحص الجودة؟','عيب مؤثر في الهوية أو المنطق أو الصوت'],
  ['G6','التسليم','هل الملف الفني والحقوق والملفات مكتملة؟','خلل تصدير أو نقص ملفات أو حقوق غير محسومة']];
 const MINE=['G3','G4','G5','G6'],AFTER={G3:'للقطة الاختبار',G4:'لتنفيذ اللقطات',G5:'للتسليم',G6:''};
 const CHK=[['play','شغّلت الفيلم كله بعد التصدير على جهاز تاني'],['rights','الموسيقى والأصوات والصور والخطوط ليا حق استخدامها'],['ai','راجعت وسم الذكاء الاصطناعي وشروط المنصة أو المسابقة'],['pack','الملف النهائي وملف المشروع محفوظين']];
@@ -35,9 +35,12 @@ const MISS={
  G5(P){if(!P.shots.length)return['اللقطات'];const L=P.shots.map((s,i)=>s.done?'':lbl(i)).filter(Boolean);return L.length?['لقطات ما تمتش: '+L.slice(0,12).join('، ')+(L.length>12?'…':'')]:[]},
  G6:P=>CHK.filter(x=>!(P.g6||{})[x[0]]).map(x=>x[1])};
 const gt=P=>P.gates&&typeof P.gates==='object'?P.gates:(P.gates={});
-const state=(P,k)=>{const q=gt(P)[k];if(!q)return'no';return MINE.includes(k)?(q.h===hash(KEY[k](P))?'ok':'old'):q.s==='old'?'old':'ok'};
+/* الحالة من محرك الخطوات المشترك (CORE.flow)، نفس اللي بتقراه الرئيسية و«أعمالي» والخريطة */
+const state=(P,k)=>{const s=F.state('film',P,k);return s==='na'?'ok':s};
+/* اعتمادات من قبل المحرك: الستوديو كان بيسجل h بالبصمة القديمة. لو لسه مطابقة بتتنقل، ولو لأ بترجع «محتاج مراجعة». واللي جاي من حكّاء بيتربط بالنص اللي وصل معاه */
+function migrate(P){const q=gt(P);let n=0;for(const k in q){const x=q[k];if(!x||x.v||x.na||x.s==='old')continue;if(MINE.includes(k)&&(!x.h||x.h!==hash(KEY[k](P))))x.s='old';else x.v=F.key('film',P,k);n++}return n}
 const cur=P=>MINE.find(k=>state(P,k)!=='ok')||null,name=k=>G.find(g=>g[0]===k)[1];
-const stTxt=(P,k)=>{const q=gt(P)[k],s=state(P,k);return s==='ok'?'✅ معتمد '+(q.d||'')+(q.miss?' (بناقص '+q.miss+')':''):s==='old'?'⚠️ اتعدّل بعد الاعتماد':'▫️ لسه'};
+const stTxt=(P,k)=>{const q=gt(P)[k],s=state(P,k);return q&&q.na?'➖ مش مطلوب (قرارك)':s==='ok'?'✅ معتمد '+(q.d||'')+(q.miss?' (بناقص '+q.miss+')':''):s==='old'?'⚠️ اتعدّل بعد الاعتماد':'▫️ لسه'};
 /* ---------- نسخ القسم كله ---------- */
 function pack(k){const P=p(),g=G.find(x=>x[0]===k),M=MISS[k](P),L=['مدير الفريق | '+(c(P.wname)||'فيلم')+' | '+k+' '+g[1],'',
   'راجع القسم ده حسب بوابته. سؤال الاعتماد: '+g[2]+' وما ننتقلش لو: '+g[3]+'.',
@@ -60,9 +63,9 @@ function next(k){const P=p();close();
  if(k==='G4'){const i=P.shots.findIndex(s=>!s.done);if(i>=0){goFocus(i);return}k='G5'}
  if(k==='G5'){P.focus=null;P.step=3;st.save();render();window.scrollTo(0,0);return}
  render();C.toast('🎉 كل البوابات اتعتمدت، الفيلم جاهز للتسليم',5000)}
-function approve(k){const P=p(),M=MISS[k](P),B=MINE.filter(x=>x<k&&state(P,x)!=='ok').map(x=>x+' '+name(x));
+function approve(k){const P=p(),M=MISS[k](P),B=['G1','G2',...MINE].filter(x=>x<k&&state(P,x)!=='ok').map(x=>x+' '+name(x));
  if((M.length||B.length)&&!confirm((B.length?'قبلها لسه مش معتمد: '+B.join('، ')+'\n\n':'')+(M.length?'لسه ناقص:\n'+lst(M)+'\n\n':'')+'تعتمد برضه؟ (هيتسجل إنه اتعتمد بالناقص)'))return;
- gt(P)[k]={d:new Date().toISOString().slice(0,10),h:hash(KEY[k](P)),miss:M.length};st.save();C.toast('✅ '+k+' '+name(k)+' اتعتمد');next(k)}
+ F.sign('film',P,k,{miss:M.length});st.save();C.toast('✅ '+k+' '+name(k)+' اتعتمد');next(k)}
 /* ---------- آخر كل قسم ---------- */
 function bar(P,k){const g=G.find(x=>x[0]===k);return `<div class="c" id="gate${k}" style="border-color:#38bdf8"><h3>🚪 ${k} ${g[1]}</h3><div class="m">${g[2]}<br>${esc(stTxt(P,k))}</div>${k==='G3'&&links(P).length?`<details><summary style="cursor:pointer;padding:6px 0">🔗 ربط المشاهد من حكّاء</summary><div class="m" style="white-space:pre-line">${esc(links(P).join('\n'))}</div></details>`:''}${k==='G6'?'<div class="m">ورقة التسليم (عدّل لو المنصة طالبة غير كده)</div>'+DLV.map(x=>`<label class="l">${x[1]}</label><input data-dlv="${x[0]}" dir="ltr" value="${esc(dlv(P)[x[0]])}">`).join(''):''}${k==='G6'?CHK.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px"><input type="checkbox" data-g6="${x[0]}" ${(P.g6||{})[x[0]]?'checked':''} style="width:22px;height:22px;flex:none">${x[1]}</label>`).join(''):''}
  <button class="b bl" data-tm="rev:${k}" style="width:100%;margin:8px 0 0">🧑‍💼 مراجعة مدير الفريق (انسخ القسم كله)</button><button class="b g" data-tm="ok:${k}" style="width:100%;margin:6px 0 0">✅ اعتمد${AFTER[k]?'، وانقلني '+AFTER[k]:''}</button></div>`}
@@ -97,7 +100,8 @@ async function take(){const h=p().hkCast;if(!h)return;await C.libReady();const P
   Object.keys(a).forEach(k=>{if(k!=='name'&&c(a[k])&&!c(x[k]))x[k]=a[k]});x._ts=T;return x.id};
  const ch=(h.chars||[]).map(a=>put('chars',a)).filter(Boolean),pl=(h.places||[]).map(a=>put('places',a)).filter(Boolean);
  C.libSave();P.cast=Object.assign({},P.cast,{chars:ch,places:pl,frames:[],props:[],ov,ver:{}});P.place='';P.singer='';delete P.hkCast;st.save();render();if(ch.length||pl.length)C.toast('👥 وصل من حكّاء: '+ch.length+' شخصية و'+pl.length+' مكان'+(ov.length?'. '+ov.length+' ليهم وصف مختلف في المكتبة، اتسجل للفيلم ده بس':''),5500)}
-window.addEventListener('hs-store',e=>{if(e.detail==='film')setTimeout(take,0)});
-window.TEAM={pack,state:k=>state(p(),k),cur:()=>cur(p()),take};
-render();take();
+const mig=()=>{const P=p();if(migrate(P)){st.save();render()}};
+window.addEventListener('hs-store',e=>{if(e.detail==='film')setTimeout(()=>{mig();take()},0)});
+window.TEAM={pickTest:()=>next('G3'),pack,review,migrate,state:k=>state(p(),k),cur:()=>cur(p()),take};
+mig();render();take();
 })();

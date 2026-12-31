@@ -49,7 +49,7 @@ function put(fn,k,t){const P=p(),done=()=>{P.pend=null;st.save();render();window
  const f={ideas:'idea',write:'script',epSum:'epSum'}[fn];
  if((P[f]||'').trim()&&!confirm('الخانة فيها كلام. أبدّله بالرد؟ (القديم بيتحفظ في السجل 🕘)'))return;
  st.snap('قبل لصق رد الذكاء',true);P.step=0;P[f]=t;done();toast('✓ الرد اتحط في خانة '+NAMES[fn],3500);
- setTimeout(()=>{const x=document.querySelector('[data-f="'+f+'"]');x&&x.scrollIntoView({block:'center'})},60)}
+ setTimeout(()=>{const x=document.querySelector('[data-f="'+f+'"]');CORE.reveal(x,'center')},60)}
 
 /* تنظيف تنسيق الماركداون اللي بيبوّظ القراءة (أسوار الكود، النجوم، العناوين #) */
 function clean(t){return String(t||'').replace(/```[a-zA-Z]*\n?/g,'').replace(/\*\*|__/g,'').replace(/^[ \t]*#{1,6}[ \t]+/gm,'').replace(/\r/g,'').trim()}

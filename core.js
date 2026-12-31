@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro215';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro216';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -175,12 +175,67 @@ CORE.KEEP=['form','series','bible','eps','genre','lang','satire','voice','custom
  'tcolor','agentExport','logo','quality','tpl','font','subFont','subStyle','pace','grade','subs'];CORE.XKEEP=['cast','lock','music'];
 /* فيه شغل حقيقي؟ أي محتوى مش إعدادات ولا خانات الصفحة بتملاها لوحدها */
 CORE.hasWork=(function(){const N=new Set([...CORE.KEEP,...CORE.XKEEP,'step','focus','view','sendMode','sendIdx','grid','wid','sb','gates','start']);return (P,def)=>!!P&&(!!String(P.bName||'').trim()||Object.keys(P).some(k=>{if(N.has(k))return false;const v=P[k];if(typeof v==='string')return !!v.trim()&&v!==(def||{})[k];return !!v&&typeof v==='object'&&Object.keys(v).length>0}))})();
+/* روح لمكان في الصفحة حتى لو جوه قايمة مطوية */CORE.reveal=(e,block)=>{if(!e)return;for(let d=e;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;e.scrollIntoView({block:block||'start'})};
+/* ---------- محرك الخطوات: مصدر واحد لـ«العمل فين، والخطوة الجاية إيه» (G0–G6) ----------
+   بيقرا بيانات العمل نفسه وبس (من غير المكتبة ولا مكان الصفحة)، فكل الصفحات بتطلع بنفس النتيجة.
+   الخطوة الجاية = أول شرط واجب ناقص. تقدم لاحق ما بيلغيش شرط قبله. الاعتماد مربوط ببصمة المحتوى: اتغيّر؟ يرجع «محتاج مراجعة». */
+CORE.flow=(function(){
+ const c=v=>String(v==null?'':v).trim(),A=v=>Array.isArray(v)?v:[],h=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x.toString(36)+s.length.toString(36)},J=JSON.stringify;
+ const V=1,G=[['G0','الفكرة'],['G1','النص'],['G2','الأصول'],['G3','التخطيط'],['G4','الاختبار'],['G5','التنفيذ'],['G6','التسليم']],T={film:['script','السيناريو'],ad:['script','نص الإعلان'],song:['lyrics','الكلمات'],doc:['script','النص']};
+ const SF=['dur','lyric','desc','cam','move','light','look','start','act','sec2','end','env','sfx','dmove','dlens','fn','props','restr'];
+ const text=(ns,P)=>c(P[T[ns][0]]),gate=(P,k)=>P.gates&&typeof P.gates==='object'&&P.gates[k]||null,ok=s=>!!(s&&(s.done||s.okVid)),passed=s=>ok(s)||A(s&&s.takes).some(t=>t&&t.ok);
+ const cast=P=>['chars','places','props','frames'].map(k=>A((P.cast||{})[k]).filter(Boolean).map(String).sort()),nCast=P=>cast(P).reduce((a,x)=>a+x.length,0);
+ /* رقم اللقطة زي ما بيظهر في الاستوديو (اللقطة المقسومة نصين رقمها واحد) */
+ const lbl=(P,i)=>{const S=A(P.shots);let n=0;for(let j=0;j<=i&&j<S.length;j++)if(!(S[j]&&S[j].half==='b'&&S[j-1]&&S[j-1].half==='a'))n++;const s=S[i]||{},a=S[i+1]||{},b=S[i-1]||{};return n+(s.half==='a'&&a.half==='b'?'أ':s.half==='b'&&b.half==='a'?'ب':'')};
+ const video=(ns,P)=>ns==='ad'?!P.kind||P.kind==='video':ns==='song'?P.clip!=='lyric':true;
+ const KEY={G1:(ns,P)=>text(ns,P),G2:(ns,P)=>J(cast(P)),G3:(ns,P)=>J([text(ns,P),P.visual||'',c(P.customVisual),P.aspect||'',+P.sec||0,A(P.shots).map(s=>[SF.map(k=>c(s[k])),J(s.emo||{})])]),
+  G4:(ns,P)=>J(A(P.shots).map((s,i)=>s.test?[s.sid||i,passed(s)]:0).filter(Boolean)),G5:(ns,P)=>video(ns,P)?J(A(P.shots).map((s,i)=>[s.sid||i,s.done?1:0,s.okVid||''])):text(ns,P),G6:(ns,P)=>J([P.g6||{},P.dlv||{},A(P.shots).map((s,i)=>[s.sid||i,s.done?1:0,s.okVid||''])])};
+ const key=(ns,P,k)=>KEY[k]?h(KEY[k](ns,P)):'';
+ /* no لسه | ok معتمد | na قرار «مش مطلوب» | old اتغيّر بعد الاعتماد. من غير v = جاي من حكّاء أو من قبل المحرك */
+ const state=(ns,P,k)=>{const q=gate(P,k);return !q?'no':q.s==='old'?'old':q.na?'na':q.v&&q.v!==key(ns,P,k)?'old':'ok'};
+ const holes=P=>A(P.shots).map((s,i)=>{const m=[!c(s.desc)&&'المشهد',!c(s.cam)&&'الكاميرا',!c(s.act)&&!c(s.move)&&'الفعل'].filter(Boolean);return m.length?'لقطة '+lbl(P,i)+' ('+m.join('، ')+')':''}).filter(Boolean);
+ const MED=/دواء|أدوية|ادوية|علاج|مرض|أمراض|جرعة|جرعات|أعراض|طبيب|دكتور|صيدل|مكمل غذائي|فيتامين|ضغط الدم|السكر[يى]|أسنان|حقن|مضاد حيوي|كريم طبي/;
+ const medical=(ns,P)=>!!P.health||MED.test([text(ns,P),P.idea,P.topic,P.bOffer,P.bCat].map(c).join(' '));
+ function run(ns,P){if(!T[ns]||!P||typeof P!=='object')return null;
+  const N=T[ns][1],S=A(P.shots),n=S.length,t=text(ns,P),vid=video(ns,P),media=P.start==='media',g={},L=[];let now=null;
+  const put=(k,s,act,title,why,x)=>{g[k]=s;if(!now&&(s==='no'||s==='old'))now=Object.assign({k,act,title,why},x||{})},st=k=>state(ns,P,k),okN=S.filter(ok).length;
+  const idea=c(P.idea)||c(P.topic)||c(P.logline)||c(P.goal)||c(P.title)&&ns==='song'||c(P.bName);
+  put('G0',idea||t||n||media?'ok':'no','idea',ns==='doc'?'اكتب موضوع الحلقة':'اكتب الفكرة، أو الصق '+N,'لسه مفيش فكرة ولا نص');
+  const s1=st('G1');
+  if(s1==='na')put('G1','na');
+  else if(!t)put('G1','no',media&&!n?'media':ns==='doc'&&!c(P.research)?'research':'write',media&&!n?'راجع المواد اللي رفعتها':n?N+' ناقص، وفيه لقطات موجودة':ns==='doc'&&!c(P.research)?'ابحث عن الموضوع ودقّق المصادر':'اكتب '+N,media&&!n?'العمل بدأ من مواد جاهزة':n?'اللقطات موجودة، بس مفيش نص تترجع له':'الفكرة موجودة، والنص لسه');
+  else put('G1',s1,'okText','راجع '+N+' واعتمده'+(s1==='old'?' تاني':''),s1==='old'?N+' اتغيّر بعد ما اعتمدته':N+' مكتوب بس لسه مسودة. الاعتماد قبل '+(vid?'التقسيم':'التنفيذ'));
+  const ready=media&&s1==='na'&&!n;/* مواد جاهزة من غير نص ولا لقطات: على المونتاج */
+  const s2=st('G2');if(!vid||ready)put('G2','na');else if(ns!=='film')put('G2',nCast(P)?'ok':'na');
+  else put('G2',s2,nCast(P)?'okCast':'cast',nCast(P)?'راجع الشخصيات والأماكن واعتمدها'+(s2==='old'?' تاني':''):'اختار الشخصيات والأماكن',s2==='old'?'الاختيار اتغيّر بعد الاعتماد':nCast(P)?'مختارين، بس لسه ما اعتمدتهمش':'أمر التقسيم بياخد شكلهم من المكتبة');
+  const s3=st('G3'),H=n?holes(P):[];
+  if(!vid||ready||s3==='na')put('G3','na');else if(!n)put('G3','no','split','قسّم '+N+' لقطات','النص جاهز، ولسه مفيش لقطات');
+  else put('G3',s3,'okPlan','راجع خطة اللقطات واعتمدها'+(s3==='old'?' تاني':''),s3==='old'?'النص أو اللقطات اتغيّروا بعد الاعتماد':H.length?'ناقص في '+H.length+' لقطة: '+H.slice(0,2).join('، ')+(H.length>2?'…':''):(n===1?'لقطة واحدة':n===2?'لقطتين':n+(n<11?' لقطات':' لقطة'))+' للمراجعة قبل التوليد',{miss:H.length});
+  const s4=st('G4'),ti=S.findIndex(s=>s&&s.test);
+  if(ns!=='film'||s3==='na'||ready)put('G4','na');else if(s4==='na'||s4==='ok')put('G4',s4);else if(n&&(okN===n||S.some(s=>s&&s.test&&passed(s))))put('G4','ok');
+  else put('G4','no',ti<0?'test':'testRun',ti<0?'اختار أصعب لقطة وجرّبها الأول':'جرّب لقطة الاختبار '+lbl(P,ti),ti<0?'تجربة واحدة قبل ما تصرف على الباقي':'لسه مفيش محاولة ناجحة متسجلة',{shot:ti});
+  if(ready||s3==='na')put('G5','na');else if(!vid){const s5=st('G5'),w=ns==='ad'?({audio:'الصوت',post:'البوست',poster:'البوستر'}[P.kind]||'التصميم'):'الكليب';put('G5',s5,'make','نفّذ '+w+' واعتمده',s5==='old'?'النص اتغيّر بعد التنفيذ':'النص معتمد، والباقي التنفيذ')}
+  else{const i=S.findIndex(s=>!ok(s));put('G5',n&&i<0?'ok':'no','shot','نفّذ لقطة '+lbl(P,Math.max(0,i)),'معتمد '+okN+' من '+n+' لقطة',{shot:Math.max(0,i)})}
+  const s6=st('G6'),any=Object.values(P.g6||{}).some(Boolean),mont=vid&&!any&&(s3!=='na'||ready);
+  put('G6',s6==='na'?'ok':s6,mont?'cut':'final',s6==='old'?'راجع التسليم واعتمده تاني':mont?'اعمل المونتاج، وبعده التسليم':'راجع النسخة النهائية واعتمد التسليم',s6==='old'?'فيه لقطة اتغيّرت بعد التسليم':'التنفيذ خلص، وفاضل النسخة النهائية');
+  if(!now)now={k:'G6',act:'done',title:'العمل متسلّم ✓',why:CORE.pubStatus&&CORE.pubStatus(P)||'كل المراحل معتمدة'};
+  /* شغل قديم خلص قبل ما المحرك يتعمل: مراحل محتواها كامل ومستنية اعتمادك بس */
+  if(okN&&now.act!=='done'){if(t&&g.G1==='no')L.push('G1');if(ns==='film'&&g.G2==='no'&&nCast(P))L.push('G2');if(vid&&n&&!H.length&&g.G3==='no')L.push('G3')}
+  return Object.assign(now,{v:V,ns,g,n:+now.k[1]+1,name:(G.find(x=>x[0]===now.k)||[])[1],bulk:L})}
+ return {V,G,T,eval:(ns,P)=>{try{return run(ns,P)}catch(e){CORE.log&&CORE.log('flow '+ns,e);return null}},state,key,holes,lbl,medical,video,passed,nCast,
+  /* الاعتماد: بيتسجل ببصمة المحتوى الحالي */
+  sign(ns,P,k,x){(P.gates&&typeof P.gates==='object'?P.gates:(P.gates={}))[k]=Object.assign({d:new Date().toISOString().slice(0,10),v:key(ns,P,k)},x||{});return P.gates[k]},
+  /* العمل المفتوح في قسم، أو آخر عمل اشتغلت عليه في الأقسام الأربعة */
+  async open(n){let o=null;for(const k of n?[n]:Object.keys(T)){if(!T[k])continue;const K='hs_'+k;let P=null;try{P=JSON.parse((await CORE.restoreBig(K))||localStorage.getItem(K)||'null')}catch(e){}if(!P||!CORE.hasWork(P)&&!c(P.wname))continue;
+   let ts=CORE.lsTs(K)||0;try{const r=await CORE.idb.get(K);ts=Math.max(ts,r&&r.ts||0)}catch(e){}if(!o||ts>o.ts)o={ns:k,P,ts}}if(o){o.f=CORE.flow.eval(o.ns,o.P);o.href=o.ns+'.html'+(o.P.wid?'?resume='+encodeURIComponent(o.P.wid):'')}return o},
+  label:f=>f?f.k+' '+f.name:''}})();
 /* ---------- مخزن الأعمال: أحدث نسخة كاملة من كل عمل، برقمه ----------
    منفصل عن سجل النسخ المحدود، ومفيش حاجة بتتمسح منه لوحدها. بيتكتب قبل ما أي عمل يتبدّل، ولو الكتابة فشلت التبديل بيقف.
    hs_work_<القسم>_<الرقم> = العمل كامل (بيدخل النسخة الاحتياطية)، وhs_wm_... = ملخص صغير للقايمة */
 CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_'+w,RX=/^hs_work_([a-z0-9]+)_(.+)$/,gen=()=>localStorage.getItem('hs_restored')||'0';
- const slim=P=>{const o={},n=v=>Array.isArray(v)?v.length:0;for(const k of ['wid','wname','title','bName','topic','idea','script','lyrics','brief','kind','start','fromWork'])if(P[k]!=null)o[k]=typeof P[k]==='string'?P[k].slice(0,300):P[k];if(n(P.shots))o.shots=P.shots.map(s=>({done:!!(s&&s.done),okVid:!!(s&&s.okVid)}));if(n(P.media))o.media=Array(P.media.length).fill(0);if(P.edl)o.edl={clips:Array(n(P.edl.clips)).fill(0)};if(n(P.plan))o.plan=Array(P.plan.length).fill(0);return o};
- const meta=(ns,P,ts)=>({ts,gen:gen(),m:slim(P),sig:CORE.workSig(P)});
+ /* نتيجة محرك الخطوات من العمل الكامل، لأن الملخص مقصوص */const FL=(ns,P)=>CORE.flow.eval(ns,P)||{v:CORE.flow.V};
+ const slim=(ns,P)=>{const o={},n=v=>Array.isArray(v)?v.length:0;for(const k of ['wid','wname','title','bName','topic','idea','script','lyrics','brief','kind','start','fromWork'])if(P[k]!=null)o[k]=typeof P[k]==='string'?P[k].slice(0,300):P[k];if(n(P.shots))o.shots=P.shots.map(s=>({done:!!(s&&s.done),okVid:!!(s&&s.okVid)}));if(n(P.media))o.media=Array(P.media.length).fill(0);if(P.edl)o.edl={clips:Array(n(P.edl.clips)).fill(0)};if(n(P.plan))o.plan=Array(P.plan.length).fill(0);o.flow=FL(ns,P);return o};
+ const meta=(ns,P,ts)=>({ts,gen:gen(),m:slim(ns,P),sig:CORE.workSig(P)});
  const read=async(ns,w)=>{const k=K(ns,w),r=await CORE.idb.get(k);let l=null;try{l=localStorage.getItem(k)}catch(e){}const t=CORE.lsTs(k);if(l&&!(r&&r.raw&&r.ts>=t))return{ts:t,raw:l,ls:1};return r&&typeof r.raw==='string'?r:null};
  const W={
   /* العمل وملخصه في معاملة واحدة، فعمرهم ما يختلفوا. الملخص لوحده فشل؟ العمل يتكتب والملخص القديم يتمسح، والقايمة تبنيه من العمل */
@@ -193,7 +248,7 @@ CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_
   async get(ns,w){const r=await read(ns,w);if(!r)return null;try{const P=JSON.parse(r.raw);return P&&P.wid===w?P:null}catch(e){CORE.log('work '+w,e);return null}},
   /* القايمة من الملخصات. ملخص ناقص أو من قبل استرجاع: بيتبني من العمل نفسه */
   async list(){const S=new Set();for(const k of await CORE.idb.keys())if(RX.test(k))S.add(k);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(RX.test(k))S.add(k)}
-   const o=[];for(const k of S){const [,ns,w]=RX.exec(k);let m=localStorage.getItem(k)?null:await CORE.idb.get(M(ns,w));if(!m||m.gen!==gen()||!m.m){const r=await read(ns,w);let P=null;try{P=JSON.parse(r.raw)}catch(e){}if(!P||P.wid!==w){CORE.log('work list',new Error(k));continue}m=meta(ns,P,r.ts);/* من غير ما يكتب فوق حفظ أحدث حصل دلوقتي */if(!r.ls)CORE.idb.setIf(M(ns,w),m,k,r.ts)}o.push({ns,wid:w,ts:m.ts,P:m.m,sig:m.sig})}return o},
+   const o=[];for(const k of S){const [,ns,w]=RX.exec(k);let m=localStorage.getItem(k)?null:await CORE.idb.get(M(ns,w));if(!m||m.gen!==gen()||!m.m||(m.m.flow||{}).v!==CORE.flow.V){const r=await read(ns,w);let P=null;try{P=JSON.parse(r.raw)}catch(e){}if(!P||P.wid!==w){CORE.log('work list',new Error(k));continue}m=meta(ns,P,r.ts);/* من غير ما يكتب فوق حفظ أحدث حصل دلوقتي */if(!r.ls)CORE.idb.setIf(M(ns,w),m,k,r.ts)}o.push({ns,wid:w,ts:m.ts,P:m.m,sig:m.sig})}return o},
   async del(ns,w){await CORE.idb.del(K(ns,w));await CORE.idb.del(M(ns,w));try{localStorage.removeItem(K(ns,w))}catch(e){}},
   /* مرة واحدة: الأعمال اللي في سجل النسخ من قبل المخزن ده */
   seed:async function(){const F='hs_wseed';if(localStorage.getItem(F)===gen())return;let ok=true;for(const ns of ['film','ad','song','doc','montage','content']){const L=[],im={},add=j=>{let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;if(Array.isArray(d))d.forEach(x=>x&&x.raw&&L.push({ts:x.ts,t:x.raw}));else{Object.assign(im,d.imgs||{});(d.list||[]).forEach(x=>x&&x.t&&L.push(x))}};
@@ -1203,10 +1258,11 @@ C.unpackWork=function(d){d=d||{};const L=d._lib;delete d._lib;let n=0;if(L){['ch
 /* شريط العمل */
 C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,render,ns};
  const bar=()=>{let el=document.getElementById('wbar');if(!el){el=document.createElement('div');el.id='wbar';const h=document.querySelector('header');h.parentNode.insertBefore(el,h.nextSibling)}
+  /* الأفلام: الظاهر الاسم والحفظ والملفات، والباقي تحت «المزيد» */const M0=`<button class="b" data-w="open" style="margin:0">📂 فتح</button><button class="b" data-w="new" style="margin:0">🆕 جديد</button><button class="b bl" data-w="check" style="margin:0">🔎 فحص</button><input data-lss="1" readonly placeholder="🔎 دوّر في المكتبة: شخصية، مكان، شيء، صورة…" style="flex:1 1 100%;order:-1;padding:6px 8px;font-size:14px;border-color:#38bdf8;cursor:pointer"><button class="b" data-w="tools" style="margin:0">🧰 أدوات</button>${P().src0?`<button class="b" data-w="src0" style="margin:0">📄 النص الأصلي</button>`:''}`,MR=ns==='film'?`<details id="wMore" style="flex:1 1 100%"${bar.open?' open':''}><summary style="cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0">⋯ فتح، جديد، فحص، المكتبة، أدوات</summary><div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px">${M0}</div></details>`:M0;
   el.innerHTML=`<div style="display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap"><span style="font-size:13px;color:var(--muted)">📁</span><input id="wName" value="${esc(P().wname||'')}" placeholder="اسم العمل" style="flex:1;min-width:120px;padding:6px 8px;font-size:14px">
-  <button class="b" data-w="save" style="margin:0">☁️ حفظ</button><button class="b" data-w="open" style="margin:0">📂 فتح</button><button class="b" data-w="new" style="margin:0">🆕 جديد</button><button class="b bl" data-w="check" style="margin:0">🔎 فحص</button><input data-lss="1" readonly placeholder="🔎 دوّر في المكتبة: شخصية، مكان، شيء، صورة…" style="flex:1 1 100%;order:-1;padding:6px 8px;font-size:14px;border-color:#38bdf8;cursor:pointer"><button class="b" data-w="tools" style="margin:0">🧰 أدوات</button>${P().src0?`<button class="b" data-w="src0" style="margin:0">📄 النص الأصلي</button>`:''}</div><div id="wbDirty">${dirty()?DB:''}</div>`};
+  <button class="b" data-w="save" style="margin:0">☁️ حفظ</button>${MR}</div><div id="wbDirty">${dirty()?DB:''}</div>`};
  const DB='<div style="background:#422006;color:#fcd34d;font-size:12px;padding:3px 12px">● فيه تعديلات ما اتحفظتش على Drive</div>';
- C._wbar=bar;
+ C._wbar=bar;document.addEventListener('toggle',e=>{if(e.target.id==='wMore')bar.open=e.target.open},true);
  const DK='hs_dirty_'+ns,dirty=()=>!!localStorage.getItem(DK)&&!C.sameAs(P(),o.def);
  const sv0=st.save;st.save=function(){rev++;C._leaving=false;sv0.apply(st,arguments);if(!localStorage.getItem(DK)){try{localStorage.setItem(DK,'1')}catch(e){}}const w=document.getElementById('wbDirty');if(w){const h=dirty()?DB:'';if(w.innerHTML!==h)w.innerHTML=h}else bar()};
  let rev=0;const clean=()=>{try{localStorage.removeItem(DK)}catch(e){}bar()};
@@ -1277,7 +1333,7 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
    bar();render();if(h.neu)begun(h);else C.toast('📥 وصلت الفكرة من '+(h.from||'المحتوى السريع')+' ✓ والعمل القديم في سجل النسخ 🕘',4500)},350)}}catch(e){}
  /* بعد بداية عمل جديد: على أول مهمة على طول */
  const begun=h=>{C.toast('🆕 بدأنا «'+(P().wname||'')+'». '+(h.say||''),6000);if(h.files){let n=0;const t=setInterval(()=>{const b=document.querySelector('#wbar [data-wfopen=""]');if(b||++n>20)clearInterval(t);if(b)b.click()},200);return}
-  const e=h.focus&&document.querySelector(h.focus);if(e){for(let d=e.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;e.scrollIntoView({block:'center'});e.style.outline='3px solid #10b981';setTimeout(()=>{e.style.outline=''},4000)}};
+  const e=h.focus&&document.querySelector(h.focus);if(e){C.reveal(e,'center');e.style.outline='3px solid #10b981';setTimeout(()=>{e.style.outline=''},4000)}};
  /* «استكمل»: ?resume=رقم العمل في القسم ده (وof= رقم العمل الأصلي لو ده مونتاجه). بنتأكد من الاتنين قبل ما نعرض أي حاجة.
     ?work= معناه تاني: «اعمل مونتاج من العمل ده»، وبتقراه أداة المونتاج لوحدها */
  C.resume=async function(id,of){const cur=()=>P().wid===id&&(!of||P().fromWork===of);try{await C.restoreBig('hs_'+ns);await st.histReady;await C.WK.seed()}catch(e){C.log('resume',e)}await new Promise(r=>setTimeout(r,350));if(cur())return true;
@@ -2407,7 +2463,7 @@ document.addEventListener('click',e=>{const b=e.target.closest(SEL);if(!b)return
  const key='hs_gate_'+miss.map(c=>c.id).join(',');try{if(sessionStorage.getItem(key))return}catch(x){}
  if(confirm('⚠️ لسه من غير صورة مرجع: '+miss.map(c=>c.name).join('، ')+'.\nمن غير صورة، شكلهم هيتغير من لقطة للتانية.\n\nموافق = كمّل برضه\nإلغاء = روح اعمل صورهم في ①')){try{sessionStorage.setItem(key,'1')}catch(x){}return}
  e.preventDefault();e.stopImmediatePropagation();P.step=0;P.sendMode=false;pg.st.save();pg.render();
- setTimeout(()=>{const el=[...document.querySelectorAll('.c')].find(x=>/الشخصيات والأماكن/.test(x.textContent.slice(0,80)));el&&el.scrollIntoView({block:'start'});C.toast('🎨 اضغط 🎨 جنب كل شخصية من غير صورة، وبعدين 📷 ارفعها',5000)},120)},true);
+ setTimeout(()=>{const el=[...document.querySelectorAll('.c')].find(x=>/الشخصيات والأماكن/.test(x.textContent.slice(0,80)));el&&C.reveal(el);C.toast('🎨 اضغط 🎨 جنب كل شخصية من غير صورة، وبعدين 📷 ارفعها',5000)},120)},true);
 
 /* حالة الشخصيات فوق اللقطات */
 if(C.boardBar){const _bb=C.boardBar;C.boardBar=P=>{const h=_bb(P);if(!h)return h;const ch=(C.castChars?C.castChars(P):[]).filter(c=>c&&c.name);if(!ch.length)return h;const ok=ch.filter(c=>c.img).length;
