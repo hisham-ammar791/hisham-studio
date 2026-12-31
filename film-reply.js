@@ -144,7 +144,7 @@ function applyFix(t){const P=p(),sc=(t.match(/===\s*السيناريو\s*===([\s
  const L=idx.map(([a,h],k)=>{const n=+((h.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/)||[0])[0]);return [n,parseShots(t.slice(a,(idx[k+1]||[t.length])[0]))[0]]}).filter(([n,x])=>x&&n>=1&&n<=P.shots.length);
  if(!L.length&&!(sc||'').trim()){alert('ما لقيتش لقطات بأرقامها في الرد («لقطة 5 | ...»)');return}
  st.snap('قبل توحيد الخانات',true);if((sc||'').trim().length>10)P.script=sc.trim();
- L.forEach(([n,x])=>{const o=P.shots[n-1];['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','refC','refP','bgChg','half','mine','sc'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});['fn','props','restr'].forEach(q=>{if(!x[q]&&o[q])x[q]=o[q]});
+ L.forEach(([n,x])=>{const o=P.shots[n-1];['img','frame','done','ap','ra','fm','endImg','endDesc','test','imgMode','lookKeep','refC','refP','bgChg','half','mine','sc'].forEach(q=>{if(o[q]!==undefined)x[q]=o[q]});['fn','props','restr'].forEach(q=>{if(!x[q]&&o[q])x[q]=o[q]});
   if(!x.dmove&&o.dmove)x.dmove=o.dmove;if(!x.dlens&&o.dlens)x.dlens=o.dlens;if(!Object.keys(x.emo||{}).length&&o.emo)x.emo=o.emo;P.shots[n-1]=x});
  P.pend=null;P.step=2;st.save();render();toast('✓ اتظبطت '+L.map(([n])=>'لقطة '+n).concat((sc||'').trim().length>10?['السيناريو']:[]).join('، ')+' (القديم في السجل 🕘)',5000)}
 

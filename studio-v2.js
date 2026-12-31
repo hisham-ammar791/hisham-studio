@@ -219,7 +219,7 @@
 
   function facts(ns, P) {
     const S = arr(P.shots), T = TEXT[ns];
-    return { text: T ? !!str(P[T[0]]) : null, shots: S.length, ok: S.filter(s => s && (s.done || s.okVid)).length, clips: P.edl ? arr(P.edl.clips).length : 0, media: arr(P.media).length };
+    return { text: T ? !!str(P[T[0]]) : null, shots: S.length, ok: P.flow && P.flow.okN != null ? P.flow.okN : S.filter(s => root.CORE.flow.ok(P, s)).length, clips: P.edl ? arr(P.edl.clips).length : 0, media: arr(P.media).length };
   }
   /* الخطوة الجاية من المحرك الموحد. الملخص المحفوظ شايل نتيجته جاهزة لأنه مقصوص */
   const flowOf = (ns, P) => (P.flow && P.flow.v ? (P.flow.k ? P.flow : null) : root.CORE.flow.eval(ns, P));

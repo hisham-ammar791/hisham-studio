@@ -130,11 +130,11 @@ const G=window.GUIDES||[];
 let g=G[0],S=[],cur=0;
 /* خرائط الأفلام والإعلانات والأغاني والوثائقي وخط الإنتاج: المكان بييجي من العمل نفسه (CORE.flow). التنقل فيها للفرجة بس ومش بيتسجل.
    باقي الخرائط شرح أدوات من غير عمل، فمكانك فيها بإيدك */
-const AT={production:{idea:0,research:1,write:1,okText:1,media:3,split:2,cast:3,okCast:3,okPlan:4,test:5,testRun:5,shot:5,make:5,cut:8,final:8,done:9},
- film:{idea:1,write:2,media:2,okText:3,cast:4,okCast:4,split:5,okPlan:7,test:9,testRun:9,shot:9,cut:11,final:11,done:11},
- ad:{idea:3,write:3,okText:4,media:6,split:5,make:5,okPlan:6,shot:6,cut:7,final:7,done:7},
- song:{idea:0,write:0,okText:0,media:5,split:4,make:3,okPlan:5,shot:5,cut:6,final:6,done:6},
- doc:{idea:1,research:2,write:3,okText:4,media:6,split:6,make:5,okPlan:6,shot:6,cut:7,final:7,done:7}};
+const AT={production:{idea:0,research:1,write:1,okText:1,media:3,split:2,cast:3,okCast:3,okPlan:4,test:5,testRun:5,stale:5,shot:5,make:5,cut:8,final:8,done:9},
+ film:{idea:1,write:2,media:2,okText:3,cast:4,okCast:4,split:5,okPlan:7,test:9,testRun:9,stale:9,shot:9,cut:11,final:11,done:11},
+ ad:{idea:3,write:3,okText:4,media:6,split:5,make:5,okPlan:6,shot:6,stale:6,cut:7,final:7,done:7},
+ song:{idea:0,write:0,okText:0,media:5,split:4,make:3,okPlan:5,shot:5,stale:5,cut:6,final:6,done:6},
+ doc:{idea:1,research:2,write:3,okText:4,media:6,split:6,make:5,okPlan:6,shot:6,stale:6,cut:7,final:7,done:7}};
 let W=null,at=-1,seq=0;
 const key=()=>'hs_map_'+g.k,live=()=>!!AT[g.k];
 async function load(){const me=++seq;S=g.steps.map((x,i)=>Object.assign({c:PAL[i%PAL.length]},x));cur=0;at=-1;W=null;

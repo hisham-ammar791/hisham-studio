@@ -266,7 +266,7 @@ CORE.work({presets:[{"name": "💔 مصري حزين — كليب قصة سين�
  text:()=>{const P=p(),a=(P.lyrics||'').trim(),b=shotsTxt();return (a?'[الكلمات]\n'+a+'\n\n':'')+(b?'[اللقطات]\n'+b:'')},
  apply:v=>{const P=p(),i=v.search(new RegExp(HDR.source,'im')),head=(i>0?v.slice(0,i):(i<0?v:'')).replace(/\[(?:الكلمات|اللقطات)\]/g,'').trim(),sh=i>=0?parseShots(v.slice(i)):[];
   if(!head&&!sh.length){alert('مش لاقي حاجة أطبقها');return false}
-  if(head)P.lyrics=head;if(sh.length){sh.forEach((x,k)=>{const o=P.shots[k];if(o){x.img=o.img;x.frame=o.frame;x.done=o.done;x.fm=o.fm;x.endImg=o.endImg;x.endDesc=o.endDesc;x.test=o.test}});P.shots=sh}
+  if(head)P.lyrics=head;if(sh.length){sh.forEach((x,k)=>{const o=P.shots[k];if(o){x.img=o.img;x.frame=o.frame;x.done=o.done;x.ap=o.ap;x.ra=o.ra;x.fm=o.fm;x.endImg=o.endImg;x.endDesc=o.endDesc;x.test=o.test}});P.shots=sh}
   st.save();return [head&&'الكلمات',sh.length&&sh.length+' لقطة'].filter(Boolean).join(' + ')}}});CORE.bindMusic(p,()=>st.save(),()=>MCTX());CORE.bindPub(p,()=>st.save(),render,()=>MCTX()+'\n'+shotsTxt().slice(0,2500));
 if(matchMedia('(display-mode: standalone)').matches){const ib=document.getElementById('instBtn');if(ib)ib.style.display='none'}
 st.snap('عند الفتح');render();

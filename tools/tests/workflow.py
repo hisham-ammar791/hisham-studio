@@ -80,6 +80,52 @@ async def main():
     ok('عملين بنفس الاسم: المتابعة القديمة مش بتتربط لوحدها، وبيسألك، والرقم ظاهر',not any(e.get('wid') for e in s['eps']) and 'اربط متابعة' in t and n.count('رقم')==2,[s,t[:200],n])
     # 10) عمل محفوظ ملخصه مقصوص: نفس الحكم
     long='كلام طويل. '*200;await go(q,'film.html');r=await q.evaluate("""async t=>{const P={wid:'wl',wname:'طويل',script:t,visual:'3d',shots:[],gates:{G2:{na:1}}};CORE.flow.sign('film',P,'G1');await CORE.WK.put('film',P,Date.now());const w=(await CORE.WK.list()).find(x=>x.wid==='wl');return [w.P.flow.act,CORE.flow.eval('film',P).act,w.P.script.length]}""",long);ok('العمل المحفوظ: حكمه من النص الكامل مش الملخص المقصوص',r==['split','split',300],r)
+    # 11) ناتج قديم بعد تغيير مدخلاته (مراجعة Dot على 6f949f1)
+    MK="""()=>{const F=CORE.flow,sh=(i,x)=>Object.assign({sid:'s'+i,dur:4,desc:'مشهد '+i,cam:'متوسطة',act:'يمشي',done:true},x||{});
+      window.full=()=>{const P={wid:'wz',wname:'كامل',script:'نص',visual:'3d',cast:{chars:['c1'],places:[]},shots:[sh(0,{test:true}),sh(1),sh(2)],g6:{play:1,rights:1,ai:1,pack:1}};['G1','G2','G3','G4','G5','G6'].forEach(k=>F.sign('film',P,k));return P};window.at=P=>{const f=F.eval('film',P);return f.k+':'+f.act}}"""
+    q=await dev();await go(q,'map.html');await q.evaluate(MK)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full(),o=[at(P)];P.shots[1].act='يجري';o.push(at(P));F.sign('film',P,'G3');o.push(at(P));o.push(F.eval('film',P).shot);F.sign('film',P,'G6');o.push(at(P));return o}");ok('تغيير فعل لقطة متنفذة: اعتماد الخطة لوحده ما بيرجّعش «متسلّم»',e[0]=='G6:done' and e[1]=='G3:okPlan' and e[2]=='G5:stale' and e[3]==1 and e[4]!='G6:done',e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.shots[0].act='يجري';F.sign('film',P,'G3');return at(P)}");ok('تغيير لقطة الاختبار: الاختبار نفسه محتاج مراجعة',e=='G4:stale',e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.cast.chars=['c2'];const o=[at(P)];F.sign('film',P,'G2');o.push(at(P));return o}");ok('استبدال شخصية: اعتماد الأصول لوحده ما بيرجّعش «متسلّم»',e[0]=='G2:okCast' and e[1].endswith(':stale'),e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.shots[1].act='يجري';F.sign('film',P,'G3');const a=P.shots.map(s=>F.ok(P,s));F.keep(P,1);const o=[at(P)];Object.assign(P.g6,{play:1,pack:1});F.sign('film',P,'G6');o.push(at(P));return [a,o]}");ok('اللقطات اللي ما اتلمستش فاضلة معتمدة، وبعد مراجعة المتأثرة: المونتاج والتسليم من جديد، وبعدهم متسلّم',e==[[True,False,True],['G6:cut','G6:done']],e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.shots[1].okVid='v1';F.stamp(P);P.shots[1].act='يجري';F.redo(P,1);const s=P.shots[1],o=[s.done,s.okVid||'',s.prevVid];P.shots[1].done=true;F.stamp(P);o.push(F.ok(P,s));return o}");ok('«تنفيذ تاني»: العلامة بتتشال، ورقم النسخة القديمة محفوظ، والتنفيذ الجديد بيتعتمد',e==[False,'','v1',True],e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.shots[1].act='يجري';P.shots[1].act='يمشي';return at(P)}");ok('الرجوع لنفس النص: كل الاعتمادات بترجع',e=='G6:done',e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.shots[1].img='data:image/jpeg;base64,'+'A'.repeat(5000);return at(P)}");ok('تغيير صورة البداية بيرجّع اللقطة للمراجعة',e=='G5:stale',e)
+    # في الصفحة نفسها، مع المكتبة: المتأثر بس
+    LB={'chars':[{'id':'c1','name':'ميدو','look':'طفل بشعر أسود','img':''},{'id':'c2','name':'سارة','look':'بنت بفستان أحمر','img':''}],'places':[],'props':[],'frames':[]}
+    X=[dict(s,desc=d) for s,d in zip(SH(3,3),['ميدو بيمشي في الشارع','سارة بتفتح الباب','سارة واقفة في الشارع'])]
+    D=F(script='نص',shots=X,step=2,cast={'chars':['c1','c2'],'places':[],'props':[],'frames':[]})
+    q=await dev({'hs_film':D});LK=await q.evaluate("Object.keys(localStorage).join()");await go(q,'film.html');await q.evaluate("async L=>{await CORE.libReady();CORE.lib.chars.push(...L.chars);CORE.libSave()}",LB);await q.evaluate("P=>CORE._page.st.put(P)",D);await q.wait_for_timeout(700)
+    await q.evaluate("()=>{const P=CORE._page.st.get();['G1','G2','G3'].forEach(k=>CORE.flow.sign('film',P,k));CORE._page.st.save()}");await q.wait_for_timeout(700)
+    await q.evaluate("()=>{const c=CORE.lib.chars.find(x=>x.id==='c1');c.look='طفل بشعر أحمر وجاكت أزرق';CORE.libSave()}");await q.wait_for_timeout(1200)
+    e=await q.evaluate("()=>{const P=CORE._page.st.get();return P.shots.map(s=>CORE.flow.ok(P,s))}");ok('تغيير شكل ميدو في المكتبة: لقطته بس محتاجة مراجعة',e==[False,True,True],e)
+    o=await says(q);ok('وكل الصفحات بتقول نفس اللقطة',same(o,'لقطة 1'),o)
+    await go(q,'film.html');await q.click('[data-fl=keep]');await q.wait_for_timeout(600);e=await q.evaluate("()=>{const P=CORE._page.st.get();return P.shots.map(s=>CORE.flow.ok(P,s))}");ok('«شفت الناتج ولسه صالح» بيعتمدها من جديد',e==[True]*3,e)
+    # لصق رد تقسيم جديد فوق لقطات متنفذة
+    e=await q.evaluate("()=>{const P=CORE._page.st.get(),o=P.shots[1],x={sid:'n',dur:4,desc:'سارة بتجري',cam:'واسعة',act:'تجري',done:o.done,ap:o.ap};P.shots[1]=x;CORE._page.st.save();return CORE.flow.ok(P,x)}");ok('لقطة جديدة ورثت «تمت» من القديمة: محتاجة مراجعة',e is False,e)
+    # عمل قديم من غير بصمات: ما يقولش اتعدّل من مجرد الفتح
+    q=await dev({'hs_film':F(script='نص',shots=SH(3,3))});await go(q,'film.html');e=await q.evaluate("P=>{const a=CORE._page.st.get();return [CORE.workSig(a)===CORE.workSig(Object.assign({},CORE._page.st.def,P)),a.shots.every(s=>CORE.flow.ok(a,s))]}",F(script='نص',shots=SH(3,3)));ok('عمل قديم: الفتح بيسجّل البصمة من غير ما يعتبره تعديل على Drive',e==[True,True],e)
+    await q.evaluate("()=>{const P=CORE._page.st.get();P.shots[0].act='يجري';CORE._page.st.save()}");e=await q.evaluate("()=>{const P=CORE._page.st.get();return P.shots.map(s=>CORE.flow.ok(P,s))}");ok('وأول تعديل فيه بعد الفتح بيتمسك',e==[False,True,True],e)
+    # 12) خانات إلزامية
+    q=await dev();await go(q,'map.html');await q.evaluate(MK)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.gates={};P.shots.push({sid:'e',dur:4,done:true});['G1','G2'].forEach(k=>F.sign('film',P,k));const r=F.sign('film',P,'G3');const o=[!!r,at(P)];P.gates.G3={d:'x'};o.push(at(P));P.gates.G6={d:'x'};o.push(at(P));return o}");ok('لقطة فاضية: المحرك نفسه بيرفض اعتماد G3 حتى لو الاعتماد مكتوب في البيانات',e==[False,'G3:okPlan','G3:okPlan','G3:okPlan'],e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full(),s=P.shots[1];s.cam='';s.act='';const o=[!!F.sign('film',P,'G3')];s.nap={cam:1,act:1};o.push(!!F.sign('film',P,'G3'));s.desc='';s.nap.desc=1;o.push(!!F.sign('film',P,'G3'));return o}");ok('«مش منطبق» بيتسجل للكاميرا والفعل، والمشهد إلزامي دايمًا',e==[False,True,False],e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();delete P.gates.G6;P.g6={play:1};return [!!F.sign('film',P,'G6'),at(P)]}");ok('التسليم ما بيتعتمدش وقايمته ناقصة',e[0] is False and e[1].startswith('G6:') and e[1]!='G6:done',e)
+    e=await q.evaluate("()=>{const F=CORE.flow,P=full();P.gates.G3={na:1};P.shots[0].act='';return at(P)}");ok('«من غير لقطات» ما بيعدّيش عمل فيه لقطات',e=='G3:okPlan',e)
+    Y=SH(2);Y[1].update(cam='',act='');q=await dev({'hs_film':F(script='نص',shots=Y,step=2,gates={'G1':{'d':'x'},'G2':{'na':1}})});await go(q,'film.html');await q.click('#flBox .go');n=await q.locator('#flSheet [data-fs=ok]').count();tx=await q.inner_text('#flSheet')
+    await q.click('[data-fs="nap:1:cam"]');await q.click('[data-fs="nap:1:act"]');m=await q.locator('#flSheet [data-fs=ok]').count();await q.click('#flSheet [data-fs=ok]');await q.wait_for_timeout(400);e=await q.evaluate("CORE.flow.state('film',CORE._page.st.get(),'G3')");ok('ورقة الخطة: مفيش زرار اعتماد مع ناقص، وبيظهر بعد التوثيق',n==0 and 'الكاميرا' in tx and m==1 and e=='ok',[n,tx[:200],m,e])
+    await q.evaluate("()=>{const P=CORE._page.st.get();P.shots[1].desc='';CORE._page.st.save();CORE._page.render()}");await q.click('[data-tm="ok:G3"]') if await q.locator('[data-tm="ok:G3"]').count() else None;await q.wait_for_timeout(300);e=await q.evaluate("CORE.flow.state('film',CORE._page.st.get(),'G3')");ok('زرار مدير الفريق كمان ما بيعدّيش الناقص',e!='ok',e)
+    # 13) خانات كل مرحلة
+    VIS="()=>[...document.querySelectorAll('#app .c h3')].filter(x=>x.checkVisibility()).map(x=>x.textContent.replace(/\\s+/g,' ').trim())"
+    q=await dev({'hs_film':F(script='مشهد 1: شارع. راجل ماشي.')});await go(q,'film.html');a=await q.evaluate(VIS)
+    await q.click('#flBox .go');await q.click('[data-fs=ok]');await q.wait_for_timeout(500);b=await q.evaluate(VIS);await q.click('#flBox .go');await q.wait_for_timeout(500);c=await q.evaluate(VIS)
+    ok('G1 السيناريو بس، وG2 الأصول بس، قبل الضغط على «اختار» وبعده',len(a)==1 and 'السيناريو' in a[0] and len(b)==1 and 'الشخصيات' in b[0] and c==b,[a,b,c])
+    await q.click('[data-fl="na:G2"]');await q.wait_for_timeout(500);d=await q.evaluate("[CORE._page.st.get().step,!!document.querySelector('#app [data-a^=\"shots:0\"]')&&document.querySelector('#app [data-a^=\"shots:0\"]').checkVisibility()]");ok('بعد G2: التخطيط بيفتح لوحده',d==[1,True],d)
+    for r in range(3):
+        await q.click('#nav [data-i="0"]');await q.wait_for_timeout(150);await q.click('#nav [data-i="1"]');await q.wait_for_timeout(150)
+    await q.evaluate("()=>{const P=CORE._page.st.get();delete P.gates.G2;P.step=0;CORE._page.st.save();CORE._page.render()}");await q.wait_for_timeout(300);e=await q.evaluate(VIS)
+    await q.click('#flx-s0 > summary');await q.wait_for_timeout(200);g=await q.evaluate(VIS);await q.evaluate("()=>{const P=CORE._page.st.get();delete P.gates.G1;CORE._page.st.save();CORE._page.render()}");await q.wait_for_timeout(300);h=await q.evaluate(VIS);n=await q.evaluate("document.querySelectorAll('.flx .flx .flx').length")
+    ok('الرجوع والتكرار ما بيرجّعوش الزحمة، حتى لو فتحت «باقي الخانات» في مرحلة قبلها',e==b and len(g)>3 and h==a and n==0,[e,len(g),h,n])
     ok('مفيش أخطاء JavaScript',not errs,errs[:4]);await br.close()
 try: asyncio.run(main())
 finally: srv.kill()

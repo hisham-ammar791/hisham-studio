@@ -8,12 +8,12 @@ async function draw(){
  if(t.ns){const P=await rd('hs_'+t.ns),M=await rd('hs_montage');try{await C.libReady()}catch(e){}
   const S=P.shots||[],N=S.length,f=C.flow.eval(t.ns,P),yes=k=>!!f&&(f.g[k]==='ok'||f.g[k]==='na'),ids=(P.cast&&P.cast.places)||[],PL=(C.lib.places||[]).filter(x=>ids.includes(x.id));X=PL.find(x=>x.maket)||PL[0];nm=P.wname||P.series||'';
   let V=new Set();try{if(P.wid&&window.WF)V=new Set((await WF.files(P.wid)).filter(f=>f.cat==='vid'&&!f.gone&&f.sid).map(f=>f.sid))}catch(e){}
-  const im=s=>!!s.img||s.imgMode==='last',vd=s=>!!(s.done||s.okVid||s.sid&&V.has(s.sid)),ok=s=>!!(s.done||s.okVid),cn=f=>S.filter(f).length,nx=f=>Math.max(0,S.findIndex(s=>!f(s))),tx=v=>!!(v||'').trim(),of=k=>N?k+' من '+N:'',a=cn(im),b=cn(vd),c=cn(ok);
+  const im=s=>!!s.img||s.imgMode==='last',vd=s=>!!(s.done||s.okVid||s.sid&&V.has(s.sid)),ok=s=>C.flow.ok(P,s),cn=f=>S.filter(f).length,nx=f=>Math.max(0,S.findIndex(s=>!f(s))),tx=v=>!!(v||'').trim(),of=k=>N?k+' من '+N:'',a=cn(im),b=cn(vd),c=cn(ok);
   ix.img=nx(im);ix.vid=nx(vd);ix.rev=Math.max(0,S.findIndex(s=>vd(s)&&!ok(s)));
   const text=tx(P.script)||tx(P.lyrics),cut=!!(P.wid&&M.fromWork===P.wid&&M.edl);
   Object.assign(st,{text:[yes('G1'),text?(yes('G1')?'':'مكتوب، مستني اعتمادك'):(P.idea||P.topic)?'الفكرة مكتوبة':''],brand:[tx(P.bName),P.bName||''],research:[tx(P.research),P.topic?String(P.topic).slice(0,30):''],split:[N>0&&yes('G3'),N?cnt(N)+(yes('G3')?'':'، مستنية اعتمادك'):''],place:[!!(X&&X.maket),X?X.name:'اختياري'],img:[N>0&&a===N,of(a)],vid:[N>0&&b===N,of(b)],rev:[N>0&&c===N,N?c+' معتمدة من '+N:''],cut:[cut,cut?'النسخة الأولى معمولة':''],pub:[!!f&&f.act==='done','']});
   /* مكانك من المحرك: أول شرط ناقص، مش بعد آخر محطة خلصت */
-  if(f){fl=f;const z=S[f.shot],k={idea:t.k==='ad'&&!tx(P.bName)?'brand':t.k==='doc'?'research':'text',research:'research',write:'text',okText:'text',media:'text',cast:'text',okCast:'text',split:'split',okPlan:'split',make:'split',test:'vid',testRun:'vid',shot:!z||!im(z)?'img':vd(z)?'rev':'vid',cut:'cut',final:'cut',done:'pub'}[f.act];at=t.r.findIndex(r=>r[1]===k)}}
+  if(f){fl=f;const z=S[f.shot],k={idea:t.k==='ad'&&!tx(P.bName)?'brand':t.k==='doc'?'research':'text',research:'research',write:'text',okText:'text',media:'text',cast:'text',okCast:'text',split:'split',okPlan:'split',make:'split',test:'vid',testRun:'vid',stale:'rev',shot:!z||!im(z)?'img':vd(z)?'rev':'vid',cut:'cut',final:'cut',done:'pub'}[f.act];at=t.r.findIndex(r=>r[1]===k)}}
  if(me!==seq)return;
  const href=(i,j,o)=>{let p=o.p,q='go='+t.k+'.'+i+'.'+j;if(p==='place'){p='library.html?tab=places'+(X?'&kit='+encodeURIComponent(X.id):'')}else{const m=p.split('?');p=m[0]+'.html'+(m[1]?'?'+m[1]:'')}if(o.sh)q+='&n='+ix[o.sh];if(o.t!=null)q+='&tab='+o.t;return !o.q?p:p+(p.includes('?')?'&':'?')+q};
  const cur=t.ns?Math.max(0,at):-1;

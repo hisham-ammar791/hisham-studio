@@ -11,7 +11,7 @@ const F=C.flow,G=[['G0','الفكرة'],['G1','النص'],['G2','الأصول'],
 const MINE=['G3','G4','G5','G6'],AFTER={G3:'للقطة الاختبار',G4:'لتنفيذ اللقطات',G5:'للتسليم',G6:''};
 const CHK=[['play','شغّلت الفيلم كله بعد التصدير على جهاز تاني'],['rights','الموسيقى والأصوات والصور والخطوط ليا حق استخدامها'],['ai','راجعت وسم الذكاء الاصطناعي وشروط المنصة أو المسابقة'],['pack','الملف النهائي وملف المشروع محفوظين']];
 const lbl=i=>typeof SLBL==='function'?SLBL(i):i+1,hash=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x.toString(36)};
-const tests=P=>(P.shots||[]).map((s,i)=>[s,i]).filter(x=>x[0].test),passed=s=>(s.takes||[]).some(t=>t.ok)||!!s.okVid||!!s.done;
+const tests=P=>(P.shots||[]).map((s,i)=>[s,i]).filter(x=>x[0].test),passed=s=>F.passed(p(),s);
 const why=k=>((C.TAKE_WHY||[]).find(x=>x[0]===k)||['',''])[1];
 const takes=s=>(s.takes||[]).map((t,k)=>'  محاولة '+(k+1)+' | '+(t.m||'')+' | '+(t.ok?'نجحت':'فشلت'+(t.w?': '+why(t.w):''))).join('\n');
 /* ---------- نص كل بوابة ---------- */
@@ -32,11 +32,11 @@ const KEY={G3:P=>TXT.G3(P),G4:P=>tests(P).map(x=>x[1]+':'+passed(x[0])).join(),G
 const MISS={
  G3(P){if(!P.shots.length)return['اللقطات (لسه ما اتقسمتش)'];return P.shots.map((s,i)=>{const m=[!c(s.desc)&&'المشهد',!c(s.cam)&&'الكاميرا',!c(s.act)&&!c(s.move)&&'الفعل',!c(s.start)&&'البداية',!c(s.end)&&'النهاية'].filter(Boolean);return m.length?'لقطة '+lbl(i)+' ('+m.join('، ')+')':''}).filter(Boolean)},
  G4(P){const T=tests(P);return !T.length?['لقطة اختبار: علّم أصعب لقطة 🧪']:T.some(x=>passed(x[0]))?[]:['لقطة الاختبار لسه ما نجحتش (سجّل المحاولة من جوه اللقطة)']},
- G5(P){if(!P.shots.length)return['اللقطات'];const L=P.shots.map((s,i)=>s.done?'':lbl(i)).filter(Boolean);return L.length?['لقطات ما تمتش: '+L.slice(0,12).join('، ')+(L.length>12?'…':'')]:[]},
+ G5(P){if(!P.shots.length)return['اللقطات'];const L=P.shots.map((s,i)=>F.ok(P,s)?'':lbl(i)).filter(Boolean);return L.length?['لقطات ما تمتش أو محتاجة مراجعة: '+L.slice(0,12).join('، ')+(L.length>12?'…':'')]:[]},
  G6:P=>CHK.filter(x=>!(P.g6||{})[x[0]]).map(x=>x[1])};
 const gt=P=>P.gates&&typeof P.gates==='object'?P.gates:(P.gates={});
 /* الحالة من محرك الخطوات المشترك (CORE.flow)، نفس اللي بتقراه الرئيسية و«أعمالي» والخريطة */
-const state=(P,k)=>{const s=F.state('film',P,k);return s==='na'?'ok':s};
+const state=(P,k)=>{const f=F.eval('film',P),s=f?f.g[k]:F.state('film',P,k);return s==='na'?'ok':s};
 /* اعتمادات من قبل المحرك: الستوديو كان بيسجل h بالبصمة القديمة. لو لسه مطابقة بتتنقل، ولو لأ بترجع «محتاج مراجعة». واللي جاي من حكّاء بيتربط بالنص اللي وصل معاه */
 function migrate(P){const q=gt(P);let n=0;for(const k in q){const x=q[k];if(!x||x.v||x.na||x.s==='old')continue;if(MINE.includes(k)&&(!x.h||x.h!==hash(KEY[k](P))))x.s='old';else x.v=F.key('film',P,k);n++}return n}
 const cur=P=>MINE.find(k=>state(P,k)!=='ok')||null,name=k=>G.find(g=>g[0]===k)[1];
@@ -60,12 +60,15 @@ async function review(k){const M=MISS[k](p());if(M.length&&!confirm('لسه نا
 function hardest(P){let b=0,v=-1;P.shots.forEach((s,i)=>{const t=[s.desc,s.act,s.move].join(' '),x=(C.sch&&C.sch.isHit&&C.sch.isHit(t)?100:0)+(+s.dur||0);if(x>v){v=x;b=i}});return b}
 function next(k){const P=p();close();
  if(k==='G3'){if(!P.shots.length)return;let t=tests(P)[0];if(!t){const i=hardest(P);if(!confirm('أصعب لقطة شكلها لقطة '+lbl(i)+'. أعلّمها لقطة اختبار 🧪؟')){render();return}P.shots[i].test=true;st.save();t=[P.shots[i],i]}goFocus(t[1]);C.toast('🧪 جرّب اللقطة دي الأول وسجّل المحاولة',4000);return}
- if(k==='G4'){const i=P.shots.findIndex(s=>!s.done);if(i>=0){goFocus(i);return}k='G5'}
+ if(k==='G4'){const i=P.shots.findIndex(s=>!F.ok(P,s));if(i>=0){goFocus(i);return}k='G5'}
  if(k==='G5'){P.focus=null;P.step=3;st.save();render();window.scrollTo(0,0);return}
  render();C.toast('🎉 كل البوابات اتعتمدت، الفيلم جاهز للتسليم',5000)}
-function approve(k){const P=p(),M=MISS[k](P),B=['G1','G2',...MINE].filter(x=>x<k&&state(P,x)!=='ok').map(x=>x+' '+name(x));
+function approve(k){const P=p(),X=F.need('film',P,k);
+ /* الإلزامي ما بيتعدّاش */if(X.length){if(k==='G3'&&P.shots.length&&window.FLOWUI){close();FLOWUI.ask('G3');return}alert('ما ينفعش تعتمد '+k+' '+name(k)+' ولسه ناقص:\n'+lst(X));return}
+ const M=MISS[k](P),B=['G1','G2',...MINE].filter(x=>x<k&&state(P,x)!=='ok').map(x=>x+' '+name(x));
+ if(k==='G6'&&B.length){alert('قبل التسليم لازم يخلص: '+B.join('، '));return}
  if((M.length||B.length)&&!confirm((B.length?'قبلها لسه مش معتمد: '+B.join('، ')+'\n\n':'')+(M.length?'لسه ناقص:\n'+lst(M)+'\n\n':'')+'تعتمد برضه؟ (هيتسجل إنه اتعتمد بالناقص)'))return;
- F.sign('film',P,k,{miss:M.length});st.save();C.toast('✅ '+k+' '+name(k)+' اتعتمد');next(k)}
+ if(!F.sign('film',P,k,{miss:M.length})){alert('ما اتعتمدش: فيه حاجة قبلها لسه ناقصة');return}st.save();C.toast('✅ '+k+' '+name(k)+' اتعتمد');next(k)}
 /* ---------- آخر كل قسم ---------- */
 function bar(P,k){const g=G.find(x=>x[0]===k);return `<div class="c" id="gate${k}" style="border-color:#38bdf8"><h3>🚪 ${k} ${g[1]}</h3><div class="m">${g[2]}<br>${esc(stTxt(P,k))}</div>${k==='G3'&&links(P).length?`<details><summary style="cursor:pointer;padding:6px 0">🔗 ربط المشاهد من حكّاء</summary><div class="m" style="white-space:pre-line">${esc(links(P).join('\n'))}</div></details>`:''}${k==='G6'?'<div class="m">ورقة التسليم (عدّل لو المنصة طالبة غير كده)</div>'+DLV.map(x=>`<label class="l">${x[1]}</label><input data-dlv="${x[0]}" dir="ltr" value="${esc(dlv(P)[x[0]])}">`).join(''):''}${k==='G6'?CHK.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px"><input type="checkbox" data-g6="${x[0]}" ${(P.g6||{})[x[0]]?'checked':''} style="width:22px;height:22px;flex:none">${x[1]}</label>`).join(''):''}
  <button class="b bl" data-tm="rev:${k}" style="width:100%;margin:8px 0 0">🧑‍💼 مراجعة مدير الفريق (انسخ القسم كله)</button><button class="b g" data-tm="ok:${k}" style="width:100%;margin:6px 0 0">✅ اعتمد${AFTER[k]?'، وانقلني '+AFTER[k]:''}</button></div>`}
