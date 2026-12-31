@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro219';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro220';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,9 +28,9 @@ CORE.fly=new Map();CORE.journal=()=>{for(const [k,y] of CORE.fly){const j=JSON.s
  const o=CORE.bigOk.has(k)&&CORE.bigOk.get(k)>=CORE.lsTs(k)?localStorage.getItem(k):null;if(o!=null)try{localStorage.removeItem(k);localStorage.setItem('hs_jr~'+k,j);continue}catch(x){try{localStorage.removeItem('hs_jr~'+k);localStorage.setItem(k,o)}catch(z){}}CORE.log('journal '+k,e)}}};
 /* بيكتب في localStorage، ونسخة دايمًا في المخزن الكبير؛ لو localStorage اتملا بيكمل على الكبير بس */
 /* رقم إصدار اللي مكتوب في k دلوقتي. صالح بس لو ختمه هو ختم المحتوى نفسه */
-CORE.ovSet=(k,ts,P)=>{try{if(P)localStorage.setItem('hs_ov~'+k,JSON.stringify({ts,g:localStorage.getItem('hs_restored')||'0',wid:P.wid||'',v:P._v||null}))}catch(e){}};
+CORE.ovSet=(k,ts,P)=>{try{if(P)localStorage.setItem('hs_ov~'+k,JSON.stringify({ts,g:localStorage.getItem('hs_restored')||'0',wid:P.wid||'',v:P._v||null,q:P._q}))}catch(e){}};
 CORE.ovOf=k=>{try{const o=JSON.parse(localStorage.getItem('hs_ov~'+k)||'null');return o&&o.ts===CORE.lsTs(k)&&o.g===(localStorage.getItem('hs_restored')||'0')?o:null}catch(e){return null}};
-CORE.persist=function(k,raw,onFull,P){if(P)P={wid:P.wid,_v:P._v&&JSON.parse(JSON.stringify(P._v))};if(CORE._frozen||G.stale())return 'frozen';/* وقت بيزيد دايمًا: حفظتين في نفس اللحظة أو ساعة الجهاز رجعت لورا ما يلخبطوش مين الأحدث */const ts=Math.max(Date.now(),CORE.lsTs(k)+1,(CORE.bigOk.get(k)||0)+1,((CORE.fly.get(k)||{}).ts||0)+1),op={ts,raw};const w=CORE.idb.set(k,{ts,raw});
+CORE.persist=function(k,raw,onFull,P){if(P)P={wid:P.wid,_v:P._v&&JSON.parse(JSON.stringify(P._v)),_q:P._q||CORE.ver.q(P)};if(CORE._frozen||G.stale())return 'frozen';/* وقت بيزيد دايمًا: حفظتين في نفس اللحظة أو ساعة الجهاز رجعت لورا ما يلخبطوش مين الأحدث */const ts=Math.max(Date.now(),CORE.lsTs(k)+1,(CORE.bigOk.get(k)||0)+1,((CORE.fly.get(k)||{}).ts||0)+1),op={ts,raw};const w=CORE.idb.set(k,{ts,raw});
  const fit=raw.length<5300000;/* أكبر من كده مستحيل يدخل المخزن الصغير، فمفيش داعي نجرّب */
  if(fit)try{localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);CORE.ovSet(k,ts,P);CORE.saveBar(k,false);return 'ls'}catch(e){}
  if(fit&&onFull){try{onFull();localStorage.setItem(k,raw);CORE.fly.delete(k);localStorage.setItem('hs_ts~'+k,ts);CORE.ovSet(k,ts,P);CORE.saveBar(k,false);return 'ls'}catch(e){}}
@@ -167,7 +167,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted(
 CORE.HISTN=20;
 /* رقم العمل من نص نسخة محفوظة، من غير ما نفكّها كلها */CORE.widIn=t=>(/"wid":"([A-Za-z0-9_-]+)"/.exec(t)||[])[1]||'';
 /* بصمة المحتوى الفعلي: من غير حالة العرض ولا الخانات الفاضية. بتتسجل بعد رفع ناجح أو فتح موثوق من Drive بس، وبتتقارن بالمحتوى كل مرة */
-CORE.workSig=(P,name,quick)=>{const V={_v:1,step:1,focus:1,view:1,sendMode:1,grid:1,sendIdx:1,wid:1,wname:1},no=v=>v==null||v===''||v===false||typeof v==='object'&&!(v instanceof Date)&&!Object.keys(v).length,cl=v=>{if(quick&&typeof v==='string'&&v.length>4000)return CORE.ver.im(v);if(!v||typeof v!=='object')return v;if(Array.isArray(v))return v.map(x=>{const y=cl(x);return y===undefined?null:y});const o={};for(const k of Object.keys(v).sort()){if(k==='sid'||k==='rid'||k==='ra'||(k==='ap'||k==='tp')&&v[k]&&v[k].l)continue;/* بصمات اتعملت من مجرد الفتح مش تعديل */const y=cl(v[k]);if(!no(y))o[k]=y}return o};
+CORE.workSig=(P,name,quick)=>{const V={_v:1,step:1,focus:1,view:1,sendMode:1,grid:1,sendIdx:1,wid:1,wname:1},no=v=>v==null||v===''||v===false||typeof v==='object'&&!(v instanceof Date)&&!Object.keys(v).length,cl=v=>{if(quick&&typeof v==='string'&&v.length>4000&&v.startsWith('data:'))return CORE.ver.im(v);if(!v||typeof v!=='object')return v;if(Array.isArray(v))return v.map(x=>{const y=cl(x);return y===undefined?null:y});const o={};for(const k of Object.keys(v).sort()){if(k==='sid'||k==='rid'||k==='ra'||(k==='ap'||k==='tp')&&v[k]&&v[k].l)continue;/* بصمات اتعملت من مجرد الفتح مش تعديل */const y=cl(v[k]);if(!no(y))o[k]=y}return o};
  const o={};for(const k in P)if(!V[k])o[k]=P[k];const t=JSON.stringify(cl(o));let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)+'|'+String(name===undefined?P.wname||'':name).trim()};
 CORE.sigs=()=>{try{return JSON.parse(localStorage.getItem('hs_dsig')||'{}')||{}}catch(e){return{}}};
 CORE.sigSet=(wid,sig)=>{if(!wid||!sig)return;const m=CORE.sigs();delete m[wid];m[wid]=sig;const k=Object.keys(m);k.slice(0,Math.max(0,k.length-300)).forEach(x=>delete m[x]);try{localStorage.setItem('hs_dsig',JSON.stringify(m))}catch(e){}};
@@ -181,10 +181,10 @@ CORE.KEEP=['form','series','bible','eps','genre','lang','satire','voice','custom
    P._v = {h:[تبويب, رقم] آخر تعديل، m:{تبويب: آخر رقم منه جوه النسخة دي}}. بيزيد لما المحتوى نفسه يتغيّر، مش مع التنقل.
    نسخة «شايلة» تعديل التانية = أحدث منها. كل واحدة فيها تعديل مش عند التانية = تعارض، وما ينفعش واحدة تمسح التانية */
 CORE.ver=(function(){const TAB='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);let n=0;
- const im=v=>{let o=v.length+':';for(let i=0;i<32;i++)o+=v.substr(Math.floor(i*(v.length-16)/31),16);return o},q=P=>CORE.workSig(P,undefined,1),
+ /* بصمة النص كله حرف حرف. الصور بصمتها الكاملة بتتحسب مرة وتتحفظ في الذاكرة */const im=v=>CORE.histPack.id(v),q=P=>CORE.workSig(P,undefined,1),
   hd=P=>P&&P._v&&P._v.h||null,has=(P,h)=>!h||!!(P&&P._v&&P._v.m&&P._v.m[h[0]]>=h[1]);
  const trim=m=>{const k=Object.keys(m);k.slice(0,Math.max(0,k.length-40)).forEach(x=>delete m[x]);return m};
- return {im,q,hd,/* a بالنسبة لـb: same | newer | older | clash */cmp(a,b,deep){const x=has(a,hd(b)),y=has(b,hd(a));return x&&y?'same':x?'newer':y?'older':deep&&q(a)===q(b)?'same':'clash'},
+ return {im,q,hd,/* a بالنسبة لـb: same | newer | older | clash */cmp(a,b){const x=has(a,hd(b)),y=has(b,hd(a));if(x!==y)return x?'newer':'older';/* نفس رقم الإصدار ومحتوى مختلف = تعارض، مش نفس النسخة */const k=o=>o._q||q(o);return k(a)===k(b)?'same':'clash'},
   bump(P){const v=P._v&&P._v.m?P._v:{m:{}},m=Object.assign({},v.m);delete m[TAB];m[TAB]=++n;P._v={h:[TAB,n],m:trim(m)}},
   /* قرار بإيده (استرجاع، فتح من Drive، «افتح دي»): النسخة دي بقت بعد كل اللي معروف */
   over(P,L){L=L.filter(x=>x&&hd(x)&&!has(P,hd(x)));if(!L.length)return;const m={};[...L,P].forEach(x=>{const y=x._v&&x._v.m||{};for(const k in y)m[k]=Math.max(m[k]||0,y[k])});P._v={h:P._v&&P._v.h||null,m};this.bump(P)}}})();
@@ -206,7 +206,7 @@ CORE.flow=(function(){
  /* ---------- بصمة مدخلات اللقطة ----------
     s.ap = بصمة وقت اعتماد الناتج («تمت» أو نسخة معتمدة)، s.tp = بصمة وقت آخر محاولة ناجحة: {v المدخلات، c اختيار الشخصيات، r أصول اللقطة نفسها، l عمل من قبل البصمات}
     s.ra = بصمة الشخصيات والأماكن اللي في اللقطة، من المكتبة (بتتكتب من صفحة الاستوديو وبس) */
- const im=v=>{v=String(v||'');const L=v.length;if(L<400)return v;let o=L+':';for(let i=0;i<24;i++)o+=v.substr(Math.floor(i*(L-16)/23),16);return o};
+ const im=v=>{v=String(v||'');return v.length<400?v:CORE.histPack.id(v)};
  const ink=(P,s)=>h(J([SF.map(k=>c(s[k])),J(Object.entries(s.emo||{}).filter(x=>c(x[1])).sort()),c(s.frame),P.visual||'',c(P.customVisual),P.aspect||'',im(s.img),im(s.endImg),s.imgMode==='last'?1:0]));
  const same=(P,s,a)=>!a||a.v===ink(P,s)&&(a.r!==undefined&&s.ra!==undefined?a.r===s.ra:a.c===cKey(P));
  const ok=(P,s)=>has(s)&&same(P,s,s.ap),passed=(P,s)=>ok(P,s)||good(s).length>0&&same(P,s,s.tp),stale=(P,s)=>!passed(P,s)&&(has(s)||good(s).length>0);
@@ -278,7 +278,7 @@ CORE.flow=(function(){
   async open(n){let o=null;for(const k of n?[n]:Object.keys(T)){if(!T[k])continue;const K='hs_'+k;let P=null;try{P=JSON.parse((await CORE.restoreBig(K))||localStorage.getItem(K)||'null')}catch(e){}if(!P||!CORE.hasWork(P)&&!c(P.wname))continue;
    let ts=CORE.lsTs(K)||0;try{const r=await CORE.idb.get(K);ts=Math.max(ts,r&&r.ts||0)}catch(e){}if(!o||ts>o.ts)o={ns:k,P,ts}}if(o){o.f=CORE.flow.eval(o.ns,o.P);o.href=href(o.ns,o.P.wid)}return o},
   /* عمل بعينه برقمه: الأحدث بين المفتوح والمخزن الدايم. مش موجود؟ null، وعمره ما يرجّع عمل غيره */
-  async find(n,w){if(!T[n]||!w)return null;const a=await CORE.WK.rec(n,w),b=await CORE.flow.open(n);let o=b&&b.P.wid===w?b:null;if(a&&(!o||{older:1,clash:a.ts>o.ts,same:a.ts>o.ts}[CORE.ver.cmp(o.P,a.P,1)]))o={ns:n,P:a.P,ts:a.ts};if(!o)return null;o.f=CORE.flow.eval(n,o.P);o.href=href(n,w);return o},href,
+  async find(n,w){if(!T[n]||!w)return null;const a=await CORE.WK.rec(n,w),b=await CORE.flow.open(n);let o=b&&b.P.wid===w?b:null;if(a&&(!o||{older:1,clash:a.ts>o.ts,same:a.ts>o.ts}[CORE.ver.cmp(o.P,a.P)]))o={ns:n,P:a.P,ts:a.ts};if(!o)return null;o.f=CORE.flow.eval(n,o.P);o.href=href(n,w);return o},href,
   label:f=>f?f.k+' '+f.name:''}})();
 /* ---------- مخزن الأعمال: أحدث نسخة كاملة من كل عمل، برقمه ----------
    منفصل عن سجل النسخ المحدود، ومفيش حاجة بتتمسح منه لوحدها. بيتكتب قبل ما أي عمل يتبدّل، ولو الكتابة فشلت التبديل بيقف.
@@ -292,7 +292,7 @@ CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_
   /* العمل وملخصه في معاملة واحدة، فعمرهم ما يختلفوا. الملخص لوحده فشل؟ العمل يتكتب والملخص القديم يتمسح، والقايمة تبنيه من العمل */
   /* true اتكتب | 'older' المخزن عنده أحدث منها وشايلها، فما اتكتبتش | 'clash' تعديلين مختلفين، فما اتكتبتش | false المساحة */
   async put(ns,P,ts){if(!P||!P.wid)return false;const k=K(ns,P.wid),m=M(ns,P.wid),T='hs_ts~'+k,raw=JSON.stringify(P);ts=ts||Date.now();
-   for(let i=0;i<6;i++){const c=await read(ns,P.wid);let was;if(c){let o=null;try{o=JSON.parse(c.raw)}catch(e){}if(o&&o.wid===P.wid){W.seen.set(P.wid,{_v:o._v});const d=CORE.ver.cmp(P,o,1);if(d==='older'||d==='clash')return d}ts=Math.max(ts,(c.ts||0)+1);was=c.ts}
+   for(let i=0;i<6;i++){const c=await read(ns,P.wid);let was;if(c){let o=null;try{o=JSON.parse(c.raw)}catch(e){}if(o&&o.wid===P.wid){W.seen.set(P.wid,{_v:o._v});const d=CORE.ver.cmp(P,o);if(d==='older'||d==='clash')return d}ts=Math.max(ts,(c.ts||0)+1);was=c.ts}
     const g=c&&c.ls?null:k,r=await CORE.idb.setAll([[k,{ts,raw}],[m,meta(ns,P,ts)]],g,was)||await CORE.idb.setAll([[k,{ts,raw}],[m,undefined]],g,was);if(r==='moved')continue;
     if(r){W.seen.set(P.wid,{_v:P._v});try{localStorage.removeItem(k);localStorage.removeItem(T)}catch(e){}return true}break}
    /* المخزن الكبير واقف: في الصغير. النسخة القديمة بتفضل بختمها لحد ما الجديدة تتكتب فعلًا */
@@ -315,17 +315,20 @@ CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_
 CORE.histPack=(function(){const RX=/"(data:[a-z]+\/[^"]{1500,})"/g,seen=new Map();
  const h=t=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
  const id=t=>{let k=seen.get(t);if(!k){k=h(t);if(seen.size>300)seen.clear();seen.set(t,k)}return k};
- return {pack:(raw,imgs)=>raw.replace(RX,(m,d)=>{const k=id(d);imgs[k]=d;return '"~img:'+k+'"'}),
+ return {id,pack:(raw,imgs)=>raw.replace(RX,(m,d)=>{const k=id(d);imgs[k]=d;return '"~img:'+k+'"'}),
   open:(t,imgs)=>t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>'"'+(imgs[k]||'')+'"')}})();
 CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
  const item=x=>{const o={ts:x.ts,why:x.why,t:x.t};Object.defineProperty(o,'raw',{get:()=>CORE.histPack.open(o.t,imgs)});return o};
  const trim=()=>{const u=new Set();L=L.filter(x=>x.why!=='عند الفتح'&&x.why!=='تلقائي'||!u.has(x.t)&&(u.add(x.t),true)).slice(0,CORE.HISTN);const used={};L.forEach(x=>x.t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>{if(imgs[k])used[k]=imgs[k]}));imgs=used};
- const write=()=>{const raw=JSON.stringify({v:2,imgs,list:L.map(x=>({ts:x.ts,why:x.why,t:x.t}))});wait=wait.then(()=>CORE.idb.set(H,{ts:Date.now(),raw})).then(ok=>{
+ /* السجل مشترك بين التبويبات: بنضم اللي التاني كتبه قبل ما نكتب، بدل ما نمسحه */
+ const write=()=>{wait=wait.then(async()=>{const r=await CORE.idb.get(H);if(r&&r.raw){add(r.raw);L.sort((a,b)=>b.ts-a.ts);trim()}return CORE.idb.set(H,{ts:Date.now(),raw:JSON.stringify({v:2,imgs,list:L.map(x=>({ts:x.ts,why:x.why,t:x.t}))})})}).then(ok=>{
   if(ok){try{localStorage.removeItem(H)}catch(e){}return true}
   for(const n of [6,3,1]){try{localStorage.setItem(H,JSON.stringify(L.slice(0,n).map(x=>({ts:x.ts,why:x.why,raw:CORE.histPack.open(x.t,imgs)}))));return true}catch(e){}}/* المخزنين رفضوا: النسخة في الذاكرة بس */CORE.log('hist '+H,'not saved');return false});return wait};
  const add=j=>{let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;const l=Array.isArray(d)?d.filter(x=>x&&x.raw)/* نسخ قديمة اتحفظت من غير محتوى: ما تظهرش كأنها سليمة */.map(x=>({ts:x.ts,why:x.why,t:CORE.histPack.pack(x.raw,imgs)})):(Object.assign(imgs,d.imgs||{}),d.list||[]);const have=new Set(L.map(x=>x.ts));l.forEach(x=>{if(x&&x.t&&!have.has(x.ts))L.push(x)})};
  const load=CORE.idb.get(H).then(r=>{add(r&&r.raw);let old='';try{old=localStorage.getItem(H)||''}catch(e){}add(old);L.sort((a,b)=>b.ts-a.ts);trim();ready=true;if(old||L.length&&!(r&&r.raw))return write()});
- return {list:()=>L.map(item),ready:load,push(why,raw){let ts=Date.now();if(L.length&&ts<=L[0].ts)ts=L[0].ts+1;L.unshift({ts,why,t:CORE.histPack.pack(raw,imgs)});if(ready){trim();return write()}return load.then(()=>{trim();return write()})}}};
+ /* النسخة دي مكتوبة فعلًا على الجهاز؟ بيقرا من المخزن نفسه، مش من الذاكرة */
+ const holds=async raw=>{for(const j of [((await CORE.idb.get(H))||{}).raw,localStorage.getItem(H)])try{const d=JSON.parse(j||'null');if(!d)continue;if(Array.isArray(d)?d.some(x=>x&&x.raw===raw):(d.list||[]).some(x=>CORE.histPack.open(x.t,d.imgs||{})===raw))return true}catch(e){CORE.log('hist holds',e)}return false};
+ return {holds,list:()=>L.map(item),ready:load,push(why,raw){let ts=Date.now();if(L.length&&ts<=L[0].ts)ts=L[0].ts+1;L.unshift({ts,why,t:CORE.histPack.pack(raw,imgs)});if(ready){trim();return write()}return load.then(()=>{trim();return write()})}}};
 
 /* رقم العمل: بيتعمل مرة واحدة، والاسم للعرض بس */
 CORE.uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -335,22 +338,36 @@ CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.
  const show=()=>window.dispatchEvent(new CustomEvent('hs-store',{detail:ns}));
  const take=o=>{const old=P;P=Object.assign({},def,o);['step','focus','view','grid'].forEach(k=>{if(k in old)P[k]=old[k]});if(P.focus!=null&&!(P.shots||[])[P.focus])P.focus=null;FS(1);CORE.persist(K,JSON.stringify(P),0,P);show()};
  async function sync(arc){if(!P.wid)return true;CORE.typed.flush();api.touch();const w=P.wid,L=[],o=CORE.ovOf(K);
-  if(o&&o.wid===w&&['older','clash'].includes(CORE.ver.cmp(P,{_v:o.v})))L.push(await slot());if(arc||!o||o.wid!==w){const r=await CORE.WK.rec(ns,w);if(r)L.push(r.P)}
-  if(P.wid!==w)return true;api.touch();for(const x of L){if(!x||x.wid!==w)continue;const d=CORE.ver.cmp(P,x,1);
-   if(d==='older'){take(x);CORE.toast('🔄 العمل اتعدّل في تبويب تاني، ففتحنا آخر نسخة',4000)}else if(d==='clash'&&!await clash(x))return false}return true}
- /* تعديلين مختلفين لنفس العمل: الاتنين بيتحفظوا قبل أي اختيار */
- async function clash(x){await HS.push('تعارض تبويبين: اللي كان هنا',JSON.stringify(P));await HS.push('تعارض تبويبين: النسخة التانية',JSON.stringify(x));
-  const a=await new Promise(ok=>{const old=document.getElementById('hsClash');if(old)old.remove();const b=document.createElement('div'),nm=CORE.esc(P.wname||'بدون اسم');b.id='hsClash';b.style.cssText='position:fixed;inset:0;z-index:99990;background:#000c;display:flex;align-items:flex-end';
-   b.innerHTML=`<div role="alertdialog" aria-modal="true" style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;padding:16px;line-height:1.7"><h3 style="margin:0 0 6px">⚠️ «${nm}» اتعدّل في تبويب تاني كمان</h3><div class="m">النسختين فيهم تعديلات مختلفة. الاتنين محفوظين في سجل النسخ 🕘، ومفيش حاجة اتمسحت.</div><button type="button" class="b g" data-c="both" style="width:100%;padding:13px;margin:10px 0 0">احتفظ بالاتنين (اللي هنا يبقى عمل منفصل)</button><button type="button" class="b" data-c="other" style="width:100%;margin:6px 0 0">افتح النسخة التانية بدل اللي هنا</button></div>`;
-   b.onclick=e=>{const c=e.target.closest('[data-c]');if(c){b.remove();ok(c.dataset.c)}};document.body.appendChild(b)});
-  if(a==='other'){take(x);return true}
-  /* التانية لازم تثبت في المخزن الدايم قبل ما مكانها يتاخد */
-  if(await CORE.WK.put(ns,x)===false){CORE.toast(CORE.NOPUT,9000);return false}
-  P.wid=CORE.uid('w');P.wname=((P.wname||'').trim()+' (نسخة تانية)').trim();FS();api.touch();CORE.persist(K,JSON.stringify(P),0,P);show();CORE.toast('✅ بقوا عملين. الملفات المرفوعة فاضلة مع الأصل',6000);return true}
+  if(o&&o.wid===w&&['older','clash'].includes(rel(o)))L.push(await slot());if(arc||!o||o.wid!==w){const r=await CORE.WK.rec(ns,w);if(r)L.push(r.P)}
+  if(P.wid!==w)return true;api.touch();for(const x of L){if(!x||x.wid!==w)continue;const d=CORE.ver.cmp(P,x);
+   if(d==='older'){take(x);CORE.toast('🔄 العمل اتعدّل في تبويب تاني، ففتحنا آخر نسخة',4000)}else if(d==='clash'&&!await clash(x))return false}free();return true}
+ const rel=o=>CORE.ver.cmp(P,{_v:o.v,_q:o.q});let held=false;
+ const free=()=>{held=false;const b=document.getElementById('hsHeld');if(b)b.remove()};
+ /* اختار يفضل على نسخة مش محفوظة: شريط ثابت لحد ما يتحل */
+ const hold=()=>{held=true;if(document.getElementById('hsHeld'))return;const b=document.createElement('div');b.id='hsHeld';b.setAttribute('role','alert');b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99980;background:#b45309;color:#fff;padding:8px 12px;font-weight:700;font-size:14px;text-align:center';b.innerHTML='⚠️ اللي على الشاشة مش محفوظ على الجهاز: فيه نسخة تانية من العمل. <button type="button" class="b" style="margin:4px">حل التعارض</button>';b.querySelector('button').onclick=()=>api.sync(1);document.body.appendChild(b)};
+ window.addEventListener('beforeunload',e=>{if(held){e.preventDefault();e.returnValue='فيه تعديل مش محفوظ'}});
+ const pick=(txt,btns)=>new Promise(ok=>{const old=document.getElementById('hsClash');if(old)old.remove();const b=document.createElement('div');b.id='hsClash';b.style.cssText='position:fixed;inset:0;z-index:99990;background:#000c;display:flex;align-items:flex-end';
+  b.innerHTML=`<div role="alertdialog" aria-modal="true" style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;padding:16px;line-height:1.7"><h3 style="margin:0 0 6px">⚠️ «${CORE.esc(P.wname||'بدون اسم')}» اتعدّل في تبويب تاني كمان</h3><div class="m">${txt}</div>${btns.map(([c,t],i)=>`<button type="button" class="b${i?'':' g'}" data-c="${c}" style="width:100%;padding:12px;margin:8px 0 0">${t}</button>`).join('')}</div>`;
+  b.onclick=e=>{const c=e.target.closest('[data-c]');if(!c)return;if(c.dataset.c==='file'){file().catch(x=>{CORE.log('clash file',x);CORE.toast('⚠️ النسخة ما نزلتش: '+x.message,7000)});return}b.remove();ok(c.dataset.c)};document.body.appendChild(b)});
+ /* ملف نسخة احتياطية فيه الاتنين: اللي متسجل زي ما هو، واللي على الشاشة كعمل منفصل */
+ let other=null;const twin=o=>Object.assign(JSON.parse(JSON.stringify(o)),{wid:CORE.uid('w'),wname:((o.wname||'').trim()+' (نسخة تانية)').trim()});
+ const file=async()=>{const a=twin(P),x=other;CORE.backupDown(await CORE.backupCollect(1,{['hs_work_'+ns+'_'+a.wid]:JSON.stringify(a),...(x?{['hs_work_'+ns+'_'+x.wid]:JSON.stringify(x)}:{})}))};
+ /* تعديلين مختلفين لنفس العمل. مفيش تبديل ولا كلمة «محفوظ» قبل ما نقرا النسختين من المخزن ونتأكد */
+ async function clash(x){other=x;try{for(;;){const A=JSON.stringify(P),X=JSON.stringify(x);await HS.push('تعارض تبويبين: النسخة التانية',X);await HS.push('تعارض تبويبين: اللي كان هنا',A);
+  if(!(await HS.holds(A)&&await HS.holds(X))){const c=await pick('النسختين فيهم تعديلات مختلفة، والجهاز ما قدرش يحفظ نسخة أمان منهم (غالبًا المساحة مليانة). اللي على الشاشة لسه زي ما هو، ومفيش حاجة اتبدّلت. نزّل نسخة ملف الأول.',[['file','⬇️ نزّل نسخة ملف فيها الاتنين'],['retry','🔁 جرّب الحفظ تاني'],['stay','خليني هنا دلوقتي']]);if(c==='retry')continue;hold();return false}
+  const a=await pick('النسختين فيهم تعديلات مختلفة. الاتنين محفوظين في سجل النسخ 🕘، ومفيش حاجة اتمسحت.',[['both','احتفظ بالاتنين (اللي هنا يبقى عمل منفصل)'],['other','افتح النسخة التانية بدل اللي هنا']]);
+  /* اتكتب حاجة والورقة مفتوحة؟ من الأول */if(JSON.stringify(P)!==A)continue;
+  const no=()=>{CORE.toast('⚠️ ما كمّلش: الجهاز ما قدرش يحفظ. اللي على الشاشة زي ما هو',9000);hold();return false},old=P;
+  if(a==='other'){P=Object.assign({},def,x);FS(1);CORE.persist(K,JSON.stringify(P),0,P);if(!await api.stored()){P=old;FS(1);return no()}free();show();return true}
+  /* الاتنين يثبتوا في المخزن الدايم الأول. فيه نسخة تالتة هناك؟ التانية تاخد رقم لوحدها هي كمان */
+  let r=await CORE.WK.put(ns,x);if(r==='clash')r=await CORE.WK.put(ns,twin(x));if(r!==true&&r!=='older')return no();
+  const me=twin(P);if(await CORE.WK.put(ns,me)!==true)return no();
+  P=me;FS(1);CORE.persist(K,JSON.stringify(P),0,P);if(!await api.stored()){P=old;FS(1);await CORE.WK.del(ns,me.wid);return no()}
+  free();show();CORE.toast('✅ بقوا عملين. الملفات المرفوعة فاضلة مع الأصل',6000);return true}}finally{other=null}}
  const api={get:()=>P,
   save(){FS();CORE.typed(K,()=>api.write())},
   /* الكتابة الوحيدة لـ«العمل المفتوح»: مشروطة برقم الإصدار، فتبويب قديم ما يمسحش تعديل تبويب تاني */
-  write(){api.touch();const o=CORE.ovOf(K);if(P.wid&&o&&o.wid===P.wid){const d=CORE.ver.cmp(P,{_v:o.v});if(d==='older'||d==='clash'){api.sync();return d}}return CORE.persist(K,JSON.stringify(P),0,P)},
+  write(){api.touch();const o=CORE.ovOf(K);if(P.wid&&o&&o.wid===P.wid){const d=rel(o);if(d==='older'||d==='clash'){if(!(held&&d==='clash'))api.sync();return d}}return CORE.persist(K,JSON.stringify(P),0,{wid:P.wid,_v:P._v,_q:base})},
   /* المحتوى اتغيّر من آخر مرة؟ رقم إصدار جديد */touch(){const q=CORE.ver.q(P);if(q!==base){if(base!==undefined)CORE.ver.bump(P);base=q}},
   /* فيه نسخة أحدث من نفس العمل؟ بنفتحها مكان القديمة. فيه تعديل في الاتنين؟ بنسأل. بترجع true لما اللي على الشاشة يبقى آمن */
   sync(arc){return api._sy||(api._sy=sync(arc).catch(e=>{CORE.log('sync '+ns,e);return false}).finally(()=>{api._sy=null}))},
@@ -364,13 +381,13 @@ CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.
   async put(o){const old=P;const w0=o&&o.wid,ov=CORE.ovOf(K);P=Object.assign({},def,o||{});FS(1);/* اختيار بإيده: بيبقى بعد كل نسخة معروفة من نفس العمل */if(w0)CORE.ver.over(P,[old.wid===w0&&old,ov&&ov.wid===w0&&{_v:ov.v},CORE.WK.seen.get(w0)]);const mine=P;api.save();let ok=false;try{ok=await api.stored()}catch(e){CORE.log('put '+ns,e)}if(ok||P!==mine)return ok;P=old;api.save();return false},
   async restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;const d=JSON.parse(x.raw);if(!await CORE.keepOld(api,'قبل الاسترجاع'))return false;if(!d.wid&&window.WF&&WF.adopt&&!await WF.adopt(d,ns))return false;if(await api.put(d))return true;CORE.toast(CORE.NOPUT,9000);return false}};
  setInterval(()=>api.snap('تلقائي'),300000);
- {const back=()=>{if(!document.hidden&&P.wid&&!CORE._frozen){const o=CORE.ovOf(K);if(o&&o.wid===P.wid)api.sync()}};window.addEventListener('focus',back);document.addEventListener('visibilitychange',back);window.addEventListener('pageshow',e=>{if(e.persisted)back()});window.addEventListener('storage',e=>{if(e.key==='hs_ov~'+K)back()})}
+ {const back=()=>{if(!document.hidden&&P.wid&&!CORE._frozen){const o=CORE.ovOf(K);if(o&&o.wid===P.wid&&!held)api.sync()}};window.addEventListener('focus',back);document.addEventListener('visibilitychange',back);window.addEventListener('pageshow',e=>{if(e.persisted)back()});window.addEventListener('storage',e=>{if(e.key==='hs_ov~'+K)back()})}
  CORE.restoreBig(K).then(raw=>{if(!raw)return;try{P=Object.assign({},def,JSON.parse(raw));FS(1);window.dispatchEvent(new CustomEvent('hs-store',{detail:ns}))}catch(e){}});
  return api};
 
 /* قبل ما عمل يتبدّل بعمل تاني: لازم نسخة من القديم تكون اتحفظت فعلًا في سجل النسخ. لو ما اتحفظتش ما بنبدّلش، وبنعرض تنزيل ملف */
 CORE.NOPUT='⚠️ ما اتفتحش: العمل ما اتكتبش على الجهاز (المساحة مليانة). عملك الحالي زي ما هو';
-CORE.keepOld=async function(st,why){for(let i=0;i<5;i++){const Q=st.get(),empty=!st.ns||!CORE.hasWork(Q,st.def);if(!empty&&!Q.wid)Q.wid=CORE.uid('w');const raw=JSON.stringify(Q);let ok=false;try{ok=await st.snap(why,true);/* والنسخة الكاملة الدايمة للعمل ده */if(ok===true&&!empty){const r=await CORE.WK.put(st.ns,Q);/* المخزن عنده أحدث منها وشايلها؟ مفيش حاجة هتضيع */ok=r===true||r==='older';if(r==='clash'){if(!await st.sync(1))return false;continue}}}catch(e){ok=false;CORE.log('keepOld',e)}
+CORE.keepOld=async function(st,why){for(let i=0;i<5;i++){st.touch&&st.touch();const Q=st.get(),empty=!st.ns||!CORE.hasWork(Q,st.def);if(!empty&&!Q.wid)Q.wid=CORE.uid('w');const raw=JSON.stringify(Q);let ok=false;try{ok=await st.snap(why,true);/* والنسخة الكاملة الدايمة للعمل ده */if(ok===true&&!empty){const r=await CORE.WK.put(st.ns,Q);/* المخزن عنده أحدث منها وشايلها؟ مفيش حاجة هتضيع */ok=r===true||r==='older';if(r==='clash'){if(!await st.sync(1))return false;continue}}}catch(e){ok=false;CORE.log('keepOld',e)}
   if(ok!==true){if(confirm('⚠️ معرفتش أحفظ نسخة كاملة من شغلك الحالي على الجهاز (المساحة مليانة)، فما بدّلتش حاجة.\nأنزّل لك نسخة ملف منه دلوقتي؟'))try{CORE.backupDown(await CORE.backupCollect(1))}catch(e){CORE.toast('⚠️ النسخة ما نزلتش: '+e.message,6000)}return false}
   if(JSON.stringify(st.get())===raw)return true}return false};
 /* ---------- تقسيم الأمر لأجزاء حسب المدة ---------- */
@@ -1195,10 +1212,10 @@ const extAll=async(n,s,rx)=>{const d=await extOpen(n,s);if(!d)return [];try{retu
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
 const unb64=(t,type)=>{const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:type||''})};
 /* الملف الصغير بيدخل جوه النسخة، والكبير (فيديو) بيرجع في big عشان يترفع لوحده أو يتقال إنه مش موجود */
-C.backupCollect=async function(light){C.typed.flush();const d={type:'hisham-studios-backup',v:4,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
+C.backupCollect=async function(light,extra){C.typed.flush();const d={type:'hisham-studios-backup',v:4,at:new Date().toISOString(),device:/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'لاب/كمبيوتر',keys:{},ext:[]},big=[];let sum=0;
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(keyOk(k))d.keys[k]=localStorage.getItem(k)}
  for(const k of await C.idb.keys()){if(/^hs_/.test(k)&&keyOk(k)){const r=await C.idb.get(k);if(r&&typeof r.raw==='string'&&(!(k in d.keys)||r.ts>CORE.lsTs(k)&&CORE.lsTs(k)))d.keys[k]=r.raw}}
- /* تعديل لسه ما اتحفظش (المساحة مليانة) لازم يدخل النسخة */for(const [k,y] of CORE.fly)d.keys[k]=y.raw;
+ /* تعديل لسه ما اتحفظش (المساحة مليانة) لازم يدخل النسخة */for(const [k,y] of CORE.fly)d.keys[k]=y.raw;/* نسخ على الشاشة ما اتكتبتش */Object.assign(d.keys,extra||{});
  for(const [n,s,,rx] of EXT){let l=[];try{l=await extAll(n,s,rx)}catch(e){C.log('backup '+n,e);d.partial=(d.partial||[]).concat(n)}
   for(const [k,v] of l){if(TMP.test(k))continue;if(!(v instanceof Blob)){if(!hasAB(v)){d.ext.push({n,s,k,v});continue}
     const z=abLen(v);if((z>SMALL||sum+z>TOTAL)&&v.b instanceof ArrayBuffer){big.push({n,s,k,w:1,blob:new File([v.b],v.n||k,{type:'application/octet-stream'})});continue}
