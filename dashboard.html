@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>HISHAM STUDIO 2.0 — لوحة القيادة</title>
+<title>أعمالي — HISHAM STUDIO 2.0 — لوحة القيادة</title>
 <style>
 @font-face{font-family:Cairo;src:url(fonts/cairo-arabic.woff2) format("woff2");font-display:swap}
 :root{
@@ -81,10 +81,26 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16p
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:9px 16px;border-radius:99px;font-size:13px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
 .banner{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35);border-radius:12px;padding:9px 12px;font-size:12.5px;color:#bbf7d0;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.wk2{background:#111827;border:1px solid #26344f;border-radius:16px;padding:12px 14px;margin-top:12px;min-width:0}
+.wk2 .wh{display:flex;gap:10px;align-items:center}.wk2 .wi{font-size:26px;flex:none}.wk2 .wt{min-width:0;flex:1}.wk2 .wt b{display:block;font-size:17px;overflow-wrap:anywhere;line-height:1.4}.wk2 .wt span{font-size:13px;color:#a9b6c9;line-height:1.6}
+.wk2 .wl{font-size:13px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.wk2 .wn{margin-top:8px;font-size:15px;color:#fde68a;line-height:1.6}.wk2 .ws{font-size:12.5px;color:#a9b6c9;margin-top:2px}.wk2 .ws.ok{color:#86efac}.wk2 .ws.warn{color:#fcd34d}
+.wk2 .wa{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.wk2 .wa a{flex:1 1 auto;text-align:center;text-decoration:none;font-size:15px;padding:11px 14px;border-radius:12px;background:#1b2740;color:#e5e7eb;border:1px solid #33456a}.wk2 .wa a.p{flex:2 1 130px;background:#10b981;border-color:#10b981;color:#04130d;font-weight:700}
+.ttop{display:flex;align-items:center;gap:10px;margin-bottom:4px}.ttop h1{font-size:22px;margin:0}.ttop a,.newb{text-decoration:none;color:#cfe3ff;background:#1b2740;border-radius:12px;padding:10px 14px;font-size:15px}
+.newb{display:block;text-align:center;background:#10b981;color:#04130d;font-weight:700;font-size:17px;padding:14px;margin:12px 0}
+.fl{display:flex;gap:8px;margin-top:10px}.fl input,.fl select{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid #3a4a68;background:#0b1220;color:#fff;min-width:0}.fl input{flex:2}.fl select{flex:1}
+#dvB{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:12px;border:1px solid #33456a;background:#1b2740;color:#e5e7eb;margin-top:10px}.mm{font-size:13.5px;color:#a9b6c9;line-height:1.7}
+.oldb{margin-top:26px;border-top:1px solid #26344f;padding-top:8px}.oldb>summary{cursor:pointer;padding:12px 2px;color:#a9b6c9;font-size:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
+<div class="ttop"><a href="index.html">↩ الرئيسية</a><h1>🗂️ أعمالي</h1></div>
+<a class="newb" href="index.html#new">➕ عمل جديد</a>
+<div class="fl"><input id="wkQ" type="search" placeholder="دوّر باسم العمل" aria-label="دوّر باسم العمل"><select id="wkT" aria-label="النوع"><option value="">كل الأنواع</option></select></div>
+<button id="dvB" type="button">☁️ هات أعمال Drive كمان</button><div id="wkM" class="mm" role="status"></div>
+<div id="wkL"></div>
+<details class="oldb" id="oldb"><summary>لوحة المتابعة القديمة وصحة التخزين (علامات يدوية، مش حالة العمل الفعلية)</summary>
   <header>
     <div class="brand">
       <h1>🎛️ لوحة قيادة الإنتاج <span class="badge-v2">STUDIO 2.0 • M01</span></h1>
@@ -127,12 +143,23 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16p
       <div id="eventsBox"></div>
     </div>
   </section>
+</details>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script src="copyopt.js"></script><script src="core.js"></script>
-<script src="studio-v2.js"></script>
+<script src="files.js"></script><script src="studio-v2.js"></script>
+<script>
+/* أعمالي: قايمة واحدة من الجهاز وDrive، والربط برقم العمل بس */
+(function(){const $=i=>document.getElementById(i),W=HS2.Works;let L=[],D=null;
+HS2.STUDIOS.forEach(s=>{const o=document.createElement('option');o.value=s.ns;o.textContent=s.icon+' '+s.name;$('wkT').append(o)});
+const nz=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
+function draw(){const q=nz($('wkQ').value.trim()),t=$('wkT').value,V=L.filter(w=>(!t||w.ns===t)&&(!q||nz(w.name).includes(q)));$('wkL').innerHTML=V.map(w=>W.card(w,L)).join('')||'<p class="mm">'+(L.length?'مفيش عمل بالاسم أو النوع ده.':'لسه مفيش أعمال على الجهاز ده. ابدأ عمل جديد، أو هات أعمالك من Drive.')+'</p>'}
+let n=0;async function load(){const me=++n;try{const x=await W.list(D);if(me!==n)return;L=x;draw()}catch(e){CORE.log('works',e);$('wkM').textContent='⚠️ معرفتش أقرا أعمالك من الجهاز: '+e.message}}
+async function drive(ask){if(!CORE.gdOk()&&(!ask||!await CORE.gdConnect()))return;$('dvB').disabled=true;$('wkM').textContent='⏳ بجيب أعمال Drive…';try{D=await W.drive();await load();$('wkM').textContent='✓ ظهرت أعمال Drive كمان ('+D.length+')';$('dvB').textContent='↻ حدّث من Drive'}catch(e){$('wkM').textContent='⚠️ Drive: '+e.message+'. أعمال الجهاز ظاهرة زي ما هي.'}$('dvB').disabled=false}
+$('wkQ').oninput=draw;$('wkT').onchange=draw;$('dvB').onclick=()=>drive(1);addEventListener('pageshow',()=>load());load().then(()=>drive(0))})();
+</script>
 <script>
 (function () {
   'use strict';

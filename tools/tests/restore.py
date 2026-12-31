@@ -28,7 +28,7 @@ async def main():
     br=await pw.chromium.launch();errs=[]
     async def dev():
         c=await br.new_context(service_workers='block',viewport={'width':360,'height':740});await c.route(lambda u:not u.startswith('http://localhost'),lambda r:r.abort());p=await c.new_page();p.dl=[];p.yes=True;p.on('pageerror',lambda e:errs.append(str(e)));p.on('dialog',lambda d:(p.dl.append(d.message),asyncio.ensure_future(d.accept() if p.yes or not d.message else d.dismiss())));return c,p
-    async def go(p,u='index.html',w=1200):
+    async def go(p,u='index.html?v=tools',w=1200):
         await p.evaluate("()=>{if(window.CORE)CORE._leaving=true}") if p.url!='about:blank' else None
         await p.goto(B+u);await p.wait_for_timeout(w)
     # source device makes backup "new"

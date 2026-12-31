@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro214';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro215';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -162,6 +162,11 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted(
 
 /* ---------- سجل النسخ: الكلام لكل نسخة، والصورة الواحدة محفوظة مرة واحدة مهما اتكررت ---------- */
 CORE.HISTN=20;
+/* رقم العمل من نص نسخة محفوظة، من غير ما نفكّها كلها */CORE.widIn=t=>(/"wid":"([A-Za-z0-9_-]+)"/.exec(t)||[])[1]||'';
+/* بصمة المحتوى من غير حالة العرض: بنعرف بيها إن اللي على الجهاز هو نفسه آخر حفظ على Drive */
+CORE.workSig=P=>{const t=JSON.stringify(Object.assign({},P,{step:0,focus:null,view:'',sendMode:false,grid:false,wname:String(P.wname||'').trim()}));let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
+CORE.sigs=()=>{try{return JSON.parse(localStorage.getItem('hs_dsig')||'{}')||{}}catch(e){return{}}};
+CORE.sigSet=P=>{if(!P||!P.wid)return;const m=CORE.sigs();delete m[P.wid];m[P.wid]=CORE.workSig(P);const k=Object.keys(m);k.slice(0,Math.max(0,k.length-200)).forEach(x=>delete m[x]);try{localStorage.setItem('hs_dsig',JSON.stringify(m))}catch(e){}};
 CORE.histPack=(function(){const RX=/"(data:[a-z]+\/[^"]{1500,})"/g,seen=new Map();
  const h=t=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
  const id=t=>{let k=seen.get(t);if(!k){k=h(t);if(seen.size>300)seen.clear();seen.set(t,k)}return k};
@@ -169,7 +174,9 @@ CORE.histPack=(function(){const RX=/"(data:[a-z]+\/[^"]{1500,})"/g,seen=new Map(
   open:(t,imgs)=>t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>'"'+(imgs[k]||'')+'"')}})();
 CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
  const item=x=>{const o={ts:x.ts,why:x.why,t:x.t};Object.defineProperty(o,'raw',{get:()=>CORE.histPack.open(o.t,imgs)});return o};
- const trim=()=>{const u=new Set();L=L.filter(x=>x.why!=='عند الفتح'&&x.why!=='تلقائي'||!u.has(x.t)&&(u.add(x.t),true)).slice(0,CORE.HISTN);const used={};L.forEach(x=>x.t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>{if(imgs[k])used[k]=imgs[k]}));imgs=used};
+ const trim=()=>{const u=new Set();L=L.filter(x=>x.why!=='عند الفتح'&&x.why!=='تلقائي'||!u.has(x.t)&&(u.add(x.t),true));
+  /* أحدث نسخة من كل عمل (لحد 10 أعمال) بتفضل، حتى لو نسخ العمل المفتوح ملت السجل: منها «أعمالي» بترجّع العمل كامل */
+  const seen=new Set(),keep=new Set();L.forEach(x=>{const w=CORE.widIn(x.t);if(w&&!seen.has(w)&&seen.size<10){seen.add(w);keep.add(x)}});L=L.filter((x,i)=>i<CORE.HISTN||keep.has(x));const used={};L.forEach(x=>x.t.replace(/"~img:([a-z0-9]+)"/g,(m,k)=>{if(imgs[k])used[k]=imgs[k]}));imgs=used};
  const write=()=>{const raw=JSON.stringify({v:2,imgs,list:L.map(x=>({ts:x.ts,why:x.why,t:x.t}))});wait=wait.then(()=>CORE.idb.set(H,{ts:Date.now(),raw})).then(ok=>{
   if(ok){try{localStorage.removeItem(H)}catch(e){}return true}
   for(const n of [6,3,1]){try{localStorage.setItem(H,JSON.stringify(L.slice(0,n).map(x=>({ts:x.ts,why:x.why,raw:CORE.histPack.open(x.t,imgs)}))));return true}catch(e){}}/* المخزنين رفضوا: النسخة في الذاكرة بس */CORE.log('hist '+H,'not saved');return false});return wait};
@@ -1159,12 +1166,12 @@ C.unpackWork=function(d){d=d||{};const L=d._lib;delete d._lib;let n=0;if(L){['ch
 C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,render,ns};
  const bar=()=>{let el=document.getElementById('wbar');if(!el){el=document.createElement('div');el.id='wbar';const h=document.querySelector('header');h.parentNode.insertBefore(el,h.nextSibling)}
   el.innerHTML=`<div style="display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap"><span style="font-size:13px;color:var(--muted)">📁</span><input id="wName" value="${esc(P().wname||'')}" placeholder="اسم العمل" style="flex:1;min-width:120px;padding:6px 8px;font-size:14px">
-  <button class="b" data-w="save" style="margin:0">☁️ حفظ</button><button class="b" data-w="open" style="margin:0">📂 فتح</button><button class="b" data-w="new" style="margin:0">🆕 جديد</button><button class="b bl" data-w="check" style="margin:0">🔎 فحص</button><input data-lss="1" readonly placeholder="🔎 دوّر في المكتبة: شخصية، مكان، شيء، صورة…" style="flex:1 1 100%;order:-1;padding:6px 8px;font-size:14px;border-color:#38bdf8;cursor:pointer"><button class="b" data-w="tools" style="margin:0">🧰 أدوات</button></div><div id="wbDirty">${dirty()?DB:''}</div>`};
+  <button class="b" data-w="save" style="margin:0">☁️ حفظ</button><button class="b" data-w="open" style="margin:0">📂 فتح</button><button class="b" data-w="new" style="margin:0">🆕 جديد</button><button class="b bl" data-w="check" style="margin:0">🔎 فحص</button><input data-lss="1" readonly placeholder="🔎 دوّر في المكتبة: شخصية، مكان، شيء، صورة…" style="flex:1 1 100%;order:-1;padding:6px 8px;font-size:14px;border-color:#38bdf8;cursor:pointer"><button class="b" data-w="tools" style="margin:0">🧰 أدوات</button>${P().src0?`<button class="b" data-w="src0" style="margin:0">📄 النص الأصلي</button>`:''}</div><div id="wbDirty">${dirty()?DB:''}</div>`};
  const DB='<div style="background:#422006;color:#fcd34d;font-size:12px;padding:3px 12px">● فيه تعديلات ما اتحفظتش على Drive</div>';
  C._wbar=bar;
  const DK='hs_dirty_'+ns,dirty=()=>!!localStorage.getItem(DK)&&!C.sameAs(P(),o.def);
  const sv0=st.save;st.save=function(){rev++;C._leaving=false;sv0.apply(st,arguments);if(!localStorage.getItem(DK)){try{localStorage.setItem(DK,'1')}catch(e){}}const w=document.getElementById('wbDirty');if(w){const h=dirty()?DB:'';if(w.innerHTML!==h)w.innerHTML=h}else bar()};
- let rev=0;const clean=()=>{try{localStorage.removeItem(DK)}catch(e){}bar()};
+ let rev=0;const clean=()=>{try{localStorage.removeItem(DK)}catch(e){}C.sigSet(P());bar()};
  C.workDirty=dirty;
  C._rerender=render;
  window.addEventListener('hs-store',e=>{if(e.detail===ns){render();bar()}});
@@ -1221,9 +1228,23 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
    if(a==='apply'){let v=ta.value;if(!v.trim()){alert('الصق الرد الأول');return}const m=v.match(/===\s*بداية\s*===([\s\S]*?)===\s*نهاية\s*===/);if(m)v=m[1].trim();else if(!confirm('الرد مفيهوش علامات ===بداية=== و===نهاية===. أطبّق الرد كله؟'))return;
     st.snap('قبل تطبيق الفحص',true);const r=o.check.apply(v);if(r===false)return;P().chkPaste='';st.save();ov.remove();render();C.toast('✅ اتطبق التصحيح ('+r+')')}}}
  document.addEventListener('input',e=>{if(e.target.id==='wName'){P().wname=e.target.value;st.save()}});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;if(a==='save')save();if(a==='open')openBox();if(a==='new')nw();if(a==='check')check();if(a==='tools')C.toolsMenu(o,st,render,bar);if(a==='wipe')C.wipeBox();if(a==='lessons')C.lessonsBox();if(a==='pub'){const t=C.pubPrompt(o.ctx?o.ctx():'');C.copy(t,'اتنسخ أمر حزمة النشر ✓')}});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;if(a==='save')save();if(a==='open')openBox();if(a==='src0')C.showText(P().src0||'');if(a==='new')nw();if(a==='check')check();if(a==='tools')C.toolsMenu(o,st,render,bar);if(a==='wipe')C.wipeBox();if(a==='lessons')C.lessonsBox();if(a==='pub'){const t=C.pubPrompt(o.ctx?o.ctx():'');C.copy(t,'اتنسخ أمر حزمة النشر ✓')}});
  bar();
- try{const h=JSON.parse(localStorage.getItem('hs_handoff')||'null');if(h&&h.ns===ns&&Date.now()-h.at<15*60000){setTimeout(async()=>{if(!(await C.leaveOk())){localStorage.removeItem('hs_handoff');return}C._leaving=false;if(!await C.keepOld(st,'قبل فكرة من '+(h.from||'المحتوى السريع')))return;localStorage.removeItem('hs_handoff');st.reset();Object.assign(P(),h.set);st.save();clean();bar();render();C.toast('📥 وصلت الفكرة من '+(h.from||'المحتوى السريع')+' ✓ والعمل القديم في سجل النسخ 🕘',4500)},350)}}catch(e){}
+ try{const h=JSON.parse(localStorage.getItem('hs_handoff')||'null');if(h&&h.ns===ns&&Date.now()-h.at<15*60000){setTimeout(async()=>{const no=()=>{localStorage.removeItem('hs_handoff');if(h.neu)C.toast('ما بدأناش عمل جديد. عملك الحالي زي ما هو',5000)};if(!(await C.leaveOk())){no();return}C._leaving=false;if(!await C.keepOld(st,h.neu?'قبل عمل جديد':'قبل فكرة من '+(h.from||'المحتوى السريع'))){no();return}localStorage.removeItem('hs_handoff');
+   const old=JSON.parse(JSON.stringify(P()));st.reset();Object.assign(P(),h.set);if(!P().wid)P().wid=C.uid('w');st.save();
+   if(h.neu&&!await stored(P().wid)){st.set(old);bar();render();C.toast('⚠️ العمل الجديد ما اتحفظش (المساحة مليانة)، فرجّعتك لعملك القديم. فضّي مساحة وجرّب تاني',12000);return}
+   if(!h.neu)clean();else bar();render();if(h.neu)begun(h);else C.toast('📥 وصلت الفكرة من '+(h.from||'المحتوى السريع')+' ✓ والعمل القديم في سجل النسخ 🕘',4500)},350)}}catch(e){}
+ /* العمل اتكتب فعلًا في واحد من المخزنين؟ */
+ const stored=async w=>{const K='hs_'+ns;try{if(C.widIn(localStorage.getItem(K)||'')===w)return true}catch(e){}try{return C.widIn(((await C.idb.get(K))||{}).raw||'')===w}catch(e){return false}};
+ /* بعد بداية عمل جديد: على أول مهمة على طول */
+ const begun=h=>{C.toast('🆕 بدأنا «'+(P().wname||'')+'». '+(h.say||''),6000);if(h.files){let n=0;const t=setInterval(()=>{const b=document.querySelector('#wbar [data-wfopen=""]');if(b||++n>20)clearInterval(t);if(b)b.click()},200);return}
+  const e=h.focus&&document.querySelector(h.focus);if(e){for(let d=e.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;e.scrollIntoView({block:'center'});e.style.outline='3px solid #10b981';setTimeout(()=>{e.style.outline=''},4000)}};
+ /* «استكمل» من الرئيسية: ?work=رقم العمل. بنتأكد من الرقم قبل ما نعرض أي حاجة */
+ const wk=new URLSearchParams(location.search).get('work');
+ if(wk)(async()=>{history.replaceState(null,'',location.pathname+location.hash);const same=()=>P().wid===wk;try{await C.restoreBig('hs_'+ns);await st.histReady}catch(e){}await new Promise(r=>setTimeout(r,350));if(same())return;
+  const h=st.hist().find(x=>C.widIn(x.t)===wk);if(!h){C.toast('العمل ده مش كامل على الجهاز ده، فما فتحناش حاجة مكانه. افتحه من Drive: «أعمالي» ← ☁️',9000);return}
+  if(!(await C.leaveOk())){C.toast('فضلنا على العمل الحالي');return}C._leaving=false;let ok=false;try{ok=await st.restore(h.ts)}catch(e){C.log('work',e)}
+  if(!ok||!same()){C.toast('⚠️ ما قدرتش أفتحه، والعمل الحالي زي ما هو',7000);return}if(C.sigs()[wk]===C.workSig(P()))clean();else bar();render();window.scrollTo(0,0);C.toast('📂 فتحنا «'+(P().wname||'')+'»')})();
  const qo=new URLSearchParams(location.search).get('open');
  if(qo)setTimeout(async()=>{history.replaceState(null,'',location.pathname);if(!(await C.leaveOk()))return;C._leaving=false;if(!(await C.gdConnect()))return;try{C.toast('⏳ بفتح العمل…',8000);const d=C.unpackWork(await C.gdLoad(qo));if(!await swap(d,qo))return;render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message,4000)}},300)};
 })();

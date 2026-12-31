@@ -63,7 +63,7 @@ WF.zip=async function(L,onp){const enc=new TextEncoder(),out=[],cen=[];let off=0
  const size=cen.reduce((a,p)=>a+p.length,0);return new Blob([...out,...cen,rec(22,v=>{v.setUint32(0,0x06054b50,true);v.setUint16(8,L.length,true);v.setUint16(10,L.length,true);v.setUint32(12,size,true);v.setUint32(16,off,true)})],{type:'application/zip'})};
 
 /* ================= الالتقاط التلقائي جوه الاستوديوهات ================= */
-const app=()=>document.getElementById('app'),PG=()=>C._page;if(!C.work||/(files|montage)\.html/.test(location.pathname))return;
+const app=()=>document.getElementById('app'),PG=()=>C._page;if(!C.work||/(files|montage|index|dashboard)\.html|\/$/.test(location.pathname))return;
 const has=P=>!!((P.wname||'').trim()||(P.shots||[]).length||['script','idea','lyrics','topic','bName','title'].some(k=>String(P[k]||'').trim().length>2));
 let PRX=null;const wp=C.wrapPR;C.wrapPR=function(PR){const r=wp.apply(this,arguments);PRX=PR;return r};
 /* رقم ثابت للعمل ولكل لقطة: بيفضل معاهم مهما اتغيّر الاسم أو الترتيب */
