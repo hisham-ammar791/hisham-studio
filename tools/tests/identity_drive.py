@@ -63,6 +63,20 @@ async def main():
     for i in ('v1','v2'):
         await opn(a,i);x=await a.evaluate(cur);ws.append(x['wid']);await a.evaluate(SET,{'set':{'script':x['script']+'+'}});await save(a)
     ok('ملفين قدام بنفس الرقم: اتفرّقوا والاتنين موجودين',len(set(ws))==2 and sorted(J(f)['script'] for f in d.live())==['ف1+','ف2+'],[ws,[J(f)['script'] for f in d.live()]])
+    # 3ب نفس النسخة القديمة تتفتح أكتر من مرة من غير حفظ: رقم واحد ثابت
+    d=D[0]=Drive();raw('v1','K',{'wname':'K','script':'ك1','shots':SHOT,'wid':'wk'});raw('v2','K نسخة',{'wname':'K نسخة','script':'ك2','shots':SHOT,'wid':'wk'});await opn(a,'v1');ws=[]
+    for i in range(3):
+        await opn(a,'v2');x=await a.evaluate(cur);ws.append(x['wid'])
+        if i==0: await a.evaluate("async()=>{const P=CORE._page.st.get();await WF.capture();await WF.add(new Blob(['x'],{type:'audio/mpeg'}),{w:P.wid,cat:'aud',role:'voice',sid:P.shots[0].sid})}")
+        await opn(a,'v1');y=await a.evaluate(cur)
+    await opn(a,'v2');n=await a.evaluate("async()=>(await WF.files(CORE._page.st.get().wid)).length");nb=await a.evaluate("WF.works().then(l=>l.filter(w=>w.name==='K نسخة').length)");await opn(b,'v2');x=await b.evaluate(cur)
+    ok('فتح النسخة القديمة 3 مرات من غير حفظ: نفس الرقم ونفس الملفات، وعلى جهاز تاني كمان',len(set(ws))==1 and ws[0]!='wk' and y['wid']=='wk' and n==1 and nb==1 and x['wid']==ws[0],[ws,y,n,nb,x])
+    d=D[0]=Drive();raw('g1','M',{'wname':'M','script':'أرشيف','shots':[]},was='film');d.F['g1']['appProperties']['hs']='old';ws=[]
+    for i in range(2): await opn(a,'g1');ws.append((await a.evaluate(cur))['wid']);await a.evaluate(SET,{'fresh':1,'set':{'wname':'غيره'}})
+    ok('ونسخة مؤرشفة من غير رقم: رقمها ثابت وفاضلة في الأرشيف',ws[0]==ws[1] and d.F['g1']['appProperties']['hs']=='old',ws)
+    d=D[0]=Drive();raw('v1','N',{'wname':'N','script':'1','shots':[],'wid':'wn'},wid='wn');raw('v2','N2',{'wname':'N2','script':'2','shots':[],'wid':'wn'});await a.evaluate(SET,{'fresh':1,'set':{'wname':'محلي','script':'محلي'}})
+    await a.evaluate("sessionStorage.setItem('deny','1')");await a.add_init_script("if(sessionStorage.getItem('deny')){const f=fetch;window.fetch=(u,o)=>o&&o.method==='PATCH'?Promise.reject(new TypeError('net')):f(u,o)}")
+    await opn(a,'v2');x=await a.evaluate(cur);await a.evaluate("sessionStorage.removeItem('deny');CORE._leaving=true");await a.reload();await a.wait_for_timeout(1500);ok('تسجيل الرقم فشل: النسخة ما اتفتحتش برقم مؤقت، والحالي زي ما هو',x['script']=='محلي' and not d.F['v2']['appProperties'].get('wid'),x)
     # 4 تعارض جهازين: نسخة تانية = رقم جديد وملفات الجهاز معاها
     d=D[0]=Drive();w=await a.evaluate(SET,{'fresh':1,'set':{'wname':'G','script':'أصل','shots':SHOT}});await a.evaluate("async()=>{const P=CORE._page.st.get();await WF.add(new Blob(['x'],{type:'audio/mpeg'}),{w:P.wid,cat:'aud',role:'voice',sid:P.shots[0].sid})}");await save(a);i=d.live()[0]['id'];await opn(b,i);await b.evaluate(SET,{'set':{'script':'ب'}});await save(b)
     await a.evaluate(SET,{'set':{'script':'أ'}});await save(a);c1=await a.evaluate("!!document.getElementById('gdClash')")
@@ -83,6 +97,28 @@ async def main():
     ok('حفظ في نفس اللحظة: الاتنين موجودين بأرقام مختلفة ومطابقة للصفحات',{J(f)['script']:f['appProperties']['wid'] for f in L}=={x['script']:x['wid'] for x in S} and S[0]['wid']!=S[1]['wid'],[S,[f['appProperties'] for f in L]])
     g=[f for f in L if f['appProperties'].get('w0')]
     if g: await opn(b,g[0]['id']);x=await b.evaluate(cur);ok('العمل المتفرّق بيتفتح برقمه الجديد',x['wid']==g[0]['appProperties']['wid'],x)
+    # 5ب المساحة مليانة وقت فصل النسخة: ما نغيّرش الرقم قبل ما الملفات تتنقل
+    FULL="()=>{window._cu=IDBCursor.prototype.update;IDBCursor.prototype.update=function(){throw new DOMException('q','QuotaExceededError')}}";FREE="()=>{IDBCursor.prototype.update=_cu}"
+    FL="async w=>[CORE._page.st.get().wid,(await WF.files(w)).length,(await WF.works()).filter(x=>x.id===w).length,document.getElementById('coreToast').textContent,!!localStorage.getItem('hs_dirty_film')]"
+    AUD="async()=>{const P=CORE._page.st.get();await WF.capture();await WF.add(new Blob(['x'],{type:'audio/mpeg'}),{w:P.wid,cat:'aud',role:'voice',sid:P.shots[0].sid})}"
+    d=D[0]=Drive();w=await a.evaluate(SET,{'fresh':1,'set':{'wname':'Q','script':'أصل','shots':SHOT}});await a.evaluate(AUD);await save(a);await opn(b,d.live()[0]['id']);await b.evaluate(SET,{'set':{'script':'ب'}});await save(b)
+    await a.evaluate(SET,{'set':{'script':'أ'}});await a.evaluate(FULL);nw=len(d.writes);await save(a);await a.click('#gdClash [data-c=copy]');await a.wait_for_timeout(1200);x=await a.evaluate(FL,w['wid'])
+    ok('نقل الملفات فشل: الرقم القديم وملفاته زي ما هم، ومفيش حاجة اترفعت، ومفيش «اتحفظ»',x[:3]==[w['wid'],1,1] and len(d.writes)==nw and 'المساحة' in x[3] and '✓' not in x[3] and x[4],[x,d.writes])
+    await a.evaluate(FREE);await save(a);await a.click('#gdClash [data-c=copy]');await a.wait_for_timeout(1200);x=await a.evaluate(cur);n=await a.evaluate("async w=>[(await WF.files(CORE._page.st.get().wid)).length,(await WF.files(w)).length]",w['wid'])
+    ok('ولما المساحة رجعت: حفظ تاني كمّل الفصل بملفاته',x['wid']!=w['wid'] and n==[1,0] and {J(f)['script']:f['appProperties']['wid'] for f in d.live()}=={'ب':w['wid'],'أ':x['wid']},[x,n])
+    await a.reload();await a.wait_for_timeout(1500);y=await a.evaluate(cur);ok('وبعد إعادة الفتح نفس الرقم',y['wid']==x['wid'],[x,y])
+    for both in (0,1):
+        d=D[0]=Drive();w=await a.evaluate(SET,{'fresh':1,'set':{'wname':'R','script':'أصل','shots':SHOT}});await a.evaluate(AUD);await save(a);await opn(b,d.live()[0]['id']);gate=asyncio.Event();n=[0]
+        if both: await b.evaluate(AUD)
+        d.hook=hk
+        for p,t in ((a,'أ'),(b,'ب')): await p.evaluate(SET,{'set':{'script':t}});await p.evaluate(FULL)
+        await asyncio.gather(save(a),save(b));await a.wait_for_timeout(1500);d.hook=None;x=await a.evaluate(FL,w['wid']);L=d.live();nm='الجهازين' if both else 'جهاز واحد'
+        ok('فشل النقل في حفظ نفس اللحظة ('+nm+'): الشغلين على Drive، والرقم القديم بملفاته، والرسالة بتقول',sorted(J(f)['script'] for f in L)==['أ','ب'] and x[:3]==[w['wid'],1,1] and 'المساحة' in x[3],[x,[(J(f)['script'],f['appProperties']) for f in L]])
+        for p in (a,b): await p.evaluate(FREE)
+        await a.evaluate(SET,{'set':{'script':'أ2'}});await save(a);c1=await a.evaluate("!!document.getElementById('gdClash')")
+        if c1: await a.click('#gdClash [data-c=copy]');await a.wait_for_timeout(1200)
+        x=await a.evaluate(cur);n=await a.evaluate("async()=>(await WF.files(CORE._page.st.get().wid)).length");V={J(f)['script']:f['appProperties']['wid'] for f in d.live()}
+        ok('والاستكمال ('+nm+'): كل شغل برقم لوحده وملفاته معاه',c1==bool(both) and (x['wid']!=w['wid'])==bool(both) and n==1 and V.get('أ2')==x['wid'] and V.get('ب') not in (None,x['wid']),[c1,x,n,V])
     # 6 تكرار عمل من إبداع
     d=D[0]=Drive();w=await a.evaluate(SET,{'fresh':1,'set':{'wname':'A','ebda':'## 1) السيناريو\nمشهد 1 صيدلية ليل\nسيناريو قديم من خطة إبداع طويل كفاية','cont':'data:image/jpeg;base64,AA','script':'','shots':SHOT,'genre':'horror'}});await save(a);a.ans='A'
     await a.click('#wbar [data-w="tools"]');await a.click('[data-x="dup"]');await a.wait_for_timeout(1500);P=await a.evaluate("CORE._page.st.get()");await save(a)
