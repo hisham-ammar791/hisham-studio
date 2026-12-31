@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro212';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro213';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -177,6 +177,8 @@ CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
  const load=CORE.idb.get(H).then(r=>{add(r&&r.raw);let old='';try{old=localStorage.getItem(H)||''}catch(e){}add(old);L.sort((a,b)=>b.ts-a.ts);trim();ready=true;if(old||L.length&&!(r&&r.raw))return write()});
  return {list:()=>L.map(item),ready:load,push(why,raw){let ts=Date.now();if(L.length&&ts<=L[0].ts)ts=L[0].ts+1;L.unshift({ts,why,t:CORE.histPack.pack(raw,imgs)});if(ready){trim();return write()}return load.then(()=>{trim();return write()})}}};
 
+/* رقم العمل: بيتعمل مرة واحدة، والاسم للعرض بس */
+CORE.uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.assign({},def,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){P=Object.assign({},def)}
  const HS=CORE.histStore(H);let last='';const api={get:()=>P,
   save(){CORE.typed(K,()=>CORE.persist(K,JSON.stringify(P)))},
@@ -184,7 +186,7 @@ CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.
   hist(){return HS.list()},histReady:HS.ready,
   set(o){P=Object.assign({},def,o||{});api.save()},
   reset(){P=JSON.parse(JSON.stringify(def));api.save()},
-  async restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;const raw=x.raw;if(!await CORE.keepOld(api,'قبل الاسترجاع'))return false;P=Object.assign({},def,JSON.parse(raw));api.save();return true}};
+  async restore(ts){const x=api.hist().find(h=>h.ts==ts);if(!x)return false;const d=JSON.parse(x.raw);if(!await CORE.keepOld(api,'قبل الاسترجاع'))return false;if(!d.wid&&window.WF&&WF.adopt&&!await WF.adopt(d,ns))return false;P=Object.assign({},def,d);api.save();return true}};
  setInterval(()=>api.snap('تلقائي'),300000);
  CORE.restoreBig(K).then(raw=>{if(!raw)return;try{P=Object.assign({},def,JSON.parse(raw));window.dispatchEvent(new CustomEvent('hs-store',{detail:ns}))}catch(e){}});
  return api};
@@ -938,7 +940,7 @@ async function folder(){let id=cfg().hsFolder;if(id){try{const j=await (await f(
 const VK='hs_gdseen',seen=()=>{try{return JSON.parse(localStorage.getItem(VK)||'{}')||{}}catch(e){return{}}},mark=(id,t)=>{if(!id||!t)return;const m=seen();delete m[id];m[id]=t;const k=Object.keys(m);k.slice(0,Math.max(0,k.length-300)).forEach(x=>delete m[x]);try{localStorage.setItem(VK,JSON.stringify(m))}catch(e){C.log('gdseen',e)}};
 const TK_='hs_gdtry',tried=()=>{try{return JSON.parse(localStorage.getItem(TK_)||'{}')||{}}catch(e){return{}}},setTry=(k,v)=>{const m=tried();if(v)m[k]=v;else delete m[k];try{localStorage.setItem(TK_,JSON.stringify(m))}catch(e){}};
 let devM='';const dev=()=>{let d=devM;try{d=localStorage.getItem('hs_devid')||d;if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('hs_devid',d)}}catch(e){d=d||'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}return devM=d};
-/* بصمة المحتوى: ما بتتغيّرش بتغيير الاسم أو السلة */const RV='id,name,modifiedTime,headRevisionId,md5Checksum,size,trashed,appProperties',sig=x=>x.headRevisionId||x.md5Checksum||x.modifiedTime,nmOf=x=>(x.appProperties||{}).name,meta1=id=>C.gdJson('/'+id+'?fields='+RV),setMeta=(id,o)=>C.gdJson('/'+id+'?fields='+RV,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}),bytes=s=>new TextEncoder().encode(s).length;
+/* بصمة المحتوى: ما بتتغيّرش بتغيير الاسم أو السلة */const RV='id,name,modifiedTime,headRevisionId,md5Checksum,size,trashed,appProperties',sig=x=>x.headRevisionId||x.md5Checksum||x.modifiedTime,nmOf=x=>(x.appProperties||{}).name,tagOf=x=>(x.appProperties||{}).wid||'',meta1=id=>C.gdJson('/'+id+'?fields='+RV),setMeta=(id,o)=>C.gdJson('/'+id+'?fields='+RV,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}),bytes=s=>new TextEncoder().encode(s).length;
 const clash=(name,t,first)=>new Promise(res=>{const o=document.createElement('div');o.id='gdClash';o.style.cssText='position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:flex-end';o.innerHTML=`<div style="background:#0f172a;border:1px solid #f59e0b;border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:14px;color:#fff"><b style="font-size:16px">${first?'⚠️ فيه نسخة من':'⚠️ اتغيّر على جهاز تاني:'} «${esc(name)}»${first?' على Drive':''}</b><div class="m" style="margin:6px 0 10px">نسخة Drive اتحفظت ${esc(new Date(t).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}))}، ${first?'والجهاز ده لسه ما فتحهاش':'بعد آخر مرة الجهاز ده فتحها أو حفظها'}. لو كتبت فوقها، هي هتفضل محفوظة على Drive تحت «نسخ أقدم».</div><button class="b g" data-c="copy" style="width:100%;margin:0 0 8px">📄 احفظ شغلي باسم تاني (الاتنين يفضلوا)</button><button class="b r" data-c="over" style="width:100%;margin:0 0 8px">اكتب فوق نسخة Drive</button><button class="b" data-c="" style="width:100%;margin:0">إلغاء</button></div>`;document.body.appendChild(o);o.onclick=e=>{const b=e.target.closest('[data-c]');if(e.target!==o&&!b)return;o.remove();res(b?b.dataset.c:'')}});
 /* سجل الأرشفة: بيتكتب قبلها ويتشال بعد التأكد. لو النت قطع بينهم، بنراجع أول ما يرجع: لو الملف اتكتب فيه جديد بيرجع للأعمال */
 const TK='hs_gdtrash',isOld=x=>!!x.appProperties&&x.appProperties.hs==='old',park=(id,ns,on)=>setMeta(id,{appProperties:on?{hs:'old',was:ns}:{hs:ns,was:null}}),tlog=(id,s,ns)=>{const m=(()=>{try{return JSON.parse(localStorage.getItem(TK)||'{}')||{}}catch(e){return{}}})();if(id===undefined)return m;if(s)m[id]={s,ns,t:Date.now()};else delete m[id];localStorage.setItem(TK,JSON.stringify(m))};
@@ -949,30 +951,46 @@ C.gdList=async function(ns){await reconcile();return pages(`appProperties has { 
 /* النسخ الأقدم لنوع عمل */C.gdOld=async ns=>(await pages("appProperties has { key='hs' and value='old' } and trashed=false",RV)).filter(x=>x.appProperties.was===ns);
 C.gdStale=x=>seen()[x.id]!==sig(x);
 const apart=(name,all,tag)=>{let r=name;while(bytes(r)>70)r=r.slice(0,-1);const b=r+' - '+(/Android|iPhone|Mobile/i.test(navigator.userAgent)?'موبايل':'كمبيوتر')+' '+new Date().toLocaleDateString('en-GB').replace(/\//g,'-')+(tag?' '+tag:'');let n=b,i=2;while(all.some(x=>nmOf(x)===n))n=b+' ('+(i++)+')';return n};
-async function save1(ns,name,data,out){out.name=name;out.split='';if(!(await C.gdConnect()))return false;const fid=await folder(),lib=ns==='lib';
- const all=await C.gdList(ns);let base=all.filter(x=>nmOf(x)===name),mine=base.find(x=>x.appProperties.dev===dev()),was=false;
+/* ملفات قبل html-pro213 من غير رقم في بياناتها: بنقرا الرقم من جوه الملف نفسه، ومش بنخمّن من الاسم */
+const PK=new Map(),peek=async x=>{const k=x.id+'|'+sig(x);if(!PK.has(k)){let d=null;try{d=JSON.parse(await (await C.gdBlob(x.id)).text())}catch(e){if(/اربط/.test(e.message))throw e;C.log('gd peek',e);return ''}PK.set(k,d&&d.wid||'')}return PK.get(k)};
+/* فصل نسخة برقم جديد: الجهاز بينقل ملفاته الأول ويتأكد (out.fork). لو ما قدرش، الرقم القديم يفضل زي ما هو */
+const fork=async out=>{const nw=C.uid('w');return !out.fork||await out.fork(nw)?nw:''};
+async function save1(ns,name,data,out){out.name=name;out.split='';const wid=data&&data.wid||'',key=ns+'|'+(wid||name);out.wid=wid;if(!(await C.gdConnect()))return false;const fid=await folder(),lib=ns==='lib';
+ const all=await C.gdList(ns),kin=new Set();if(wid)for(const x of all)if(!tagOf(x)&&nmOf(x)===name&&await peek(x)===wid)kin.add(x.id);
+ /* نفس العمل = نفس الرقم. الاسم بيتقارن بس في الحاجات اللي مالهاش رقم (المكتبة) */
+ const same=x=>wid?tagOf(x)===wid||kin.has(x.id):!tagOf(x)&&nmOf(x)===name;let base=all.filter(same),mine=base.find(x=>x.appProperties.dev===dev()),was=false;
  /* الرفع اللي فات ممكن يكون وصل والرد ضاع مع النت: لو اللي هناك هو نفسه اللي بعتناه يبقى ده شغلنا */
- if(mine&&C.gdStale(mine)&&tried()[ns+'|'+name])try{if(hash(await (await C.gdBlob(mine.id)).text())===tried()[ns+'|'+name])mark(mine.id,sig(mine))}catch(e){C.log('gd ours',e)}
+ if(mine&&C.gdStale(mine)&&tried()[key])try{if(hash(await (await C.gdBlob(mine.id)).text())===tried()[key])mark(mine.id,sig(mine))}catch(e){C.log('gd ours',e)}
  const unk=base.filter(C.gdStale);
- /* ملفنا القديم المتأرشف: نكمّل فيه بدل ما نعمل ملف جديد كل مرة (النسخ اللي قبلها في سجل مراجعات Drive) */if(!mine){const o=(await C.gdOld(ns)).find(x=>nmOf(x)===name&&x.appProperties.dev===dev()&&!C.gdStale(x));if(o){mine=o;was=true}}
+ /* ملفنا القديم المتأرشف: نكمّل فيه بدل ما نعمل ملف جديد كل مرة (النسخ اللي قبلها في سجل مراجعات Drive) */if(!mine){const o=(await C.gdOld(ns)).find(x=>same(x)&&x.appProperties.dev===dev()&&!C.gdStale(x));if(o){mine=o;was=true}}
  if(unk.length){if(lib)return 'again';const how=await clash(name,unk[0].modifiedTime,!seen()[unk[0].id]);if(!how){C.toast('ما اتحفظش على Drive، وشغلك على الجهاز زي ما هو',4500);return false}
-  if(how==='copy'){name=out.name=apart(name,all);base=[];mine=null;was=false;if(data&&typeof data==='object'&&'wname'in data)data=Object.assign({},data,{wname:name})}
+  if(how==='copy'){if(wid){const nw=await fork(out);if(!nw){C.toast('⚠️ ما اتحفظش: المساحة مليانة وملفات العمل ما اتنقلتش للنسخة الجديدة. شغلك وملفاته زي ما هم. فضّي مساحة واحفظ تاني',12000);return false}out.wid=nw}
+   name=out.name=apart(name,all);base=[];mine=null;was=false;if(data&&typeof data==='object'&&'wname'in data)data=Object.assign({},data,{wname:name},wid?{wid:out.wid}:{})}
   /* ملفنا اتكتب فيه من إصدار قديم: ما نلمسوش، ونعمل واحد جديد */else if(unk.includes(mine))mine=null}
- const jd=JSON.stringify(data);setTry(ns+'|'+name,hash(jd));
- const fname=ns+' - '+name+'.json',m=mine?{name:fname}:{name:fname,parents:[fid],appProperties:{hs:ns,name,dev:dev()}},b='hsb'+Date.now(),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(m)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${jd}\r\n--${b}--`;
+ const jd=JSON.stringify(data);setTry(key,hash(jd));
+ const fname=ns+' - '+name+'.json',ap=out.wid?{name,wid:out.wid}:{name},m=mine?{name:fname,appProperties:ap}:{name:fname,parents:[fid],appProperties:Object.assign({hs:ns,dev:dev()},ap)},b='hsb'+Date.now(),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(m)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${jd}\r\n--${b}--`;
  const sv=await (await f(API+'/upload/drive/v3/files'+(mine?'/'+mine.id:'')+'?uploadType=multipart&fields='+RV,{method:mine?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
  if(sv.size!==undefined&&+sv.size!==bytes(jd))throw new Error('الملف وصل Drive ناقص. شغلك على الجهاز سليم، احفظ تاني');
- mark(sv.id,sig(sv));setTry(ns+'|'+name,'');
+ mark(sv.id,sig(sv));setTry(key,'');
  /* المراجعة بعد الرفع: حد حفظ في نفس اللحظة؟ */
  let hit=false;if(sv.trashed)await setMeta(sv.id,{trashed:false});if(isOld(sv)){await park(sv.id,ns,0);if(!was)hit=true}
- const now=await C.gdList(ns),oth=now.filter(x=>x.id!==sv.id&&nmOf(x)===name),known=x=>base.some(y=>y.id===x.id&&sig(y)===sig(x));if(oth.some(x=>!known(x)))hit=true;
+ const now=await C.gdList(ns),oth=now.filter(x=>x.id!==sv.id&&(out.wid===wid?same(x):tagOf(x)===out.wid)),known=x=>base.some(y=>y.id===x.id&&sig(y)===sig(x));if(oth.some(x=>!known(x)))hit=true;
  if(!hit)for(const x of oth){try{const g=await meta1(x.id);if(g.trashed||isOld(g))continue;if(sig(g)!==sig(x)){hit=true;break}tlog(x.id,sig(x),ns);await park(x.id,ns,1);if(sig(await meta1(x.id))!==sig(x)){await park(x.id,ns,0);tlog(x.id,'');hit=true;break}tlog(x.id,'')}catch(e){C.log('gd supersede',e);if(/اربط/.test(e.message))break}}
  if(!hit)return true;if(lib)return 'again';
- const nn=apart(name,now,sv.id.slice(-4));await setMeta(sv.id,{name:ns+' - '+nn+'.json',appProperties:{name:nn}});out.name=nn;out.split=nn;return true}
+ const nn=apart(name,now,sv.id.slice(-4));const nw=wid?await fork(out):'';await setMeta(sv.id,{name:ns+' - '+nn+'.json',appProperties:nw?{name:nn,wid:nw,w0:out.wid}:{name:nn}});if(nw)out.wid=nw;else if(wid)out.stuck=1;out.name=nn;out.split=nn;return true}
 /* نافذتين على نفس الجهاز بيستنوا بعض */
-/* out بيرجع فيه اسم العمل النهائي للحفظة دي بالذات */C.gdSave=function(ns,name,data,out){const go=()=>save1(ns,name,data,out||{});return navigator.locks&&navigator.locks.request?navigator.locks.request('hs-gd|'+ns+'|'+name,go):go()};
-C.gdLoad=async function(id){for(let i=0;;i++){const a=await meta1(id),d=await (await f(API+'/drive/v3/files/'+id+'?alt=media')).json(),z=await meta1(id);/* اتغيّر وإحنا بننزّله: نجيب الجديد */if(sig(a)!==sig(z)&&i<3)continue;mark(id,sig(a));if(d&&typeof d==='object'&&'wname'in d&&nmOf(z))d.wname=nmOf(z);return d}};
-C.gdSplit=out=>{const n=out.split;return n?'⚠️ جهاز تاني حفظ نفس العمل في نفس اللحظة. الاتنين موجودين على Drive، وشغلك اتحفظ باسم «'+n+'»':''};
+/* out بيرجع فيه اسم العمل النهائي للحفظة دي بالذات */C.gdSave=function(ns,name,data,out){const go=()=>save1(ns,name,data,out||{});return navigator.locks&&navigator.locks.request?navigator.locks.request('hs-gd|'+ns+'|'+(data&&data.wid||name),go):go()};
+C.gdLoad=async function(id){for(let i=0;;i++){const a=await meta1(id),d=await (await f(API+'/drive/v3/files/'+id+'?alt=media')).json(),z=await meta1(id);/* اتغيّر وإحنا بننزّله: نجيب الجديد */if(sig(a)!==sig(z)&&i<3)continue;mark(id,sig(a));if(d&&typeof d==='object'&&'wname'in d){if(nmOf(z))d.wname=nmOf(z);if(tagOf(z)&&(!d.wid||d.wid===(z.appProperties.w0||'')))d.wid=tagOf(z)}return d}};
+/* قبل فتح عمل من Drive: لازم يكون له رقم لوحده. القديم من غير رقم بنسأل عنه، والمحتوى والأصل ما بيتلمسوش */
+C.gdClaim=async function(ns,d,id){const g=await meta1(id),old=isOld(g),w0=d.wid||'';if(tagOf(g)&&tagOf(g)===d.wid)return true;
+ const T=new Set(old?[]:(await C.gdList(ns)).filter(x=>x.id!==id).map(tagOf).filter(Boolean));
+ if(d.wid&&T.has(d.wid)){d.wid=C.uid('w');C.toast('نسخة تانية من عمل موجود: بقى ليها رقم لوحدها. الفيديوهات القديمة فاضلة في «ملفات الأعمال» مع العمل الأول',9000)}
+ if(!d.wid){if(window.WF&&WF.adopt){if(!await WF.adopt(d,ns,T))return false}else d.wid=C.uid('w')}
+ /* الرقم الجديد بيتسجل على الملف ومعاه رقمه القديم (w0)، فكل فتح بعد كده يرجع لنفس الرقم. لو التسجيل فشل ما بنفتحش برقم مؤقت */
+ const isNew=d.wid!==w0;if(!old||isNew)try{await setMeta(id,{modifiedTime:g.modifiedTime,appProperties:{wid:d.wid,w0:isNew&&w0||null}});if(isNew){const z=tagOf(await meta1(id));if(!z)throw new Error('رقم العمل ما اتسجلش على Drive، افتحه تاني');d.wid=z}}catch(e){C.log('gd claim',e);if(isNew||/اربط/.test(e.message))throw e}return true};
+/* عملين بنفس الاسم في القايمة: بيبان جنبهم آخر رقمهم */
+C.gdTwin=(x,l)=>tagOf(x)&&!x.old&&l.some(y=>y!==x&&!y.old&&(y.ns||'')===(x.ns||'')&&nmOf(y)===nmOf(x))?' • رقم '+tagOf(x).slice(-4):'';
+C.gdSplit=out=>{const n=out.split;return n?'⚠️ جهاز تاني حفظ نفس العمل في نفس اللحظة. الاتنين موجودين على Drive، وشغلك اتحفظ باسم «'+n+'»'+(out.stuck?'. بس المساحة مليانة وملفات العمل ما اتنقلتش: فضّي مساحة، احفظ تاني، واختار «احفظ شغلي باسم تاني»':''):''};
 /* ---------- نسخة احتياطية كاملة على Drive ---------- */
 C.gdUpload=async function(name,blob,props,parentId){const meta={name,parents:[parentId||await folder()],appProperties:props||{}};
  const r=await f(API+'/upload/drive/v3/files?uploadType=resumable&fields=id,size',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/octet-stream'},body:JSON.stringify(meta)});
@@ -1156,17 +1174,24 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
  C.leaveOk=async function(){if(dirty()){const k=await ask3s((P().wname||'').trim());if(k==='x')return false;if(k==='save'){let r=await save();for(let i=0;r&&dirty()&&i<3;i++)r=await save();if((!r||dirty())&&!confirm(r?'لسه فيه تعديل اتكتب أثناء الرفع وما اترفعش. تكمل برضه؟ (هيفضل في سجل النسخ 🕘 على الجهاز)':'الحفظ ما نجحش. تكمل برضه؟'))return false}}okRev=rev;C._leaving=true;return true};
  /* فتح عمل تاني بياخد وقت: لو اتكتب حاجة بين الموافقة والتبديل بنسأل تاني */
  const still=async()=>rev===okRev||await C.leaveOk();
- const swap=async d=>{if(!await still())return false;if(!await C.keepOld(st,'قبل فتح عمل من Drive'))return false;if(rev!==okRev)return swap(d);st.set(d);clean();return true};
+ const swap=async(d,id)=>{if(id&&!await C.gdClaim(ns,d,id))return false;if(!await still())return false;if(!await C.keepOld(st,'قبل فتح عمل من Drive'))return false;if(rev!==okRev)return swap(d);st.set(d);clean();return true};
+ /* ينقل ملفات العمل للرقم الجديد، وبعد ما يتأكد يغيّر رقم العمل ويتأكد إنه اتكتب. أي فشل = كله يرجع للرقم القديم */
+ const forkTo=async(a,b)=>{const W=window.WF&&WF.move?WF:null,K='hs_'+ns;let open=null;const go=async()=>{
+   if(W&&!await W.move(a,b,1))return false;const Q=P();if(Q.wid!==a){W&&await W.settle(b);return true}
+   const has=t=>{try{return JSON.parse(t).wid===b}catch(e){return false}};let ok=false;try{Q.wid=b;C.persist(K,JSON.stringify(Q));ok=has(localStorage.getItem(K))||has(((await C.idb.get(K))||{}).raw)}catch(e){C.log('fork',e)}
+   if(ok){W&&await W.settle(b);return true}
+   Q.wid=a;try{C.persist(K,JSON.stringify(Q))}catch(e){C.log('fork back',e)}/* لو الرجوع نفسه فشل، WF.recover بيكمّله مع أول فتح */if(W)await W.move(b,a);return false};
+  try{if(W&&W.capture){await W.capture();await W.idle();W.hold=new Promise(r=>open=r)}return await(W?W.lock(go):go())}finally{if(open){W.hold=null;open()}}};
  /* العلامة بتتشال بس لو اللي اترفع هو نفسه اللي على الشاشة دلوقتي */
- async function save(silent){const n=(P().wname||'').trim();if(!n){alert('اكتب اسم العمل الأول');return false}try{C.toast('⏳ بحفظ على Drive…',8000);const P0=P(),r0=rev,out={},r=await C.gdSave(ns,n,C.packWork(P0),out);
+ async function save(silent){const n=(P().wname||'').trim();if(!n){alert('اكتب اسم العمل الأول');return false}if(!P().wid){P().wid=C.uid('w');st.save()}try{C.toast('⏳ بحفظ على Drive…',8000);const P0=P(),r0=rev,out={fork:nw=>forkTo(P0.wid,nw)},r=await C.gdSave(ns,n,C.packWork(P0),out);
   if(r){const same=rev===r0&&P()===P0;if(out.name!==n&&P()===P0&&(P0.wname||'').trim()===n){P0.wname=out.name;st.save()}const w=C.gdSplit(out);if(same)clean();else bar();C.toast(w||(same?'☁️ اتحفظ «'+out.name+'» على Drive ✓':'☁️ اتحفظ «'+out.name+'» زي ما كان وقت ما دوست، وفيه تعديل بعدها لسه ما اترفعش. احفظ تاني'),w||!same?9000:undefined)}return r}catch(e){C.toast('⚠️ '+e.message,4000);return false}}
  async function openBox(){if(!(await C.leaveOk()))return;C._leaving=false;if(!(await C.gdConnect()))return;let l=[];try{C.toast('⏳ بجيب أعمالك…');l=(await C.gdList(ns)).concat((await C.gdOld(ns)).map(x=>Object.assign(x,{old:1})))}catch(e){C.toast('⚠️ '+e.message);return}
   let ov=document.getElementById('wOpen');if(ov)ov.remove();ov=document.createElement('div');ov.id='wOpen';ov.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
-  const items=q=>l.filter(x=>!q||(x.appProperties.name||'').includes(q)).map(x=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:8px 0"><div style="flex:1"><b>${esc(x.appProperties.name)}</b><div class="m" style="font-size:12px">${x.old?'🕘 نسخة أقدم • ':''}${new Date(x.modifiedTime).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</div></div><button class="b g" data-o="${x.id}" style="margin:0">افتح</button></div>`).join('')||'<div class="m">مفيش أعمال بالاسم ده.</div>';
+  const items=q=>l.filter(x=>!q||(x.appProperties.name||'').includes(q)).map(x=>`<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed #334155;padding:8px 0"><div style="flex:1"><b>${esc(x.appProperties.name)}</b><div class="m" style="font-size:12px">${x.old?'🕘 نسخة أقدم • ':''}${new Date(x.modifiedTime).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}${C.gdTwin(x,l)}</div></div><button class="b g" data-o="${x.id}" style="margin:0">افتح</button></div>`).join('')||'<div class="m">مفيش أعمال بالاسم ده.</div>';
   ov.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow:auto;padding:12px;color:#fff"><b>📂 أعمالك على Drive (${l.filter(x=>!x.old).length})</b><input id="wQ" placeholder="اكتب اسم العمل…" style="margin-top:8px" value="${esc((P().wname||'').trim())}"><div id="wL">${items((P().wname||'').trim())}</div><button class="b" data-o="x" style="width:100%;margin-top:10px">إغلاق</button></div>`;
   document.body.appendChild(ov);ov.querySelector('#wQ').oninput=e=>{ov.querySelector('#wL').innerHTML=items(e.target.value.trim())};
   ov.onclick=async e=>{const b=e.target.closest('[data-o]');if(e.target===ov||(b&&b.dataset.o==='x')){ov.remove();return}if(!b)return;
-   if(!confirm('تفتح العمل ده؟ الحالي هيتحفظ في سجل النسخ 🕘 الأول.'))return;try{const d=C.unpackWork(await C.gdLoad(b.dataset.o));if(!await swap(d))return;ov.remove();bar();render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message)}}}
+   if(!confirm('تفتح العمل ده؟ الحالي هيتحفظ في سجل النسخ 🕘 الأول.'))return;try{const d=C.unpackWork(await C.gdLoad(b.dataset.o));if(!await swap(d,b.dataset.o))return;ov.remove();bar();render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message)}}}
  function ask3(n){return new Promise(res=>{const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
   ov.innerHTML=`<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:16px 16px 0 0;width:100%;padding:14px;color:#fff"><b style="font-size:16px">🆕 عمل جديد</b><div class="m" style="margin:6px 0 10px">تعمل إيه في العمل الحالي${n?' «'+esc(n)+'»':''} قبل ما تبدأ؟</div>
   <button class="b g" data-k="save" style="width:100%;margin:0 0 8px">☁️ احفظه على Google Drive وابدأ جديد</button>
@@ -1200,7 +1225,7 @@ C.work=function(o){const {ns,st,render}=o,P=()=>st.get();C._page={st,def:o.def,r
  bar();
  try{const h=JSON.parse(localStorage.getItem('hs_handoff')||'null');if(h&&h.ns===ns&&Date.now()-h.at<15*60000){setTimeout(async()=>{if(!(await C.leaveOk())){localStorage.removeItem('hs_handoff');return}C._leaving=false;if(!await C.keepOld(st,'قبل فكرة من '+(h.from||'المحتوى السريع')))return;localStorage.removeItem('hs_handoff');st.reset();Object.assign(P(),h.set);st.save();clean();bar();render();C.toast('📥 وصلت الفكرة من '+(h.from||'المحتوى السريع')+' ✓ والعمل القديم في سجل النسخ 🕘',4500)},350)}}catch(e){}
  const qo=new URLSearchParams(location.search).get('open');
- if(qo)setTimeout(async()=>{history.replaceState(null,'',location.pathname);if(!(await C.leaveOk()))return;C._leaving=false;if(!(await C.gdConnect()))return;try{C.toast('⏳ بفتح العمل…',8000);const d=C.unpackWork(await C.gdLoad(qo));if(!await swap(d))return;render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message,4000)}},300)};
+ if(qo)setTimeout(async()=>{history.replaceState(null,'',location.pathname);if(!(await C.leaveOk()))return;C._leaving=false;if(!(await C.gdConnect()))return;try{C.toast('⏳ بفتح العمل…',8000);const d=C.unpackWork(await C.gdLoad(qo));if(!await swap(d,qo))return;render();C.toast('اتفتح ✓')}catch(x){C.toast('⚠️ '+x.message,4000)}},300)};
 })();
 
 /* ================= 🌐 ترجمة تلقائية للإنجليزي ================= */
@@ -1614,10 +1639,14 @@ C.scriptBox=function(P,title){const t=C.fullScript(P,title);let o=document.getEl
   if(a==='file'){const name=((P.wname||title||'عمل').trim()||'عمل')+'.txt',f=new File([t],name,{type:'text/plain'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(x){if(x&&x.name==='AbortError')return}const a2=document.createElement('a');a2.href=URL.createObjectURL(f);a2.download=name;a2.click()}
   if(a==='print'){const w=window.open('','_blank');if(!w){C.toast('افتح النوافذ المنبثقة للطباعة');return}w.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(P.wname||'العمل')+'</title><style>body{font-family:Cairo,Tahoma,sans-serif;line-height:1.9;padding:24px;white-space:pre-wrap;font-size:14px}</style></head><body>'+esc(t).replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/^## (.*)$/gm,'<h2>$1</h2>')+'</body></html>');w.document.close();setTimeout(()=>w.print(),400)}}};
 /* كرّر العمل: نفس الإعدادات والشخصيات، والمحتوى فاضي */
-const CONTENT=['idea','script','paste','shots','lyrics','topic','research','chkPaste','epSum','sendIdx','sendMode','pub','wname','grid','title','paste2','cover','pend'];
+/* قايمة سماح: اللي مش مكتوب هنا ما بيتنقلش (السيناريو واللقطات والخطة وآخر كادر والاعتمادات والردود والرقم) */
+const KEEP=['form','series','bible','eps','genre','lang','satire','voice','customVoice','visual','customVisual','aspect','sec','parts','charIds','singer','singerId','place','host','els','clip','model','realTiming',
+ 'kind','adType','useInspo','bName','bCat','bAudience','bOffer','bIdentity','brands','brandSel','health','platform',
+ 'pName','niche','nicheCustom','brandHint','brandOut','audience','offer','identity','iCount','iGoal','hook','emo','goal','fSec','cKind','cMode','compCol','useLogo','useRefs','cN','cAspect','cText','cIdent','rStyle','rSec','rVoice','pTime','country','pDays','pPerWeek','pMix','occOff',
+ 'tcolor','agentExport','logo','quality','tpl','font','subFont','subStyle','pace','grade','subs'],XKEEP=['cast','lock','music'];
 C.dupWork=async function(o,st,render){if(C.leaveOk&&!(await C.leaveOk()))return;const P=st.get(),old=(P.wname||'').trim();
  const name=(prompt('اسم العمل الجديد (نفس الإعدادات والشخصيات):',old?old+' 2':'')||'').trim();if(!name)return;
- if(!await C.keepOld(st,'قبل تكرار العمل'))return;const n=JSON.parse(JSON.stringify(P));CONTENT.forEach(k=>{if(k in o.def)n[k]=JSON.parse(JSON.stringify(o.def[k]));else delete n[k]});n.wname=name;n.step=0;
+ if(!await C.keepOld(st,'قبل تكرار العمل'))return;const n=JSON.parse(JSON.stringify(o.def)),cp=k=>{n[k]=JSON.parse(JSON.stringify(P[k]))};KEEP.forEach(k=>{if(k in o.def&&P[k]!==undefined)cp(k)});XKEEP.forEach(k=>{if(P[k])cp(k)});/* تغييرات الشكل الخاصة بالعمل القديم تفضل فيه */if(n.cast)delete n.cast.ov;n.wid=C.uid('w');n.wname=name;n.step=0;
  st.set(n);C._wbar&&C._wbar();render();window.scrollTo(0,0);C.toast('📑 عمل جديد «'+name+'» بنفس الإعدادات ✓')};
 })();
 
