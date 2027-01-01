@@ -40,6 +40,10 @@ async def main():
         ok(ns+': تكملة مباشرة في نفس المشهد بتاخد النهاية',s==['start','end','cont'] and 'CONTINUITY: the start frame' in v and a.endswith('ROOM'),(s,v,a))
         await js(p,"()=>{CORE._page.st.get().shots[1].imgMode='new'}");ok(ns+': «صورة جديدة» بتغلب',(await js(p,"()=>CORE.sb.slots(CORE._page.st.get(),0).map(x=>x.kind)"))==['start','end','start'])
         await js(p,"()=>{const P=CORE._page.st.get();P.shots=Array.from({length:6},(_,i)=>({sid:'q'+i,sc:1,dur:4,desc:'وصف '+'كلام '.repeat(60)+'آخر'+i}))}");b=await js(p,"()=>CORE.sb.boardP(CORE._page.st.get())");ok(ns+': وصف كل اللقطات كامل من غير قص',all('آخر'+str(i) in b for i in range(6)))
+    # اختيار اللبس بالقطعة لمشهد واحد (#284)
+    p=await page('film.html');await js(p,"()=>{const P=CORE._page.st.get();P.cast.ver={};P.cast.ov=[{id:'o1',who:'chars:a1',sc:'2',text:'',pk:[{g:'جلابية بيج',s:'on',t:'قميص أزرق'}]}]}")
+    f=await js(p,"()=>[0,1].map(k=>CORE.sb.framesP(CORE._page.st.get(),k))");ok('لبس مشهد الشارع بالقطعة: في كادراته بس، ومن غير الجلابية في سطر اللبس','Clothes: جلابية بيج' in f[0] and 'قميص أزرق' not in f[0] and 'Clothes: قميص أزرق' in f[1],f)
+    await click(p,'ok:0');await p.wait_for_timeout(300);await click(p,'ok:1');await p.wait_for_timeout(300);await js(p,"()=>{CORE._page.st.get().cast.ov[0].pk[0].t='قميص أخضر'}");v=await js(p,V);ok('تغيير القطعة بيرجّع مشهدها بس للمراجعة',[x[1] for x in v]==['ok','old'],v)
     # الترتيب والاعتماد
     p=await page('film.html');await up(p,'board',[F('b.png',1000,900)]);await click(p,'ok:0');await p.wait_for_timeout(500);v=await js(p,V);ok('الاعتماد على مشهد الصالة بس',[x[1] for x in v]==['ok',''],v);room=v[0][0]
     await js(p,"()=>{const P=CORE._page.st.get();P.shots.reverse();CORE._page.st.save();CORE._page.render()}");w=await js(p,V);ok('عكست المشهدين: الصورة والاعتماد راحوا مع الصالة',w[1]==[room,'ok'] and w[0][1]=='',[x[1] for x in w])
