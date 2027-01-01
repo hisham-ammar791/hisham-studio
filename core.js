@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro223';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro224';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1551,7 +1551,7 @@ C.toEn=async function(txt){txt=String(txt);if(/^\[FORMAT\]/.test(txt))txt=C.schT
  async function one(i){const l=lines[i];if(!AR.test(l)){out[i]=l;return}
   /* السكيم: الكلام المنطوق يفضل زي ما هو، واسم الخانة بالإنجليزي ما يتترجمش */
   const sy=l.match(/^([A-Z][A-Z0-9 ]{2,24}(?: \([^)]*\))?|[^":\n]{2,40}) (says|sings): ".*"$/);if(sy){const w=AR.test(sy[1])?await tr(sy[1]):sy[1];out[i]=(w||sy[1])+l.slice(sy[1].length);return}
-  const lb=l.match(/^(\s*(?:\[[A-Z][A-Z +&/]*\]\s*|CHAR\d+ = |[A-Z][A-Z0-9 ()+&/'-]{1,60}:\s*|\d{1,2}\.\s+|- ))(?=.*[؀-ۿ])(.+)$/);if(lb){const t=await tr(lb[2]);if(t)out[i]=lb[1]+t;else{out[i]=l;fail++}return}
+  const lb=l.match(/^(\s*(?:\[[A-Z][A-Z +&/]*\]\s*|CHAR\d+ = |[A-Z][A-Z0-9 ()+&/',-]{1,70}:\s*|\d{1,2}\.\s+|- ))(?=.*[؀-ۿ])(.+)$/);if(lb){const t=await tr(lb[2]);if(t)out[i]=lb[1]+t;else{out[i]=l;fail++}return}
   const m=l.match(KEEP);if(m){const lab=await tr(m[1]);out[i]=(lab||'Spoken line')+' (keep spoken exactly in the original language): "'+l.slice(m[0].length).trim()+'"';return}
   const t=await tr(l);if(t)out[i]=t;else{out[i]=l;fail++}}
  const worker=async()=>{while(next<lines.length)await one(next++)};
