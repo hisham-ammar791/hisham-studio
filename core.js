@@ -226,7 +226,7 @@ CORE.flow=(function(){
    r=h(J([o.chars.map(x=>[x.id,CORE.charLook(x),(C0.ver||{})[x.id]||'',im(x.img)]).sort(),o.places.map(x=>[x.id,c(x.desc),c(x._ov),im(x.img)]).sort(),A(C0.props).map(id=>A(Lb.props).find(x=>x.id===id)).filter(x=>c(x.name)&&tx.includes(c(x.name))).map(x=>[x.id,c(x.desc),im(x.img)]).sort()]))}catch(e){return}
    for(const a of [s.ap,s.tp])if(a&&a.r===undefined&&a.c===cKey(P)&&a.v===ink(P,s)){a.r=r;n++}if(s.ra!==r){s.ra=r;n++}
    /* البصمة الكاملة (rb). ناتج معتمد من قبلها ولسه صالح: بياخدها من غير ما يتحسب تعديل */
-   try{const o=CORE.shotCast(P,s),tx=[s.desc,s.act,s.start,s.end,s.props].map(c).join(' '),b=shotLook(P,s,o,A(C0.props).filter(id=>{const x=A(Lb.props).find(y=>y.id===id);return x&&c(x.name)&&tx.includes(c(x.name))}));for(const a of [s.ap,s.tp])if(a&&a.rb===undefined&&same(P,s,a)){a.rb=b;n++}if(s.rb!==b){s.rb=b;n++}}catch(e){CORE.log('shot look',e)}});return n>0};
+   try{const b=shotLook(P,P.shots.indexOf(s));for(const a of [s.ap,s.tp])if(a&&a.rb===undefined&&same(P,s,a)){a.rb=b;n++}if(s.rb!==b){s.rb=b;n++}}catch(e){CORE.log('shot look',e)}});return n>0};
  const KEY={G1:(ns,P)=>text(ns,P),G2:(ns,P)=>J(cast(P))+vers(P),G3:(ns,P)=>J([text(ns,P),P.visual||'',c(P.customVisual),P.aspect||'',+P.sec||0,A(P.shots).map(s=>[SF.map(k=>c(s[k])),J(s.emo||{})])]),
   G4:(ns,P)=>J(A(P.shots).map((s,i)=>s.test?[s.sid||i,ink(P,s)]:0).filter(Boolean)),G5:(ns,P)=>video(ns,P)?outs(P):text(ns,P),G6:(ns,P)=>J([P.g6||{},P.dlv||{},outs(P)])};
  const outs=P=>J(A(P.shots).map((s,i)=>[s.sid||i,s.done?1:0,s.okVid||'',ink(P,s),(s.ap||{}).t||0]));
@@ -243,19 +243,28 @@ CORE.flow=(function(){
  const MUS={on:true,mood:'auto',inst:'',ref:'',intro:5,outro:8,theme:''},vals=(P,L)=>L.map(k=>c(P[k])),
   BRAND=['bName','bCat','bAudience','bOffer','bIdentity'],brand=P=>vals(P,BRAND.concat(A(CORE.CONTACTS))),castIn=P=>[cKey(P),J((P.cast||{}).ov||0)],
   /* الخانات اللي بتدخل برومبت كل منتج فعلًا (tools/tests/entry.py بيقارنها بالبرومبت الحقيقي في الاتجاهين) */
-  IN={audio:(ns,P)=>[vals(P,{ad:['lang','idea','bName'],song:['lang','genre'],doc:['lang']}[ns]||[]),J(Object.assign({},MUS,P.music))],
+  IN={audio:(ns,P)=>[vals(P,{ad:['lang','idea','bName','genre','sec'],song:['lang','genre','title','sec'],doc:['lang','topic','genre','sec']}[ns]||[]),J(Object.assign({},MUS,P.music))],
    still:(ns,P)=>[vals(P,ns==='ad'?['visual','customVisual','aspect']:['title','idea','vision','genre','singer','visual','customVisual','aspect','sec','realTiming']),castIn(P)]};
  const KV={G5:(ns,P)=>{const o=out(ns,P);return [o,ns==='ad'?P.kind||'':ns==='song'?P.clip||'':P.form||'',text(ns,P),ns==='ad'&&(o==='still'||o==='video')?brand(P):'',IN[o]?IN[o](ns,P):'']},
   G6:(ns,P)=>[KV.G5(ns,P),out(ns,P)==='board'?KEY.G3(ns,P):video(ns,P)?outs(P):'',(gate(P,'G5')||{}).t||0]},kv=(ns,P,k)=>h(J(KV[k](ns,P)));
  const adopt=(ns,P)=>{if(T[ns])for(const k of ['G5','G6']){const q=gate(P,k);if(q&&!q.na&&!q.kv&&!q.km&&q.s!=='old'&&(!q.v||q.v===key(ns,P,k)))q.km=kv(ns,P,k)}};
  /* ---------- أصول المكتبة زي ما بتدخل البرومبت ----------
-    البصمة من نص البرومبت نفسه (CORE.castTxt / castVoices) ومن الصور اللي بتترفق، مش من خانات مختارة. فأي خانة بتدخل البرومبت بتتحسب لوحدها.
+    البصمة من البيانات نفسها مش من صيغة البرومبت، عشان تحسين الصياغة في إصدار جديد ما يرجّعش كل الشغل للمراجعة.
+    أي خانة جديدة بتدخل برومبت أو مرفق لازم تتضاف هنا: tools/tests/entry.py بيغيّر كل خانة ويقارن بالبرومبت والمرفقات الفعلية، في الاتجاهين.
     أصل مش موجود على الجهاز ده؟ null: ما بنحكمش */
- const KD=['chars','places','props','frames'],lack=P=>!CORE.lib||!CORE.castTxt||KD.some(k=>A((P.cast||{})[k]).some(id=>!A(CORE.lib[k]).some(x=>x.id===id)));
- const pics=C0=>KD.flatMap(k=>A(C0[k]).map(id=>{const x=A(CORE.lib[k]).find(y=>y.id===id)||{},v=k==='chars'&&CORE.verOf&&CORE.verOf(x,(C0.ver||{})[id]);return [id,im(v&&v.img||x.img)]}));
- const castLook=(ns,P)=>{const o=out(ns,P);if(o!=='audio'&&o!=='still'||lack(P))return null;return o+':'+h(J(o==='audio'?ns==='song'?'':CORE.castVoices(P):[CORE.castTxt(P),pics(P.cast||{})]))},lookOld=(ns,P,q)=>!!q.ra&&!!P.ra&&q.ra!==P.ra&&q.ra.split(':')[0]===P.ra.split(':')[0]&&P.ra.split(':')[0]===out(ns,P);
- /* نفس الفكرة للقطة: الشخصيات والأماكن والأدوات والكادر اللي داخلين فيها هي بس */
- const shotLook=(P,s,o,pr)=>{const C0=P.cast||{},q={cast:{chars:o.chars.map(x=>x.id),places:o.places.map(x=>x.id),props:pr,frames:A(C0.frames).filter(id=>id===s.frame),ver:C0.ver||{},ov:C0.ov||[]}},was=CORE._ovS;let t;try{CORE._ovS=s;t=CORE.castTxt(q)}finally{CORE._ovS=was}return h(J([t,pics(q.cast)]))};
+ const KD=['chars','places','props','frames'],item=(k,id)=>A((CORE.lib||{})[k]).find(x=>x.id===id),lack=P=>!CORE.lib||!CORE.verOf||KD.some(k=>A((P.cast||{})[k]).some(id=>!item(k,id)));
+ const VOF=['voice','voiceEn','dialect','tone'],ovs=(P,w,s)=>A((P.cast||{}).ov).filter(o=>o&&o.who===w&&c(o.text)&&(!o.sc||!s||String(o.sc)===String(s.sc))).map(o=>[c(o.sc),c(o.text)]);
+ const REC={chars:(P,x,s)=>{const v=CORE.verOf(x,((P.cast||{}).ver||{})[x.id]);return [c(x.look)||vals(x,['age','face','features','skin','hair','body','costume','acc']),s?c(x.costume):'',vals(x,['name','op','lock','dna','handle'].concat(VOF)),v?[c(v.name),c(v.desc)]:0]},places:(P,x)=>vals(x,['name','desc','layout','doors','light','fixed','exits']),props:(P,x)=>vals(x,['name','desc','owner']),
+  frames:(P,x)=>[vals(x,['name','note','angle']),A(x.chars).map(id=>c((item('chars',id)||{}).name)),c((item('places',x.place)||{}).name)]},rec=(P,k,id,s)=>{const x=item(k,id);return x?[id,REC[k](P,x,s),ovs(P,k+':'+id,s)]:0};
+ const mainPic=(P,k,id)=>{const x=item(k,id)||{},v=k==='chars'&&CORE.verOf(x,((P.cast||{}).ver||{})[id]);return im(v&&v.img||x.img)};
+ const castLook=(ns,P)=>{const o=out(ns,P),C0=P.cast||{};if(o!=='audio'&&o!=='still'||lack(P))return null;return o+':'+h(J(o==='audio'?ns==='song'?'':A(C0.chars).map(id=>vals(item('chars',id),['name'].concat(VOF))).filter(v=>v.slice(1).some(Boolean)):KD.flatMap(k=>A(C0[k]).map(id=>[rec(P,k,id),mainPic(P,k,id)]))))},
+  lookOld=(ns,P,q)=>{const t=x=>c(x).split(':')[0];return !!q.ra&&!!P.ra&&q.ra!==P.ra&&t(q.ra)===t(P.ra)&&t(P.ra)===out(ns,P)};
+ /* اللقطة: اللي داخلين فيها هي بس (بالصور اللي بتترفق فعلًا: جهة المكان، نسخة اللبس، زاوية المرجع)، والكادر اللي بتكمّل منه، والتثبيت والدمى */
+ const shotLook=(P,i)=>{const S=A(P.shots),s=S[i],pv=S[i-1],C0=P.cast||{},o=CORE.shotCast(P,s),w=x=>String(x.id).split('#')[0],tx=[s.desc,s.start,s.act,s.sec2,s.end,s.props].map(c).join(' '),pr=A(C0.props).filter(id=>{const x=item('props',id);return x&&c(x.name)&&tx.includes(c(x.name))}),fr=c(s.frame),
+   D=s.dolls||{},B=s.bvid||{},K=P.lock||{},V=CORE.viewOf&&CORE.viewOf(P,s),own=c(s.img);
+  return h(J([o.chars.map(x=>[rec(P,'chars',x.id,s),im(x.img),A(CORE.shotAngles&&CORE.shotAngles(x,s)).map(a=>im((x.refs||{})[a[0]]))]),o.places.map(x=>[rec(P,'places',w(x),s),im(x.img)]),pr.map(id=>[rec(P,'props',id,s),mainPic(P,'props',id)]),fr?[rec(P,'frames',fr,s),mainPic(P,'frames',fr)]:0,
+   V?[V.a,['n','e','s','w'].map(k=>c((V.p.walls||{})[k]))]:0,s.fm==='end'?c(s.endDesc):'',!own&&s.imgMode!=='new'?pv?pv.fm==='end'?im(pv.endImg):'':i===0?im(P.cont):'':'',s.contLock?1:0,
+   vals(P,['place','singer','host']),K.on?vals(K,['palette','light','look']):0,K.product?1:0,c(D.poseA),c(D.poseB),c(D.mot),im(D.a),im(D.b),c((D.vid||{}).id),c(B.id),s.vrecOn?c((s.vrec||{}).id):'',s.crew&&s.crew.on?c(s.crew.cmd):'',c(s.hin)]))};
  const state=(ns,P,k)=>{const q=gate(P,k);if(!q)return 'no';if(q.s==='old')return 'old';if(q.na)return k==='G3'&&A(P.shots).length||must(ns,P,k)?'no':'na';return q.v&&q.v!==key(ns,P,k)||(q.kv||q.km)&&(q.kv||q.km)!==kv(ns,P,k)||k==='G5'&&lookOld(ns,P,q)?'old':need(ns,P,k).length?'no':'ok'};
  /* الخانات الإلزامية لكل لقطة. الكاميرا والفعل ممكن يتسجلوا «مش منطبق» (s.nap)، والمشهد لأ */
  const FN={desc:'المشهد',cam:'الكاميرا',act:'الفعل'},gaps=P=>A(P.shots).flatMap((s,i)=>{const n=s&&s.nap||{};s=s||{};return [!c(s.desc)&&'desc',!c(s.cam)&&!n.cam&&'cam',!c(s.act)&&!c(s.move)&&!n.act&&'act'].filter(Boolean).map(k=>({i,k,n:FN[k]}))});
