@@ -27,6 +27,26 @@ async def main():
     await p.unroute_all() if hasattr(p,'unroute_all') else None
     await p.context.route(lambda u:'translate.googleapis' in u,lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps([[['TRANSLATED']]])))
     en=await p.evaluate("CORE.toEn(PR.shotP(0)).then(r=>r.text)");ok('بعد الترجمة: أسماء الخانات سليمة ووصف الهوية ما اتغيّرش حرف','CHAR1 DIRECTOR NOTE (TOP PRIORITY, WINS OVER EVERYTHING): TRANSLATED' in en and 'CHAR1 NEVER CHANGES: TRANSLATED' in en and 'CHAR1 IDENTITY (EXACT WORDS): tall man, white mustache, mole on left cheek' in en,en[:900])
+    # مراجعة Dot على 38d3ebf
+    CH="""a=>{const c=CORE.lib.chars.find(x=>x.id==='a1');Object.assign(c,{op:'',dna:'',lock:'',lockFit:'',costume:'',look:''},a.c);const P=CORE._page.st.get();P.cast.ver=a.ver||{};P.cast.ov=a.ov?[{who:'chars:a1',text:a.ov}]:[];P.wear=a.wear?{a1:a.wear}:{};const l=CORE.sch.video(0).split('\\n').filter(x=>/^CHAR1 (=|NEVER|DIR|IDEN)/.test(x));return {l:l.join('\\n'),w:CORE.sch.warns(P,0).join('\\n'),img:CORE.sch.image(0,'a')}}"""
+    for im in ('','data:image/png;base64,AAAA'):
+        p=await page('film.html',{'img':im});g=lambda **k:p.evaluate(CH,k);z=' (بصورة)' if im else ''
+        e=await g(c={'look':'راجل طويل لابس جلابية بيج وشنبه أبيض'},ver={'a1':'v1'});ok('نسخة بدلة: الجلابية بتتشال من الوصف والملامح بتفضل، ويتقال له'+z,'جلابية' not in e['l'] and 'راجل طويل' in e['l'] and 'شنبه أبيض' in e['l'] and 'لابس' not in e['l'] and 'Clothes: بدلة سودا' in e['l'] and 'شلت من وصفه «جلابية بيج»' in e['w'],e)
+        e=await g(c={'look':'رجل خمسيني أصلع بنضارة دهبي وبالطو أبيض وشنب كثيف'},ver={'a1':'v1'});ok('نضارة وبالطو في جملة واحدة: البالطو بس اللي يتشال'+z,'بنضارة دهبي' in e['l'] and 'شنب كثيف' in e['l'] and 'بالطو' not in e['l'],e)
+        L={'look':'راجل طويل','costume':'جلابية بيج','lock':'شنب أبيض، جلابية بيج، نضارة دهبي','lockFit':'جلابية بيج، نضارة دهبي'}
+        for o in ('يمسك هاتفًا','ماسك جاكيت في إيده','إيده مجروحة'):
+            e=await g(c=L,ov=o);ok('تغيير مش لبس «'+o+'»: الثوابت كلها فاضلة'+z,'NEVER CHANGES: شنب أبيض، جلابية بيج، نضارة دهبي' in e['l'] and 'Clothes: جلابية بيج' in e['l'] and not e['w'].count('شلت'),e)
+        e=await g(c=L,ver={'a1':'v1'});ok('نسخة بدلة: النضارة والشنب يفضلوا ثوابت'+z,'NEVER CHANGES: شنب أبيض، نضارة دهبي' in e['l'] and 'جلابية' not in e['l'],e)
+        e=await g(c=L,ov='من غير النضارة');ok('تغيير النضارة بس: الجلابية تفضل مقفولة'+z,'NEVER CHANGES: شنب أبيض، جلابية بيج' in e['l'] and 'Clothes: جلابية بيج' in e['l'] and 'نضارة دهبي' not in e['l'],e)
+        e=await g(c=L,ov='لابس قميص أزرق');ok('تغيير بقميص: الجلابية تتشال والنضارة تفضل'+z,'جلابية' not in e['l'] and 'NEVER CHANGES: شنب أبيض، نضارة دهبي' in e['l'] and 'قميص أزرق' in e['l'] and 'exactly as in the attached reference image' not in e['l'],e)
+        e=await g(c=L,wear='نضارة شمس سودا');ok('لبس العمل إكسسوار بس: اللبس الأصلي يفضل'+z,'Clothes: جلابية بيج، نضارة شمس سودا' in e['l'] and 'NEVER CHANGES: شنب أبيض، جلابية بيج' in e['l'],e)
+        e=await g(c=dict(L,op='الجلابية تبان قديمة',dna='old man, beige galabeya'),ver={'a1':'v1'});ok('رأيه ووصف الهوية ما بيتغيّروش، والتعارض بيظهر له'+z,'الجلابية تبان قديمة' in e['l'] and 'old man, beige galabeya' in e['l'] and 'رأيك فيه' in e['w'] and 'وصف الهوية فيه' in e['w'],e)
+        if im: ok('الصورة باللبس القديم: البرومبت بيقول اللبس المكتوب يغلب','replace the clothes in the reference image' in e['l'] and 'except the clothes written above' in e['img'],e)
+        e=await g(c={'look':'شنب وشعر أبيض، وشه مدوّر وسيم','lock':'شال الهم بدري، وردي الخدود'},ver={'a1':'v1'});ok('كلام شبه اللبس ما بيتلمسش'+z,'شنب وشعر أبيض، وشه مدوّر وسيم' in e['l'] and 'شال الهم بدري، وردي الخدود' in e['l'],e)
+    for look,want,bad in (('لابسة فستان أزرق طويل، عينيها واسعة','سالم: عينيها واسعة.','طويل'),('جلابية بيج طويل القامة','سالم: طويل القامة.','بيج'),('old man in a beige suit, white beard','سالم: old man, white beard.','beige'),('راجل وقور، في جيبه ساعة','سالم: راجل وقور، في جيبه ساعة.','جلابية'),('صيدلي شاب بالبالطو الأبيض ونظارة','سالم: صيدلي شاب ونظارة.','بالطو')):
+        e=await g(c={'look':look},ver={'a1':'v1'});ok('وصف «'+look+'»',want in e['l'] and bad not in e['l'],e)
+    await p.unroute_all();await p.context.route(lambda u:'translate.googleapis' in u,lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps([[['TRANSLATED']]])))
+    e=await g(c={'look':'طويل','dna':'brown eyes, شامة يسار الوجه'});t=await p.evaluate("CORE.toEn(CORE.sch.video(0)).then(r=>r.text)");ok('وصف هوية مختلط: بيتبعت بالحرف من غير ترجمة، ومعاه تنبيه','CHAR1 IDENTITY (EXACT WORDS): brown eyes, شامة يسار الوجه' in t and 'فيه كلام عربي' in e['w'],[t[:500],e['w']])
     # موافقته على البرومبت: اللي اتغيّر بس بيتسأل عنه تاني
     p=await page('film.html');e=await p.evaluate("()=>{const c=CORE.lib.chars.find(x=>x.id==='a1');const X=CORE.sch,P=CORE._page.st.get();const F=()=>[X.ok(0),X.ok(1)];c.op='';return [PR.shotP(1).includes('DIRECTOR'),F()]}");ok('شخصية من غير ملاحظات: مفيش سطور فاضية',e[0] is False,e)
     ok('مفيش أخطاء JS',not errs,errs);await br.close()
