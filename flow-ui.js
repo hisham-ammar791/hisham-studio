@@ -13,14 +13,14 @@ const now=()=>F.eval(ns(),P0());
 /* ---------- أزرار كل خطوة: [الأساسي، ثانوي…] ---------- */
 const N1=T[1],still=()=>!F.video(ns(),P0());
 const B={
- idea:[['فين أكتبها؟','go:idea']],
+ idea:[['فين أكتبها؟','go:idea'],...(film?[['عندي شخصيات جاهزة','go:cast']]:[]),['عندي لقطات جاهزة','go:split']],
  research:[['ابدأ البحث','go:research'],['عندي النص جاهز','go:text']],
- write:[['اكتب '+N1,'go:text'],['الشغل ده من غير '+N1,'na:G1']],
- media:[['📁 افتح ملفات العمل','files'],['راجعتها، ومش محتاج '+N1,'na:G1'],['هكتب '+N1,'go:text']],
+ write:[['اكتب '+N1,'go:text'],...(film?[['ابدأ باللقطات على طول','go:split']]:[]),['الشغل ده من غير '+N1,'na:G1']],
+ media:[['📁 افتح ملفات العمل','files'],['راجعتها، كمّل من غير '+N1,'na:G1'],['هكتب '+N1,'go:text']],
  okText:[['راجع واعتمد '+N1,'ok:G1'],['✏️ عدّل','go:text']],
  cast:[['اختار من المكتبة','go:cast'],['مش محتاج شخصيات ولا أماكن','na:G2']],
  okCast:[['راجع واعتمد','ok:G2'],['✏️ غيّر الاختيار','go:cast']],
- split:[['افتح أمر التقسيم','go:split'],['الشغل ده من غير لقطات','na:G3']],
+ split:[['افتح أمر التقسيم','go:split'],ns()==='song'?['الأغنية بس، من غير كليب','out:audio']:['الشغل ده من غير لقطات','na:G3']],
  okPlan:[['راجع واعتمد الخطة','ok:G3'],['✏️ افتح اللقطات','go:board']],
  test:[['اختار أصعب لقطة','test'],['مفيش لقطة صعبة، كمّل','na:G4']],
  testRun:[['افتح لقطة الاختبار','shot'],['اتخطى الاختبار','na:G4']],
@@ -34,11 +34,14 @@ let last='',more=false;/* القوايم اللي فتحها بإيده، للخ
 const bar=f=>`<div class="flbar" role="img" aria-label="المرحلة ${f.n} من 7">${F.G.map(([k])=>`<i class="${k===f.k&&f.act!=='done'?'now':f.g[k]==='ok'?'ok':f.g[k]==='na'?'na':''}"></i>`).join('')}</div>`;
 /* حالة كل مرحلة، والرجوع في أي اعتماد أو قرار */
 const SG={ok:'✅ تمام',na:'➖ مش مطلوبة',no:'▫️ لسه',old:'⚠️ محتاجة مراجعة تاني'};
-const stages=f=>F.G.map(([k,n])=>{const q=(P0().gates||{})[k],s=f.g[k];return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px"><span style="flex:1;min-width:0">${k} ${E(k==='G1'?N1:n)}: ${SG[s]||''}${q&&q.d&&s==='ok'?' <span class="m">('+E(q.d)+')</span>':''}</span>${q?`<button class="b" data-fl="undo:${k}" style="margin:0;flex:none;font-size:13px;padding:6px 10px">↩️ ارجع فيها</button>`:''}</div>`}).join('');
-function draw(){const f=now();if(!f){box.innerHTML='';return}const P=P0(),L=f.act==='okPlan'&&f.miss?[['شوف الناقص وكمّله','ok:G3'],['✏️ افتح اللقطات','go:board']]:B[f.act]||[],mini=film&&P.step===2&&P.focus!=null&&f.act!=='okPlan'&&f.act!=='stale';let h;
+/* المطلوب في الآخر، وسرعة الطريق: قراره، وبيغيّروا المراحل المطلوبة بس */
+const ON={video:'🎬 فيديو كامل',audio:'🎧 صوت بس',board:'🗂️ لقطات وستوري بورد بس',text:'📝 نص بس',still:'🖼️ تصميم ثابت'};
+const goal=f=>{const P=P0(),b=F.base(ns(),P);return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0 10px;border-bottom:1px dashed #334155;margin-bottom:6px"><label style="flex:1 1 180px;font-size:13px">المطلوب في الآخر<select id="flOut" style="width:100%;margin-top:4px"><option value="">${E(ON[b]||b)} (حسب النوع)</option>${F.OUTS[ns()].filter(x=>x!==b).map(x=>`<option value="${x}"${P.out===x?' selected':''}>${E(ON[x])}</option>`).join('')}</select></label>${film&&f.out==='video'?`<label style="flex:1 1 180px;display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="flQuick" ${P.quick?'checked':''} style="width:22px;height:22px;flex:none">⚡ طريق سريع: من غير اعتماد الأصول ولا لقطة اختبار</label>`:''}</div>`};
+const stages=f=>F.G.map(([k,n])=>{const q=(P0().gates||{})[k],s=f.g[k];return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px"><span style="flex:1;min-width:0">${k} ${E(k==='G1'?N1:n)}: ${SG[s]||''}${q&&q.d&&s==='ok'?' <span class="m">('+E(q.d)+')</span>':''}${s==='na'&&f.r[k]||s==='no'&&f.d[k]?'<span class="m" style="display:block;font-size:12.5px">'+E(s==='na'?f.r[k]:f.d[k])+'</span>':''}</span>${q?`<button class="b" data-fl="undo:${k}" style="margin:0;flex:none;font-size:13px;padding:6px 10px">↩️ ارجع فيها</button>`:''}</div>`}).join('');
+function draw(){const f=now();if(!f){box.innerHTML='';return}const P=P0(),L=f.act==='okPlan'&&f.miss?[['شوف الناقص وكمّله','ok:G3'],['✏️ افتح اللقطات','go:board']]:f.act==='make'&&f.out==='audio'?[['📁 ارفع الصوت في ملفات العمل','files'],['افتح صفحة '+N1,'go:text'],['خلص الصوت، اعتمده','ok:G5']]:B[f.act]||[],mini=film&&P.step===2&&P.focus!=null&&f.act!=='okPlan'&&f.act!=='stale';let h;
  if(mini)h=`<div class="mini"><span style="flex:1;min-width:0">${E(F.label(f))}: ${E(f.title)}</span></div>`;
  else h=`<section class="fl" aria-label="الخطوة المطلوبة">${bar(f)}<div class="st">${f.act==='done'?'خلصت كل المراحل':'إنت في '+E(F.label(f))+' (مرحلة '+f.n+' من 7)'}</div><div class="t">${E(f.title)}</div><div class="y">${E(f.why||'')}</div>
-${L[0]?`<button class="b g go" data-fl="${L[0][1]}">${E(L[0][0])}</button>`:''}${`<div class="s2">${L.slice(1).map(x=>`<button class="b" data-fl="${x[1]}">${E(x[0])}</button>`).join('')}${f.bulk.length>1?`<button class="b" data-fl="bulk">✅ شغل قديم؟ اعتمد اللي خلص</button>`:''}<button class="b" data-fl="more" aria-expanded="${more}">${more?'▲ اقفل التفاصيل':'▼ تفاصيل المراحل'}</button></div>`}${more?`<div id="stBox" style="margin-top:8px">${stages(f)}${window.FSTAT?FSTAT.html():''}</div>`:''}</section>`;
+${L[0]?`<button class="b g go" data-fl="${L[0][1]}">${E(L[0][0])}</button>`:''}${`<div class="s2">${L.slice(1).map(x=>`<button class="b" data-fl="${x[1]}">${E(x[0])}</button>`).join('')}${f.bulk.length>1?`<button class="b" data-fl="bulk">✅ شغل قديم؟ اعتمد اللي خلص</button>`:''}<button class="b" data-fl="more" aria-expanded="${more}">${more?'▲ اقفل التفاصيل':'▼ تفاصيل المراحل'}</button></div>`}${more?`<div id="stBox" style="margin-top:8px">${goal(f)}${stages(f)}${window.FSTAT?FSTAT.html():''}</div>`:''}</section>`;
  if(h!==last){box.innerHTML=h;last=h}}
 /* ---------- الاعتماد ---------- */
 let O=null;const shut=()=>{if(O)O.remove();O=null};
@@ -51,10 +54,11 @@ function gapBox(P){const L=F.gaps(P),nz=(P.shots||[]).flatMap((s,i)=>['cam','act
 function body(k){const P=P0(),S=P.shots||[];
  if(k==='G1'){const t=String(P[T[0]]||'').trim(),w=t.split(/\s+/).length;return [`راجع ${N1}`,`<div class="m">${w} كلمة${P.sec?' • المدة المطلوبة '+P.sec+' ث':''}. بعد الاعتماد، أي تعديل فيه هيرجّعه «محتاج مراجعة».</div><div style="white-space:pre-wrap;background:#0b1220;border-radius:12px;padding:10px;max-height:38vh;overflow:auto;line-height:1.9;font-size:15px;margin-top:8px">${E(t)}</div>${F.medical(ns(),P)?MEDQ():''}`]}
  if(k==='G2'){const c=(P.cast||{}),L=['chars','places','props','frames'].flatMap(q=>(c[q]||[]).map(id=>(C.lib[q]||[]).find(x=>x.id===id)||{name:'(مش موجود في المكتبة على الجهاز ده)',img:1}));return ['راجع الشخصيات والأماكن',li(L.map(x=>E(x.name||'بدون اسم')+(x.img?'':' <span style="color:#fcd34d">— من غير صورة مرجع</span>')))]}
- if(k==='G3'){const d=S.reduce((a,s)=>a+(+s.dur||0),0);return ['راجع خطة اللقطات',`<div>${S.length} لقطة • ${d} ث${P.sec?' (المطلوب '+P.sec+')':''}</div>`+gapBox(P)+'<div style="max-height:34vh;overflow:auto;margin-top:6px">'+li(S.map((s,i)=>'<b>'+F.lbl(P,i)+'</b>: '+E(String(s.desc||'').slice(0,110))))+'</div>']}
+ if(k==='G3'){const mv=(now()||{}).mv;if(mv)return ['راجع اللقطات اللي اتغيّرت',`<div class="m">الباقي (${S.length-mv.length}) معتمد زي ما هو.</div>`+gapBox(P)+li(mv.map(i=>'<b>'+F.lbl(P,i)+'</b>: '+E(String(S[i].desc||'').slice(0,160))+(S[i].act?'<br>الفعل: '+E(String(S[i].act).slice(0,120)):'')+(S[i].cam?'<br>الكاميرا: '+E(String(S[i].cam).slice(0,80)):'')))];const d=S.reduce((a,s)=>a+(+s.dur||0),0);return ['راجع خطة اللقطات',`<div>${S.length} لقطة • ${d} ث${P.sec?' (المطلوب '+P.sec+')':''}</div>`+gapBox(P)+'<div style="max-height:34vh;overflow:auto;margin-top:6px">'+li(S.map((s,i)=>'<b>'+F.lbl(P,i)+'</b>: '+E(String(s.desc||'').slice(0,110))))+'</div>']}
  if(k==='G5')return ['اعتماد التنفيذ','<div class="m">اعتمده بعد ما تكون شفت أو سمعت النسخة نفسها.</div>'];
- return ['اعتماد التسليم',li(['شغّلت الملف النهائي كله للآخر','الموسيقى والأصوات والصور ليا حق استخدامها','راجعت وسم الذكاء الاصطناعي وشروط المنصة'])+'<div class="m">بالاعتماد إنت بتأكد التلاتة دول.</div>']}
-function ask(k,then){if(film&&k==='G6'){P0().step=3;pg().st.save();pg().render();setTimeout(()=>C.reveal(document.getElementById('gateG6'),'center'),80);return}
+ const o=(now()||{}).out;if(o==='text'||o==='board')return ['اعتماد التسليم',`<div class="m">المطلوب من العمل ده «${E(o==='text'?N1:'الستوري بورد')}» بس. اعتمد لما تكون دي نسختك الأخيرة.</div>`];
+ return ['اعتماد التسليم',li([o==='still'?'شفت التصميم النهائي بنفسي':'شغّلت الملف النهائي كله للآخر',o==='audio'?'الموسيقى والأصوات ليا حق استخدامها':'الموسيقى والأصوات والصور ليا حق استخدامها','راجعت وسم الذكاء الاصطناعي وشروط المنصة'])+'<div class="m">بالاعتماد إنت بتأكد التلاتة دول.</div>']}
+function ask(k,then){if(film&&k==='G6'&&F.video('film',P0())){P0().step=3;pg().st.save();pg().render();setTimeout(()=>C.reveal(document.getElementById('gateG6'),'center'),80);return}
  const [t,h]=body(k),rev=film&&k==='G3'&&window.TEAM,no=F.need(ns(),P0(),k).length>0;sheet(`<h3 style="margin:0 0 6px">${E(t)}</h3>${h}<div id="flErr" role="alert" style="color:#fca5a5;font-size:14px;min-height:20px"></div>${no?'':'<button class="b g" data-fs="ok" style="width:100%;padding:13px;font-size:16px;margin:4px 0">✅ اعتمد</button>'}${rev?'<button class="b" data-fs="rev" style="width:100%;margin:4px 0">🧑‍💼 مراجعة مدير الفريق الأول</button>':''}<button class="b" data-fs="x" style="width:100%;margin:4px 0">${no?'سيبها مسودة دلوقتي':'لسه، هعدّل'}</button>`);
  O.onclick=async e=>{const b=e.target.closest('[data-fs]'),a=e.target===O?'x':b&&b.dataset.fs;if(!a)return;if(a==='x'){shut();return}if(a==='rev'){shut();TEAM.review('G3');return}
   if(a.startsWith('fill:')){shut();openShot(+a.slice(5));return}
@@ -86,9 +90,11 @@ function go(a){const f=now(),P=P0();
   else if(a==='test'&&window.TEAM)TEAM.pickTest();
  else if(a==='more'){more=!more;draw()}
  else if(a==='bulk')bulk();
+ else if(a.startsWith('out:')){const P=P0(),v=a.slice(4);if(v)P.out=v;else delete P.out;pg().st.save();pg().render();draw();C.toast('المطلوب دلوقتي: '+ON[F.out(ns(),P)].replace(/^\S+ /,'')+'. التالي: '+now().title,4500)}
  else if(a.startsWith('undo:')){const k=a.slice(5);if(P.gates&&confirm('ترجع في قرار '+k+'؟ المحتوى نفسه مش هيتغيّر.')){delete P.gates[k];pg().st.save();pg().render();draw()}}
  else if(a.startsWith('na:')){const k=a.slice(3),w={G1:'العمل ده من غير '+N1+'؟',G2:'العمل ده من غير شخصيات ولا أماكن من المكتبة؟',G3:'العمل ده من غير لقطات؟ (التخطيط والاختبار وتنفيذ اللقطات هيتشالوا من الطريق)',G4:'تكمّل من غير لقطة اختبار؟'}[k];if(confirm(w+'\n\nده قرار بيتسجل، وتقدر ترجع فيه من «تفاصيل المراحل» في أي وقت.'))done(k,{na:1})}
  else if(a.startsWith('ok:'))ask(a.slice(3))}
+box.addEventListener('change',e=>{if(e.target.id==='flOut')go('out:'+e.target.value);if(e.target.id==='flQuick'){const P=P0();if(e.target.checked)P.quick=1;else delete P.quick;pg().st.save();pg().render();draw()}});
 box.addEventListener('click',e=>{const b=e.target.closest('[data-fl]');if(b)go(b.dataset.fl)});
 /* ---------- التقسيم قبل اعتماد النص: بنسأل الأول، والمسودة مسموحة بعلم ---------- */
 let pass=false;window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#app [data-a^="shots:"]');if(!b||pass)return;const f=now();if(!f||f.act!=='okText')return;e.stopImmediatePropagation();e.preventDefault();const sel='#app [data-a="'+b.dataset.a+'"]',run=()=>{const x=document.querySelector(sel);if(!x)return;pass=true;try{x.click()}finally{pass=false}};
