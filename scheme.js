@@ -213,7 +213,7 @@ function fit(P,c){const own=blank((P.wear||{})[c.id]),v=verIn(P,c),vt=v?blank(v.
  /* المكتوب كلام بيتفهم بالقواعد، وبعده محصلة الاختيارات، وهي اللي بتحكم */
  const Q=c._ovs||(c._ov?[{text:c._ov}]:[]),pkd=C.ovPick&&Q.some(C.ovPick);let words=false;const T=Q.filter(o=>!(C.ovPick&&C.ovPick(o))).map(o=>String(o.text||'').trim()).filter(Boolean);
  if(T.length){const O=ovCats(T.join('، '),[f.W,f.lock,f.look].filter(x=>blank(x)),!!set);f.no.push(...O.no);if(O.on.size){words=true;O.on.forEach(x=>S.add(x));f.W=blank(strip(f.W,O.on).t);['look','lock'].forEach(k=>{const z=strip(f[k],O.on);f[k]=z.t;f.cutP[k].push(...z.cut);f.left.push(...z.left)})}}
- if(pkd){const N=C.ovNetFix(Q);pickAll(f,N);f.bad=N.length||Q.every(C.ovPick)?Q.filter(o=>clash1(f,N,c,o)):[]}
+ if(pkd){const N=C.ovNetFix(Q);pickAll(f,N);f.bad=Q.filter(o=>clash1(f,N,c,o))}
  const hits=f.gone.map(hitOf).filter(Boolean),any=(w,k)=>hits.some(h=>h(w,k));
  return{W:f.W,S,kept:set?kept:'',lost,no:f.no,look:f.look,lock:blank(f.lock),left:f.left,lostP:f.lostP,bad:f.bad||[],dup:f.dup||[],not:[...new Set(f.not)],add:f.add,only:!!(f.bare&&f.chg&&c.img),cut:[['وصفه',f.cutP.look],['ثوابته',f.cutP.lock]].filter(x=>x[1].length),ref:!!(c.img&&((own||v&&!v.img||words)&&S.size||f.chg)),clash:[['رأيك',c.op],['وصف الهوية',c.dna]].map(([n,t])=>[n,strip(t,S).cut.concat(hits.length?strip(t,new Set(),any).cut:[])]).filter(x=>x[1].length)}}
 const wear=(P,c)=>fit(P,c).W;
