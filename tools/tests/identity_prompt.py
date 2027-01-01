@@ -70,6 +70,25 @@ async def main():
     for base,w,want in (('قميص أبيض، حذاء أسود، ساعة يد فضية','قميص أزرق','قميص أزرق، حذاء أسود، ساعة يد فضية'),('قميص أبيض مع ساعة يد فضية','قميص أزرق','قميص أزرق، مع ساعة يد فضية'),('ساعة يد فضية، شنطة جلد','بدلة سودا','بدلة سودا، ساعة يد فضية، شنطة جلد'),('قميص أبيض، مخطط، سماعة','قميص أزرق','قميص أزرق، سماعة'),('جلابية بيج وعكاز خشب','بدلة سودا','بدلة سودا، وعكاز خشب')):
         e=await g(c={'look':'طويل','costume':base},wear=w);ok('القطعة المجهولة بتفضل: «'+base+'» + «'+w+'»','Clothes: '+want in e['l'] and 'كمّلت لبسه' in e['w'],e)
     e=await g(c={'look':'طويل','costume':'قميص أبيض، ساعة يد'},wear='زي غطس');ok('لبس كامل باسم مش معروف: بيبدّل، ومعاه تنبيه','Clothes: زي غطس' in e['l'] and 'بدّلت لبسه كله' in e['w'],e)
+    # مراجعة Dot على eceb95e: اللبس الفعلي لكل قطعة لوحدها، والتثبيت للقطع المقصودة بس
+    nv=lambda e:([x for x in e['l'].split('\n') if 'NEVER' in x] or [''])[0]
+    cz=lambda e:(e['l'].split('\n')[0].split('. Clothes: ')+[''])[1]
+    L={'look':'طويل','costume':'قميص أبيض مخطط','lock':'قميص أبيض مخطط'}
+    for o in ('لابس القميص الأبيض','لابس نفس القميص الأبيض','لابس القميص الأصلي'):
+        e=await g(c=L,wear='قميص أزرق',ov=o);ok('لبس العمل أزرق + «'+o+'»: مفيش أزرق مفروض',not cz(e) and not nv(e),e)
+    for o in ('لابس القميص','لابس نفس القميص','لابس القميص الأزرق','القميص زي ما هو'):
+        e=await g(c=L,wear='قميص أزرق',ov=o);ok('لبس العمل أزرق + «'+o+'»: الأزرق يفضل',cz(e).startswith('قميص أزرق'),e)
+    for base in ('قميص أبيض مع جاكيت أزرق','جاكيت أزرق وقميص أبيض','قميص أبيض وجاكيت أزرق','قميص أبيض شنطة أزرق'):
+        e=await g(c={'look':'طويل','costume':base,'lock':base},ov='لابس قميص أزرق');ok('لون قطعة تانية مش لون القميص: «'+base+'»','قميص أبيض' not in cz(e)+nv(e) and ('جاكيت أزرق' in cz(e) or 'شنطة' in cz(e)),e)
+    e=await g(c={'look':'طويل','costume':'white shirt, blue jacket','lock':'white shirt'},ov='wearing a blue shirt');ok('نفس الحالة بالإنجليزي','white' not in cz(e)+nv(e) and 'blue jacket' in cz(e),e)
+    e=await g(c={'look':'طويل','costume':'white shirt','lock':'white shirt'},ov='wearing the white shirt');ok('نفس القميص بالإنجليزي بيفضل','white shirt' in cz(e) and 'white shirt' in nv(e),e)
+    for base,w,o,yes,no in (('بدلة كحلي وقميص أبيض','','لابس القميص الأبيض من غير البدلة','قميص أبيض','بدلة'),('بدلة كحلي وقميص أبيض','','قلع البدلة','قميص أبيض','بدلة'),('جلابية بيج','قميص أزرق','لابس الجلابية','','قميص أزرق'),('جلابية بيج','قميص أزرق','لابس الجلابية البيج','','قميص أزرق'),('قميص أبيض وبالطو أسود','','لابس بدلة رمادي ونفس القميص','قميص أبيض','بالطو'),('قميص نص كم أبيض','','لابس القميص الأبيض','قميص نص كم أبيض','بدلة'),('قميص أبيض، بنطلون بني، نظارة طبية','','لابس قميص أزرق، والنظارة والبنطلون زي ما هما','بنطلون بني، نظارة طبية','قميص أبيض')):
+        e=await g(c={'look':'طويل','costume':base,'lock':base},wear=w,ov=o);ok('«'+base+'» + «'+o+'»',yes in cz(e) and no not in cz(e)+nv(e),e)
+    FZ=await p.evaluate("""()=>{const I=[['القميص','قميص أبيض','قميص أزرق','top'],['البنطلون','بنطلون بني','بنطلون أسود','bottom'],['النظارة','نظارة طبية','نظارة سودا','glass'],['الحذاء','حذاء بني','حذاء أسود','shoes'],['الجاكيت','جاكيت كحلي','جاكيت أحمر','outer']],SB=['، و',' و','. و'],bad=[];let n=0;const base=I.map(x=>x[1]).join('، '),c=CORE.lib.chars.find(x=>x.id==='a1');Object.assign(c,{look:'طويل',costume:base,lock:base,op:'',dna:'',img:''});const P=CORE._page.st.get();P.cast.ver={};P.wear={};
+      const run=(t,ch)=>{n++;P.cast.ov=[{who:'chars:a1',text:t}];const l=CORE.sch.video(0).split('\\n'),a=l.find(x=>/^CHAR1 =/.test(x)).split('. Clothes:')[1]||'',b=l.find(x=>/^CHAR1 NEVER/.test(x))||'';for(const x of I){const gone=ch.includes(x);if(a.includes(x[1])===gone||b.includes(x[1])===gone)bad.push(t+' => '+x[1]+(gone?' فضل':' ضاع'))}};
+      for(const a of I)for(const b of I)if(b!==a)for(const s of SB){for(const v of ['لابس '+a[2],'قلع '+a[0],'من غير '+a[0],'مش لابس '+a[0]]){run(v+s+b[0]+' زي ما هو',[a]);run('لابس نفس '+b[0]+s+v,[a]);run(b[0]+' زي ما هو'+s+v,[a]);for(const d of I)if(d!==a&&d!==b){run(v+s+b[0]+' و'+d[0]+' زي ما هما',[a]);run(b[0]+' و'+d[0]+' زي ما هما'+s+v,[a])}}
+        for(const d of I)if(d!==a&&d!==b)run('لابس '+a[2]+' و'+b[2]+s+d[0]+' زي ما هو',[a,b])}
+      P.cast.ov=[];return [n,bad.length,bad.slice(0,12)]}""");ok('تغيير قطعة مع تثبيت غيرها ('+str(FZ[0])+' تركيبة): كل قطعة بحكمها لوحدها',FZ[0]>1000 and FZ[1]==0,FZ)
     await p.unroute_all();await p.context.route(lambda u:'translate.googleapis' in u,lambda r:r.fulfill(status=200,content_type='application/json',body=json.dumps([[['TRANSLATED']]])))
     e=await g(c={'look':'طويل','dna':'brown eyes, شامة يسار الوجه'});t=await p.evaluate("CORE.toEn(CORE.sch.video(0)).then(r=>r.text)");ok('وصف هوية مختلط: بيتبعت بالحرف من غير ترجمة، ومعاه تنبيه','CHAR1 IDENTITY (EXACT WORDS): brown eyes, شامة يسار الوجه' in t and 'فيه كلام عربي' in e['w'],[t[:500],e['w']])
     # موافقته على البرومبت: اللي اتغيّر بس بيتسأل عنه تاني

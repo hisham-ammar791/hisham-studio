@@ -133,20 +133,31 @@ const HOLDW=/^[وف]?ب?(?:يمسك|تمسك|ماسك|ماسكه|شايل|شاي
 const cats=t=>{const o=new Set();pcs(t).forEach(q=>{let h=false;ws(q).forEach((x,k,w)=>{if(HOLDW.test(nw(x)))h=true;const g=gk(x,w[k+1]);if(g&&!h)o.add(g)})});return o};
 /* «تغيير هنا بس»: فعل لبس أو قلع لكل قطعة، أو النص كله أسماء لبس. no = قطع مذكورة وما اتحسبتش */
 const PUT=/^[وف]?(?:لابس|لابسه|لبس|لبست|بيلبس|بتلبس|هيلبس|هتلبس|يلبس|تلبس|يلبسش|لبسش|يرتدي|ترتدي|مرتدي|مرتديا|مرتديه|ارتدي|wearing|wears)$/,OFF=/^[وف]?(?:قالع|قالعه|قلع|قلعت|بيقلع|بتقلع|يقلع|تقلع|خلع|خلعت|يخلع|تخلع|غير|غيرت|يغير|تغير|بيغير|بدل|بدلت|يبدل|شال|شالت|without)$/,
- NEG=/^(?:ما|مش|لا|لم|لن|ولا|مبي|not)$/,STILL=/^(?:لسه|مازال|لازال|زال|still)$/,ADP=/^[وف]?(?:الي|علي|جنب|قدام|ورا|مع|عند|عن|من|في|لل\S+|at|to|with|near)$/;
+ NEG=/^[وف]?(?:ما|مش|لا|لم|لن|ولا|مبي|not)$/,STILL=/^[وف]?(?:لسه|مازال|لازال|زال|still)$/,ADP=/^[وف]?(?:الي|علي|جنب|قدام|ورا|مع|عند|عن|من|في|لل\S+|at|to|with|near)$/;
 /* «نفس القميص»، «القميص نفسه»، «القميص زي ما هو» = تثبيت. وكمان «لابس القميص» أو «لابس القميص الأبيض» لو ده لبسه أصلًا */
-const SAMEB=/^[وفب]{0,2}(?:نفس|ذات|same)$/,SAMEA=/^(?:نفسه|نفسها|ذاته|ذاتها|بنفسه|المعتاد|المعتاده|الاصلي|الاصليه|itself|unchanged|زي ما (?:هو|هي|كان|كانت)|كما (?:هو|هي|كان|كانت)|(?:من غير|بدون|بلا|دون) (?:اي )?(?:تغيير|تعديل)|(?:من غير|بدون) ما يتغير|as is)(?: |$)/,SAMEALL=/(?:^| )(?:نفسهم|زي ما (?:هم|هما|كانوا)|كما (?:هم|هما|كانوا))(?: |$)/;
+const SAMEB=/^[وفب]{0,2}(?:نفس|ذات|same)$/,SAMEA=/^(?:نفسه|نفسها|ذاته|ذاتها|بنفسه|المعتاد|المعتاده|itself|unchanged|زي ما (?:هو|هي|كان|كانت)|كما (?:هو|هي|كان|كانت)|(?:من غير|بدون|بلا|دون) (?:اي )?(?:تغيير|تعديل)|(?:من غير|بدون) ما يتغير|as is)(?: |$)/,ORIG=/^الاصلي(?:ه)?(?: |$)/,SAMEALL=/(?:^| )(?:نفسهم|زي ما (?:هم|هما|كانوا)|كما (?:هم|هما|كانوا))(?: |$)/;
 const preG=x=>nw(x).replace(/^[وف]?[بلك]?(?:ال|لل)/,'').replace(/^[وف]?ب(?=قميص|بنطلون|جلابي|بدل|جاكيت|فستان)/,'').replace(/^و(?=قميص|بنطلون|جلابي|بدل|جاكيت|فستان|نضار|نظار)/,''),bareG=x=>preG(x).replace(/ت(?:ه|ها|ي|هم)$/,'ه').replace(/(قميص|بنطلون|فستان|حذاء|جاكيت|معطف|حزام|خاتم|شال|حجاب)(?:ه|ها|ي|هم)$/,'$1').replace('نظار','نضار');
-const sameAs=(w,k,base)=>{const q=bareG(w[k]),def=/^[وف]?[بلك]?(?:ال|لل)/.test(nw(w[k]))||q!==preG(w[k]).replace('نظار','نضار'),M=[];for(let j=k+1;j<w.length&&isMod(w[j],w[j+1],w[k]);j++){const m=nw(w[j]);if(!def||/^ال/.test(m))M.push(m.replace(/^ال(?!لون)/,''))}
- return pcs(base).some(z=>{const b=ws(z),i=b.findIndex((x,n)=>gk(x,b[n+1])&&bareG(x)===q);return i>=0&&M.every(m=>b.slice(i+1).some(x=>nw(x).replace(/^ال(?!لون)/,'')===m))})};
-const ovCats=(t,base)=>{const on=new Set(),no=[],P=pcs(t).filter(q=>q.trim()&&!SEP.test(q)),only=q=>{const w=ws(q);return !!gk(w[0],w[1])&&w.every((x,k)=>gk(x,w[k+1])||isMod(x,w[k+1],w[0]))},bare=P.length>0&&P.every(only);let act=false,rm=false;
- P.forEach(q=>{const w=ws(q);if(SAMEALL.test(w.map(nw).join(' '))){on.clear();act=false;return}act=bare||act&&only(q);if(bare)rm=false;let bad=false,gap=0,seen=false,swap=false;w.forEach((x,k)=>{const n=nw(x),pv=w.slice(0,k).map(nw),last=pv[k-1]||'',g=gk(x,w[k+1]);
+const defG=x=>/^[وف]?[بلك]?(?:ال|لل)/.test(nw(x))||bareG(x)!==preG(x).replace('نظار','نضار'),ONN=/^(?:مفتوح|مقفول|مكوي|مقطع|نضيف)ه?$|^متقطع$/,
+ cl=x=>nw(x).replace(/^و(?=ال)/,'').replace(/^ال(?!لون)/,'');
+/* صفات القطعة نفسها بس: اللي بعدها على طول في العربي، واللي قبلها في الإنجليزي */
+const ownMods=(w,k)=>{const M=[];if(/[a-z]/i.test(w[k])){for(let j=k-1;j>=0&&MODS.has(nw(w[j]));j--)M.push(nw(w[j]));return M}
+ for(let j=k+1;j<w.length;j++){if(isMod(w[j],w[j+1],w[k]))M.push(nw(w[j]));else if(!/^ب?(?:كم|نص|كمام)$/.test(nw(w[j])))break}return M};
+/* same: هي هي القطعة اللي لابسها فعلًا. diff: نفس الاسم بصفة مختلفة. none: مش في لبسه. أول مصدر فيه القطعة هو الحكم (اللبس الفعلي، بعده الثوابت، بعده الوصف) */
+const sameAs=(w,k,src)=>{const q=bareG(w[k]),def=defG(w[k]),M=ownMods(w,k).filter(m=>!(def&&!/^ال/.test(m)&&ONN.test(m))).map(cl);
+ for(const t of src){const H=[];pcs(t).forEach(z=>{const b=ws(z);b.forEach((x,i)=>{if(gk(x,b[i+1])&&bareG(x)===q)H.push(ownMods(b,i).map(cl))})});if(H.length)return H.some(h=>M.every(m=>h.includes(m)))?'same':'diff'}return 'none'};
+const ovCats=(t,src,chg)=>{const on=new Set(),rmv=new Set(),keep=new Set(),no=[],P=pcs(t).filter(q=>q.trim()&&!SEP.test(q)),only=q=>{const w=ws(q);return !!gk(w[0],w[1])&&w.every((x,k)=>gk(x,w[k+1])||isMod(x,w[k+1],w[0]))},bare=P.length>0&&P.every(only);let act=false,rm=false;
+ /* «النظارة والبنطلون زي ما هما»: بتثبّت القطع المذكورة دي بس، وبتقف عند أول فعل أو قطعة بصفة جديدة */
+ const FX=new Set();P.forEach((q,i)=>{const w=ws(q),n=w.map(nw),m=n.join(' ').match(SAMEALL);if(!m)return;const end=n.join(' ').slice(0,m.index).split(' ').filter(Boolean).length;let verb=false;
+  for(let k=end-1;k>=0;k--){if(PUT.test(n[k])||OFF.test(n[k])){verb=true;if(OFF.test(n[k]))FX.forEach(x=>x.startsWith(i+':')&&FX.delete(x));break}if(gk(w[k],w[k+1]))FX.add(i+':'+k)}
+  for(let j=i-1;!verb&&j>=0&&only(P[j]);j--){const v=ws(P[j]);if(v.some((x,k)=>gk(x,v[k+1])&&(sameAs(v,k,src)==='diff'||!defG(x)&&sameAs(v,k,src)==='none')))break;v.forEach((x,k)=>{if(gk(x,v[k+1]))FX.add(j+':'+k)})}});
+ P.forEach((q,pi)=>{const w=ws(q);act=bare||act&&only(q);if(bare)rm=false;let bad=false,gap=0,seen=false,swap=false;w.forEach((x,k)=>{const n=nw(x),pv=w.slice(0,k).map(nw),last=pv[k-1]||'',g=gk(x,w[k+1]);
   const out=/^[وف]?(?:بدون|بلا|without)$/.test(n)||/^[وف]?من$/.test(last)&&n==='غير',put=PUT.test(n),off=!out&&OFF.test(n);
   if(put||off||out){const keepIt=pv.some(z=>STILL.test(z))&&!out||off&&(pv.some(z=>NEG.test(z))||/^[وف]?من غير ما$/.test(pv.slice(-3).join(' ')))||/ش$/.test(n)&&off;act=!bad&&!keepIt;rm=!put||pv.some(z=>NEG.test(z))||/ش$/.test(n);if(out&&/^ما$/.test(nw(w[k+1])))act=false;gap=0;seen=false;swap=/^[وف]?(?:غير|غيرت|يغير|تغير|بيغير|بدل|بدلت|يبدل)$/.test(n);if(!act)bad=true;return}
-  if(g){let j=k+1;while(j<w.length&&isMod(w[j],w[j+1],w[k]))j++;const fixed=SAMEB.test(last)||SAMEA.test(w.slice(j).map(nw).join(' '));if(!rm&&(fixed||act&&base&&sameAs(w,k,base)));else if(act)on.add(g);else no.push(x);seen=true;return}
+  if(g){let j=k+1;while(j<w.length&&isMod(w[j],w[j+1],w[k]))j++;const aft=w.slice(j).map(nw).join(' '),fx=FX.has(pi+':'+k),fixed=fx||SAMEB.test(last)||SAMEA.test(aft)||!chg&&ORIG.test(aft),eq=sameAs(w,k,src);if((fx||!(act&&rm))&&(fixed&&eq!=='diff'||act&&eq==='same'&&!(chg&&ORIG.test(aft))))keep.add(g);else if(act&&rm)rmv.add(g);else if(fixed&&!rm||act)on.add(g);else no.push(x);seen=true;return}
   if(seen&&isMod(x,w[k+1],w[0]))return;
+  if(/^[وف]?من$/.test(n)&&nw(w[k+1])==='غير')return;
   if(verb1(x)||HOLDW.test(n)||ADP.test(n)&&!(/^[وف]?من$/.test(n)&&nw(w[k+1])==='غير')||seen&&!(swap&&n==='ب')||++gap>2){if(!NEG.test(n)){act=false;if(!NEG.test(n)&&!STILL.test(n))bad=bad||verb1(x)||HOLDW.test(n)||ADP.test(n)}}})});
- return{on,no}};
+ /* القلع بيشيل القطعة نفسها بس، والقطعة اللي اتقال إنها باقية ما بتتشالش مع غيرها */const L=lift(on);keep.forEach(x=>{if(!on.has(x))L.delete(x)});rmv.forEach(x=>L.add(x));return{on:L,no}};
 const MAIN=['full','top','bottom','outer'],lift=c=>{const o=new Set(c);if(c.has('full'))MAIN.forEach(x=>o.add(x));if(c.has('top')||c.has('bottom'))o.add('full');return o};
 /* cut = اللي اتشال، left = كلام بعد القطعة مش معروف فاتساب */
 const strip=(t,S)=>{const cut=[],left=[];if(!S.size||!blank(t))return{t:String(t||''),cut,left};
@@ -164,9 +175,9 @@ const verIn=(P,c)=>C.verOf?C.verOf(c,(P.cast&&P.cast.ver||{})[c.id]):null;
 /* W: اللبس النهائي، وS: الأنواع اللي اتغيّرت، وref: صورته المرفقة لسه باللبس القديم */
 function fit(P,c){const own=blank((P.wear||{})[c.id]),v=verIn(P,c),vt=v?blank(v.desc)||blank(v.name):'',set=own||vt,base=blank(c.costume),S=new Set();let W=base,kept='',lost='';
  if(vt){const r=v.img?{t:vt,kept:''}:over(vt,base);W=r.t;kept=r.kept;lost=r.lost||''}if(own){const r=over(own,W);W=r.t;kept=r.kept;lost=r.lost||lost}
- const O=ovCats(c._ov,[W,blank(c.lock),blank(C.charLook(Object.assign({},c,{costume:'',_ov:''})))].filter(Boolean).join('، '));
  [vt,own].filter(Boolean).forEach(t=>{const K=cats(t);lift(K.size?K:new Set(['full'])).forEach(x=>S.add(x))});
- if(O.on.size){const L=lift(O.on);L.forEach(x=>S.add(x));W=blank(strip(W,L).t)}
+ const O=ovCats(c._ov,[W,strip(blank(c.lock),S).t,strip(blank(C.charLook(Object.assign({},c,{costume:'',_ov:''}))),S).t].filter(Boolean),!!set);
+ if(O.on.size){const L=O.on;L.forEach(x=>S.add(x));W=blank(strip(W,L).t)}
  const un=set&&base&&!cats(base).size&&!cats(set).size&&!set.includes(base),raw=t=>un?String(t||'').split(base).join('').replace(/[،,]\s*[،,]/g,'،').replace(/^[\s،,]+|[\s،,]+$/g,''):t,
  look=strip(raw(C.charLook(Object.assign({},c,{costume:'',_ov:''}))),S),lock=strip(raw(blank(c.lock)),S);
  return{W,S,kept:set?kept:'',lost,no:O.no,look:look.t,lock:blank(lock.t),left:look.left.concat(lock.left),cut:[['وصفه',look.cut],['ثوابته',lock.cut]].filter(x=>x[1].length),ref:!!(c.img&&(own||v&&!v.img||O.on.size)&&S.size),clash:[['رأيك',c.op],['وصف الهوية',c.dna]].map(([n,t])=>[n,strip(t,S).cut]).filter(x=>x[1].length)}}
