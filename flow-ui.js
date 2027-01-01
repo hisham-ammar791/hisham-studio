@@ -115,7 +115,7 @@ function focusUI(){if(!film)return;const f=now(),P=P0(),k=[...app.children].filt
 function refs(){const P=P0(),a=JSON.stringify(now());let n=false;try{n=F.refs(P)}catch(e){C.log('refs',e)}if(!n)return;pg().st.write();if(JSON.stringify(now())!==a)pg().render()}
 let rt;const refsLater=()=>{clearTimeout(rt);rt=setTimeout(refs,350)};
 {const L=C.libSave;C.libSave=function(){const r=L.apply(this,arguments);refsLater();return r}}
-{const st=pg().st,s=st.save;st.save=function(){const r=s.apply(this,arguments);if((P0().shots||[]).some(x=>x&&(x.ap||x.tp)))refsLater();return r}}
+{const st=pg().st,s=st.save;st.save=function(){const r=s.apply(this,arguments);if((P0().shots||[]).some(x=>x&&(x.ap||x.tp))||(P0().gates||{}).G5)refsLater();return r}}
 Promise.resolve(C.libReady&&C.libReady()).then(refsLater);window.addEventListener('hs-store',e=>{if(e.detail===ns())refsLater()});
 /* ---------- التشغيل ---------- */
 let t;const later=()=>{clearTimeout(t);t=setTimeout(draw,120)};
