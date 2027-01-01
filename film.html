@@ -144,7 +144,7 @@ function emoOf(v){const o={};if(!v||!CORE.DEMO)return o;const cast=((CORE.castCh
 /* ---------- صورة البداية + الاستمرار ---------- */
 function camKind(c){c=c||'';return /قريب|close/i.test(c)?'close':/واسع|عام|wide/i.test(c)?'wide':/متوسط|medium/i.test(c)?'mid':/كتف/.test(c)?'ots':''}
 function imgNeed(i){const sh=p().shots,s=sh[i];if(!s)return {n:true,why:''};if(s.contLock&&i>0)return {n:false,why:'استمرارية تامة'};if(i===0&&p().contLock&&p().cont&&s.imgMode!=='new')return {n:false,why:'استمرارية تامة من الحلقة السابقة'};if(s.imgMode==='new')return {n:true,why:'اخترت صورة جديدة'};if(s.imgMode==='last')return {n:false,why:'اخترت آخر كادر'};
- if(i===0)return {n:true,why:'أول لقطة'};const pr=sh[i-1];if((s.frame||'')!==(pr.frame||''))return {n:true,why:'مرجع كادر مختلف'};if((s.look||'').trim())return {n:true,why:'تغيير في الشكل'};
+ if(i===0)return {n:true,why:'أول لقطة'};const pr=sh[i-1],ns=CORE.newScene(p(),i);if(ns)return {n:true,why:ns};if((s.frame||'')!==(pr.frame||''))return {n:true,why:'مرجع كادر مختلف'};if((s.look||'').trim())return {n:true,why:'تغيير في الشكل'};
  const a=camKind(s.cam),b=camKind(pr.cam);if(a&&b&&a!==b)return {n:true,why:'زاوية الكاميرا اتغيرت'};return {n:false,why:'نفس الكادر بيكمل'}}
 /* 🎞️ بداية ونهاية تلقائي: اللقطة اللي فيها تحوّل أو ماتش كت، أو اللي بعدها بتكمّل منها */
 function autoFM(){const P=p(),sh=P.shots||[];let n=0;sh.forEach((s,i)=>{if(s.fm)return;const nx=sh[i+1],cont=nx&&nx.imgMode!=='new'&&!imgNeed(i+1).n,mc=/ماتش|match/i.test([s.cam,s.desc,s.move].join(' '));

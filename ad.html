@@ -131,7 +131,7 @@ function parseShots(t){const re=new RegExp(HDR.source,'gim'),idx=[];let m;while(
 /* ---------- صورة البداية + الاستمرار ---------- */
 function camKind(c){c=c||'';return /قريب|close/i.test(c)?'close':/واسع|عام|wide/i.test(c)?'wide':/متوسط|medium/i.test(c)?'mid':/كتف/.test(c)?'ots':''}
 function imgNeed(i){const sh=p().shots,s=sh[i];if(!s)return {n:true,why:''};if(s.contLock&&i>0)return {n:false,why:'استمرارية تامة'};if(s.imgMode==='new')return {n:true,why:'اخترت صورة جديدة'};if(s.imgMode==='last')return {n:false,why:'اخترت آخر كادر'};
- if(i===0)return {n:true,why:'أول لقطة'};const pr=sh[i-1];if((s.frame||'')!==(pr.frame||''))return {n:true,why:'مرجع كادر مختلف'};if((s.look||'').trim())return {n:true,why:'تغيير في الشكل'};
+ if(i===0)return {n:true,why:'أول لقطة'};const pr=sh[i-1],ns=CORE.newScene(p(),i);if(ns)return {n:true,why:ns};if((s.frame||'')!==(pr.frame||''))return {n:true,why:'مرجع كادر مختلف'};if((s.look||'').trim())return {n:true,why:'تغيير في الشكل'};
  const a=camKind(s.cam),b=camKind(pr.cam);if(a&&b&&a!==b)return {n:true,why:'زاوية الكاميرا اتغيرت'};return {n:false,why:'نفس الكادر بيكمل'}}
 function imgBadge(i){const k=imgNeed(i);return k.n?`<div class="m" style="color:#7dd3fc;margin-top:6px">🖼️ محتاج صورة بداية جديدة (${k.why})</div>`:`<div class="m" style="color:#86efac;margin-top:6px">🔗 خد آخر كادر من فيديو اللقطة ${i} واستخدمه صورة البداية (${k.why})</div>`}
 PR.imgP=function(i){const P=p(),s=P.shots[i],LK=lookAt(i),F=s.frame&&CORE.castFrames(P).find(f=>f.id===s.frame);

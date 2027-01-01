@@ -190,6 +190,7 @@ const wear=(P,c)=>fit(P,c).W;
 /* سطر لكل حاجة: الترجمة بتمشي سطر سطر، ووصف الهوية بيفضل بالحرف */
 function castLine(P,c){const f=fit(P,c),w=f.W,L=[blank(f.look),c._ov?C.charLook({_ov:c._ov}).replace(/^[\s|]+/,''):''].filter(Boolean).join(' | '),T=tagOf(c),op=blank(c.op),dna=blank(c.dna);return `${T} = ${one(c.name)}${L?': '+one(L):''}${w?'. Clothes: '+one(w):c.img&&!f.ref?'. Clothes: exactly as in the attached reference image':''}${f.ref?'. The clothes written here replace the clothes in the reference image':''}`
  +(op?`\n${T} DIRECTOR NOTE (TOP PRIORITY, WINS OVER EVERYTHING): ${one(op)}`:'')+(f.lock?`\n${T} NEVER CHANGES: ${one(f.lock)}`:'')+(dna?`\n${T} IDENTITY (EXACT WORDS): ${one(dna)}`:'')}
+X.castLine=castLine;/* الستوري بورد بيستخدم نفس السطر */
 const FACE=/بيبص|يبص|ينظر|بتبص|تبص|باصص|باصة|نظر|عين[هي]|يحدق|يبحلق|يتأمل|يراقب/,EMOT=/غضب|زعل|حزن|حزين|خوف|خايف|توتر|متوتر|قلق|فرح|سعيد|مبسوط|سخري|ساخر|هادي|هدوء|مندهش|دهش|صدم|مفاج|حنان|شوق|ندم|ثق[ةه]|يضحك|يبتسم|ابتسام|يبكي|يعيط|عصبي|حيران|ملل|قرف/;
 const near=(t,tag,rx,n)=>{const k=new RegExp(tag+'(?!\\d)[^.؛/]{0,'+(n||45)+'}','g');let m;while((m=k.exec(t))){const x=m[0].slice(tag.length).split(/CHAR\d+\s+(?=\S*(?:ي|ت))/)[0];if(rx.test(x))return x}return ''};
 /* «فهيم يطلع المسدس ودكتور اتش يرفع إيده» = سطرين */
