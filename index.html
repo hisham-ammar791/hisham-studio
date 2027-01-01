@@ -34,6 +34,7 @@ a.c:active{background:#162036}
 .big{background:#10b981;color:#04130d}.big b{font-size:21px}.big small{color:#053b2a}
 .nav{background:#111827;border:1px solid #26344f}.nav:active{background:#162036}
 .big .i,.nav .i{font-size:30px;flex:none}.big b,.nav b{display:block;font-size:18px;line-height:1.4}.big small,.nav small{font-size:13.5px;color:#a9b6c9;line-height:1.5}.big small{color:#053b2a}
+.secs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.secs a{text-align:center;text-decoration:none;color:#e5e7eb;background:#111827;border:1px solid #26344f;border-radius:14px;padding:10px 4px;font-size:14.5px;line-height:1.5}.secs i{display:block;font-style:normal;font-size:24px}.secs a:active{background:#162036}
 .bk{display:inline-block;color:#cfe3ff;text-decoration:none;background:#1b2740;border-radius:12px;padding:10px 14px;margin-bottom:6px;font-size:15px}
 .sec{margin-top:12px;border:1px solid #26344f;border-radius:16px;background:#0c1220;padding:0 12px}.sec summary{cursor:pointer;padding:14px 2px;list-style-position:inside}.sec summary b{font-size:16px}.sec summary span{display:block;font-size:12.5px;color:#a9b6c9;line-height:1.6}.sec[open]{padding-bottom:12px}
 fieldset{border:1px solid #26344f;border-radius:16px;margin:12px 0 0;padding:6px 12px 14px;min-width:0}legend{font-weight:700;font-size:17px;padding:0 6px}
@@ -55,6 +56,7 @@ fieldset{border:1px solid #26344f;border-radius:16px;margin:12px 0 0;padding:6px
 <section data-v="home">
 <h1>🎬 استوديو الإخراج الذكي</h1>
 <a class="big" href="#new"><span class="i">➕</span><span><b>ابدأ عملًا جديدًا</b><small>فكرة، أو نص جاهز، أو مادة جاهزة</small></span></a>
+<nav class="secs" aria-label="الأقسام"><a href="film.html"><i>🎬</i>الأفلام</a><a href="ad.html"><i>📣</i>الإعلانات</a><a href="song.html"><i>🎼</i>الأغاني</a><a href="doc.html"><i>🎙️</i>الوثائقي</a><a href="content.html"><i>⚡</i>محتوى سريع</a><a href="montage.html"><i>🎞️</i>المونتاج</a></nav>
 <div id="last"></div>
 <a class="nav" href="dashboard.html"><span class="i">🗂️</span><span><b>أعمالي</b><small id="wkSub">كل أعمالك في مكان واحد</small></span></a>
 <a class="nav" href="library.html"><span class="i">📚</span><span><b>مكتبة الإنتاج</b><small>الشخصيات والأماكن والأغراض والأصوات والمراجع</small></span></a>
@@ -126,7 +128,7 @@ fieldset{border:1px solid #26344f;border-radius:16px;margin:12px 0 0;padding:6px
 
 </details>
 <details class="sec"><summary><b>📖 الدليل والملفات</b><span>شرح كل استوديو، وملفات الأعمال، وأعمال Drive</span></summary>
-<div class="c wide" style="margin-top:12px" id="dash"><b>☁️ أعمالك على Drive</b><span>كل الأعمال المحفوظة من كل الاستوديوهات، دوّر بالاسم وافتح على طول.</span><button id="dashDrive" style="margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#1d4ed8;color:#fff;font-family:inherit">☁️ اعرض أعمالي</button><div id="dashD"></div></div>
+<div class="c wide" style="margin-top:12px" id="dash"><a href="dashboard.html" style="color:inherit;text-decoration:none"><b>🗂️ اعرض أعمالي</b><span>نفس صفحة «أعمالي»: اللي على الجهاز وعلى Drive، وفتح عمل من ملف.</span></a></div>
 <div class="c wide" style="margin-top:12px"><a href="files.html" style="color:inherit;text-decoration:none"><b>📁 ملفات الأعمال</b><span>كل عمل ليه مكانه: صور وفيديو وصوت وموسيقى مترتبة باللقطة. دوّر، نزّل، أو ارفع على Drive.</span></a></div>
 <div class="c wide" style="margin-top:12px"><a href="guide.html" style="color:inherit;text-decoration:none"><b>📖 دليل الاستخدام</b><span>شرح كل استوديو بأمثلة، وخط الإنتاج السينمائي، وخطة عمل أسبوعية.</span></a></div>
 </details>
@@ -159,11 +161,6 @@ agClient();window.addEventListener('pageshow',agClient);
 todayPost();window.addEventListener('pageshow',todayPost);
 window.HSROLE&&HSROLE.card(document.getElementById('roleCard'));
 dash();window.addEventListener('pageshow',dash);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dash()});
-document.getElementById('dashDrive').onclick=async()=>{const box=document.getElementById('dashD');if(!(await CORE.gdConnect()))return;box.innerHTML='<div style="font-size:13px;color:#94a3b8;margin-top:6px">⏳ بجيب أعمالك…</div>';
- try{const all=await Promise.all(ST.map(([ns])=>CORE.gdList(ns).then(l=>l.map(x=>Object.assign(x,{ns})))));const l=all.flat().sort((a,b)=>b.modifiedTime.localeCompare(a.modifiedTime));
-  box.innerHTML=`<input id="dashQ" placeholder="دوّر باسم العمل…" style="width:100%;margin-top:8px;padding:8px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-family:inherit"><div id="dashR"></div>`;
-  const show=q=>{document.getElementById('dashR').innerHTML=l.filter(x=>!q||(x.appProperties.name||'').includes(q)).map(x=>{const s=ST.find(y=>y[0]===x.ns);return `<a href="${x.ns}.html?open=${x.id}" style="display:flex;gap:10px;align-items:center;border-top:1px dashed #1f2a44;padding:8px 0;color:inherit;text-decoration:none"><span>${s[1]}</span><div style="flex:1"><b style="font-size:14px">${E(x.appProperties.name)}</b><div style="font-size:12px;color:#94a3b8">${s[2]} • ${new Date(x.modifiedTime).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}${CORE.gdTwin(x,l)}</div></div><span style="color:#38bdf8;font-size:13px">افتح</span></a>`}).join('')||'<div style="font-size:13px;color:#94a3b8;margin-top:6px">مفيش أعمال.</div>'};
-  show('');document.getElementById('dashQ').oninput=e=>show(e.target.value.trim())}catch(e){box.innerHTML='<div style="color:#fca5a5;font-size:13px">⚠️ '+E(e.message)+'</div>'}};
 document.getElementById('bkOut').onclick=async()=>{const d=await CORE.backupCollect();{const l=CORE.backupLeft(d);if(l.length)alert('النسخة دي فيها كل الشغل ما عدا: '+l.join('، ')+'.\nالملفات الكبيرة والمونتاج بتتحفظ في نسخة Drive مع علامة «ومعاها الفيديوهات».')}
  const name='استوديو-نسخة-'+new Date().toISOString().slice(0,10)+'.json',f=new File([JSON.stringify(d)],name,{type:'application/json'});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
