@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro222';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro223';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,12 +167,12 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted(
 CORE.HISTN=20;
 /* رقم العمل من نص نسخة محفوظة، من غير ما نفكّها كلها */CORE.widIn=t=>(/"wid":"([A-Za-z0-9_-]+)"/.exec(t)||[])[1]||'';
 /* بصمة المحتوى الفعلي: من غير حالة العرض ولا الخانات الفاضية. بتتسجل بعد رفع ناجح أو فتح موثوق من Drive بس، وبتتقارن بالمحتوى كل مرة */
-CORE.workSig=(P,name,quick)=>{const V={_v:1,step:1,focus:1,view:1,sendMode:1,grid:1,sendIdx:1,wid:1,wname:1},no=v=>v==null||v===''||v===false||typeof v==='object'&&!(v instanceof Date)&&!Object.keys(v).length,cl=v=>{if(quick&&typeof v==='string'&&v.length>4000&&v.startsWith('data:'))return CORE.ver.im(v);if(!v||typeof v!=='object')return v;if(Array.isArray(v))return v.map(x=>{const y=cl(x);return y===undefined?null:y});const o={};for(const k of Object.keys(v).sort()){if(k==='sid'||k==='rid'||k==='ra'||(k==='ap'||k==='tp')&&v[k]&&v[k].l)continue;/* بصمات اتعملت من مجرد الفتح مش تعديل */const y=cl(v[k]);if(!no(y))o[k]=y}return o};
+CORE.workSig=(P,name,quick)=>{const V={_v:1,step:1,focus:1,view:1,sendMode:1,grid:1,sendIdx:1,wid:1,wname:1},no=v=>v==null||v===''||v===false||typeof v==='object'&&!(v instanceof Date)&&!Object.keys(v).length,cl=v=>{if(quick&&typeof v==='string'&&v.length>4000&&v.startsWith('data:'))return CORE.ver.im(v);if(!v||typeof v!=='object')return v;if(Array.isArray(v))return v.map(x=>{const y=cl(x);return y===undefined?null:y});const o={};for(const k of Object.keys(v).sort()){if(k==='sid'||k==='rid'||k==='ra'||k==='rb'||k==='km'||(k==='ap'||k==='tp')&&v[k]&&v[k].l)continue;/* بصمات اتعملت من مجرد الفتح مش تعديل */const y=cl(v[k]);if(!no(y))o[k]=y}return o};
  const o={};for(const k in P)if(!V[k])o[k]=P[k];const t=JSON.stringify(cl(o));let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)+'|'+String(name===undefined?P.wname||'':name).trim()};
 CORE.sigs=()=>{try{return JSON.parse(localStorage.getItem('hs_dsig')||'{}')||{}}catch(e){return{}}};
 CORE.sigSet=(wid,sig)=>{if(!wid||!sig)return;const m=CORE.sigs();delete m[wid];m[wid]=sig;const k=Object.keys(m);k.slice(0,Math.max(0,k.length-300)).forEach(x=>delete m[x]);try{localStorage.setItem('hs_dsig',JSON.stringify(m))}catch(e){}};
 /* قايمة سماح: اللي مش مكتوب هنا ما بيتنقلش (السيناريو واللقطات والخطة وآخر كادر والاعتمادات والردود والرقم) */
-CORE.KEEP=['form','series','bible','eps','genre','lang','satire','voice','customVoice','visual','customVisual','aspect','sec','parts','charIds','singer','singerId','place','host','els','clip','model','realTiming',
+CORE.KEEP=['out','quick','form','series','bible','eps','genre','lang','satire','voice','customVoice','visual','customVisual','aspect','sec','parts','charIds','singer','singerId','place','host','els','clip','model','realTiming',
  'kind','adType','useInspo','bName','bCat','bAudience','bOffer','bIdentity','brands','brandSel','health','platform',
  'pName','niche','nicheCustom','brandHint','brandOut','audience','offer','identity','iCount','iGoal','hook','emo','goal','fSec','cKind','cMode','compCol','useLogo','useRefs','cN','cAspect','cText','cIdent','rStyle','rSec','rVoice','pTime','country','pDays','pPerWeek','pMix','occOff',
  'tcolor','agentExport','logo','quality','tpl','font','subFont','subStyle','pace','grade','subs'];CORE.XKEEP=['cast','lock','music'];
@@ -195,85 +195,156 @@ CORE.hasWork=(function(){const N=new Set([...CORE.KEEP,...CORE.XKEEP,'step','foc
    الخطوة الجاية = أول شرط واجب ناقص. تقدم لاحق ما بيلغيش شرط قبله. الاعتماد مربوط ببصمة المحتوى: اتغيّر؟ يرجع «محتاج مراجعة». */
 CORE.flow=(function(){
  const c=v=>String(v==null?'':v).trim(),A=v=>Array.isArray(v)?v:[],h=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x.toString(36)+s.length.toString(36)},J=JSON.stringify;
- const V=2,G=[['G0','الفكرة'],['G1','النص'],['G2','الأصول'],['G3','التخطيط'],['G4','الاختبار'],['G5','التنفيذ'],['G6','التسليم']],T={film:['script','السيناريو'],ad:['script','نص الإعلان'],song:['lyrics','الكلمات'],doc:['script','النص']};
+ const V=3,G=[['G0','الفكرة'],['G1','النص'],['G2','الأصول'],['G3','التخطيط'],['G4','الاختبار'],['G5','التنفيذ'],['G6','التسليم']],T={film:['script','السيناريو'],ad:['script','نص الإعلان'],song:['lyrics','الكلمات'],doc:['script','النص']};
  const SF=['dur','lyric','desc','cam','move','light','look','start','act','sec2','end','env','sfx','dmove','dlens','fn','props','restr'];
  const text=(ns,P)=>c(P[T[ns][0]]),gate=(P,k)=>P.gates&&typeof P.gates==='object'&&P.gates[k]||null,has=s=>!!(s&&(s.done||s.okVid)),good=s=>A(s&&s.takes).filter(t=>t&&t.ok);
  const cast=P=>['chars','places','props','frames'].map(k=>A((P.cast||{})[k]).filter(Boolean).map(String).sort()),nCast=P=>cast(P).reduce((a,x)=>a+x.length,0);
  /* رقم اللقطة زي ما بيظهر في الاستوديو (اللقطة المقسومة نصين رقمها واحد) */
  const lbl=(P,i)=>{const S=A(P.shots);let n=0;for(let j=0;j<=i&&j<S.length;j++)if(!(S[j]&&S[j].half==='b'&&S[j-1]&&S[j-1].half==='a'))n++;const s=S[i]||{},a=S[i+1]||{},b=S[i-1]||{};return n+(s.half==='a'&&a.half==='b'?'أ':s.half==='b'&&b.half==='a'?'ب':'')};
- const video=(ns,P)=>ns==='ad'?!P.kind||P.kind==='video':ns==='song'?P.clip!=='lyric':true;
+ /* ---------- المطلوب في الآخر ----------
+    P.out = اختياره الصريح. من غيره: نوع القسم نفسه. المراحل اللي المطلوب مش محتاجها ما بتتطلبش */
+ const OUT={video:'فيديو كامل',board:'لقطات وستوري بورد بس',text:'نص بس',audio:'صوت بس',still:'تصميم ثابت',cut:'مونتاج',post:'محتوى سريع'},OUTS={film:['video','board','text'],ad:['video','board','text'],song:['video','audio','text'],doc:['video','audio','board','text']};
+ const base=(ns,P)=>ns==='ad'?!P.kind||P.kind==='video'?'video':P.kind==='audio'?'audio':'still':ns==='song'?P.clip==='lyric'?'still':'video':ns==='doc'?/* بودكاست متقسّم لقطات من قبل: فيديو بودكاست */P.form==='podcast'&&!A(P.shots).length?'audio':'video':ns==='montage'?'cut':ns==='content'?'post':'video';
+ const out=(ns,P)=>A(OUTS[ns]).includes(P.out)?P.out:base(ns,P),video=(ns,P)=>out(ns,P)==='video';
  const vers=P=>{const v=(P.cast||{}).ver||{};return J(Object.keys(v).filter(k=>v[k]).sort().map(k=>[k,v[k]]))},cKey=P=>h(J(cast(P))+vers(P));
  /* ---------- بصمة مدخلات اللقطة ----------
     s.ap = بصمة وقت اعتماد الناتج («تمت» أو نسخة معتمدة)، s.tp = بصمة وقت آخر محاولة ناجحة: {v المدخلات، c اختيار الشخصيات، r أصول اللقطة نفسها، l عمل من قبل البصمات}
     s.ra = بصمة الشخصيات والأماكن اللي في اللقطة، من المكتبة (بتتكتب من صفحة الاستوديو وبس) */
  const im=v=>{v=String(v||'');return v.length<400?v:CORE.histPack.id(v)};
  const ink=(P,s)=>h(J([SF.map(k=>c(s[k])),J(Object.entries(s.emo||{}).filter(x=>c(x[1])).sort()),c(s.frame),P.visual||'',c(P.customVisual),P.aspect||'',im(s.img),im(s.endImg),s.imgMode==='last'?1:0]));
- const same=(P,s,a)=>!a||a.v===ink(P,s)&&(a.r!==undefined&&s.ra!==undefined?a.r===s.ra:a.c===cKey(P));
+ const same=(P,s,a)=>!a||a.v===ink(P,s)&&(a.rb===undefined||s.rb===undefined||a.rb===s.rb)&&(a.r!==undefined&&s.ra!==undefined?a.r===s.ra:a.c===cKey(P));
  const ok=(P,s)=>has(s)&&same(P,s,s.ap),passed=(P,s)=>ok(P,s)||good(s).length>0&&same(P,s,s.tp),stale=(P,s)=>!passed(P,s)&&(has(s)||good(s).length>0);
- const mk=(P,s,l)=>{const o={v:ink(P,s),c:cKey(P)};if(s.ra!==undefined)o.r=s.ra;if(l)o.l=1;else o.t=Date.now();return o};
+ const mk=(P,s,l)=>{const o={v:ink(P,s),c:cKey(P)};if(s.ra!==undefined)o.r=s.ra;if(s.rb!==undefined)o.rb=s.rb;if(l)o.l=1;else o.t=Date.now();return o};
  /* بتتنده مع كل حفظ: اعتماد جديد ياخد بصمة المدخلات دلوقتي. البصمة القديمة ما بتتجددش من نفسها */
  const stamp=(P,l)=>{let fresh=0;A(P&&P.shots).forEach(s=>{if(!s||typeof s!=='object')return;
   if(!has(s))delete s.ap;else{const a=s.ap,f=c(s.okVid);if(!a||s.done&&!a.d||f&&f!==a.f){s.ap=mk(P,s,l);fresh++}s.ap.d=s.done?1:0;s.ap.f=f}
   const g=good(s),m=Math.max(0,...g.map(t=>+t.t||0));if(!g.length)delete s.tp;else if(!s.tp||m>s.tp.m){s.tp=mk(P,s,l);s.tp.m=m}});
   if(fresh&&!l&&P.gates&&P.gates.G6&&P.g6){P.g6.play=0;P.g6.pack=0}return fresh};
  /* أصول كل لقطة من المكتبة. أصل مش موجود على الجهاز ده؟ ما بنحكمش */
- const refs=P=>{const Lb=CORE.lib;if(!Lb||!CORE.shotCast||!P)return false;const C0=P.cast||{},miss=['chars','places','props'].some(k=>A(C0[k]).some(id=>!A(Lb[k]).some(x=>x.id===id)));if(miss)return false;let n=0;
+ const refs=(P,ns)=>{const Lb=CORE.lib;if(!Lb||!CORE.shotCast||!P)return false;let n=0;if(ns){const r=castLook(ns,P),q=gate(P,'G5');if(r&&P.ra!==r){P.ra=r;n++}if(q&&r&&!q.ra){q.ra=r;n++}}const C0=P.cast||{},miss=['chars','places','props'].some(k=>A(C0[k]).some(id=>!A(Lb[k]).some(x=>x.id===id)));if(miss)return n>0;
   A(P.shots).forEach(s=>{if(!s||!s.ap&&!s.tp)return;let r;try{const o=CORE.shotCast(P,s),tx=[s.desc,s.act,s.start,s.end,s.props].map(c).join(' ');
    r=h(J([o.chars.map(x=>[x.id,CORE.charLook(x),(C0.ver||{})[x.id]||'',im(x.img)]).sort(),o.places.map(x=>[x.id,c(x.desc),c(x._ov),im(x.img)]).sort(),A(C0.props).map(id=>A(Lb.props).find(x=>x.id===id)).filter(x=>c(x.name)&&tx.includes(c(x.name))).map(x=>[x.id,c(x.desc),im(x.img)]).sort()]))}catch(e){return}
-   for(const a of [s.ap,s.tp])if(a&&a.r===undefined&&a.c===cKey(P)&&a.v===ink(P,s)){a.r=r;n++}if(s.ra!==r){s.ra=r;n++}});return n>0};
+   for(const a of [s.ap,s.tp])if(a&&a.r===undefined&&a.c===cKey(P)&&a.v===ink(P,s)){a.r=r;n++}if(s.ra!==r){s.ra=r;n++}
+   /* البصمة الكاملة (rb). ناتج معتمد من قبلها ولسه صالح: بياخدها من غير ما يتحسب تعديل */
+   try{const b=shotLook(P,P.shots.indexOf(s));for(const a of [s.ap,s.tp])if(a&&a.rb===undefined&&same(P,s,a)){a.rb=b;n++}if(s.rb!==b){s.rb=b;n++}}catch(e){CORE.log('shot look',e)}});return n>0};
  const KEY={G1:(ns,P)=>text(ns,P),G2:(ns,P)=>J(cast(P))+vers(P),G3:(ns,P)=>J([text(ns,P),P.visual||'',c(P.customVisual),P.aspect||'',+P.sec||0,A(P.shots).map(s=>[SF.map(k=>c(s[k])),J(s.emo||{})])]),
   G4:(ns,P)=>J(A(P.shots).map((s,i)=>s.test?[s.sid||i,ink(P,s)]:0).filter(Boolean)),G5:(ns,P)=>video(ns,P)?outs(P):text(ns,P),G6:(ns,P)=>J([P.g6||{},P.dlv||{},outs(P)])};
  const outs=P=>J(A(P.shots).map((s,i)=>[s.sid||i,s.done?1:0,s.okVid||'',ink(P,s),(s.ap||{}).t||0]));
+ /* بصمة خطة كل لقطة لوحدها: لقطة واحدة اتغيّرت = هي بس اللي بترجع للمراجعة */
+ const plan=s=>h(J([SF.map(k=>c(s[k])),J(s.emo||{})])),pbase=(ns,P)=>h(J([text(ns,P),P.visual||'',c(P.customVisual),P.aspect||'',+P.sec||0])),pid=(s,i)=>s&&s.sid||'#'+i;
+ const moved=(ns,P)=>{const q=gate(P,'G3');if(!q||!q.m||q.b!==pbase(ns,P))return null;return A(P.shots).map((s,i)=>q.m[pid(s,i)]===plan(s||{})?-1:i).filter(i=>i>=0)};
  const key=(ns,P,k)=>KEY[k]?h(KEY[k](ns,P)):'';
  /* no لسه | ok معتمد | na قرار «مش مطلوب» | old اتغيّر بعد الاعتماد. من غير v = جاي من حكّاء أو من قبل المحرك */
- const state=(ns,P,k)=>{const q=gate(P,k);if(!q)return 'no';if(q.s==='old')return 'old';if(q.na)return k==='G3'&&A(P.shots).length?'no':'na';return q.v&&q.v!==key(ns,P,k)?'old':need(ns,P,k).length?'no':'ok'};
+ /* ---------- المنتج نفسه ----------
+    المطلوب النهائي لازم يكون موجود ومعتمد، ومينفعش يتسجل «مش مطلوب»: نص للنص، وخطة لقطات للستوري بورد، وتنفيذ معتمد للصوت والتصميم */
+ const must=(ns,P,k)=>{const o=out(ns,P);return k==='G6'||k==='G1'&&o==='text'||k==='G3'&&o==='board'||k==='G5'&&(o==='audio'||o==='still')};
+ /* اعتماد التنفيذ والتسليم مربوط بنوع المنتج وكل اللي بيدخل في برومبته (جنب البصمة القديمة q.v):
+    q.kv = وقت ما هو اعتمد. q.km = ترحيل تلقائي لعمل معتمد من قبل 223، وده بس اللي مش محسوب تعديل (workSig) */
+ const MUS={on:true,mood:'auto',inst:'',ref:'',intro:5,outro:8,theme:''},vals=(P,L)=>L.map(k=>c(P[k])),
+  BRAND=['bName','bCat','bAudience','bOffer','bIdentity'],brand=P=>vals(P,BRAND.concat(A(CORE.CONTACTS))),castIn=P=>[cKey(P),J((P.cast||{}).ov||0)],
+  /* الخانات اللي بتدخل برومبت كل منتج فعلًا (tools/tests/entry.py بيقارنها بالبرومبت الحقيقي في الاتجاهين) */
+  IN={audio:(ns,P)=>[vals(P,{ad:['lang','idea','bName','genre','sec'],song:['lang','genre','title','sec'],doc:['lang','topic','genre','sec']}[ns]||[]),J(Object.assign({},MUS,P.music))],
+   still:(ns,P)=>[vals(P,ns==='ad'?['visual','customVisual','aspect']:['title','idea','vision','genre','singer','visual','customVisual','aspect','sec','realTiming']),castIn(P)]};
+ const KV={G5:(ns,P)=>{const o=out(ns,P);return [o,ns==='ad'?P.kind||'':ns==='song'?P.clip||'':P.form||'',text(ns,P),ns==='ad'&&(o==='still'||o==='video')?brand(P):'',IN[o]?IN[o](ns,P):'']},
+  G6:(ns,P)=>[KV.G5(ns,P),out(ns,P)==='board'?KEY.G3(ns,P):video(ns,P)?outs(P):'',(gate(P,'G5')||{}).t||0]},kv=(ns,P,k)=>h(J(KV[k](ns,P)));
+ const adopt=(ns,P)=>{if(T[ns])for(const k of ['G5','G6']){const q=gate(P,k);if(q&&!q.na&&!q.kv&&!q.km&&q.s!=='old'&&(!q.v||q.v===key(ns,P,k)))q.km=kv(ns,P,k)}};
+ /* ---------- أصول المكتبة زي ما بتدخل البرومبت ----------
+    البصمة من البيانات نفسها مش من صيغة البرومبت، عشان تحسين الصياغة في إصدار جديد ما يرجّعش كل الشغل للمراجعة.
+    أي خانة جديدة بتدخل برومبت أو مرفق لازم تتضاف هنا: tools/tests/entry.py بيغيّر كل خانة ويقارن بالبرومبت والمرفقات الفعلية، في الاتجاهين.
+    أصل مش موجود على الجهاز ده؟ null: ما بنحكمش */
+ const KD=['chars','places','props','frames'],item=(k,id)=>A((CORE.lib||{})[k]).find(x=>x.id===id),lack=P=>!CORE.lib||!CORE.verOf||KD.some(k=>A((P.cast||{})[k]).some(id=>!item(k,id)));
+ const VOF=['voice','voiceEn','dialect','tone'],ovs=(P,w,s)=>A((P.cast||{}).ov).filter(o=>o&&o.who===w&&c(o.text)&&(!o.sc||!s||String(o.sc)===String(s.sc))).map(o=>[c(o.sc),c(o.text)]);
+ const REC={chars:(P,x,s)=>{const v=CORE.verOf(x,((P.cast||{}).ver||{})[x.id]);return [c(x.look)||vals(x,['age','face','features','skin','hair','body','costume','acc']),s?c(x.costume):'',vals(x,['name','op','lock','dna','handle'].concat(VOF)),v?[c(v.name),c(v.desc)]:0]},places:(P,x)=>vals(x,['name','desc','layout','doors','light','fixed','exits']),props:(P,x)=>vals(x,['name','desc','owner']),
+  frames:(P,x)=>[vals(x,['name','note','angle']),A(x.chars).map(id=>c((item('chars',id)||{}).name)),c((item('places',x.place)||{}).name)]},rec=(P,k,id,s)=>{const x=item(k,id);return x?[id,REC[k](P,x,s),ovs(P,k+':'+id,s)]:0};
+ const mainPic=(P,k,id)=>{const x=item(k,id)||{},v=k==='chars'&&CORE.verOf(x,((P.cast||{}).ver||{})[id]);return im(v&&v.img||x.img)};
+ const castLook=(ns,P)=>{const o=out(ns,P),C0=P.cast||{};if(o!=='audio'&&o!=='still'||lack(P))return null;return o+':'+h(J(o==='audio'?ns==='song'?'':A(C0.chars).map(id=>vals(item('chars',id),['name'].concat(VOF))).filter(v=>v.slice(1).some(Boolean)):KD.flatMap(k=>A(C0[k]).map(id=>[rec(P,k,id),mainPic(P,k,id)]))))},
+  lookOld=(ns,P,q)=>{const t=x=>c(x).split(':')[0];return !!q.ra&&!!P.ra&&q.ra!==P.ra&&t(q.ra)===t(P.ra)&&t(P.ra)===out(ns,P)};
+ /* اللقطة: اللي داخلين فيها هي بس (بالصور اللي بتترفق فعلًا: جهة المكان، نسخة اللبس، زاوية المرجع)، والكادر اللي بتكمّل منه، والتثبيت والدمى */
+ const shotLook=(P,i)=>{const S=A(P.shots),s=S[i],pv=S[i-1],C0=P.cast||{},o=CORE.shotCast(P,s),w=x=>String(x.id).split('#')[0],tx=[s.desc,s.start,s.act,s.sec2,s.end,s.props].map(c).join(' '),pr=A(C0.props).filter(id=>{const x=item('props',id);return x&&c(x.name)&&tx.includes(c(x.name))}),fr=c(s.frame),
+   D=s.dolls||{},B=s.bvid||{},K=P.lock||{},V=CORE.viewOf&&CORE.viewOf(P,s),own=c(s.img);
+  return h(J([o.chars.map(x=>[rec(P,'chars',x.id,s),im(x.img),A(CORE.shotAngles&&CORE.shotAngles(x,s)).map(a=>im((x.refs||{})[a[0]]))]),o.places.map(x=>[rec(P,'places',w(x),s),im(x.img)]),pr.map(id=>[rec(P,'props',id,s),mainPic(P,'props',id)]),fr?[rec(P,'frames',fr,s),mainPic(P,'frames',fr)]:0,
+   V?[V.a,['n','e','s','w'].map(k=>c((V.p.walls||{})[k]))]:0,s.fm==='end'?c(s.endDesc):'',!own&&s.imgMode!=='new'?pv?pv.fm==='end'?im(pv.endImg):'':i===0?im(P.cont):'':'',s.contLock?1:0,
+   vals(P,['place','singer','host']),K.on?vals(K,['palette','light','look']):0,K.product?1:0,c(D.poseA),c(D.poseB),c(D.mot),im(D.a),im(D.b),c((D.vid||{}).id),c(B.id),s.vrecOn?c((s.vrec||{}).id):'',s.crew&&s.crew.on?c(s.crew.cmd):'',c(s.hin)]))};
+ const state=(ns,P,k)=>{const q=gate(P,k);if(!q)return 'no';if(q.s==='old')return 'old';if(q.na)return k==='G3'&&A(P.shots).length||must(ns,P,k)?'no':'na';return q.v&&q.v!==key(ns,P,k)||(q.kv||q.km)&&(q.kv||q.km)!==kv(ns,P,k)||k==='G5'&&lookOld(ns,P,q)?'old':need(ns,P,k).length?'no':'ok'};
  /* الخانات الإلزامية لكل لقطة. الكاميرا والفعل ممكن يتسجلوا «مش منطبق» (s.nap)، والمشهد لأ */
  const FN={desc:'المشهد',cam:'الكاميرا',act:'الفعل'},gaps=P=>A(P.shots).flatMap((s,i)=>{const n=s&&s.nap||{};s=s||{};return [!c(s.desc)&&'desc',!c(s.cam)&&!n.cam&&'cam',!c(s.act)&&!c(s.move)&&!n.act&&'act'].filter(Boolean).map(k=>({i,k,n:FN[k]}))});
  const holes=P=>{const m=new Map();gaps(P).forEach(x=>m.set(x.i,(m.get(x.i)||[]).concat(x.n)));return [...m].map(([i,L])=>'لقطة '+lbl(P,i)+' ('+L.join('، ')+')')};
  const DL={play:'شغّلت الفيلم كله بعد التصدير',rights:'حقوق الموسيقى والأصوات والصور',ai:'وسم الذكاء الاصطناعي وشروط المنصة',pack:'الملف النهائي وملف المشروع محفوظين'};
  /* اللي لازم يخلص قبل ما المرحلة تتعتمد. بيتطبق هنا في المحرك، مش في الزرار بس */
- const need=(ns,P,k)=>{const S=A(P.shots);
+ const need=(ns,P,k)=>{const S=A(P.shots);if(!T[ns])return [];
+  if(k==='G6'){const o=out(ns,P);if(o==='text'&&!text(ns,P))return [T[ns][1]];if(o==='board'&&!S.length)return ['اللقطات']}
   if(k==='G1')return text(ns,P)?[]:[T[ns][1]];if(k==='G2')return ns!=='film'||nCast(P)?[]:['الشخصيات والأماكن'];if(k==='G3')return S.length?holes(P):['اللقطات'];
   if(k==='G4')return S.some(s=>s&&s.test&&passed(P,s))||S.length&&S.every(s=>ok(P,s))||/* متنفذة كلها من غير لقطة اختبار: المتأثر بيتراجع في التنفيذ */S.length&&S.every(has)&&!S.some(s=>s&&s.test)?[]:['محاولة ناجحة للقطة الاختبار'];
   if(k==='G5')return !video(ns,P)?[]:S.length?S.map((s,i)=>ok(P,s)?'':'لقطة '+lbl(P,i)).filter(Boolean):['اللقطات'];
-  if(k==='G6'&&ns==='film')return Object.keys(DL).filter(x=>!(P.g6||{})[x]).map(x=>DL[x]);return []};
+  if(k==='G6'&&ns==='film'&&video(ns,P))return Object.keys(DL).filter(x=>!(P.g6||{})[x]).map(x=>DL[x]);return []};
  const MED=/دواء|أدوية|ادوية|علاج|مرض|أمراض|جرعة|جرعات|أعراض|طبيب|دكتور|صيدل|مكمل غذائي|فيتامين|ضغط الدم|السكر[يى]|أسنان|حقن|مضاد حيوي|كريم طبي/;
  const medical=(ns,P)=>!!P.health||MED.test([text(ns,P),P.idea,P.topic,P.bOffer,P.bCat].map(c).join(' '));
- function run(ns,P){if(!T[ns]||!P||typeof P!=='object')return null;
-  const N=T[ns][1],S=A(P.shots),n=S.length,t=text(ns,P),vid=video(ns,P),media=P.start==='media',g={},L=[];let now=null;
-  const put=(k,s,act,title,why,x)=>{g[k]=s;if(!now&&(s==='no'||s==='old'))now=Object.assign({k,act,title,why},x||{})},st=k=>state(ns,P,k),okN=S.filter(s=>ok(P,s)).length;
-  const idea=c(P.idea)||c(P.topic)||c(P.logline)||c(P.goal)||c(P.title)&&ns==='song'||c(P.bName);
-  put('G0',idea||t||n||media?'ok':'no','idea',ns==='doc'?'اكتب موضوع الحلقة':'اكتب الفكرة، أو الصق '+N,'لسه مفيش فكرة ولا نص');
-  const s1=st('G1');
-  if(s1==='na')put('G1','na');
-  else if(!t)put('G1','no',media&&!n?'media':ns==='doc'&&!c(P.research)?'research':'write',media&&!n?'راجع المواد اللي رفعتها':n?N+' ناقص، وفيه لقطات موجودة':ns==='doc'&&!c(P.research)?'ابحث عن الموضوع ودقّق المصادر':'اكتب '+N,media&&!n?'العمل بدأ من مواد جاهزة':n?'اللقطات موجودة، بس مفيش نص تترجع له':'الفكرة موجودة، والنص لسه');
-  else put('G1',s1,'okText','راجع '+N+' واعتمده'+(s1==='old'?' تاني':''),s1==='old'?N+' اتغيّر بعد ما اعتمدته':N+' مكتوب بس لسه مسودة. الاعتماد قبل '+(vid?'التقسيم':'التنفيذ'));
-  const ready=media&&s1==='na'&&!n;/* مواد جاهزة من غير نص ولا لقطات: على المونتاج */
-  const s2=st('G2');if(!vid||ready)put('G2','na');else if(ns!=='film')put('G2',nCast(P)?'ok':'na');
-  else put('G2',s2,nCast(P)?'okCast':'cast',nCast(P)?'راجع الشخصيات والأماكن واعتمدها'+(s2==='old'?' تاني':''):'اختار الشخصيات والأماكن',s2==='old'?'الاختيار اتغيّر بعد الاعتماد':nCast(P)?'مختارين، بس لسه ما اعتمدتهمش':'أمر التقسيم بياخد شكلهم من المكتبة');
-  const s3=st('G3'),H=n?holes(P):[];
-  if(!vid||ready||s3==='na')put('G3','na');else if(!n)put('G3','no','split','قسّم '+N+' لقطات','النص جاهز، ولسه مفيش لقطات');
-  else put('G3',s3,'okPlan',H.length?'كمّل الخانات الناقصة في خطة اللقطات':'راجع خطة اللقطات واعتمدها'+(s3==='old'?' تاني':''),s3==='old'&&!H.length?'النص أو اللقطات اتغيّروا بعد الاعتماد':H.length?'ناقص في '+H.length+' لقطة: '+H.slice(0,2).join('، ')+(H.length>2?'…':''):(n===1?'لقطة واحدة':n===2?'لقطتين':n+(n<11?' لقطات':' لقطة'))+' للمراجعة قبل التوليد',{miss:H.length});
+ /* ---------- المهمة الجاية ----------
+    كل مرحلة يا: ok معتمدة | no ناقصة أو مستنية اعتمادك | old اتغيّرت | na مش مطلوبة، وسببها في r.
+    g.na من غير قرار منه = المطلوب مش محتاجها أو اللي بعدها موجود فعلًا. ده مش اعتماد: أول ما يكتب فيها حاجة بترجع للمراجعة.
+    المهمة = أول مهمة ممكن تتعمل دلوقتي حسب اللي عنده: لقطات جاهزة تبدأ بمراجعتها، وشخصيات جاهزة تبدأ بيها، ومش أول مرحلة فاضية. */
+ function run(ns,P){if(!P||typeof P!=='object')return null;if(X[ns])return X[ns](P);if(!T[ns])return null;
+  const N=T[ns][1],S=A(P.shots),n=S.length,t=text(ns,P),o=out(ns,P),vid=o==='video',plans=vid||o==='board',aud=o==='audio',quick=!!P.quick,g={},r={},K={},L=[],st=k=>state(ns,P,k),had=k=>!!gate(P,k);
+  const put=(k,s,act,title,why,x)=>{g[k]=s;if(s==='no'||s==='old')K[k]=Object.assign({k,act,title,why},x||{})},skip=(k,why)=>{g[k]='na';r[k]=why},okN=S.filter(s=>ok(P,s)).length,H=n?holes(P):[],cst=nCast(P);
+  const idea=c(P.idea)||c(P.topic)||c(P.logline)||c(P.goal)||c(P.title)&&ns==='song'||c(P.bName),s1=st('G1');
+  /* بدأ بمواد جاهزة (فيديو، صوت، صور) من غير نص ولا لقطات */
+  const prod=o==='text'||o==='board',raw=P.start==='media'&&!n&&!t&&!prod,ready=P.start==='media'&&s1==='na'&&!n&&!prod;
+  /* كل اللقطات متنفذة ومعتمدة: اللي قبلها ما يوقفش المونتاج. لو مفيش ملف فيديو مربوط بيها، لازم خطتها تكون كاملة */
+  const all=n>0&&okN===n&&(S.every(s=>c(s.okVid))||!H.length),NOB='المطلوب «'+OUT[o]+'» مش محتاجها';
+  const from=!t&&n?'shots':!t&&!idea&&cst&&!raw?'cast':'';
+  if(from==='cast')skip('G0','بدأت من الشخصيات والأماكن');
+  else put('G0',idea||t||n||P.start==='media'?'ok':'no','idea',ns==='doc'?'اكتب موضوع الحلقة':'اكتب الفكرة، أو الصق '+N,'لسه مفيش فكرة ولا نص');
+  if(s1==='na')skip('G1','قرارك: من غير '+N);
+  else if(raw)skip('G1','بدأت بمواد جاهزة');
+  else if(!t&&n&&o!=='text')skip('G1','اللقطات جاهزة، ف'+N+' مش شرط');
+  else if(!t){const rs=ns==='doc'&&!c(P.research)&&o!=='text';if(from==='cast')put('G1','no','write','اكتب ملخص المشاهد، أو '+N+' لو جاهز','الشخصيات والأماكن جاهزة، وناقص إيه اللي هيحصل');else put('G1','no',rs?'research':'write',rs?'ابحث عن الموضوع ودقّق المصادر':'اكتب '+N,'الفكرة موجودة، والنص لسه')}
+  else if(all&&!had('G1')&&o!=='text')skip('G1','اللقطات متنفذة ومعتمدة');
+  else put('G1',s1,'okText','راجع '+N+' واعتمده'+(s1==='old'?' تاني':''),s1==='old'?N+' اتغيّر بعد ما اعتمدته':N+' مكتوب بس لسه مسودة. الاعتماد قبل '+(plans?'التقسيم':o==='text'?'التسليم':'التنفيذ'));
+  const s2=st('G2');
+  if(!plans)skip('G2',NOB);else if(raw||ready)skip('G2','بدأت بمواد جاهزة');
+  else if(ns!=='film')cst?g.G2='ok':skip('G2','مفيش شخصيات مختارة من المكتبة');
+  else if(s2==='na')skip('G2','قرارك: من غير شخصيات ولا أماكن');
+  else if(!had('G2')&&all)skip('G2','اللقطات متنفذة ومعتمدة');
+  else if(!had('G2')&&quick)skip('G2','الطريق السريع');
+  else if(!cst&&!had('G2')&&n&&S.every(s=>c(s&&s.img)||c(s&&s.frame)))skip('G2','كل لقطة ليها صورتها المرجع');
+  else put('G2',s2,cst?'okCast':'cast',cst?'راجع الشخصيات والأماكن واعتمدها'+(s2==='old'?' تاني':''):'اختار الشخصيات والأماكن',s2==='old'?'الاختيار اتغيّر بعد الاعتماد':cst?'مختارين، بس لسه ما اعتمدتهمش':n?'اللقطات محتاجة مرجع ثابت لشكل الشخصية والمكان':'أمر التقسيم بياخد شكلهم من المكتبة');
+  const s3=st('G3'),mv=s3==='old'&&!H.length?moved(ns,P):null;
+  if(!plans)skip('G3',NOB);else if(raw||ready)skip('G3','بدأت بمواد جاهزة');else if(s3==='na')skip('G3','قرارك: من غير لقطات');
+  else if(!n)put('G3','no','split',t?'قسّم '+N+' لقطات':'اكتب اللقطات، أو الصق الستوري بورد الجاهز',t?'النص جاهز، ولسه مفيش لقطات':'لسه مفيش لقطات');
+  else if(all&&!had('G3')&&vid)skip('G3','اللقطات متنفذة ومعتمدة');
+  else{const few=mv&&mv.length&&mv.length<n;put('G3',s3,'okPlan',H.length?'كمّل الخانات الناقصة في خطة اللقطات':few?'راجع خطة لقطة '+mv.slice(0,3).map(i=>lbl(P,i)).join(' و')+(mv.length>3?'…':'')+' واعتمدها تاني':'راجع خطة اللقطات واعتمدها'+(s3==='old'?' تاني':''),few?'دي بس اللي اتغيّرت بعد الاعتماد. الباقي زي ما هو':s3==='old'&&!H.length?'النص أو اللقطات اتغيّروا بعد الاعتماد':H.length?'ناقص في '+H.length+' لقطة: '+H.slice(0,2).join('، ')+(H.length>2?'…':''):(n===1?'لقطة واحدة':n===2?'لقطتين':n+(n<11?' لقطات':' لقطة'))+' للمراجعة قبل التوليد',Object.assign({miss:H.length},few?{mv}:{}))}
   /* ناتج معتمد ومدخلاته اتغيّرت: الناتج بيفضل محفوظ، بس محتاج عينك تاني */
   const old=(k,i)=>put(k,'old','stale','راجع ناتج لقطة '+lbl(P,i)+' تاني','مدخلاتها اتغيّرت بعد ما اعتمدت الناتج (النص أو الشكل أو الصورة). النسخة القديمة محفوظة',{shot:i});
   const s4=st('G4'),ti=S.findIndex(s=>s&&s.test);
-  if(ns!=='film'||s3==='na'||ready)put('G4','na');else if(s4==='na')put('G4','na');else if(n&&!need(ns,P,'G4').length)put('G4','ok');
-  else if(ti>=0&&stale(P,S[ti]))old('G4',ti);
+  if(!vid)skip('G4',NOB);else if(ns!=='film')skip('G4','الاختبار للأفلام بس');else if(raw||ready)skip('G4','بدأت بمواد جاهزة');else if(s3==='na')skip('G4','من غير لقطات');else if(s4==='na')skip('G4','قرارك: من غير اختبار');
+  else if(n&&!need(ns,P,'G4').length)g.G4='ok';else if(ti>=0&&stale(P,S[ti]))old('G4',ti);else if(quick&&ti<0)skip('G4','الطريق السريع');
   else put('G4','no',ti<0?'test':'testRun',ti<0?'اختار أصعب لقطة وجرّبها الأول':'جرّب لقطة الاختبار '+lbl(P,ti),ti<0?'تجربة واحدة قبل ما تصرف على الباقي':'لسه مفيش محاولة ناجحة متسجلة',{shot:ti});
-  if(ready||s3==='na')put('G5','na');else if(!vid){const s5=st('G5'),w=ns==='ad'?({audio:'الصوت',post:'البوست',poster:'البوستر'}[P.kind]||'التصميم'):'الكليب';put('G5',s5,'make','نفّذ '+w+' واعتمده',s5==='old'?'النص اتغيّر بعد التنفيذ':'النص معتمد، والباقي التنفيذ')}
+  if(raw&&s1!=='na')put('G5','no','media',aud?'اسمع التسجيل اللي رفعته وراجعه':'راجع المواد اللي رفعتها','العمل بدأ من مواد جاهزة');
+  else if(o==='text'||o==='board')skip('G5',NOB);else if(vid&&(ready||s3==='na'))skip('G5',ready?'بدأت بمواد جاهزة':'من غير لقطات');
+  else if(!vid){const s5=st('G5'),w=ns==='ad'?({audio:'الصوت',post:'البوست',poster:'البوستر'}[P.kind]||'التصميم'):ns==='song'?aud?'الأغنية':'الكليب':'التسجيل الصوتي';put('G5',s5,'make',ready?'صلّح '+w+' واعتمده':'نفّذ '+w+' واعتمده',s5==='old'?'النص أو نوع المطلوب اتغيّر بعد التنفيذ. النسخة القديمة محفوظة':ready?'المادة جاهزة، وفاضل الإصلاح والاعتماد':'النص معتمد، والباقي التنفيذ')}
   else{const i=S.findIndex(s=>!ok(P,s));if(i>=0&&has(S[i]))old('G5',i);else put('G5',n&&i<0?'ok':'no','shot','نفّذ لقطة '+lbl(P,Math.max(0,i)),'معتمد '+okN+' من '+n+' لقطة',{shot:Math.max(0,i)})}
   const s6=st('G6'),any=Object.values(P.g6||{}).some(Boolean),mont=vid&&!any&&(s3!=='na'||ready);
-  put('G6',s6==='na'?'ok':s6,mont||vid&&s6==='old'?'cut':'final',s6==='old'?(vid?'حدّث المونتاج واعتمد التسليم تاني':'راجع التسليم واعتمده تاني'):mont?'اعمل المونتاج، وبعده التسليم':'راجع النسخة النهائية واعتمد التسليم',s6==='old'?'فيه حاجة اتغيّرت بعد التسليم':'التنفيذ خلص، وفاضل النسخة النهائية');
-  if(!now)now={k:'G6',act:'done',title:'العمل متسلّم ✓',why:CORE.pubStatus&&CORE.pubStatus(P)||'كل المراحل معتمدة'};
+  put('G6',s6,mont||vid&&s6==='old'?'cut':'final',s6==='old'?(vid?'حدّث المونتاج واعتمد التسليم تاني':'راجع التسليم واعتمده تاني'):mont?'اعمل المونتاج، وبعده التسليم':o==='text'?'راجع النسخة الأخيرة من '+N+' وسلّمها':o==='board'?'راجع الستوري بورد وسلّمه':'راجع النسخة النهائية واعتمد التسليم',s6==='old'?'النص أو المطلوب أو التنفيذ اتغيّر بعد التسليم':o==='text'||o==='board'?'المطلوب «'+OUT[o]+'»، وده آخر خطوة فيه':'التنفيذ خلص، وفاضل النسخة النهائية');
+  /* الترتيب بيقدّم اللي عنده، وعمره ما بيسقّط مرحلة: كل اللي ناقص لازم يخلص */
+  const now=[...new Set([...((from==='shots'&&plans||o==='board'&&!t&&!n&&s1==='na')?['G3','G2']:from==='cast'?['G2']:[]),...G.map(x=>x[0])])].map(k=>K[k]).find(Boolean)||{k:'G6',act:'done',title:'العمل متسلّم ✓',why:CORE.pubStatus&&CORE.pubStatus(P)||'كل المطلوب معتمد'};
   /* شغل قديم خلص قبل ما المحرك يتعمل: مراحل محتواها كامل ومستنية اعتمادك بس */
-  if(okN&&now.act!=='done'){if(t&&g.G1==='no')L.push('G1');if(ns==='film'&&g.G2==='no'&&nCast(P))L.push('G2');if(vid&&n&&!H.length&&g.G3==='no')L.push('G3')}
-  return Object.assign(now,{v:V,ns,g,n:+now.k[1]+1,name:(G.find(x=>x[0]===now.k)||[])[1],bulk:L,okN})}
+  if(okN&&now.act!=='done'){if(t&&g.G1==='no')L.push('G1');if(ns==='film'&&g.G2==='no'&&cst)L.push('G2');if(vid&&n&&!H.length&&g.G3==='no')L.push('G3')}
+  return fin(ns,P,now,g,r,{bulk:L,okN,out:o})}
+ /* d = حالة كل مرحلة بالكلام: ناقص إيه بالظبط، ولا موجود ومستني اعتمادك */
+ const fin=(ns,P,now,g,r,x)=>{const d={};for(const [k] of G)if(g[k]==='no'){const q=need(ns,P,k);d[k]=T[ns]&&k>'G0'&&k<'G4'&&!q.length?'موجودة، ومستنية اعتمادك':q.length&&k!=='G6'&&k!=='G4'?'ناقص: '+q.slice(0,2).join('، ')+(q.length>2?' و'+(q.length-2)+' كمان':''):''}
+  return Object.assign(now,{v:V,ns,g,r,d,n:+now.k[1]+1,name:(G.find(x=>x[0]===now.k)||[])[1]},x)};
+ /* قسمين من غير السبع مراحل: بيقولوا الخطوة الجاية الحقيقية من بياناتهم */
+ const X={montage(P){const g={G0:'na',G1:'na',G2:'na',G3:'na',G4:'na'},r={},m=A(P.media).length,cut=P.edl&&A(P.edl.clips).length;for(const k in g)r[k]='المونتاج بيبدأ من المواد الجاهزة';g.G5=m?'ok':'no';const s=gate(P,'G6')?state('montage',P,'G6'):'no';g.G6=s;
+   return fin('montage',P,!m?{k:'G5',act:'media',title:'ارفع اللقطات أو الصوت',why:'المونتاج محتاج مواد يشتغل عليها'}:!cut?{k:'G6',act:'cut',title:'اكتب طلبك وخلّي الفريق يرتّب المونتاج',why:m+' ملف جاهز، ولسه مفيش ترتيب'}:s==='ok'?{k:'G6',act:'done',title:'المونتاج متسلّم ✓',why:'النسخة النهائية معتمدة'}:{k:'G6',act:'final',title:'شغّل المونتاج وصدّر النسخة النهائية',why:cut+' لقطة مترتبة'},g,r,{bulk:[],okN:0,out:'cut'})},
+  content(P){const g={G1:'na',G2:'na',G3:'na',G4:'na'},r={},L=A(P.slides).filter(x=>x&&(c(x.text)||c(x.img))),dn=L.filter(x=>x.done||x.fin).length,any=c(P.idea)||c(P.cTopic)||c(P.fourOut)||L.length||A(P.plan).length,i=L.findIndex(x=>!(x.done||x.fin));for(const k in g)r[k]='المحتوى السريع مش محتاجها';g.G0=any?'ok':'no';
+   const pl=A(P.plan).filter(Boolean),left=pl.filter(x=>!x.done).length,made=L.length?i<0:pl.length?!left:false;g.G5=made?'ok':'no';g.G6=made?'ok':'no';
+   return fin('content',P,!any?{k:'G0',act:'idea',title:'اكتب الفكرة أو هات أفكار للمجال',why:'لسه مفيش فكرة'}:L.length&&i>=0?{k:'G5',act:'make',title:'خلّص سلايد '+(i+1)+' في الكاروسيل',why:'جاهز '+dn+' من '+L.length}:!made&&pl.length?{k:'G5',act:'make',title:'انشر البوست الجاي في الخطة',why:'فاضل '+left+' من '+pl.length}:!made?{k:'G5',act:'make',title:'حوّل الفكرة لبوست أو كاروسيل أو ريل',why:'الفكرة موجودة'}:{k:'G6',act:'done',title:'المحتوى خلص ✓',why:L.length?L.length+' سلايد جاهزين':'الخطة كلها اتنشرت'},g,r,{bulk:[],okN:0,out:'post'})}};
  const href=(ns,w)=>ns+'.html'+(w?'?resume='+encodeURIComponent(w):'');
- return {V,G,T,eval:(ns,P)=>{try{return run(ns,P)}catch(e){CORE.log&&CORE.log('flow '+ns,e);return null}},state,key,holes,gaps,need,lbl,medical,video,ok,passed,stale,stamp,refs,nCast,
+ return {V,G,T,OUT,OUTS,out,base,moved,must,adopt,eval:(ns,P)=>{try{return run(ns,P)}catch(e){CORE.log&&CORE.log('flow '+ns,e);return null}},state,key,holes,gaps,need,lbl,medical,video,ok,passed,stale,stamp,refs,nCast,
   /* شفت الناتج القديم ولسه صالح */keep(P,i){const s=P.shots[i],t=Date.now();if(has(s)){s.ap=Object.assign(mk(P,s),{d:s.done?1:0,f:c(s.okVid),t})}if(good(s).length)s.tp=Object.assign(mk(P,s),{m:s.tp?s.tp.m:0,t});if(P.gates&&P.gates.G6&&P.g6){P.g6.play=0;P.g6.pack=0}},
   /* محتاجة تنفيذ تاني: العلامة بس بتتشال، والملفات والمحاولات زي ما هي */redo(P,i){const s=P.shots[i];if(c(s.okVid))s.prevVid=s.okVid;delete s.okVid;s.done=false;stamp(P)},
   /* الاعتماد: بيتسجل ببصمة المحتوى الحالي. بيرجّع null لو فيه إلزامي ناقص، أو تسليم قبل ما اللي قبله يخلص */
-  sign(ns,P,k,x){stamp(P,1);if(!(x&&x.na)){if(need(ns,P,k).length)return null;if(k==='G6'&&(run(ns,P)||{}).k!=='G6')return null}(P.gates&&typeof P.gates==='object'?P.gates:(P.gates={}))[k]=Object.assign({d:new Date().toISOString().slice(0,10),v:key(ns,P,k)},x||{});return P.gates[k]},
+  sign(ns,P,k,x){stamp(P,1);if(!T[ns])return null;if(x&&x.na){if(must(ns,P,k))return null}else{if(need(ns,P,k).length)return null;/* التسليم: كل مرحلة منطبقة لازم تكون معتمدة أو مش مطلوبة بسبب */if(k==='G6'){const f=run(ns,P);if(!f||G.some(([q])=>q<'G6'&&f.g[q]!=='ok'&&f.g[q]!=='na'))return null}}(P.gates&&typeof P.gates==='object'?P.gates:(P.gates={}))[k]=Object.assign({d:new Date().toISOString().slice(0,10),v:key(ns,P,k),ri:CORE.uid('')},k==='G5'&&!(x&&x.na)?{t:Date.now()}:k==='G3'&&!(x&&x.na)?{b:pbase(ns,P),m:Object.fromEntries(A(P.shots).map((s,i)=>[pid(s,i),plan(s||{})]))}:{},x||{});if(KV[k]&&!P.gates[k].na){P.gates[k].kv=kv(ns,P,k);if(k==='G5'){const q=castLook(ns,P);if(q)P.ra=P.gates[k].ra=q}}return P.gates[k]},
   /* العمل المفتوح في قسم، أو آخر عمل اشتغلت عليه في الأقسام الأربعة */
   async open(n){let o=null;for(const k of n?[n]:Object.keys(T)){if(!T[k])continue;const K='hs_'+k;let P=null;try{P=JSON.parse((await CORE.restoreBig(K))||localStorage.getItem(K)||'null')}catch(e){}if(!P||!CORE.hasWork(P)&&!c(P.wname))continue;
    let ts=CORE.lsTs(K)||0;try{const r=await CORE.idb.get(K);ts=Math.max(ts,r&&r.ts||0)}catch(e){}if(!o||ts>o.ts)o={ns:k,P,ts}}if(o){o.f=CORE.flow.eval(o.ns,o.P);o.href=href(o.ns,o.P.wid)}return o},
@@ -285,7 +356,7 @@ CORE.flow=(function(){
    hs_work_<القسم>_<الرقم> = العمل كامل (بيدخل النسخة الاحتياطية)، وhs_wm_... = ملخص صغير للقايمة */
 CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_'+w,RX=/^hs_work_([a-z0-9]+)_(.+)$/,gen=()=>localStorage.getItem('hs_restored')||'0',O=ns=>'hs_oldw_'+ns,mem={},pj=async k=>{try{return JSON.parse(((await CORE.idb.get(k))||{}).raw||'null')}catch(e){return null}};let seeding=null;
  /* نتيجة محرك الخطوات من العمل الكامل، لأن الملخص مقصوص */const FL=(ns,P)=>CORE.flow.eval(ns,P)||{v:CORE.flow.V};
- const slim=(ns,P)=>{const o={},n=v=>Array.isArray(v)?v.length:0;for(const k of ['wid','wname','title','bName','topic','idea','script','lyrics','brief','kind','start','fromWork'])if(P[k]!=null)o[k]=typeof P[k]==='string'?P[k].slice(0,300):P[k];if(n(P.shots))o.shots=P.shots.map(s=>({done:!!(s&&s.done),okVid:!!(s&&s.okVid)}));if(n(P.media))o.media=Array(P.media.length).fill(0);if(P.edl)o.edl={clips:Array(n(P.edl.clips)).fill(0)};if(n(P.plan))o.plan=Array(P.plan.length).fill(0);o.flow=FL(ns,P);return o};
+ const slim=(ns,P)=>{const o={},n=v=>Array.isArray(v)?v.length:0;for(const k of ['wid','wname','title','bName','topic','idea','script','lyrics','brief','kind','start','fromWork','step','focus'])if(P[k]!=null)o[k]=typeof P[k]==='string'?P[k].slice(0,300):P[k];if(n(P.shots))o.shots=P.shots.map(s=>({done:!!(s&&s.done),okVid:!!(s&&s.okVid),...(s&&s.half?{half:s.half}:{})}));if(n(P.media))o.media=Array(P.media.length).fill(0);if(P.edl)o.edl={clips:Array(n(P.edl.clips)).fill(0)};if(n(P.plan))o.plan=Array(P.plan.length).fill(0);o.flow=FL(ns,P);return o};
  const meta=(ns,P,ts)=>({ts,gen:gen(),m:slim(ns,P),sig:CORE.workSig(P)});
  const read=async(ns,w)=>{const k=K(ns,w),r=await CORE.idb.get(k);let l=null;try{l=localStorage.getItem(k)}catch(e){}const t=CORE.lsTs(k);if(l&&!(r&&r.raw&&r.ts>=t))return{ts:t,raw:l,ls:1};return r&&typeof r.raw==='string'?r:null};
  const W={seen:new Map(),
@@ -358,7 +429,7 @@ CORE.histStore=function(H){let L=[],imgs={},ready=false,wait=Promise.resolve();
 /* رقم العمل: بيتعمل مرة واحدة، والاسم للعرض بس */
 CORE.uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 CORE.store=function(ns,def){const K='hs_'+ns,H='hs_hist_'+ns;let P;try{P=Object.assign({},def,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){P=Object.assign({},def)}
- let base;const FS=l=>{try{if(l)base=CORE.ver.q(P);if(CORE.flow&&CORE.flow.T[ns])CORE.flow.stamp(P,l)}catch(e){CORE.log('stamp '+ns,e)}};FS(1);
+ let base;const FS=l=>{try{if(l)base=CORE.ver.q(P);if(CORE.flow&&CORE.flow.T[ns]){if(l)CORE.flow.adopt(ns,P);CORE.flow.stamp(P,l)}}catch(e){CORE.log('stamp '+ns,e)}};FS(1);
  const HS=CORE.histStore(H);let last='';const slot=async()=>{try{return JSON.parse((await CORE.restoreBig(K))||localStorage.getItem(K)||'null')}catch(e){return null}};
  const show=()=>window.dispatchEvent(new CustomEvent('hs-store',{detail:ns}));
  const take=o=>{const old=P;P=Object.assign({},def,o);['step','focus','view','grid'].forEach(k=>{if(k in old)P[k]=old[k]});if(P.focus!=null&&!(P.shots||[])[P.focus])P.focus=null;FS(1);CORE.persist(K,JSON.stringify(P),0,P);show()};

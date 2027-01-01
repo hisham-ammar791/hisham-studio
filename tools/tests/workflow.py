@@ -51,7 +51,7 @@ async def main():
     await go(p,'film.html');await p.click('#nav [data-i="0"]');await p.wait_for_timeout(200);await p.evaluate("()=>{const e=document.querySelector('[data-f=script]');e.value+=' وبعدين مشي.';e.dispatchEvent(new Event('input',{bubbles:true}))}");await p.wait_for_timeout(900)
     t=await p.inner_text('#flBox .y');o=await says(p);ok('تعديل السيناريو بيرجّعه «محتاج مراجعة» في كل الصفحات',same(o,'واعتمده تاني') and 'اتغيّر' in t,[o,t])
     # 5) المحرك
-    e=await ev(p,F(shots=SH(4,2)));ok('لقطات من غير سيناريو: ما اجتازش G1',e[0]=='G1' and e[1]=='write',e)
+    e=await ev(p,F(shots=SH(4,2)));ok('لقطات من غير سيناريو: مراجعة اللقطات على طول، والسيناريو مش شرط (ومش متسجل إنه معتمد)',e[:2]==['G3','okPlan'] and e[2]['G1']=='na' and not e[2]['G1']=='ok',e)
     A={'G1':{'d':'x'},'G2':{'na':1}}
     e=await ev(p,F(script='نص',shots=SH(4),gates=A));ok('اللقطات محتاجة اعتماد الخطة قبل الاختبار',e[:2]==['G3','okPlan'],e)
     A2=dict(A,G3={'d':'x'});e=await ev(p,F(script='نص',shots=SH(4),gates=A2));ok('بعد الخطة: لقطة الاختبار',e[:2]==['G4','test'],e)

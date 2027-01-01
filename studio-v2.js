@@ -225,7 +225,7 @@
   const flowOf = (ns, P) => (P.flow && P.flow.v ? (P.flow.k ? P.flow : null) : root.CORE.flow.eval(ns, P));
   const make = (ns, P, src, t) => {
     const f = facts(ns, P), flow = flowOf(ns, P);
-    return { flow, ns, wid: str(P.wid), name: getTitle(ns, P, ''), src, t: +t || 0, f, next: flow ? flow.title : 'افتح العمل للمراجعة', line: (str(P.script || P.lyrics || P.idea || P.topic).split('\n').find(x => x.trim()) || '').trim().slice(0, 70), files: 0, from: str(P.fromWork) };
+    return { flow, ns, wid: str(P.wid), name: getTitle(ns, P, ''), src, t: +t || 0, f, next: flow ? flow.title : 'افتح العمل للمراجعة', line: (str(P.script || P.lyrics || P.idea || P.topic).split('\n').find(x => x.trim()) || '').trim().slice(0, 70), files: 0, from: str(P.fromWork), at: P.step === 2 && P.focus != null ? +P.focus : null, atN: P.step === 2 && P.focus != null ? root.CORE.flow.lbl(P, +P.focus) : '' };
   };
 
   const Works = {
@@ -290,8 +290,15 @@
       if (w.files) k.push(w.files + ' ملف');
       const only = w.src === 'media' && !w.drive;
       return `<article class="wk2" data-wid="${E(w.wid)}" data-src="${w.src}"><div class="wh"><span class="wi">${st.icon}</span><div class="wt"><b>${E(w.name || 'بدون اسم')}</b><span>${E(st.name)}${tw && w.wid ? ` • رقم <bdi>${E(w.wid.slice(-4))}</bdi>` : ''}${w.noid ? ' • نسخة قديمة من غير رقم' : ''}${k.length ? ' • ' + k.join(' • ') : ''}</span></div></div>
-${tw && w.line ? `<div class="wl">«${E(w.line)}»</div>` : ''}<div class="wn">${w.flow && !only && w.src !== 'drive' && w.src !== 'media' ? `<span class="wg">${E(root.CORE.flow.label(w.flow))}</span> ` : ''}${only ? 'النص الكامل مش على الجهاز ده' : 'التالي: ' + E(w.next)}</div><div class="ws ${c}">${s}${w.t ? ' • ' + new Date(w.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : ''}</div>
+${tw && w.line ? `<div class="wl">«${E(w.line)}»</div>` : ''}${Works.stop(w) ? `<div class="ws">📍 وقفت عند: ${E(Works.stop(w))}</div>` : ''}<div class="wn">${w.flow && !only && w.src !== 'drive' && w.src !== 'media' ? `<span class="wg">${E(root.CORE.flow.label(w.flow))}</span> ` : ''}${only ? 'النص الكامل مش على الجهاز ده' : 'التالي: ' + E(w.next)}</div><div class="ws ${c}">${s}${w.t ? ' • ' + new Date(w.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : ''}</div>
 <div class="wa"><a class="p" href="${E(Works.href(w))}">${only ? '📁 ملفاته' : w.src === 'drive' || w.src === 'media' ? '☁️ افتح' : '▶️ استكمل'}</a>${w.files && !only ? `<a href="files.html?w=${encodeURIComponent(w.wid)}">📁 ملفاته</a>` : ''}${w.newer && w.drive ? `<a href="${w.ns}.html?open=${encodeURIComponent(w.drive)}">☁️ نسخة Drive</a>` : ''}${(w.montages || []).map((m, i, A) => `<a data-mont="${E(m.wid)}" href="${m.wid ? 'montage.html?resume=' + encodeURIComponent(m.wid) + '&of=' + encodeURIComponent(w.wid) : 'montage.html'}">🎞️ مونتاجه${A.length > 1 ? ' <bdi>' + E(m.wid.slice(-4)) + '</bdi>' : ''}</a>`).join('')}</div>${del && w.src === 'saved' ? `<button type="button" class="wx" data-wdel="${E(w.wid)}">🗑️ شيله من الجهاز</button>` : ''}${w.miss ? `<div class="ws warn">📁 ناقص ${w.miss.length} ملف مش على الجهاز ده: ${E(w.miss.slice(0, 3).join('، '))}${w.miss.length > 3 ? '…' : ''}</div>` : ''}${del && w.olds ? `<details class="ov"${w.olds.length < 4 ? ' open' : ''}><summary>🕘 ${w.olds.length === 1 ? 'نسخة قديمة مختلفة' : w.olds.length + ' نسخ قديمة مختلفة'} بنفس الاسم. ممكن تلاقي فيها عمل تاني</summary>${w.olds.map(o => `<div class="or" data-wid="${E(o.wid)}"><div>${new Date(o.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })}${o.f.shots ? ' • ' + o.f.shots + ' لقطة' : ''}${o.line ? `<br>«${E(o.line)}»` : ''}${o.tail ? `<br>آخرها: «${E(o.tail)}»` : ''}</div><a href="${E(Works.href(o))}">افتحها</a></div>`).join('')}</details>` : ''}</article>`;
+    },
+    /* «إنت وقفت هنا»: آخر مكان كان مفتوح في العمل، ومن غيره آخر مرحلة اعتمدها */
+    stop(w) {
+      const f = w.flow, F = root.CORE.flow; if (!f || w.src === 'drive' || w.src === 'media') return '';
+      if (w.at != null && w.f.shots > w.at) return 'لقطة ' + w.atN;
+      const k = F.T[w.ns] && f.g ? F.G.map(x => x[0]).filter(k => k !== 'G0' && f.g[k] === 'ok').pop() : '';
+      return k ? 'خلصت ' + (k === 'G1' ? F.T[w.ns][1] : (F.G.find(x => x[0] === k) || [])[1]) : '';
     },
     async drive() {
       const C = root.CORE, all = await Promise.all(STUDIOS.map(s => C.gdList(s.ns).then(l => l.map(x => Object.assign(x, { ns: s.ns })))));
