@@ -2263,16 +2263,16 @@ C.blSpec=function(P,s){let o=null;try{o=JSON.parse(s.dolls.state)}catch(e){}if(!
  return {spec,move:o.move,notes:[...new Set(notes)]}};
 /* ---------- الخروج لأداة والرجوع لنفس العمل ونفس اللقطة ----------
    كل رحلة بتشيل رقم العمل ورقم اللقطة الثابتين (wid/sid)، مش ترتيب اللقطة. والرجوع بيفتح العمل نفسه بـ?resume وبعدها يقف على اللقطة بـ?lq */
-/* العمل اتحفظ فعلًا؟ الحفظ الكبير بياخد لحظة، فبنستناه */
-C.saved=async()=>{for(let n=0;n<12;n++){try{if(await PG().st.stored())return true}catch(e){C.log('saved',e)}await new Promise(x=>setTimeout(x,250))}return false};
+/* اللي يهمنا اتحفظ فعلًا؟ has بتقول إن البيانات المطلوبة في العمل المفتوح، وبتتسأل قبل التأكيد وبعده: لو العمل اتبدّل في النص، ده مش تأكيد */
+C.saved=async has=>{for(let n=0;n<12;n++){if(!has())return false;try{if(await PG().st.stored()&&has())return true}catch(e){C.log('saved',e)}await new Promise(x=>setTimeout(x,250))}return false};
 C.hash=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
-/* بصمة الوضعية: محتواها، مش وقتها */
-C.dollSig=d=>d?C.hash(JSON.stringify([d.poseA||'',d.poseB||'',d.mot||'',d.state||''])):'';
+/* بصمة الوضعية: كل محتواها (الصور والفيديو المرجع والاختيارات)، من غير وقتها */
+C.dollSig=d=>d?C.hash(JSON.stringify(Object.keys(d).filter(k=>d[k]&&!['t','at','vidOff'].includes(k)).sort().map(k=>[k,d[k]]))):'';
 /* نتايج اللوحة اللي لسه ما اتسلّمتش: كل واحدة بمفتاح لوحدها، من غير حد أقصى ومن غير ما واحدة تكتب فوق التانية */
 C.dirw={id:q=>'dirw:'+q.wid+':'+q.sid+':'+q.t,add:async q=>await C.idb.set(C.dirw.id(q),q)!==false,del:q=>C.idb.del(C.dirw.id(q)),
  all:async()=>{const L=[];for(const k of await C.idb.keys()||[])if(/^dirw:/.test(k)){const v=await C.idb.get(k);if(v&&v.wid)L.push(v)}return L.sort((a,b)=>a.t-b.t)}};
 C.shotIds=async function(P,i){const s=(P.shots||[])[i];if(!s)return null;try{if(window.WF&&WF.capture)await WF.capture()}catch(e){C.log('shotIds',e)}
- if(!P.wid)P.wid=C.uid('w');const L=P.shots,at=L.indexOf(s);if(at<0)return null;if(!s.sid||L.findIndex(x=>x.sid===s.sid)!==at)s.sid=C.uid('s');sv();if(!await C.saved()){C.toast('⚠️ العمل ما اتحفظش على الجهاز، فما خرجناش عشان النتيجة ما تضيعش. فضّي مساحة وجرّب تاني',7000);return null}return {ns:PG().ns||'',wid:P.wid,sid:s.sid}};
+ if(!P.wid)P.wid=C.uid('w');const L=P.shots,at=L.indexOf(s);if(at<0)return null;if(!s.sid||L.findIndex(x=>x.sid===s.sid)!==at)s.sid=C.uid('s');const wid=P.wid,sid=s.sid;sv();if(!await C.saved(()=>C.shotAt({wid,sid})>=0)){C.toast('⚠️ العمل ما اتحفظش على الجهاز، فما خرجناش عشان النتيجة ما تضيعش. فضّي مساحة وجرّب تاني',7000);return null}return {ns:PG().ns||'',wid,sid}};
 C.shotBack=k=>(location.pathname.split('/').pop()||'index.html')+'?resume='+encodeURIComponent(k.wid)+'&lq='+encodeURIComponent(k.sid);
 C.shotAt=k=>{const P=gP();return P&&P.shots&&P.wid===k.wid?P.shots.findIndex(x=>x.sid===k.sid):-1};
 /* كود قصير للقطة في اسم ملف Blender: يفضل صح لو الترتيب اتغيّر */
@@ -2316,7 +2316,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)retu
   const d=await vidDur(f);if(d<0){C.toast('⚠️ الفيديو ده ما اتقراش');return}const mxr=C.target().v==='sd25'?30:15;if(d>mxr+.2){C.toast('⚠️ الفيديو '+Math.round(d)+' ثانية. أقصى طول مرجع هنا '+mxr+' ثانية',4500);return}
   const id='m'+Date.now().toString(36),ok=await C.idb.set('mref:'+id,{blob:new Blob([await f.arrayBuffer()],{type:f.type||'video/mp4'}),type:f.type||'video/mp4',t:Date.now()});if(!ok){C.toast('⚠️ المساحة مش مكفية، الفيديو ما اتحفظش',4000);return}
   const at=C.shotAt(key),Q=gP(),s=at>=0?Q.shots[at]:null;if(!s){C.idb.del&&C.idb.del('mref:'+id);C.toast('⚠️ العمل أو اللقطة اتغيّروا وإنت بترفع، فما حطيناش الفيديو. ارفعه تاني',5000);return}
-  s.bvid={id,dur:Math.round(d*10)/10||'؟',txt:blTxt(Q,s),at:{cam:s.cam||'',dmove:s.dmove||''}};delete s.vidOff;sv();rr();if(!await C.saved()){C.toast('⚠️ الفيديو اتحط بس العمل ما اتحفظش. فضّي مساحة وعدّل أي حاجة عشان يتحفظ تاني',7000);return}C.toast('📥 اتحط فيديو Blender في لقطة '+nm(at)+' ✓'+(C.mrefOn(s)?'':' علّم على المربع لو شغال على Seedance'),4000)}});
+  s.bvid={id,dur:Math.round(d*10)/10||'؟',txt:blTxt(Q,s),at:{cam:s.cam||'',dmove:s.dmove||''}};delete s.vidOff;sv();rr();if(!await C.saved(()=>{const k=C.shotAt(key);return k>=0&&(gP().shots[k].bvid||{}).id===id})){C.toast('⚠️ الفيديو اتحط بس العمل ما اتحفظش. فضّي مساحة وعدّل أي حاجة عشان يتحفظ تاني',7000);return}C.toast('📥 اتحط فيديو Blender في لقطة '+nm(at)+' ✓'+(C.mrefOn(s)?'':' علّم على المربع لو شغال على Seedance'),4000)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-blc],[data-blx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
  if(b.dataset.blx!==undefined){if(!confirm('تشيل فيديو Blender من اللقطة؟'))return;delete P.shots[+b.dataset.blx].bvid;sv();rr();return}
  const i=+b.dataset.blc;C.shotIds(P,i).then(k=>{const j=k?C.shotAt(k):-1;if(j>=0)C.sendAny(C.blCmd(gP(),j))})});
@@ -2368,31 +2368,37 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-doll
    العمل مش مفتوح أو اللقطة اتمسحت؟ النتيجة بتفضل محفوظة (CORE.dirw) ومش بتتحط في مكان تاني لوحدها */
 (function(){const RK='hs_dir_return',W=C.dirw,here=location.pathname.split('/').pop()||'index.html';let wait=[],busy=false;const SK=new Set();
  const nmS=i=>window.__slbl?window.__slbl(i):i+1,load=async()=>{wait=await W.all()},
-  unLS=r=>{try{const q=JSON.parse(localStorage.getItem(RK)||'null');if(q&&q.t===r.t&&q.sid===r.sid)localStorage.removeItem(RK)}catch(x){}},
+  /* هي هي؟ القديمة (old) مالهاش رقم ولا وقت، فبمحتواها */
+  isR=(q,r)=>r.old?!q.sid&&q.i===r.i&&(q.poseA||'')===(r.poseA||''):q.t===r.t&&(q.sid||'')===(r.sid||''),
+  unLS=r=>{try{const q=JSON.parse(localStorage.getItem(RK)||'null');if(q&&isR(q,r))localStorage.removeItem(RK)}catch(x){}},
   drop=async r=>{unLS(r);if(r.sid){await W.del(r);await load()}},
+  inLS=r=>{try{const q=JSON.parse(localStorage.getItem(RK)||'null');return !!q&&isR(q,r)}catch(x){return false}},
+  /* لسه ما اتسلّمتش ولا اتمسحت من تاب تاني؟ السؤال للمخزن، مش للذاكرة */
+  alive=async r=>inLS(r)||!!await C.idb.get(W.id(r)),
   /* محفوظة في المخزن؟ ساعتها بس بتتشال من مكانها المؤقت */
-  hold=async(r,mute)=>{if(mute)SK.add(W.id(r));if(!await W.add(r)){C.toast('⚠️ المساحة مليانة. الوضعية لسه في مكانها المؤقت، فضّي مساحة قبل ما تفتح اللوحة تاني',9000);return false}unLS(r);await load();return true};
+  hold=async(r,mute)=>{if(mute)SK.add(W.id(r));if(!await alive(r)){await load();return true}if(!await W.add(r)){C.toast('⚠️ المساحة مليانة. الوضعية لسه في مكانها المؤقت، فضّي مساحة قبل ما تفتح اللوحة تاني',9000);return false}unLS(r);await load();return true};
  const find=r=>{const k=r.sid?C.shotAt(r):r.i;return k>=0?(gP().shots||[])[k]:null};
  /* src: النتيجة الأصلية اللي تتشال من الانتظار بعد الحفظ */
- const put=(r,src)=>{const s=find(r);if(!s)return false;src=src||r;
+ const put=(r,src)=>{const s=find(r),w0=gP().wid;if(!s)return false;src=src||r;
   s.dolls={a:r.a||'',b:r.b||'',poseA:r.poseA||'',poseB:r.poseB||'',mot:r.mot||'',mvEn:r.mvEn||'',state:r.state||null,vid:r.vid||null,vidOff:s.dolls&&s.dolls.vidOff,t:r.t||Date.now()/* وقت عملها في اللوحة، مش وقت وصولها */};if(r.b&&!s.fm)s.fm='end';
   const i=gP().shots.indexOf(s),df=Object.entries(r.diff||{}).filter(([k,v])=>s[k]!==v),end=async msg=>{const q=find(r);if(q&&q.dolls)q.dolls.at={cam:q.cam||'',dlens:q.dlens||'',light:q.light||'',dmove:q.dmove||''};sv();const k=r.sid?C.shotAt(r):r.i;if(k>=0)C.showShot(k);else rr();
    /* ما بنمسحش المستني وما بنقولش «اتحطت» غير لما العمل يتحفظ فعلًا */
-   if(await C.saved()){await drop(src);C.toast(msg,3500)}else{const h=src.sid?await hold(src,1):true;if(h)C.toast('⚠️ الوضعية اتحطت بس العمل ما اتحفظش. نسخة منها محفوظة، فضّي مساحة وافتح العمل تاني',8000)}busy=false};
+   const t=s.dolls.t;if(await C.saved(()=>{const z=find(r);return !!z&&!!z.dolls&&z.dolls.t===t&&gP().wid===w0})){await drop(src);C.toast(msg,3500)}else{const h=src.sid?await hold(src,1):true;if(h)C.toast(gP().wid!==w0?'⚠️ العمل اتبدّل قبل ما نتأكد إن الوضعية اتحفظت. نسخة منها محفوظة لعملها':'⚠️ الوضعية اتحطت بس العمل ما اتحفظش. نسخة منها محفوظة، فضّي مساحة وافتح العمل تاني',8000)}busy=false};
   if(!df.length){end('🎬 اتحطت وضعية الدمى في لقطة '+nmS(i)+' ✓');return true}
   sv();rr();dirAsk(s,i,df,end,()=>find(r));return true};
  const later=async r=>{await hold(r,1);busy=false};
  /* اللقطة اتمسحت: هو اللي يختار */
- const lost=async r=>{const P=gP();for(let i=0;i<(P.shots||[]).length;i++)if(!P.shots[i].sid)await C.shotIds(P,i);const a=await C.askBtn('<b>🎬 اللقطة اللي رتّبتها اتمسحت من العمل</b><div class="m">كانت لقطة '+esc(r.lbl||String(r.i+1))+(r.desc?': '+esc(String(r.desc).slice(0,120)):'')+'. الوضعية محفوظة.</div>'+((P.shots||[]).length?'<label class="l">تحطها في لقطة تانية؟</label><select style="width:100%"><option value="">— اختار اللقطة</option>'+P.shots.map((s,i)=>'<option value="'+esc(s.sid||'')+'">لقطة '+nmS(i)+': '+esc(String(s.desc||'').slice(0,50))+(s.dolls?' (فيها وضعية)':'')+'</option>').join('')+'</select>':''),[['put','✓ حطها في اللي اخترتها','g'],['later','سيبها لبعدين'],['del','امسح الوضعية','r']]);
+ const lost=async r=>{const P=gP();for(let i=0;i<(P.shots||[]).length;i++)if(!P.shots[i].sid)await C.shotIds(P,i);const a=await C.askBtn((r.old?'<b>🎬 فيه وضعية قديمة ما اتسلّمتش</b>':'<b>🎬 اللقطة اللي رتّبتها اتمسحت من العمل</b>')+'<div class="m">كانت لقطة '+esc(r.lbl||String(r.i+1))+(r.desc?': '+esc(String(r.desc).slice(0,120)):'')+'. الوضعية محفوظة.</div>'+((P.shots||[]).length?'<label class="l">تحطها في لقطة تانية؟</label><select style="width:100%"><option value="">— اختار اللقطة</option>'+P.shots.map((s,i)=>'<option value="'+esc(s.sid||'')+'">لقطة '+nmS(i)+': '+esc(String(s.desc||'').slice(0,50))+(s.dolls?' (فيها وضعية)':'')+'</option>').join('')+'</select>':''),[['put','✓ حطها في اللي اخترتها','g'],['later','سيبها لبعدين'],['del','امسح الوضعية','r']]);
+  if(!await alive(r)){await load();busy=false;if(a.k)C.toast('الوضعية دي اتسلّمت أو اتمسحت من تاب تاني',4000);return}
   if(a.k==='put'&&a.v){const q=Object.assign({},r,{sid:a.v,diff:{},base:''});/* بالمعرف: الترتيب ممكن يتغيّر والسؤال مفتوح */if(C.shotAt(q)>=0)return use(q,r);C.toast('⚠️ العمل اتبدّل أو اللقطة اتمسحت، فما حطيناش حاجة. الوضعية محفوظة',5000)}
   else if(a.k==='put')C.toast('اختار اللقطة الأول. الوضعية محفوظة وهسألك تاني',4500);
   if(a.k==='del'){await drop(r);C.toast('اتمسحت الوضعية');busy=false;return}
   return later(r)};
  /* بيقارن وضعية اللقطة دلوقتي باللي خرج بيها (base). اتغيّرت وهو في اللوحة؟ بيسأل */
- const use=async(r,src)=>{busy=true;src=src||r;const i=C.shotAt(r);if(i<0)return src===r?lost(r):later(src);const s=gP().shots[i],d=s.dolls,own=d&&d.t===r.t&&src===r;
-  if(own&&!Object.entries(r.diff||{}).some(([k,v])=>s[k]!==v)){if(await C.saved())await drop(r);else SK.add(W.id(r));busy=false;return}
-  if(d&&!own&&(r.base!==undefined?C.dollSig(d)!==r.base:d.t>r.t)){const a=await C.askBtn('<b>🎬 لقطة '+nmS(i)+' فيها وضعية تانية</b><div class="m">'+(src===r?'اتغيّرت وإنت في لوحة الإخراج.':'إنت اخترتها مكان اللقطة اللي اتمسحت.')+' تسيب أنهي؟</div>',[['keep',src===r?'سيب اللي في اللقطة، وامسح الراجعة':'سيب اللي في اللقطة','g'],['old','حط الراجعة مكانها'],['','لبعدين']]);
-   if(a.k==='keep'&&src===r){await drop(r);busy=false;return}if(a.k!=='old')return later(src);
+ const use=async(r,src)=>{busy=true;src=src||r;if(!await alive(src)){await load();busy=false;return}const i=C.shotAt(r);if(i<0)return src===r?lost(r):later(src);const s=gP().shots[i],d=s.dolls,own=d&&d.t===r.t&&src===r;
+  if(own&&!Object.entries(r.diff||{}).some(([k,v])=>s[k]!==v)){if(await C.saved(()=>{const k=C.shotAt(r);return k>=0&&(gP().shots[k].dolls||{}).t===r.t}))await drop(r);else await hold(r,1);busy=false;return}
+  if(!own&&(r.base!==undefined?C.dollSig(d)!==r.base:d&&d.t>r.t)){const a=await C.askBtn(!d?'<b>🎬 وضعية لقطة '+nmS(i)+' اتمسحت وإنت في لوحة الإخراج</b><div class="m">ترجّعها باللي عملته في اللوحة؟</div>':'<b>🎬 لقطة '+nmS(i)+' فيها وضعية تانية</b><div class="m">'+(src===r?'اتغيّرت وإنت في لوحة الإخراج.':'إنت اخترتها مكان اللقطة اللي اتمسحت.')+' تسيب أنهي؟</div>',[['keep',!d?'سيبها ممسوحة':src===r?'سيب اللي في اللقطة، وامسح الراجعة':'سيب اللي في اللقطة','g'],['old',!d?'رجّعها':'حط الراجعة مكانها'],['','لبعدين']]);
+   if(a.k==='keep'&&src===r){await drop(r);busy=false;return}if(a.k!=='old')return later(src);if(!await alive(src)){await load();busy=false;C.toast('الوضعية دي اتسلّمت أو اتمسحت من تاب تاني',4000);return}
    if(C.shotAt(r)<0){C.toast('⚠️ العمل اتبدّل أو اللقطة اتمسحت، فما حطيناش حاجة. الوضعية محفوظة',5000);return later(src)}try{PG().st.snap&&PG().st.snap('قبل تبديل وضعية الدمى',true)}catch(x){}}
   if(!put(r,src))return later(src)};
  const ready=async()=>{for(let n=0;n<50;n++){const P=gP();if(P&&P.shots)return true;await new Promise(x=>setTimeout(x,200))}return false};
@@ -2400,11 +2406,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-doll
   if(sid){const u=()=>{const z=new URLSearchParams(location.search);z.delete('lq');const t=z.toString();history.replaceState(history.state,'',location.pathname+(t?'?'+t:'')+location.hash)};setTimeout(u,0)}
   if(r&&String(r.back||'').split('?')[0]!==here)r=null;await new Promise(x=>setTimeout(x,300));const ok=C._resuming?await C._resuming:true;if(!await ready()||!PG().st)return;try{await PG().st.histReady;await load()}catch(x){}
   /* رجوع من نسخة قديمة كانت بترقيم الترتيب بس */
-  if(r&&!r.sid){let n=0;while(!(gP().shots||[])[r.i]&&n++<40)await new Promise(x=>setTimeout(x,200));if((gP().shots||[])[r.i]){busy=true;put(r)}return}
-  if(r){let n=0;while(ok!==false&&C.shotAt(r)<0&&n++<10)await new Promise(x=>setTimeout(x,200));if(gP().wid===r.wid){await use(r)}else if(await hold(r))C.toast('🎬 وضعية لقطة '+(r.lbl||r.i+1)+(r.ttl?' من «'+r.ttl+'»':'')+' محفوظة. هتتحط لوحدها أول ما تفتح العمل ده',9000)}
+  let old=false;if(r&&!r.sid){old=true;let n=0;while(!(gP().shots||[])[r.i]&&n++<40)await new Promise(x=>setTimeout(x,200));
+   /* راجع من رحلة جديدة؟ يبقى العمل المفتوح ممكن ما يكونش بتاع النتيجة القديمة دي: هو اللي يختار */
+   if(rid||!(gP().shots||[])[r.i]){busy=true;await lost(Object.assign({},r,{wid:gP().wid,sid:'old',t:r.t||1,old:1}))}else{busy=true;put(r)}}
+  if(old);else if(r){let n=0;while(ok!==false&&C.shotAt(r)<0&&n++<10)await new Promise(x=>setTimeout(x,200));if(gP().wid===r.wid){await use(r)}else if(await hold(r))C.toast('🎬 وضعية لقطة '+(r.lbl||r.i+1)+(r.ttl?' من «'+r.ttl+'»':'')+' محفوظة. هتتحط لوحدها أول ما تفتح العمل ده',9000)}
   else if(sid&&ok!==false&&(!rid||gP().wid===rid)){const i=C.shotAt({wid:gP().wid,sid});if(i>=0)C.showShot(i);else C.toast('اللقطة اللي كنت فيها اتمسحت من العمل',4000)}
   /* نتيجة مستنية عملها: أول ما يتفتح */
-  const look=()=>{if(busy||document.querySelector('.askBtn,#dirAsk')||!wait.length)return;const P=gP(),x=P&&wait.find(w=>!SK.has(W.id(w))&&w.wid===P.wid);if(x)use(x)};look();setInterval(look,1500)})();
+  const pick=()=>{const P=gP();return P&&wait.find(w=>!SK.has(W.id(w))&&w.wid===P.wid)},look=()=>{if(!busy&&!document.querySelector('.askBtn,#dirAsk')){const x=pick();if(x)use(x)/* بيتأكد من المخزن الأول */}};look();setInterval(look,1500)})();
 /* القديم والجديد جنب بعض: اللي ما يتعلّمش عليه بيفضل زي المكتوب، واللوحة تسكت عنه في الأمر */
  function dirAsk(s,i,df,end,find){const N={cam:'🎥 الكاميرا',dmove:'🎛️ حركة الكاميرا',dlens:'🔭 العدسة',light:'💡 الإضاءة',dur:'⏱️ المدة'},sh=(k,v)=>k==='dmove'?(C.DMOVES.find(x=>x[0]===(v||''))||[])[1]||'':k==='dlens'?(C.DLENS.find(x=>x[0]===(v||''))||[])[1]||'':k==='dur'?v+' ث':v||'';
   const o=document.createElement('div');o.id='dirAsk';o.dir='rtl';o.style.cssText='position:fixed;inset:0;z-index:98;background:#000c;display:flex;align-items:flex-end';
