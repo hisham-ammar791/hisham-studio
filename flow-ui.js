@@ -112,7 +112,7 @@ function focusUI(){if(!film)return;const f=now(),P=P0(),k=[...app.children].filt
  else if(P.step===1){const rest=k.filter(x=>!x.querySelector('[data-a^="shots:"]')&&!back.includes(x));fold(app,rest,'s1','🧰 ريلز وموسيقى')}
  else if(P.step===2&&P.focus==null&&(P.shots||[]).length){const c=has('[data-a="send"]'),row=c&&c.querySelector('[data-a="send"]').closest('.row');if(row&&row.parentNode===c)fold(c,[...c.children].slice([...c.children].indexOf(row)+1),'s2','⚙️ أدوات البورد: التوليد المجمّع، البداية والنهاية، المدة، لصق رد جديد')}}
 /* ---------- بصمة أصول اللقطات من المكتبة: بتتحدّث لو شكل شخصية أو مكان اتغيّر ---------- */
-function refs(){const P=P0(),a=JSON.stringify(now());let n=false;try{n=F.refs(P)}catch(e){C.log('refs',e)}if(!n)return;pg().st.write();if(JSON.stringify(now())!==a)pg().render()}
+function refs(){const P=P0(),a=JSON.stringify(now());let n=false;try{n=F.refs(P,ns())}catch(e){C.log('refs',e)}if(!n)return;pg().st.write();if(JSON.stringify(now())!==a)pg().render()}
 let rt;const refsLater=()=>{clearTimeout(rt);rt=setTimeout(refs,350)};
 {const L=C.libSave;C.libSave=function(){const r=L.apply(this,arguments);refsLater();return r}}
 {const st=pg().st,s=st.save;st.save=function(){const r=s.apply(this,arguments);if((P0().shots||[]).some(x=>x&&(x.ap||x.tp))||(P0().gates||{}).G5)refsLater();return r}}
