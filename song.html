@@ -212,7 +212,7 @@ function render(){const P=p();document.getElementById('nav').innerHTML=STEPS.map
 
 /* ---------- التفاعل ---------- */
 function lastFrame(file){return new Promise(r=>{const v=document.createElement('video'),u=URL.createObjectURL(file);v.muted=true;v.playsInline=true;v.preload='auto';const done=x=>{URL.revokeObjectURL(u);r(x)};v.onerror=()=>done('');v.onloadedmetadata=()=>{v.currentTime=Math.max(0,(v.duration||1)-0.05)};v.onseeked=()=>{try{const k=Math.min(1,1080/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.9))}catch(e){done('')}};v.src=u})}
-function shrink(file){return new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>r('');im.src=u})}
+/* نسخة خفيفة للعمل، والأصل بجودته بيروح «ملفات العمل» */function shrink(file){return CORE.shrinkImg(file,1024)}
 function applyParse(add){const P=p(),v=CORE.castFromReply(P.paste.trim(),P).rest;if(!v){alert('الصق الرد الأول');return}let sh=parseShots(v);
  if(!sh.length){alert('مش لاقي لقطات. الرد لازم يكون «لقطة 1 | المدة | الكلمات» وتحتها المشهد والكاميرا والحركة والإضاءة.\nالنص محفوظ في الخانة.');return}
  st.snap('قبل تحويل لقطات',true);P.shots=add?P.shots.concat(sh):sh;P.paste='';P.sendIdx=0;st.save();toast((add?'تمت إضافة '+sh.length:'تم إنشاء '+sh.length)+' لقطة ✓');render()}
@@ -224,8 +224,8 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.cl!==undefined){const s=P.shots[+t.dataset.cl];if(s){s.contLock=t.checked;if(t.checked)s.imgMode='last';st.save();render()}return}
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(['voice','clip','genre','visual'].includes(t.dataset.f)||t.dataset.f==='parts')render();return}
- if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const d=await lastFrame(t.files[0]);if(d){const q=P.shots[+t.dataset.vid];q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
- if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
+ if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const at=CORE.liveShot(P.shots[+t.dataset.vid]),d=await lastFrame(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
+ if(t.dataset.img!==undefined&&t.files[0]){const at=CORE.liveShot(P.shots[+t.dataset.img]),d=await shrink(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
  if(a==='agentAll'){startAgent();return}
  if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{const e=document.getElementById('castCard');e&&e.scrollIntoView({block:'start'})},60);return}

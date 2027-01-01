@@ -73,6 +73,50 @@ async def main():
     await p.wait_for_timeout(2500);await p.reload();await p.wait_for_timeout(2000);z=await js(p,full);ok('بعد القفل والفتح: الأصل لسه موجود من ملفات العمل',z['big']==[1080,1920],z)
     sent=await js(p,"""async()=>{const P=CORE._page.st.get(),o=CORE.pkgAsk,w=CORE.pkgWeb;let F=null;CORE.pkgAsk=async()=>'web';CORE.pkgWeb=(t,f)=>{F=f};await CORE.sendAnyFiles('x',[CORE.dataFile(P.shots[0].img,'start')]);const b=await createImageBitmap(F[0]);return [b.width,b.height,F[0].name]}""");ok('الإرسال الفعلي بالأصل',sent==[1080,1920,'start.png'],sent)
     await js(p,"async()=>{for(const f of await WF.files(CORE._page.st.get().wid))await WF.del(f.id)}");z=await js(p,full);ok('الأصل اتمسح من ملفات العمل: بيكمّل بالخفيفة',z['big']==[576,1024],z)
+    # ---------- مراجعة Dot على cdb2761 ----------
+    toast="()=>(document.getElementById('coreToast')||{}).textContent||''"
+    # 1) العمل اتبدّل والصورة بتترفع
+    SLOW="()=>{const o=CORE.shrinkImg;window.__go=null;CORE.shrinkImg=async(f,m)=>{const r=await o(f,m);await new Promise(x=>{window.__go=x});return r}}"
+    SWAP="()=>{const st=CORE._page.st,P=JSON.parse(JSON.stringify(st.get()));P.wid='wOTHER1';P.wname='تاني';P.sb={n:0,split:'',scenes:[]};P.shots.forEach(s=>{delete s.img;delete s.endImg});st.set(P)}"
+    IMGS="()=>{const P=CORE._page.st.get();return [P.wid,((P.sb||{}).scenes||[]).filter(x=>x.full||x.crop).length,P.shots.filter(s=>s.img||s.endImg).length]}"
+    for key,nm in (('full:0','صورة المشهد'),('one:0:0','كادر لوحده')):
+        p=await page('film.html');await p.wait_for_timeout(1500);await js(p,SLOW);await up(p,key,[F('x.png')]);await js(p,SWAP);await js(p,"()=>window.__go()");await p.wait_for_timeout(700);r=await js(p,IMGS);t=await js(p,toast);ok('العمل اتبدّل و'+nm+' بتترفع: ولا كتابة في العمل التاني، وبيقول',r==['wOTHER1',0,0] and 'اتبدّل' in t,(r,t))
+    p=await page('film.html');await p.wait_for_timeout(1500);await js(p,"()=>{const o=createImageBitmap,I=window.Image;window.Image=function(){const im=new I();let h;Object.defineProperty(im,'onload',{set(f){h=f;im.addEventListener('load',async()=>{await new Promise(x=>{window.__go=x});f()})}});return im}}")
+    await up(p,'board',[F('b.png',1000,900)]);await js(p,SWAP);await js(p,"()=>window.__go&&window.__go()");await p.wait_for_timeout(700);r=await js(p,IMGS);t=await js(p,toast);ok('العمل اتبدّل واللوحة بتترفع: ولا كتابة في العمل التاني',r==['wOTHER1',0,0] and 'اتبدّل' in t,(r,t))
+    for ns in ('film','ad','song','doc'):
+        p=await page(ns+'.html');await p.wait_for_timeout(1500);await js(p,SLOW);await js(p,"()=>{const i=document.createElement('input');i.type='file';i.id='tS';i.dataset.img='0';(document.getElementById('app')||document.body).appendChild(i)}");await p.set_input_files('#tS',[F('s.png')]);await p.wait_for_timeout(500);await js(p,SWAP);await js(p,"()=>window.__go&&window.__go()");await p.wait_for_timeout(600);r=await js(p,IMGS);ok(ns+': رفع صورة اللقطة العادي: نفس الحماية',r==['wOTHER1',0,0],r)
+    p=await page('film.html');await p.wait_for_timeout(1500);await js(p,SLOW);await up(p,'full:0',[F('x.png')]);await js(p,"()=>{CORE._page.st.get().shots.reverse()}");await js(p,"()=>window.__go()");await p.wait_for_timeout(700);v=await js(p,V);ok('الترتيب اتغيّر والصورة بتترفع: راحت لمشهدها',v[1][0] and not v[0][0],[bool(x[0]) for x in v])
+    # 2) لبس كل مشهد في أمر اللوحة
+    OV="()=>{const P=CORE._page.st.get();P.cast.ver={};P.cast.ov=[{id:'o1',who:'chars:a1',sc:'2',text:'',pk:[{g:'جلابية بيج',s:'on',t:'قميص أزرق'}]}]}"
+    for ns in ('film','ad','song','doc'):
+        p=await page(ns+'.html');await js(p,OV);b=await js(p,"()=>CORE.sb.boardP(CORE._page.st.get())");a_,_,z=b.partition('لبس مختلف (السطر');ok(ns+': اللوحة: كل كادر بلبس مشهده','Clothes: جلابية بيج' in a_ and 'Clothes: قميص أزرق' not in a_ and '- كادر 2: ' in z and 'Clothes: قميص أزرق' in z and 'Clothes: جلابية' not in z,b)
+    await js(p,"()=>{const P=CORE._page.st.get();P.cast.ov=[]}");b=await js(p,"()=>CORE.sb.boardP(CORE._page.st.get())");ok('من غير فرق في اللبس: مفيش قسم زيادة','لبس مختلف' not in b,b)
+    p=await page('film.html');await js(p,OV);await js(p,"()=>{const P=CORE._page.st.get();P.sb={n:1,split:'2',scenes:[]}}");b=await js(p,"()=>[CORE.sb.boardP(CORE._page.st.get()),CORE.sb.framesP(CORE._page.st.get(),0)]");ok('مشهد فيه لبسين: كل لقطة بلبسها في اللوحة والكادرات','لو اخترت لحظة من: «CHAR1 ماشي في الشارع»: CHAR1' in b[0] and '- لقطة 2: CHAR1' in b[1] and 'Clothes: قميص أزرق' in b[1].split('لبس مختلف (السطر')[1],b)
+    # 3) الاعتماد مع صورة الشخصية واللبس
+    async def appr():
+        p=await page('film.html',None);await js(p,"()=>{CORE.lib.chars.find(x=>x.id==='a1').img='data:image/png;base64,ONE';CORE.lib.places.find(x=>x.id==='p1').img='data:image/png;base64,PL1'}");await up(p,'full:0',[F('f.png')]);await click(p,'ok:0');await p.wait_for_timeout(600);return p
+    st0=lambda p:js(p,"()=>CORE.sb.view(CORE._page.st.get())[0].st")
+    p=await appr();r=[await st0(p)]
+    for c,u in (("CORE.lib.chars.find(x=>x.id==='a1').img='data:image/png;base64,TWO'","CORE.lib.chars.find(x=>x.id==='a1').img='data:image/png;base64,ONE'"),("CORE.lib.chars.find(x=>x.id==='a1').vers[0].img='data:image/png;base64,V'","CORE.lib.chars.find(x=>x.id==='a1').vers[0].img=''"),("CORE.lib.chars.find(x=>x.id==='a1').vers[0].desc='بدلة رمادي'","CORE.lib.chars.find(x=>x.id==='a1').vers[0].desc='بدلة سودا'"),("CORE._page.st.get().cast.ver={}","CORE._page.st.get().cast.ver={a1:'v1'}"),("CORE._page.st.get().cast.ov=[{id:'z',who:'chars:a1',sc:'1',text:'لابس كاب'}]","CORE._page.st.get().cast.ov=[]"),("CORE.lib.places.find(x=>x.id==='p1').img='data:image/png;base64,PL2'","CORE.lib.places.find(x=>x.id==='p1').img='data:image/png;base64,PL1'")):
+        await js(p,"()=>{"+c+"}");r.append(await st0(p));await js(p,"()=>{"+u+"}");r.append(await st0(p))
+    ok('تغيير صورة الشخصية أو النسخة أو لبسها أو لبس المشهد أو صورة المكان: راجعه، وبيرجع لو رجّعته',r==['ok']+['old','ok']*6,r)
+    await js(p,"()=>{CORE._page.st.get().cast.ov=[{id:'z',who:'chars:a1',sc:'2',text:'لابس كاب'}]}");ok('لبس مشهد تاني ما بيأثرش على ده',await st0(p)=='ok')
+    # 4) عنصر ناقص من المكتبة مؤقتًا
+    p=await appr();r=await js(p,"""()=>{const P=CORE._page.st.get(),C=CORE,L=C.lib.chars,a=JSON.stringify(P.cast),q0=CORE.ver.q(P);C.lib.chars=L.filter(x=>x.id!=='a1');CORE._page.render();C.sbBar(P);C.castChars(P);C.selOf(P);C.castTxt(P);C.sb.view(P);const b=JSON.stringify(P.cast),st=C.sb.view(P)[0].st,q1=CORE.ver.q(P),card=C.castCard(P).includes('data-castlost');
+     const s=C.selOf(P);L.push({id:'a2',name:'منى',look:'x'});C.lib.chars.push(L[L.length-1]);s.chars.push('a2');const c=[...P.cast.chars],u=C.selOf(P);u.chars=u.chars.filter(x=>x!=='a2');const d=[...P.cast.chars];C.lib.chars=L;return [a===b,q0===q1,st,card,c,d,C.castChars(P).map(x=>x.id),C.sb.view(P)[0].st]}""")
+    ok('شخصية ناقصة من المكتبة: فتح العمل ما بيشيلش ربطها، والاعتماد يستنى مراجعة، ولما ترجع كل حاجة ترجع',r==[True,True,'old',True,['a1','a2'],['a1'],['a1'],'ok'],r)
+    await js(p,"()=>{CORE._castP=()=>CORE._page.st.get();CORE.lib.chars=CORE.lib.chars.filter(x=>x.id!=='a1');const b=document.createElement('button');b.dataset.castlost='';document.body.appendChild(b);b.click()}");ok('«شيل الربط» بيشيله بإذنه',(await js(p,"()=>CORE._page.st.get().cast.chars"))==[])
+    # 5) الأصل من كل مسار رفع، وبيتحفظ فورًا
+    BIG="async k=>{const P=CORE._page.st.get(),d=k==='scene'?P.sb.scenes.find(x=>x.full).full:P.shots[0][k],b=await createImageBitmap(await CORE.fullOf(CORE.dataFile(d,'a')));return [b.width,b.height]}"
+    for ns in ('film','ad','song','doc'):
+        p=await page(ns+'.html');await p.wait_for_timeout(1500);await js(p,"()=>{for(const k of ['img','endimg']){const i=document.createElement('input');i.type='file';i.id='t_'+k;i.dataset[k]='0';document.body.appendChild(i)}}")
+        # زرار الصفحة نفسه
+        await js(p,"()=>{const a=document.getElementById('app')||document.body;a.appendChild(document.getElementById('t_img'))}")
+        await p.set_input_files('#t_img',[F('s.png',c=(1,2,200))]);await p.wait_for_timeout(300)
+        await js(p,"()=>{const i=document.createElement('input');i.type='file';i.id='t_endimg';i.dataset.endimg='0';const o=document.getElementById('t_endimg');o&&o.remove();document.body.appendChild(i)}");await p.set_input_files('#t_endimg',[F('e.png',c=(1,200,2))]);await p.wait_for_timeout(300)
+        await up(p,'full:0',[F('sc.png',c=(200,200,2))]);await p.wait_for_timeout(300);await js(p,"()=>WF.idle()");await p.reload();await p.wait_for_timeout(1800)
+        z=[await js(p,BIG,k) for k in ('img','endImg','scene')];n=await js(p,"()=>CORE.origs.size");ok(ns+': صورة اللقطة والنهاية والمشهد: الأصل 1080×1920 محفوظ بعد القفل والفتح',z==[[1080,1920]]*3 and n==0,(z,n))
+    r=await js(p,"async()=>{const w=CORE._page.st.get().wid,L=await WF.files(w);return L.filter(f=>f.cat==='img'&&f.full).map(f=>f.role).sort()}");ok('والملفات ظاهرة في «ملفات العمل» بدورها',r==['end','scene','start'],r)
     ok('مفيش أخطاء JS',not errs,errs);await br.close()
 try: asyncio.run(main())
 finally: srv.terminate()

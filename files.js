@@ -44,7 +44,7 @@ WF.add=async function(blob,o){const k=[o.w,o.sid||'',o.role,o.label||'',o.h||'']
 WF.catOf=f=>{const t=f.type||'',n=(f.name||'').toLowerCase();return /^video\//.test(t)||/\.(mp4|mov|webm|mkv)$/.test(n)?'vid':/^image\//.test(t)||/\.(jpe?g|png|webp|gif|heic)$/.test(n)?'img':/^audio\//.test(t)||/\.(mp3|wav|m4a|ogg|aac|opus|flac)$/.test(n)?'aud':''};
 /* ---------- أسماء الملفات والفولدرات ---------- */
 WF.DIRS={vid:'1-الفيديو',img:'2-الصور',aud:'3-الصوت',mus:'4-الموسيقى',txt:'5-النصوص'};
-const ROLE={start:'صورة البداية',end:'صورة النهاية',video:'فيديو',extra:'صورة',voice:'صوت',ref:'مرجع',music:'موسيقى'};WF.ROLE=ROLE;
+const ROLE={start:'صورة البداية',end:'صورة النهاية',video:'فيديو',extra:'صورة',scene:'صورة مشهد',voice:'صوت',ref:'مرجع',music:'موسيقى'};WF.ROLE=ROLE;
 const clean=s=>String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);WF.clean=clean;
 const ext=f=>{const m=/\.([a-z0-9]{2,5})$/i.exec(f.name||'');if(m)return m[1].toLowerCase();const t=(f.type||'').split(/[/;]/)[1]||'bin';return {jpeg:'jpg',quicktime:'mov','x-matroska':'mkv',mpeg:f.cat==='vid'?'mpg':'mp3','x-m4a':'m4a','x-wav':'wav','svg+xml':'svg'}[t]||t};
 WF.shotNo=(w,sid)=>{const i=(w.shots||[]).findIndex(s=>s.sid===sid);return i<0?0:i+1};
@@ -80,16 +80,22 @@ async function capture(P,ns){if(!P||!has(P))return;/* نقل ملفات شغال
  const old=await WF.work(P.wid)||{id:P.wid,ns,t0:Date.now()},w=Object.assign({},old,{pend:undefined,from:undefined,ns,name:(P.wname||'').trim(),t:Date.now(),aspect:P.aspect||'',script:P.script||P.lyrics||'',shots:(P.shots||[]).map((s,i)=>{let p='';try{p=PRX&&PRX.shotP?String(PRX.shotP(i)):''}catch(e){}return {sid:s.sid,desc:s.desc||'',lyric:s.lyric||'',dur:s.dur,done:!!s.done,ok:s.okVid||'',grp:s.grp||'',last:s.imgMode==='last',cam:[s.cam,s.move].filter(Boolean).join('، '),light:s.light||'',ends:[s.start||'',s.end||''],...who(P,s),p}})});
  const a=Object.assign({},old,{t:0}),b=Object.assign({},w,{t:0});if(JSON.stringify(a)!==JSON.stringify(b))await WF.putWork(w);
  const L=await WF.files(P.wid),hs=new Set(L.map(f=>[f.sid||'',f.role,f.label||'',f.h].join('|')));let n=0;
- const put=async(d,o)=>{if(typeof d!=='string'||!d.startsWith('data:'))return;o.h=H(d);const k=[o.sid||'',o.role,o.label||'',o.h].join('|');if(hs.has(k)){/* نفس الصورة اترفعت تاني والأصل معاها: تحل محل النسخة الخفيفة */const g=C.origs&&C.origs.get(d),r=g&&L.find(f=>f.h===o.h&&f.role===o.role&&(f.sid||'')===(o.sid||'')&&!f.full&&!f.gd&&!f.gone);if(r)try{await WF.putBlob(r.id,g);await WF.patch(r.id,x=>{x.full=1;x.size=g.size;x.type=g.type});r.full=1}catch(e){C.log('files.full',e)}return}hs.add(k);const f=C.dataFile(d,'x'),g=C.origs&&C.origs.get(d),m=Object.assign({w:P.wid,cat:'img'},o);if(f&&(g&&await WF.add(g,Object.assign({full:1},m))||await WF.add(f,m)))n++};
+ /* g = الأصل بجودته لو لسه في الذاكرة. الموجود خفيف؟ الأصل بيحل محله، ولو الخفيف مرفوع على Drive بيتحط جنبه */
+ const put=async(d,o)=>{if(typeof d!=='string'||!d.startsWith('data:'))return;o.h=H(d);const g=C.origs&&C.origs.get(d),m=Object.assign({w:P.wid,cat:'img'},o),k=[o.sid||'',o.role,o.label||'',o.h].join('|');
+  if(hs.has(k)){if(!g)return;const E=L.filter(f=>f.h===o.h&&f.role===o.role&&(f.sid||'')===(o.sid||'')&&(f.label||'')===(o.label||''));if(!E.length||E.some(f=>f.full&&!f.gone))return;const r=E.find(f=>!f.gd&&!f.gone&&!f.full);
+   if(r)try{await WF.putBlob(r.id,g);await WF.patch(r.id,x=>{x.full=1;x.size=g.size;x.type=g.type});r.full=1}catch(e){C.log('files.full',e)}else{const q=await WF.add(g,Object.assign({full:1},m));if(q){L.push(q);n++}}return}
+  hs.add(k);const f=C.dataFile(d,'x'),q=f&&(g&&await WF.add(g,Object.assign({full:1},m))||await WF.add(f,m));if(q){L.push(q);n++}};
  for(const s of P.shots||[]){await put(s.img,{sid:s.sid,role:'start'});await put(s.endImg,{sid:s.sid,role:'end'});
   if(s.vrec&&!hs.has([s.sid,'voice','',s.vrec.id].join('|'))){const r=await C.idb.get('vrec:'+s.vrec.id);if(r&&r.blob&&await WF.add(r.blob,{w:P.wid,cat:'aud',role:'voice',sid:s.sid,h:s.vrec.id,priv:1}))n++}}
+ /* صورة المشهد في الستوري بورد: هي المرجع اللي بيتبعت مع أمر الكادرات */
+ for(const x of (P.sb&&P.sb.scenes)||[])if(x)await put(x.full,{role:'scene'});
  const cast=[];try{(C.castChars?C.castChars(P):[]).forEach(x=>cast.push([x,1]));(C.castPlaces?C.castPlaces(P):[]).forEach(x=>cast.push([x,0]))}catch(e){}
  for(const [x,ch] of cast)if(x&&x.img){await put(x.img,{role:'ref',label:x.name||''});if(ch){const v=await C.idb.get('voice:'+x.id),h=v&&v.blob&&'v'+x.id+v.blob.size;if(h&&!hs.has(['','voice',x.name||'',h].join('|')))if(await WF.add(v.blob,{w:P.wid,cat:'aud',role:'voice',label:x.name||'',name:v.name||'',h,priv:1}))n++}}
  if(n)boxes(true)}catch(e){C.log&&C.log('files.capture',e)}finally{busy=null;const q=again;again=null;if(q)capture(q[0],q[1])}})();return busy}
 /* الأصل بجودته لصورة محفوظة خفيفة في العمل المفتوح */
-WF.orig=async d=>{const w=PG()&&PG().st.get().wid;if(!w)return null;const h=H(d),f=(await WF.files(w)).find(x=>x.h===h&&x.full&&!x.gone);return f?WF.blob(f.id):null};
+WF.orig=async d=>{const w=PG()&&PG().st.get().wid,h=H(d),ok=L=>L.find(x=>x.h===h&&x.full&&!x.gone),f=w&&ok(await WF.files(w))||ok(await WF.allFiles())/* نسخة من العمل: ملفاتها عند الأصل */;return f?WF.blob(f.id):null};
 WF.capture=()=>{const g=PG();return g?capture(g.st.get(),g.ns):Promise.resolve()};
-let tm=0;const ps=C.persist;C.persist=function(k){const r=ps.apply(this,arguments),g=PG();if(g&&k==='hs_'+g.ns){const P=g.st.get();clearTimeout(tm);tm=setTimeout(()=>capture(P,g.ns),1200)}return r};
+let tm=0,seenO=0;const ps=C.persist;C.persist=function(k){const r=ps.apply(this,arguments),g=PG();if(g&&k==='hs_'+g.ns){const P=g.st.get();clearTimeout(tm);tm=setTimeout(()=>capture(P,g.ns),(C.origN||0)>seenO?60/* صورة جديدة: أصلها في الذاكرة بس، فبيتحفظ فورًا */:1200);seenO=C.origN||0}return r};
 setTimeout(WF.capture,1500);window.addEventListener('hs-store',()=>setTimeout(WF.capture,800));
 /* فيديو اللقطة اللي بيترفع عشان آخر كادر: بيتحفظ كمان في ملفات اللقطة اللي قبلها */
 async function drop(files,i){const g=PG();if(!g)return 0;const P=g.st.get();await capture(P,g.ns);if(!P.wid)return 0;const s=P.shots&&P.shots[i];let n=0;
@@ -98,7 +104,7 @@ document.addEventListener('change',e=>{const d=e.target.dataset||{},F=[...(e.tar
  if(d.vid!==undefined&&+d.vid>0){drop(F.slice(0,1),+d.vid-1)}
  if(d.wfup!==undefined){const i=+d.wfup;drop(F,i).then(async n=>{if(n)C.toast('✓ اتحط '+(n===1?'الملف':n+' ملفات')+' في لقطة '+(i+1));
   /* فيديو جديد واللقطة اللي بعدها من غير صورة: آخر كادر يبقى بدايتها زي زرار الرفع الأصلي */
-  const P=PG().st.get(),v=F.find(f=>WF.catOf(f)==='vid'),nx=P.shots[i+1];if(v&&nx&&!nx.img&&nx.imgMode!=='new'&&typeof window.lastFrame==='function'){const x=await window.lastFrame(v);if(x&&!nx.img){nx.img=x;nx.imgMode='last';PG().st.save();C._rerender&&C._rerender();C.toast('✓ آخر كادر بقى بداية لقطة '+(i+2),4000)}}})}},true);
+  const P=PG().st.get(),v=F.find(f=>WF.catOf(f)==='vid'),nx=P.shots[i+1];if(v&&nx&&!nx.img&&nx.imgMode!=='new'&&typeof window.lastFrame==='function'){const at=C.liveShot(nx),x=await window.lastFrame(v),nq=at();if(x&&nq&&!nq.img){nq.img=x;nq.imgMode='last';PG().st.save();C._rerender&&C._rerender();C.toast('✓ آخر كادر بقى بداية لقطة '+(i+2),4000)}}})}},true);
 /* ---------- شريط ملفات تحت كل لقطة ---------- */
 let cache=null;const IC={vid:'🎞️',aud:'🎙️',mus:'🎵',img:'🖼️'};
 async function boxes(fresh){const a=app(),g=PG();if(!a||!g)return;const P=g.st.get(),B=[...a.querySelectorAll('[data-a="done"][data-i],[data-a="doneNext"][data-i]')];if(!B.length)return;
@@ -115,5 +121,5 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-wfop
  fr=document.createElement('iframe');fr.src='files.html?w='+P.wid+(b.dataset.wfopen?'&s='+b.dataset.wfopen:'')+'&in=1';fr.title='ملفات العمل';fr.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#10141c';document.body.appendChild(fr);document.body.style.overflow='hidden';history.pushState(Object.assign({},history.state,{wf:1}),'')});
 /* من صفحة الملفات: خلي الصورة دي بداية أو نهاية لقطة */
 WF.cur=()=>PG()&&PG().st.get().wid;
-WF.use=async function(fid,sid,end){const P=PG().st.get(),s=(P.shots||[]).find(x=>x.sid===sid),b=await WF.blob(fid);if(!s||!b)return false;const v=await C.shrinkImg(new File([b],'x.jpg',{type:b.type||'image/jpeg'}),1024);if(!v)return false;PG().st.snap&&PG().st.snap('قبل تغيير صورة لقطة',true);if(end){s.endImg=v;s.fm='end'}else{s.img=v;s.imgMode='new'}PG().st.save();C._rerender&&C._rerender();return true};
+WF.use=async function(fid,sid,end){const at=C.liveShot((PG().st.get().shots||[]).find(x=>x.sid===sid)),b=await WF.blob(fid);if(!at()||!b)return false;const v=await C.shrinkImg(new File([b],'x.jpg',{type:b.type||'image/jpeg'}),1024),s=at();if(!v||!s)return false;PG().st.snap&&PG().st.snap('قبل تغيير صورة لقطة',true);if(end){s.endImg=v;s.fm='end'}else{s.img=v;s.imgMode='new'}PG().st.save();C._rerender&&C._rerender();return true};
 })();

@@ -80,6 +80,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-puse
  if(d.rcmd){const [k,id]=d.rcmd.split(':'),t=cmd(k,id);C.copy(t,/\[/.test(t)?'⚠️ اتنسخ، وفيه وصف ناقص بين [ ] كمّله قبل ما تبعته':'اتنسخ أمر الصورة ✓ الصقه في ChatGPT');return}
  if(d.rgo!==undefined){const i=+d.rgo,P=p();if(typeof goFocus==='function')goFocus(i);else{P.sendMode=false;P.grid=false;sv();rr();setTimeout(()=>{const c=document.querySelector('[data-need="'+i+'"]');c&&c.scrollIntoView({block:'center'})},150)}return}
  if(d.rpk){const a=d.rpk.split(':');if(isNaN(+a[0])){fromFiles(f=>setRef(a[0],a[1],f));return}const i=+a[0],s=p().shots[i],x=N.need(i)[+a[1]];if(!x)return;if(x.ref){fromFiles(f=>setRef(x.k,x.id,f),s.sid);return}
-  fromFiles(async f=>{const v=await C.shrinkImg(f,1024);if(!v)return;if(x.fix==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('✓ اتحطت في لقطة '+lbl(i))},s.sid)}});
+  const at=C.liveShot(s);fromFiles(async f=>{const v=await C.shrinkImg(f,1024),s=at();if(!v)return;if(!s){C.toast(C.SWAP,6000);return}if(x.fix==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('✓ اتحطت في لقطة '+lbl(i))},s.sid)}});
 rr();
 })();

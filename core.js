@@ -605,13 +605,23 @@ C.savedImport=async function(){await ready;
   if(!c.img&&o){const a=o.lib?await oldImgs(o.lib):[];c.img=(a[0]&&a[0].blob?await blobData(a[0].blob):'')||o.img||''}}
  C.libSave();C._castR&&C._castR();return todo.length};
 if(!localStorage.getItem('hs_saved_v1'))C.savedImport().then(()=>{try{localStorage.setItem('hs_saved_v1','1')}catch(e){}});
-C.shrinkImg=(file,max)=>new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,(max||640)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',.78);if(max>=1024&&k<1&&file.size<25e6&&/^image\/(jpeg|png|webp)$/.test(file.type||'')){if(C.origs.size>60)C.origs.delete(C.origs.keys().next().value);C.origs.set(d,file)}r(d)};im.onerror=()=>r('');im.src=u});
+C.shrinkImg=(file,max)=>new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,(max||640)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',.78);if(max>=1024&&file.size<40e6&&/^image\/(jpeg|png|webp)$/.test(file.type||'')){if(C.origs.size>60)C.origs.delete(C.origs.keys().next().value);C.origs.set(d,file);C.origN=(C.origN||0)+1}r(d)};im.onerror=()=>r('');im.src=u});
 /* العمل بيشيل نسخة خفيفة من الصورة، والأصل بجودته بيروح «ملفات العمل» (files.js) ويتبعت هو للتوليد. مش موجود؟ الخفيفة */
 C.origs=new Map();const srcOf=new WeakMap();
+/* الصورة بتاخد لحظة لحد ما تتقري. قبلها: const at=C.liveShot(s)، وبعدها at() بترجّع نفس اللقطة في نفس العمل، أو null لو العمل اتبدّل أو اللقطة اتمسحت */
+C.liveShot=s=>{const g=C._page,P=g.st.get(),w=P.wid,sid=s&&s.sid;return ()=>{const Q=g.st.get(),L=Q&&Q.shots||[];if(!s||w&&Q.wid!==w||!w&&Q!==P)return null;return L.includes(s)?s:sid&&L.find(x=>x.sid===sid)||null}};
+C.SWAP='⚠️ العمل اتبدّل والصورة بتترفع، فما اتحطتش في أي مكان. افتح عملها وارفعها تاني';
 C.fullOf=async f=>{const d=f&&srcOf.get(f);if(!d)return f;try{const b=C.origs.get(d)||(window.WF&&WF.orig?await WF.orig(d):null);if(!b)return f;const t=b.type||'image/jpeg';return new File([b],f.name.replace(/\.[a-z0-9]+$/i,'')+'.'+t.split('/')[1].replace('jpeg','jpg'),{type:t})}catch(e){C.log&&C.log('full image',e);return f}};
 const T={chars:['👤 الشخصيات','شخصية'],places:['📍 الأماكن','مكان'],props:['🧰 الأشياء والصور','شيء أو صورة'],frames:['🖼️ مراجع الكادر','مرجع كادر']};
 const get=(t,id)=>(C.lib[t]||[]).find(x=>x.id===id);
-C.selOf=P=>{P.cast=P.cast||{};['chars','places','props','frames'].forEach(k=>{P.cast[k]=(P.cast[k]||[]).filter(id=>get(k,id))});P.cast.ver=P.cast.ver||{};return P.cast};
+/* اختيارات العمل. العنصر اللي مش في المكتبة دلوقتي (لسه بتتحمّل، أو جهاز تاني) ما بيظهرش في القوايم، بس ربطه بيفضل في العمل ويرجع لوحده.
+   بيتشال بس لما هو يمسحه من المكتبة والعمل مفتوح، أو يضغط «شيل الربط» */
+const KS=['chars','places','props','frames'],lost=(o,k)=>(o[k]||[]).filter(id=>!get(k,id));
+C.castLost=P=>KS.flatMap(k=>lost(P.cast||{},k).map(id=>[k,id]));
+C.castDrop=(P,k,id)=>{const o=P&&P.cast;if(o&&o[k])o[k]=o[k].filter(x=>x!==id)};
+C.selOf=P=>{const o=P.cast=P.cast||{};KS.forEach(k=>{o[k]=o[k]||[]});o.ver=o.ver||{};if(!KS.some(k=>lost(o,k).length))return o;
+ return new Proxy(o,{get(o,k){if(!KS.includes(k))return o[k];const a=o[k].filter(id=>get(k,id));Object.defineProperty(a,'push',{value:(...x)=>{o[k]=o[k].concat(x);return Array.prototype.push.apply(a,x)}});return a},
+  set(o,k,v){o[k]=KS.includes(k)?lost(o,k).filter(id=>!v.includes(id)).concat(v):v;return true}})};
 const dn=k=>C.pick(DIALECTS,k)[1];
 /* ✏️ تغييرات العمل ده بس: P.cast.ov=[{id,who:'chars:ID',sc:'' العمل كله أو رقم المشهد,text,pk}]. المكتبة ما بتتغيرش.
    pk موجودة = اللبس بالاختيار: [{g:'قطعة من لبسه',s:'off'|'on',t:'البديل'}] و{x:1,s,t} لقطعة مكتوبة. ساعتها text ما بيتفهمش منه لبس */
@@ -671,12 +681,13 @@ C.castChars=P=>C.selOf(P).chars.map(id=>{const c=get('chars',id),v=C.verOf(c,(P.
 C.castFrames=P=>C.selOf(P).frames.map(id=>get('frames',id));
 C.frameImg=id=>(get('frames',id)||{}).img||'';
 /* الكارت */
+document.addEventListener('click',e=>{if(!e.target.closest('[data-castlost]')||!C._castP)return;const P=C._castP(),L=C.castLost(P);if(!L.length||!confirm('تشيل ربط '+L.length+' من العمل ده؟ لو رجعوا للمكتبة هتعلّمهم بإيدك.'))return;L.forEach(([k,id])=>C.castDrop(P,k,id));C._castS&&C._castS();C._castR&&C._castR()});
 C.castCard=function(P){const s=C.selOf(P);
  /* بيظهر المتعلّم والمتسجل باسم العمل ده بس، وباقي المكتبة بزرار */
  const wn=String(P.wname||P.title||P.bName||'').trim(),vis=(t,x)=>!!C._showAll||s[t].includes(x.id)||!!(wn&&(x.works||[]).includes(wn));
  const hidden=['chars','places','props','frames'].reduce((a,t)=>a+(C.lib[t]||[]).filter(x=>!vis(t,x)).length,0);
  const row=(t,x)=>`<div style="border-top:1px dashed var(--border);padding:6px 0"><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-cc="${t}:${x.id}" ${s[t].includes(x.id)?'checked':''} style="width:22px;height:22px">${x.img?`<img src="${x.img}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div style="width:44px;height:44px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center">'+T[t][0].split(' ')[0]+'</div>'}<div style="flex:1;min-width:0;font-size:14px"><b style="display:block;white-space:normal;word-break:break-word">${esc(x.name||'بدون اسم')}</b><div class="m" style="font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(t==='chars'?[(C.charLook(x)||'').slice(0,70),x.voice&&'🗣️ '+x.voice,x.dialect&&dn(x.dialect),x.hasAudio&&'🎙️',(x.refs&&Object.values(x.refs).filter(Boolean).length)?'🖼️ '+(1+Object.values(x.refs).filter(Boolean).length)+' مرجع':''].filter(Boolean).join(' • ')||C.charLook(x):(t==='places'||t==='props')?x.desc:(x.chars||[]).map(id=>(get('chars',id)||{}).name).filter(Boolean).join('، '))}</div></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-right:30px">${(t==='chars'||t==='places')&&!x.img?`<button class="b bl" data-ca="refgen:${t}:${x.id}" style="margin:0" title="ابعت أمر صورة المرجع لتطبيق">🎨</button>`:''}${t==='chars'||t==='places'?`<label class="b" style="margin:0" title="ارفع صورة من الموبايل أو الكمبيوتر">📷 ارفع<input type="file" accept="image/*" data-qimg="${t}:${x.id}" hidden></label>`:''}<button class="b" data-ca="more" data-n="${(t==='chars'?1:0)+2+(x.img?1:0)}" style="margin:0;border:1.5px solid #f59e0b;color:#f59e0b" title="فيه أزرار مخفية">⋯ +${(t==='chars'?1:0)+2+(x.img?1:0)}</button><span class="rmore" style="display:none;gap:6px;flex-wrap:wrap">${t==='chars'?`<button class="b${x.dna?' g':''}" data-ca="kit:chars:${x.id}" style="margin:0" title="طقم الهوية والبصمة">🧬</button>`:''}<button class="b g" data-ca="pkg:${t}:${x.id}" style="margin:0" title="باكدج: الأمر بدور الخبير + الصور + الصوت، لأي أداة">📦</button><button class="b" data-ca="edit:${t}:${x.id}" style="margin:0">✏️</button>${x.img?`<button class="b r" data-ca="rmimg:${t}:${x.id}" style="margin:0" title="احذف الصورة">🗑️ الصورة</button>`:''}</span></div>${t==='chars'&&(x.vers||[]).length&&s[t].includes(x.id)?`<div style="display:flex;gap:6px;align-items:center;padding:0 0 6px 30px;font-size:13px">👔 النسخة في العمل ده<select data-cv="${x.id}" style="flex:1;padding:5px"><option value="">الأساسية</option>${x.vers.map(v=>`<option value="${v.id}"${(s.ver||{})[x.id]===v.id?' selected':''}>${esc(v.name||'')}</option>`).join('')}</select></div>`:''}</div>`;
- return `<div class="c"><h3 id="castCard">👥 الشخصيات والأماكن والأدوات والكادرات</h3><div class="m">علّم اللي في العمل ده. المكتبة مشتركة بين كل الاستوديوهات، وأي شخصية أو مكان بيتعمل هنا بيتحفظ فيها لوحده.</div>${C.impBar?C.impBar():''}
+ return `<div class="c"><h3 id="castCard">👥 الشخصيات والأماكن والأدوات والكادرات</h3><div class="m">علّم اللي في العمل ده. المكتبة مشتركة بين كل الاستوديوهات، وأي شخصية أو مكان بيتعمل هنا بيتحفظ فيها لوحده.</div>${(n=>n?`<div class="m" style="color:#fcd34d">⚠️ ${n===1?'عنصر مربوط':n+' عناصر مربوطين'} بالعمل ده ومش في المكتبة على الجهاز دلوقتي. الربط محفوظ وبيرجع لوحده مع المكتبة. <button class="b" data-castlost style="margin:4px 0 0">شيل الربط</button></div>`:'')(C.castLost(P).length)}${C.impBar?C.impBar():''}
  <div style="border:1px solid #10b981;border-radius:12px;padding:8px;margin-top:8px"><b>🔍 طلّع الشخصيات والأماكن من القصة</b><div class="m">① ابعت الأمر (فيه قصتك وأسماء المكتبة) ← ② الصق الرد ← ③ اللي موجود في المكتبة بيتعلّم لوحده، والجديد بيتضاف للمكتبة بملفه كامل. وبعدها اضغط 🎨 جنب أي واحد من غير صورة.</div>
  <div style="display:flex;gap:6px"><button class="b bl" data-ca="xsend" style="flex:2;margin:0">📤 ① ابعت أمر الاستخراج</button><button class="b" data-ca="xcopy" style="flex:1;margin:0">📋 انسخه</button></div>
  <textarea data-xr rows="3" placeholder="② الصق الرد هنا" style="margin-top:6px"></textarea><button class="b g" data-ca="xparse" style="width:100%">✓ ③ ضيفهم للعمل والمكتبة</button></div>
@@ -869,7 +880,7 @@ function editor(t,id,pre){const x=id?Object.assign({},get(t,id)):Object.assign({
   if(a==='newf'){o.remove();editor('frames',null,t==='chars'?{chars:[x.id]}:{place:x.id});return}
   if(a==='sheet'&&t==='props'){C.copy(C.propRefPrompt(x),'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
   if(a==='sheet'){C.copy(t==='chars'?`Character reference sheet, full body front view + 3/4 view + side view + close-up face, neutral pose, plain light grey background, consistent design. Character: ${x.name}. Look (Arabic description, translate faithfully): ${x.look||''}. No text, no watermark.`:t==='props'?`Product/prop reference image on a plain light grey background, front and 3/4 view, true colors and scale details. Prop: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No watermark.`:`Wide establishing reference image of a location, no people, clear layout. Location: ${x.name}. Description (Arabic, translate faithfully): ${x.desc||''}. No text, no watermark.`,'اتنسخ أمر الصورة ✓ الصقه في Gemini أو ChatGPT');return}
-  if(a==='del'){if(!confirm('تمسح «'+(x.name||'')+'» من المكتبة؟ (هيتشال من كل الاستوديوهات)'))return;C.lib[t]=C.lib[t].filter(y=>y.id!==x.id);C.libSave();C.idb.del('voice:'+x.id);o.remove();C._castR&&C._castR();return}
+  if(a==='del'){if(!confirm('تمسح «'+(x.name||'')+'» من المكتبة؟ (هيتشال من كل الاستوديوهات)'))return;C.lib[t]=C.lib[t].filter(y=>y.id!==x.id);C.libSave();C.idb.del('voice:'+x.id);if(C._castP&&!C._castDummy){C.castDrop(C._castP(),t,x.id);C._castS&&C._castS()}o.remove();C._castR&&C._castR();return}
   if(a==='save'){if(!(x.name||'').trim()){alert('اكتب الاسم');return}x.works=C.splitWorks(x.worksTxt);delete x.worksTxt;x._ts=Date.now();const k=C.lib[t].findIndex(y=>y.id===x.id);/* صور الجهات بتتحفظ من شاشتها، فما نرجعش نسخة قديمة فوقها */if(k>=0&&t==='places'){const o=C.lib[t][k];x.walls=o.walls;x.refs=x.refs||{};x.maket=o.maket;x.wallsAuto=o.wallsAuto;['n','e','s','w','top'].forEach(q=>['v_','b_'].forEach(h=>{const v=(o.refs||{})[h+q];if(v)x.refs[h+q]=v;else delete x.refs[h+q]}));if(!x.img&&o.img&&!x._g)x.img=o.img}
    if(t==='places'&&x._g){const G=x._g,f=x.refs=x.refs||{};['v_n','v_e','v_s','v_w','p1','p2','p3','p4','p5','p6'].forEach(q=>delete f[q]);let n=0;for(const g of G){if('esw'.includes(g.k))f['v_'+g.k]=g.u;else if(g.k==='more'&&n<6)f['p'+(++n)]=g.u;else if(g.k==='out')C.lib.places.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,5),name:'واجهة '+(x.name||'').slice(0,30).trim(),desc:'',img:g.u,works:(x.works||[]).slice(),tags:'',vers:[],refs:{},_ts:Date.now()})}}
    delete x._g;if(k>=0)C.lib[t][k]=x;else C.lib[t].push(x);if(!C.libSave())return;
@@ -2329,7 +2340,7 @@ C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==
  <label class="b" style="display:inline-block;margin-top:6px">🖼️ ${s.endImg?'غيّر':'ارفع'} صورة النهاية<input type="file" accept="image/*" data-endimg="${i}" hidden></label>${s.endImg?` <button class="b r" data-efx="${i}">✕ شيلها</button>`:''}`:''}</div>`};
 document.addEventListener('change',async e=>{const t=e.target,P=gP();if(!P||!P.shots)return;
  if(t.dataset&&t.dataset.sf==='fm'){const s=P.shots[+t.dataset.si];if(s){s.fm=t.value;sv();rr()}return}
- if(t.dataset&&t.dataset.endimg!==undefined&&t.files&&t.files[0]){const s=P.shots[+t.dataset.endimg],v=await C.shrinkImg(t.files[0],1024);t.value='';if(!s||!v){C.toast('الصورة ما اتقرتش');return}s.endImg=v;sv();rr();C.toast('اتحطت صورة النهاية ✓')}});
+ if(t.dataset&&t.dataset.endimg!==undefined&&t.files&&t.files[0]){const at=C.liveShot(P.shots[+t.dataset.endimg]),v=await C.shrinkImg(t.files[0],1024),s=at();t.value='';if(!v){C.toast('الصورة ما اتقرتش');return}if(!s){C.toast(C.SWAP,6000);return}s.endImg=v;sv();rr();C.toast('اتحطت صورة النهاية ✓')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tst],[data-ef],[data-efc],[data-efx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
  if(b.dataset.tst!==undefined){const s=P.shots[+b.dataset.tst];s.test=!s.test;sv();rr();return}
  if(b.dataset.efx!==undefined){if(!confirm('تشيل صورة النهاية؟'))return;delete P.shots[+b.dataset.efx].endImg;sv();rr();return}
@@ -2530,29 +2541,40 @@ function groups(P){const sh=P.shots||[],S=SB(P),st=scOf(P);let cnt=(N(S.split).m
    الحالة: ok معتمد | old اتغيّر بعد الاعتماد | chk من إصدار قديم كان مربوط بالترتيب | '' لسه */
 const hh=t=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length};
 const look=(P,i)=>{try{return typeof window.lookAt==='function'&&P===gP()?window.lookAt(i)||'':P.shots[i].look||''}catch(e){return P.shots[i].look||''}};
-const sigOf=(P,L)=>hh(JSON.stringify([P.genre||'',P.visual||'',P.customVisual||'',P.aspect||'9:16',L.map(i=>{const s=P.shots[i];return [s.sid||'',s.desc||'',s.cam||'',s.light||'',look(P,i)]})]));
-/* شكل شخصيات وأماكن المشهد ده بس. المكتبة مش جاهزة أو فيها ناقص؟ ما بنحكمش */
-const castSig=(P,L)=>{const S=C.lib&&C.selOf?C.selOf(P):null;if(!S||S.chars.some(id=>!(C.lib.chars||[]).some(x=>x.id===id))||S.places.some(id=>!(C.lib.places||[]).some(x=>x.id===id)))return '';
- const ch=new Map(),pl=new Map();L.forEach(i=>{const r=C.shotCast(P,P.shots[i]);r.chars.forEach(c=>ch.set(c.id,c));r.places.forEach(x=>pl.set(x.id,x))});
- return hh(JSON.stringify([[...ch.values()].map(c=>who1(P,c)).sort(),[...pl.values()].map(x=>[x.id,x.desc||'',x.light||'',x._ov||'']).sort()]))};
+/* bare = من غير أرقام اللقطات، للمقارنة قبل وبعد ما ياخدوا أرقام */
+const sigOf=(P,L,bare)=>hh(JSON.stringify([P.genre||'',P.visual||'',P.customVisual||'',P.aspect||'9:16',L.map(i=>{const s=P.shots[i];return [bare?'':s.sid||'',s.desc||'',s.cam||'',s.light||'',look(P,i)]})]));
+/* شكل شخصيات وأماكن المشهد ده بس: الكلام واللبس في كل لقطة، والصورة المرجع نفسها، والشكل المقفول. المكتبة لسه بتتحمّل؟ '' يعني ما بنحكمش دلوقتي */
+let libOk=false;C.libReady&&C.libReady().then(()=>{libOk=true;if(gP()&&(gP().sb||{}).scenes)rr()});
+const imK=new Map(),im=t=>{t=String(t||'');if(!t)return '';let k=imK.get(t);if(!k){if(imK.size>80)imK.clear();k=hh(t);imK.set(t,k)}return k};
+const castSig=(P,L)=>{if(!libOk||!C.lib)return '';const S=new Set();L.forEach(i=>{const r=C.shotCast(P,P.shots[i]);r.chars.forEach(c=>S.add(JSON.stringify(['c',c.id,who1(P,c),im(c.img)])));r.places.forEach(x=>S.add(JSON.stringify(['p',x.id,x.name||'',x.desc||'',x.light||'',x._ov||'',im(x.img)])))});
+ return hh(JSON.stringify([[...S].sort(),C.castLost(P).map(String).sort(),C.lockTxt?C.lockTxt(P):'']))};
 function view(P){const G=groups(P),S=SB(P).scenes,sh=P.shots||[],R=G.map(()=>({x:{},st:''}));
  if(!S.some(x=>x&&x.sh))G.forEach((_,k)=>{const x=S[k];if(x&&(x.crop||x.full||x.ok))R[k]={x,st:x.ok?'chk':''}});
- else{const q=[],a=new Set(),b=new Set();S.forEach((x,j)=>x&&x.sh&&G.forEach((L,k)=>{const n=L.filter(i=>sh[i].sid&&x.sh.includes(sh[i].sid)).length;if(n)q.push([n,j,k])}));q.sort((m,n)=>n[0]-m[0]||m[1]-n[1]).forEach(([,j,k])=>{if(a.has(j)||b.has(k))return;a.add(j);b.add(k);const x=S[j];let st='';if(x.ok){const c=x.cs?castSig(P,G[k]):'';st=x.sig===sigOf(P,G[k])&&(!c||c===x.cs)?'ok':'old'}else if(x.chk)st='chk';R[k]={x,st}})}
+ else{const q=[],a=new Set(),b=new Set();S.forEach((x,j)=>x&&x.sh&&G.forEach((L,k)=>{const n=L.filter(i=>sh[i].sid&&x.sh.includes(sh[i].sid)).length;if(n)q.push([n,j,k])}));q.sort((m,n)=>n[0]-m[0]||m[1]-n[1]).forEach(([,j,k])=>{if(a.has(j)||b.has(k))return;a.add(j);b.add(k);const x=S[j];let st='';if(x.ok){const c=castSig(P,G[k]);st=x.sig===sigOf(P,G[k])&&(!c||c===x.cs)?'ok':'old'}else if(x.chk)st='chk';R[k]={x,st}})}
  return R}
 /* قبل أي كتابة: كل لقطة ليها رقم ثابت، والقديم اللي كان بالترتيب بيتربط بلقطاته ويتعلّم «راجعه» */
-async function own(){const W=window.WF;if(W&&W.capture)try{await Promise.race([W.capture(),new Promise(r=>setTimeout(r,4000))])}catch(e){}
- const P=gP();if(!P)return null;const u=new Set();(P.shots||[]).forEach(s=>{if(!s.sid||u.has(s.sid))s.sid=C.uid('s');u.add(s.sid)});const S=SW(P);
+async function own(){const P0=gP(),w0=P0&&P0.wid,W=window.WF;if(W&&W.capture)try{await Promise.race([W.capture(),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+ const P=gP();if(!P||(w0?P.wid!==w0:P!==P0))return null;/* العمل اتبدّل وإحنا مستنيين */const u=new Set();(P.shots||[]).forEach(s=>{if(!s.sid||u.has(s.sid))s.sid=C.uid('s');u.add(s.sid)});const S=SW(P);
  if(!S.scenes.some(x=>x&&x.sh)){const G=groups(P);S.scenes=S.scenes.map((x,k)=>{if(!x||!(x.crop||x.full||x.ok))return null;const y=Object.assign({},x,{id:C.uid('c'),sh:(G[k]||[]).map(i=>P.shots[i].sid)});if(x.ok){y.ok=false;y.chk=1}return y}).filter(Boolean)}
  return P}
 const idsOf=(P,k)=>(groups(P)[k]||[]).map(i=>P.shots[i].sid);
+/* مكان المشهد دلوقتي بلقطاته (الترتيب ممكن يكون اتغيّر). -1 = لقطاته نفسها اتغيّرت */
+const findK=(P,ids)=>{const j=JSON.stringify(ids);return groups(P).findIndex((_,k)=>JSON.stringify(idsOf(P,k))===j)};
+const same=(P,w)=>{const Q=gP();return !!Q&&Q.wid===w?Q:null};
 function rec(P,k){const L=idsOf(P,k);let x=view(P)[k].x;if(!x.sh){x={id:C.uid('c')};P.sb.scenes.push(x)}P.sb.scenes.forEach(y=>{if(y!==x)y.sh=(y.sh||[]).filter(q=>!L.includes(q))});x.sh=L;return x}
 /* الشخصيات من نفس محرك أوامر الفيديو (scheme.js): الملامح واللبس المختار للعمل ورأيك والثوابت والهوية */
 const who1=(P,c)=>C.sch&&C.sch.castLine?C.sch.castLine(P,Object.assign({no:1},c)):c.name+': '+C.charLook(c)+((c.lock||'').trim()?' | ثوابت: '+c.lock.trim():'');
 const allC=P=>(C.castChars?C.castChars(P):[]).filter(c=>c&&c.name).map((c,k)=>Object.assign({},c,{no:k+1}));
 /* اسم المكان بيفضل زي ما هو حتى لو جواه اسم شخصية («صيدلية دكتور اتش») */
 const tagT=(P,t)=>{t=String(t||'');if(!(C.sch&&C.sch.castLine))return t;const N=(C.castPlaces?C.castPlaces(P):[]).filter(x=>x&&x.name&&x.name.length>3).map(x=>x.name).sort((a,b)=>b.length-a.length);N.forEach((n,k)=>{t=t.split(n).join('\u0001'+k+'\u0001')});return C.sch.tagger(allC(P))(t).replace(/\u0001(\d+)\u0001/g,(m,k)=>N[+k])};
-/* s: لقطة من المشهد، فلبس المشهد ده (بالاختيار أو بالكلام) يدخل في سطر الشخصية نفسه */
-const castTxt=(P,s)=>{const ch=allC(P).map(c=>s&&C.ovd?C.ovd(P,c,s):c);return ch.length?'الشخصيات (نفس الملامح واللبس المكتوب هنا في كل صورة، ولو اللبس المكتوب غير لبس الصورة المرفقة فالمكتوب هو الصح):\n'+ch.map(c=>who1(P,c)).join('\n')+'\n':''};
+/* L = اللقطات المطلوبة، وlb بتسمّي المجموعة. سطر كل شخصية بلبسها الغالب في اللقطات دي، وأي كادر لبسه غير كده بيتكتب له سطره كامل تحت */
+const castTxt=(P,L,lb)=>{const ch=allC(P),ex=[];if(!ch.length)return '';const inS=i=>{try{return new Set(C.shotCast(P,P.shots[i]).chars.map(c=>c.id))}catch(e){return null}},S=new Map(L.map(i=>[i,inS(i)]));
+ const rows=ch.map(c=>{let I=L.filter(i=>!S.get(i)||S.get(i).has(c.id));if(!I.length)I=L;const M=new Map();I.forEach(i=>{const t=who1(P,C.ovd?C.ovd(P,c,P.shots[i]):c);M.has(t)?M.get(t).push(i):M.set(t,[i])});if(!M.size)return who1(P,c);
+  const T=[...M].sort((a,b)=>b[1].length-a[1].length);T.slice(1).forEach(([t,i])=>ex.push('- '+lb(i,I)+': '+t));return T[0][0]});
+ return 'الشخصيات (نفس الملامح واللبس المكتوب هنا في كل صورة'+(ex.length?'، ما عدا المذكور تحت «لبس مختلف»':'')+'، ولو اللبس المكتوب غير لبس الصورة المرفقة فالمكتوب هو الصح):\n'+rows.join('\n')+'\n'+(ex.length?'لبس مختلف (السطر ده هو الصح في الكادر بتاعه بس، وبيلغي السطر اللي فوق):\n'+ex.join('\n')+'\n':'')};
+/* لوحة المشاهد: الكادر = مشهد. المشهد فيه لبسين؟ بنقول اللبس مع أنهي لقطة منه */
+const lbBoard=P=>{const G=groups(P);return (i,all)=>G.map((g,k)=>{const a=g.filter(x=>i.includes(x)),b=g.filter(x=>all.includes(x));return !a.length?'':a.length===b.length?'كادر '+(k+1):'كادر '+(k+1)+' لو اخترت لحظة من: '+a.map(x=>'«'+tagT(P,String(P.shots[x].desc||'').trim().slice(0,60))+'»').join('، ')}).filter(Boolean).join('، ')};
+const lbShot=i=>i.map(x=>'لقطة '+(x+1)).join('، '),allS=P=>(P.shots||[]).map((_,i)=>i);
 const castFiles=P=>{const ch=(C.castChars?C.castChars(P):[]).filter(c=>c&&c.img),pl=(C.castPlaces?C.castPlaces(P):[]).filter(x=>x&&x.img);return [...ch.map(c=>C.dataFile(c.img,'ref-'+c.name)),...pl.map(x=>C.dataFile(x.img,'place-'+x.name))].filter(Boolean)};
 const shotLine=(P,i)=>{const s=P.shots[i],l=look(P,i);return tagT(P,[s.desc,s.cam&&'الكاميرا: '+s.cam,s.light&&'الإضاءة: '+s.light,l&&'تغيير الشكل هنا: '+l].filter(Boolean).join(' | ').replace(/\s*\n+\s*/g,' / '))};
 const styleTxt=P=>{const g=C.pick(C.GENRES,P.genre||'drama'),v=C.pick(C.VISUALS,P.visual||'cine'),cu=(P.customVisual||'').trim();return 'النوع: '+g[1]+' — '+g[2]+'.\nالشكل البصري: '+(cu||v[1])+' — '+(cu?'التزم بالوصف المخصص حرفيًا':v[3])+'.\n'};
@@ -2562,11 +2584,11 @@ function boardP(P){const G=groups(P),n=G.length,g=grid(n,P);
 الترتيب من الشمال لليمين ومن فوق لتحت، وبين كل كادر والتاني خط أبيض رفيع ثابت. في الركن الشمال اللي فوق في كل كادر رقمه بس (1، 2، 3…) في دايرة بيضا صغيرة.${g.emp?' آخر '+g.emp+' خانة تفضل بيضا فاضية.':''}
 كل كادر = أهم لحظة في المشهد بتاعه:
 ${G.map((L,k)=>L.length===1?`كادر ${k+1}: `+shotLine(P,L[0]):`كادر ${k+1} (اختار أهم لحظة من الآتي بالترتيب):\n`+L.map(i=>'- '+shotLine(P,i)).join('\n')).join('\n')}
-${styleTxt(P)}${castTxt(P)}${C.lockTxt?C.lockTxt(P):''}نفس العالم والإضاءة والألوان والشكل البصري في كل الكادرات.
+${styleTxt(P)}${castTxt(P,allS(P),lbBoard(P))}${C.lockTxt?C.lockTxt(P):''}نفس العالم والإضاءة والألوان والشكل البصري في كل الكادرات.
 ممنوع أي كتابة أو حروف أو لوجو تانية غير رقم الكادر في الدايرة. الشاشات منورة وفاضية، والساعات من غير أرقام.`}
 function redrawP(P,k){return `أعد رسم صورة الستوري بورد المرفقة بجودة كاملة وحادة، بنفس الشكل البصري بالظبط.
 حافظ بالظبط على: التكوين، وزاوية الكاميرا، والكادر، وأماكن الشخصيات ووضعياتها، واتجاه النظر، والأشياء وأماكنها، واتجاه الإضاءة، والألوان.
-${styleTxt(P)}${castTxt(P,P.shots[(groups(P)[k]||[0])[0]])}المقاس ${P.aspect||'9:16'}. زوّد التفاصيل بس: متضيفش ومتشيلش ومتحرّكش أي حاجة، ما عدا دايرة رقم الكادر: شيلها.
+${styleTxt(P)}${castTxt(P,groups(P)[k]||[],lbShot)}المقاس ${P.aspect||'9:16'}. زوّد التفاصيل بس: متضيفش ومتشيلش ومتحرّكش أي حاجة، ما عدا دايرة رقم الكادر: شيلها.
 ${NOTXT}`}
 /* الكادرات المطلوبة لمشهد: بداية لكل لقطة، ونهاية لـ«بداية ونهاية»، والتكملة من غير صورة */
 function slots(P,k){const sh=P.shots||[],out=[];(groups(P)[k]||[]).forEach(i=>{const s=sh[i];if(C.contPrev(P,i))out.push({i,kind:'cont'});else out.push({i,kind:'start'});if(s.fm==='end')out.push({i,kind:'end'})});return out}
@@ -2575,7 +2597,7 @@ function framesP(P,k){const sh=P.shots||[],L=slots(P,k).filter(x=>x.kind!=='cont
 ${L.map((x,j)=>{const s=sh[x.i];return `صورة ${j+1}: لقطة ${x.i+1} (${+s.dur||4} ث) — ${x.kind==='end'?'إطار النهاية: '+tagT(P,s.endDesc||s.end||'آخر لحظة في اللقطة'):'إطار البداية: '+shotLine(P,x.i)+(s.start?' | وضع البداية: '+tagT(P,s.start):'')}`}).join('\n')}
 صورة المشهد المرفقة هي المرجع: نفس المكان والإضاءة والألوان وشكل الشخصيات.
 فوق كل صورة في ردك (برّه الصورة) اكتب رقمها واسمها بالظبط زي القايمة، مثلًا «صورة 1 — لقطة ${(slots(P,k).find(x=>x.kind!=='cont')||{i:0}).i+1} بداية — ${+(sh[(slots(P,k).find(x=>x.kind!=='cont')||{i:0}).i]||{}).dur||4} ث». ومتكتبش أي رقم جوه الصورة نفسها.
-${styleTxt(P)}${castTxt(P,P.shots[(groups(P)[k]||[0])[0]])}${C.lockTxt?C.lockTxt(P):''}${NOTXT}`}
+${styleTxt(P)}${castTxt(P,groups(P)[k]||[],lbShot)}${C.lockTxt?C.lockTxt(P):''}${NOTXT}`}
 /* تقطيع اللوحة */
 const loadImg=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{ok(im)};im.onerror=no;im.src=u});
 async function cut(P,f){const G=groups(P),n=G.length,g=grid(n,P),im=await loadImg(f),cw=im.width/g.c,ch=im.height/g.r,ins=.025,out=[];
@@ -2644,10 +2666,14 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};le
  if(d.sbf){SW(P)[d.sbf]=t.value;sv();rr();return}
  if(!d.sbup||!t.files||!t.files.length)return;const [a,k,one]=d.sbup.split(':'),fs=[...t.files].sort((x,y)=>(x.lastModified-y.lastModified)||x.name.localeCompare(y.name,undefined,{numeric:true}));t.value='';
  if(a==='music'){if(anMusic)URL.revokeObjectURL(anMusic);anMusic=URL.createObjectURL(fs[0]);rr();C.toast('🎵 الموسيقى هتشتغل مع العرض ✓');return}
- if(a==='one'){const sl=slots(P,+k).filter(s=>s.kind!=='cont')[+one],s=sl&&P.shots[sl.i],v=s&&await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}if(sl.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('اتحطت صورة '+(+one+1)+' ✓');return}
- if(a==='board'){try{P=await own();const L=await cut(P,fs[0]);PG().st.snap&&PG().st.snap('قبل لوحة المشاهد',true);P.sb.scenes=L.map((im,j)=>({id:C.uid('c'),sh:idsOf(P,j),crop:im,ok:false}));sv();open=true;rr();C.toast('✂️ اتقطعت '+L.length+' صورة ✓ راجعها واعتمد',3500)}catch(err){C.toast('⚠️ الصورة ما اتقرتش')}return}
- if(a==='full'){const v=await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}P=await own();const x=rec(P,+k);x.full=v;x.ok=false;delete x.chk;sv();rr();C.toast('اتحطت صورة المشهد ✓ راجعها واعتمدها');return}
- if(a==='frames'){P=await own();mapUp(P,+k,fs)}});
+ if(a==='one'){const sl=slots(P,+k).filter(s=>s.kind!=='cont')[+one];if(!sl)return;const at=C.liveShot(P.shots[sl.i]),v=await C.shrinkImg(fs[0],1024),s=at();if(!v){C.toast('الصورة ما اتقرتش');return}if(!s){C.toast(C.SWAP,6000);return}if(sl.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('اتحطت صورة '+(+one+1)+' ✓');return}
+ /* المشهد بيتثبّت بلقطاته قبل قراية الصورة، وبيتراجع بعدها */
+ if(a==='board'){P=await own();if(!P){C.toast(C.SWAP,6000);return}const w=P.wid,map=()=>JSON.stringify(groups(gP()).map((_,j)=>idsOf(gP(),j))),m=map();let L;try{L=await cut(P,fs[0])}catch(err){C.toast('⚠️ الصورة ما اتقرتش');return}
+  P=same(P,w);if(!P){C.toast(C.SWAP,6000);return}if(map()!==m){C.toast('⚠️ تقسيم المشاهد اتغيّر واللوحة بتترفع، فما اتحطتش. ارفعها تاني',6000);return}
+  PG().st.snap&&PG().st.snap('قبل لوحة المشاهد',true);SW(P).scenes=L.map((im,j)=>({id:C.uid('c'),sh:idsOf(P,j),crop:im,ok:false}));sv();open=true;rr();C.toast('✂️ اتقطعت '+L.length+' صورة ✓ راجعها واعتمد',3500);return}
+ if(a==='full'){P=await own();if(!P){C.toast(C.SWAP,6000);return}const w=P.wid,ids=idsOf(P,+k),v=await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}
+  P=same(P,w);if(!P){C.toast(C.SWAP,6000);return}const q=findK(P,ids);if(q<0){C.toast('⚠️ لقطات المشهد اتغيّرت والصورة بتترفع، فما اتحطتش. ارفعها تاني',6000);return}SW(P);const x=rec(P,q);x.full=v;x.ok=false;delete x.chk;sv();rr();C.toast('اتحطت صورة المشهد ✓ راجعها واعتمدها');return}
+ if(a==='frames'){const g0=sigOf(P,groups(P)[+k]||[],1);P=await own();if(!P){C.toast(C.SWAP,6000);return}if(sigOf(P,groups(P)[+k]||[],1)!==g0){C.toast('⚠️ المشهد اتغيّر. ارفع الكادرات تاني',5000);return}mapUp(P,+k,fs)}});
 /* معاينة قبل الحفظ: كل صورة قدامها لقطتها ونوعها، وبيعدّلهم بنفسه. مفيش حاجة بتتحط قبل «احفظ» */
 function mapUp(P,k,fs){const wid=P.wid,sh=P.shots,need=slots(P,k).filter(s=>s.kind!=='cont').map(s=>({sid:sh[s.i].sid,kind:s.kind,had:!!(s.kind==='end'?sh[s.i].endImg:sh[s.i].img),t:'لقطة '+(s.i+1)+' '+(s.kind==='end'?'نهاية':'بداية')}));if(!need.length){C.toast('المشهد ده كله تكملة من اللي قبله، مش محتاج صور');return}
  const U=fs.map(f=>URL.createObjectURL(f)),o=document.createElement('div');o.id='sbMap';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
@@ -2659,14 +2685,15 @@ function mapUp(P,k,fs){const wid=P.wid,sh=P.shots,need=slots(P,k).filter(s=>s.ki
   const M=[...o.querySelectorAll('[data-mp]')].map(x=>[+x.dataset.mp,x.value]).filter(x=>x[1]!==''),E=o.querySelector('#sbMapE'),dup=M.find((x,j)=>M.findIndex(y=>y[1]===x[1])!==j);
   if(dup){E.textContent='فيه صورتين رايحين لـ«'+need[+dup[1]].t+'». سيب واحدة بس.';return}if(!M.length){E.textContent='ما اخترتش مكان لأي صورة.';return}
   g.disabled=true;g.textContent='⏳ بحفظ…';const V=[];for(const [j,q] of M)V.push([need[+q],await C.shrinkImg(fs[j],1024)]);
-  const Q=gP();if(!Q||Q.wid!==wid){close();C.toast('⚠️ العمل اتغيّر، فما اتحطتش صور');return}
+  const Q=gP();if(!Q||Q.wid!==wid){close();C.toast(C.SWAP,6000);return}
   PG().st.snap&&PG().st.snap('قبل كادرات مشهد '+(k+1),true);let n=0;V.forEach(([w,v])=>{const s=v&&Q.shots.find(x=>x.sid===w.sid);if(!s)return;if(w.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}n++});
   close();sv();rr();C.toast(n<V.length?'⚠️ اتحطت '+n+' من '+V.length+'، والباقي ما اتقرتش':'🎞️ اتحطت '+n+' صورة في لقطات المشهد '+(k+1)+' ✓',3500)};
  document.body.appendChild(o)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-sb]');if(!b)return;e.preventDefault();let P=gP();if(!P)return;const [a,k]=b.dataset.sb.split(':');
  if(a==='board'){C.sendPkg(boardP(P),castFiles(P));return}
  if(a==='anim'){animatic(P);return}
- if(a==='ok'){P=await own();if(!P)return;const on=view(P)[+k].st==='ok',x=rec(P,+k);delete x.chk;if(on)x.ok=false;else{x.ok=true;x.sig=sigOf(P,groups(P)[+k]);x.cs=castSig(P,groups(P)[+k])}sv();rr();return}
+ if(a==='ok'){/* الاعتماد للي هو شايفه: لو المشهد اتغيّر في اللحظة دي، ما بيتعتمدش */const L0=groups(P)[+k]||[],g0=sigOf(P,L0,1);if(C.libReady)try{await C.libReady();libOk=true}catch(e){}if(gP()!==P)return;P=await own();if(!P)return;if(sigOf(P,groups(P)[+k]||[],1)!==g0){rr();C.toast('⚠️ المشهد اتغيّر. راجعه واعتمده تاني',5000);return}
+  const on=view(P)[+k].st==='ok',x=rec(P,+k);delete x.chk;if(on)x.ok=false;else{x.ok=true;x.sig=sigOf(P,groups(P)[+k]);x.cs=castSig(P,groups(P)[+k])}sv();rr();return}
  const {x,st}=view(P)[+k];
  if(a==='redraw'){C.sendPkg(redrawP(P,+k),[C.dataFile(x.crop,'scene-'+(+k+1)),...castFiles(P)].filter(Boolean));return}
  if(a==='frames'){const im=x.full||x.crop;if(st!=='ok'&&!confirm(st==='old'?'المشهد اتغيّر بعد الاعتماد. تبعت أمر الكادرات بالصورة القديمة برضه؟':'المشهد لسه ما اتعتمدش. تبعت أمر الكادرات برضه؟'))return;const need=slots(P,+k).filter(s=>s.kind!=='cont');if(!need.length){C.toast('المشهد ده كله تكملة من اللي قبله، مش محتاج صور');return}
