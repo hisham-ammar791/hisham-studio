@@ -246,9 +246,14 @@
       /* مخزن الأعمال: نسخة كاملة من كل عمل اتساب */
       await C.WK.seed();
       for (const x of await C.WK.list()) { if (M.has(x.wid)) continue; const w = make(x.ns, x.P, 'saved', x.ts); w.synced = !!sig[x.wid] && sig[x.wid] === x.sig; M.set(x.wid, w); }
+      /* نسخ قديمة من غير رقم: كل واحدة لوحدها، وبتتعرض تحت اللي بنفس الاسم من غير دمج */
+      const olds = [];
+      for (const st of STUDIOS) for (const x of await C.WK.olds(st.ns)) { if (M.has(x.wid)) continue; let P = null; try { P = JSON.parse(x.t); } catch (e) { continue; }
+        P.wid = x.wid; const w = make(st.ns, P, 'saved', x.ts), tx = str(P.script || P.lyrics || P.idea || P.topic).replace(/\s+/g, ' '); w.old = 1; w.tail = tx.length > 70 ? '…' + tx.slice(-60) : ''; olds.push(w); }
       /* ملفات الأعمال: عددها، والأعمال اللي مالهاش نص كامل على الجهاز */
+      const ids = new Set();
       if (root.WF && WF.works) try {
-        const [W, F] = await Promise.all([WF.works(), WF.allFiles()]), n = {};
+        const [W, F] = await Promise.all([WF.works(), WF.allFiles()]), n = {}; F.forEach(f => ids.add('wf:' + f.id));
         F.forEach(f => { n[f.w] = (n[f.w] || 0) + 1; });
         W.forEach(w => { if (w.pend && M.has(w.from)) return; const x = M.get(w.id); if (x) { x.files = n[w.id] || 0; return; }
           const q = make(w.ns, { wid: w.id, wname: w.name, script: w.script, shots: w.shots }, 'media', w.t); q.files = n[w.id] || 0; q.flow = null; q.next = 'افتحه من Drive عشان تكمّل'; if (q.name || q.files) M.set(w.id, q); });
@@ -259,6 +264,11 @@
         const q = { ns: x.ns, wid: id || '', name: str(ap.name), src: 'drive', t, drive: x.id, f: {}, files: 0, line: '', next: 'بياناته هتظهر لما تفتحه', noid: !id }; if (id) M.set(id, q); else loose.push(q); });
       /* المونتاج خطوة في عمله، مش عمل تاني */
       const all = [...M.values(), ...loose], out = all.filter(w => { const p = w.ns === 'montage' && w.from && M.get(w.from); if (p) (p.montages = p.montages || []).push(w); return !p; });
+      /* ملفات ما جتش مع عمل اتضاف من ملف أو نسخة: بتتشال من الحساب أول ما ترجع على الجهاز */
+      let ms = {}; try { ms = JSON.parse(root.localStorage.getItem('hs_wmiss') || '{}') || {}; } catch (e) {}
+      if (Object.keys(ms).length) { (await C.idb.keys()).forEach(k => ids.add(k)); out.forEach(w => { const l = arr(ms[w.wid]).filter(x => !ids.has(x[0])); if (l.length) w.miss = l.map(x => str(x[1])); }); }
+      out.sort((a, b) => b.t - a.t);
+      for (const w of olds.sort((a, b) => b.t - a.t)) { const h = out.find(x => x.ns === w.ns && x.name === w.name); if (h) (h.olds = h.olds || []).push(w); else out.push(w); }
       return out.sort((a, b) => b.t - a.t);
     },
     twin: (w, L) => !!w.name && L.some(x => x !== w && x.ns === w.ns && x.name === w.name),
@@ -281,7 +291,7 @@
       const only = w.src === 'media' && !w.drive;
       return `<article class="wk2" data-wid="${E(w.wid)}" data-src="${w.src}"><div class="wh"><span class="wi">${st.icon}</span><div class="wt"><b>${E(w.name || 'بدون اسم')}</b><span>${E(st.name)}${tw && w.wid ? ` • رقم <bdi>${E(w.wid.slice(-4))}</bdi>` : ''}${w.noid ? ' • نسخة قديمة من غير رقم' : ''}${k.length ? ' • ' + k.join(' • ') : ''}</span></div></div>
 ${tw && w.line ? `<div class="wl">«${E(w.line)}»</div>` : ''}<div class="wn">${w.flow && !only && w.src !== 'drive' && w.src !== 'media' ? `<span class="wg">${E(root.CORE.flow.label(w.flow))}</span> ` : ''}${only ? 'النص الكامل مش على الجهاز ده' : 'التالي: ' + E(w.next)}</div><div class="ws ${c}">${s}${w.t ? ' • ' + new Date(w.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : ''}</div>
-<div class="wa"><a class="p" href="${E(Works.href(w))}">${only ? '📁 ملفاته' : w.src === 'drive' || w.src === 'media' ? '☁️ افتح' : '▶️ استكمل'}</a>${w.files && !only ? `<a href="files.html?w=${encodeURIComponent(w.wid)}">📁 ملفاته</a>` : ''}${w.newer && w.drive ? `<a href="${w.ns}.html?open=${encodeURIComponent(w.drive)}">☁️ نسخة Drive</a>` : ''}${(w.montages || []).map((m, i, A) => `<a data-mont="${E(m.wid)}" href="${m.wid ? 'montage.html?resume=' + encodeURIComponent(m.wid) + '&of=' + encodeURIComponent(w.wid) : 'montage.html'}">🎞️ مونتاجه${A.length > 1 ? ' <bdi>' + E(m.wid.slice(-4)) + '</bdi>' : ''}</a>`).join('')}</div>${del && w.src === 'saved' ? `<button type="button" class="wx" data-wdel="${E(w.wid)}">🗑️ شيله من الجهاز</button>` : ''}</article>`;
+<div class="wa"><a class="p" href="${E(Works.href(w))}">${only ? '📁 ملفاته' : w.src === 'drive' || w.src === 'media' ? '☁️ افتح' : '▶️ استكمل'}</a>${w.files && !only ? `<a href="files.html?w=${encodeURIComponent(w.wid)}">📁 ملفاته</a>` : ''}${w.newer && w.drive ? `<a href="${w.ns}.html?open=${encodeURIComponent(w.drive)}">☁️ نسخة Drive</a>` : ''}${(w.montages || []).map((m, i, A) => `<a data-mont="${E(m.wid)}" href="${m.wid ? 'montage.html?resume=' + encodeURIComponent(m.wid) + '&of=' + encodeURIComponent(w.wid) : 'montage.html'}">🎞️ مونتاجه${A.length > 1 ? ' <bdi>' + E(m.wid.slice(-4)) + '</bdi>' : ''}</a>`).join('')}</div>${del && w.src === 'saved' ? `<button type="button" class="wx" data-wdel="${E(w.wid)}">🗑️ شيله من الجهاز</button>` : ''}${w.miss ? `<div class="ws warn">📁 ناقص ${w.miss.length} ملف مش على الجهاز ده: ${E(w.miss.slice(0, 3).join('، '))}${w.miss.length > 3 ? '…' : ''}</div>` : ''}${del && w.olds ? `<details class="ov"${w.olds.length < 4 ? ' open' : ''}><summary>🕘 ${w.olds.length === 1 ? 'نسخة قديمة مختلفة' : w.olds.length + ' نسخ قديمة مختلفة'} بنفس الاسم. ممكن تلاقي فيها عمل تاني</summary>${w.olds.map(o => `<div class="or" data-wid="${E(o.wid)}"><div>${new Date(o.t).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })}${o.f.shots ? ' • ' + o.f.shots + ' لقطة' : ''}${o.line ? `<br>«${E(o.line)}»` : ''}${o.tail ? `<br>آخرها: «${E(o.tail)}»` : ''}</div><a href="${E(Works.href(o))}">افتحها</a></div>`).join('')}</details>` : ''}</article>`;
     },
     async drive() {
       const C = root.CORE, all = await Promise.all(STUDIOS.map(s => C.gdList(s.ns).then(l => l.map(x => Object.assign(x, { ns: s.ns })))));

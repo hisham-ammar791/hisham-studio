@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro221';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro222';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,12 +278,12 @@ CORE.flow=(function(){
   async open(n){let o=null;for(const k of n?[n]:Object.keys(T)){if(!T[k])continue;const K='hs_'+k;let P=null;try{P=JSON.parse((await CORE.restoreBig(K))||localStorage.getItem(K)||'null')}catch(e){}if(!P||!CORE.hasWork(P)&&!c(P.wname))continue;
    let ts=CORE.lsTs(K)||0;try{const r=await CORE.idb.get(K);ts=Math.max(ts,r&&r.ts||0)}catch(e){}if(!o||ts>o.ts)o={ns:k,P,ts}}if(o){o.f=CORE.flow.eval(o.ns,o.P);o.href=href(o.ns,o.P.wid)}return o},
   /* عمل بعينه برقمه: الأحدث بين المفتوح والمخزن الدايم. مش موجود؟ null، وعمره ما يرجّع عمل غيره */
-  async find(n,w){if(!T[n]||!w)return null;const a=await CORE.WK.rec(n,w),b=await CORE.flow.open(n);let o=b&&b.P.wid===w?b:null;if(a&&(!o||{older:1,clash:a.ts>o.ts,same:a.ts>o.ts}[CORE.ver.cmp(o.P,a.P)]))o={ns:n,P:a.P,ts:a.ts};if(!o)return null;o.f=CORE.flow.eval(n,o.P);o.href=href(n,w);return o},href,
+  async find(n,w){if(!T[n]||!w)return null;const a=await CORE.WK.rec(n,w)||await CORE.WK.oldGet(n,w),b=await CORE.flow.open(n);let o=b&&b.P.wid===w?b:null;if(a&&(!o||{older:1,clash:a.ts>o.ts,same:a.ts>o.ts}[CORE.ver.cmp(o.P,a.P)]))o={ns:n,P:a.P,ts:a.ts};if(!o)return null;o.f=CORE.flow.eval(n,o.P);o.href=href(n,w);return o},href,
   label:f=>f?f.k+' '+f.name:''}})();
 /* ---------- مخزن الأعمال: أحدث نسخة كاملة من كل عمل، برقمه ----------
    منفصل عن سجل النسخ المحدود، ومفيش حاجة بتتمسح منه لوحدها. بيتكتب قبل ما أي عمل يتبدّل، ولو الكتابة فشلت التبديل بيقف.
    hs_work_<القسم>_<الرقم> = العمل كامل (بيدخل النسخة الاحتياطية)، وhs_wm_... = ملخص صغير للقايمة */
-CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_'+w,RX=/^hs_work_([a-z0-9]+)_(.+)$/,gen=()=>localStorage.getItem('hs_restored')||'0';
+CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_'+w,RX=/^hs_work_([a-z0-9]+)_(.+)$/,gen=()=>localStorage.getItem('hs_restored')||'0',O=ns=>'hs_oldw_'+ns,mem={},pj=async k=>{try{return JSON.parse(((await CORE.idb.get(k))||{}).raw||'null')}catch(e){return null}};let seeding=null;
  /* نتيجة محرك الخطوات من العمل الكامل، لأن الملخص مقصوص */const FL=(ns,P)=>CORE.flow.eval(ns,P)||{v:CORE.flow.V};
  const slim=(ns,P)=>{const o={},n=v=>Array.isArray(v)?v.length:0;for(const k of ['wid','wname','title','bName','topic','idea','script','lyrics','brief','kind','start','fromWork'])if(P[k]!=null)o[k]=typeof P[k]==='string'?P[k].slice(0,300):P[k];if(n(P.shots))o.shots=P.shots.map(s=>({done:!!(s&&s.done),okVid:!!(s&&s.okVid)}));if(n(P.media))o.media=Array(P.media.length).fill(0);if(P.edl)o.edl={clips:Array(n(P.edl.clips)).fill(0)};if(n(P.plan))o.plan=Array(P.plan.length).fill(0);o.flow=FL(ns,P);return o};
  const meta=(ns,P,ts)=>({ts,gen:gen(),m:slim(ns,P),sig:CORE.workSig(P)});
@@ -300,32 +300,41 @@ CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_
    try{localStorage.setItem(k,raw);if(localStorage.getItem(k)===raw)return true}catch(e){CORE.log('work ls',e)}
    try{was===null?localStorage.removeItem(T):localStorage.setItem(T,was)}catch(e){CORE.log('work ts',e)}return false},
   async rec(ns,w){const r=await read(ns,w);if(!r)return null;try{const P=JSON.parse(r.raw);if(P&&P.wid===w)W.seen.set(w,{_v:P._v});return P&&P.wid===w?{P,ts:r.ts||0}:null}catch(e){CORE.log('work '+w,e);return null}},
-  async get(ns,w){const r=await W.rec(ns,w);return r&&r.P},
+  async get(ns,w){const r=await W.rec(ns,w)||await W.oldGet(ns,w);return r&&r.P},
   /* القايمة من الملخصات. ملخص ناقص أو من قبل استرجاع: بيتبني من العمل نفسه */
   async list(){const S=new Set();for(const k of await CORE.idb.keys())if(RX.test(k))S.add(k);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(RX.test(k))S.add(k)}
    const o=[];for(const k of S){const [,ns,w]=RX.exec(k);let m=localStorage.getItem(k)?null:await CORE.idb.get(M(ns,w));if(!m||m.gen!==gen()||!m.m||(m.m.flow||{}).v!==CORE.flow.V){const r=await read(ns,w);let P=null;try{P=JSON.parse(r.raw)}catch(e){}if(!P||P.wid!==w){CORE.log('work list',new Error(k));continue}m=meta(ns,P,r.ts);/* من غير ما يكتب فوق حفظ أحدث حصل دلوقتي */if(!r.ls)CORE.idb.setIf(M(ns,w),m,k,r.ts)}o.push({ns,wid:w,ts:m.ts,P:m.m,sig:m.sig})}return o},
-  async del(ns,w){await CORE.idb.del(K(ns,w));await CORE.idb.del(M(ns,w));try{localStorage.removeItem(K(ns,w))}catch(e){}},
+  async del(ns,w){await W.oldDel(ns,w);await CORE.idb.del(K(ns,w));await CORE.idb.del(M(ns,w));try{localStorage.removeItem(K(ns,w))}catch(e){}},
   /* سجل نسخ (القديم قايمة، والجديد فيه صور لوحدها) لقايمة واحدة */
   unhist(j,L,im){let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;if(Array.isArray(d))d.forEach(x=>x&&x.raw&&L.push({ts:x.ts,t:x.raw}));else{Object.assign(im,d.imgs||{});(d.list||[]).forEach(x=>x&&x.t&&L.push(x))}},
-  /* بصمة عمل من غير رقم: اسمه وأول كلامه ولقطاته. عشان نسخ نفس العمل تبقى كارت واحد، وعملين مختلفين ما يتدمجوش */
-  mark(P,ts){const t=v=>typeof v==='string'||typeof v==='number'?String(v).replace(/\s+/g,' ').trim().slice(0,60):'',m=new Set(),add=(k,v)=>{v=t(v);if(v)m.add(k+v)};
-   for(const k of ['script','lyrics','idea','topic','cTopic','brief'])add('',P[k]);for(const k of ['shots','slides'])for(const s of Array.isArray(P[k])?P[k]:[])if(s)add('s:',s.desc||s.text);for(const x of Array.isArray(P.media)?P.media:[])if(x)add('m:',x.id);
-   return {n:t(P.wname)||t(P.title)||t(P.bName),m,ts:ts||0}},
-  alike(a,b){if(a.n&&b.n&&a.n!==b.n)return false;for(const x of a.m)if(b.m.has(x))return true;return !!a.n&&a.n===b.n&&(!a.m.size||!b.m.size)},
-  /* الأعمال اللي جوه نسخ: أحدث نسخة من كل عمل برقمه، وبعدها القديم من غير رقم (أحدث نسخة من كل عمل، برقم ثابت من محتواها).
-     known = أعمال موجودة: القديم اللي هو نسخة أقدم من واحد منهم ما بيتكررش */
-  works(L,im,known){const out=[],S=new Set(),G=(known||[]).slice(),rest=[],full=x=>{try{return JSON.parse(CORE.histPack.open(x.t,im))}catch(e){return null}};
-   for(const x of L.slice().sort((a,b)=>b.ts-a.ts)){let q;try{q=JSON.parse(x.t)}catch(e){continue}if(!q||typeof q!=='object'||Array.isArray(q))continue;if(!q.wid){rest.push([x,q]);continue}
-    if(S.has(q.wid))continue;S.add(q.wid);if(!CORE.hasWork(q))continue;const P=full(x);if(P){out.push({P,ts:x.ts});G.push(W.mark(q,x.ts))}}
-   for(const [x,q] of rest){const k=W.mark(q,x.ts);if(!k.n&&!k.m.size)continue;const g=G.find(g=>g.ts>=k.ts&&W.alike(g,k));if(g){k.m.forEach(v=>g.m.add(v));continue}
-    const P=full(x);if(!P)continue;P.wid='wo'+CORE.histPack.id(x.t);G.push(k);out.push({P,ts:x.ts,old:1})}
-   return out},
+  /* فيه شغل اتكتب بجد؟ صفحة فاضية باختياراتها الجاهزة مش عمل */
+  real(P){if(!CORE.hasWork(P))return false;if(['wname','title','bName'].some(k=>String(P[k]||'').trim()))return true;const S=new Set([...CORE.KEEP,...CORE.XKEEP,'wid','_v','gates','start']);return Object.keys(P).some(k=>{const v=P[k];return !S.has(k)&&(typeof v==='string'?v.trim().length>12||/[\s\u0600-\u06FF]/.test(v.trim()):Array.isArray(v)&&v.length>0)})},
+  /* نفس المحتوى بالكامل؟ الاسم والنص واللقطات والصور كلهم. اختيار شكل موجود في ناحية بس (الصفحة بتكمّله لوحدها) مش فرق */
+  eq(a,b){const n=x=>String(x&&x.wname||'').trim(),K=[...CORE.KEEP,...CORE.XKEEP],cut=(x,y)=>{const o=Object.assign({},x);for(const k of K)if(!(k in y))delete o[k];return CORE.workSig(o)};return !!a&&!!b&&n(a)===n(b)&&cut(a,b)===cut(b,a)},
+  /* الأعمال اللي جوه نسخ: أحدث نسخة من كل رقم، وكل نسخة مختلفة من القديم اللي من غير رقم (التطابق الكامل بس هو اللي بيتشال) */
+  works(L,im){const out=[],S=new Set(),X=new Set();
+   for(const x of L.slice().sort((a,b)=>b.ts-a.ts)){let P;try{P=JSON.parse(CORE.histPack.open(x.t,im))}catch(e){continue}if(!P||typeof P!=='object'||Array.isArray(P))continue;
+    if(P.wid){if(S.has(P.wid))continue;S.add(P.wid);if(CORE.hasWork(P))out.push({P,ts:x.ts});continue}
+    if(!W.real(P))continue;const g=CORE.workSig(P)+'|'+String(P.wname||'').trim();if(X.has(g))continue;X.add(g);out.push({P,ts:x.ts,t:x.t,old:1})}
+   const N=out.filter(x=>!x.old);return out.filter(x=>!x.old||!N.some(y=>W.eq(y.P,x.P)))},
   async slot(ns){try{return JSON.parse((await CORE.restoreBig('hs_'+ns))||localStorage.getItem('hs_'+ns)||'null')}catch(e){return null}},
-  /* مرة واحدة: الأعمال اللي في سجل النسخ من قبل المخزن ده. واللي من غير رقم (قبل html-pro213) بقت بتظهر كمان */
-  seed:async function(){const F='hs_wseed',F2='hs_wseed2',g=gen(),n1=localStorage.getItem(F)!==g;if(!n1&&localStorage.getItem(F2)===g)return;let ok=true;const have=await W.list();
+  /* ---------- القديم من غير رقم ----------
+     نسختين بنفس الاسم وبداية واحدة ممكن يكونوا عملين. فمفيش تخمين: كل نسخة مختلفة بتفضل لوحدها برقمها، وهو اللي يقرر.
+     hs_oldw_<القسم> = النسخ، وhs_oldw_<القسم>.i = صورها مرة واحدة. بتتكتب برّه سجل الـ20 نسخة، فما بتخرجش منه */
+  async olds(ns){const d=mem[ns]||await pj(O(ns));return d&&Array.isArray(d.list)?d.list.filter(x=>x&&x.t&&x.wid):[]},
+  async oldGet(ns,w){const x=(await W.olds(ns)).find(x=>x.wid===w);if(!x)return null;try{const P=JSON.parse(CORE.histPack.open(x.t,((mem[ns]||await pj(O(ns)+'.i'))||{}).imgs||{}));P.wid=w;return {P,ts:x.ts||0}}catch(e){CORE.log('old '+w,e);return null}},
+  async oldPut(ns,list,imgs){const ts=Date.now(),ok=await CORE.idb.setAll([[O(ns),{ts,raw:JSON.stringify({v:2,list})}],[O(ns)+'.i',{ts,raw:JSON.stringify({v:2,imgs})}]])===true;if(ok)delete mem[ns];else mem[ns]={list,imgs};return ok},
+  async oldDel(ns,w){const l=await W.olds(ns);if(!l.some(x=>x.wid===w))return;await W.oldPut(ns,l.filter(x=>x.wid!==w),((mem[ns]||await pj(O(ns)+'.i'))||{}).imgs||{})},
+  /* مرة واحدة: الأعمال اللي في سجل النسخ من قبل المخزن ده */
+  seed(){return seeding||(seeding=W._seed().finally(()=>{seeding=null}))},
+  async _seed(){const F='hs_wseed',F2='hs_wseed3',g=gen(),n1=localStorage.getItem(F)!==g;if(!n1&&localStorage.getItem(F2)===g)return;let ok=true;
    for(const ns of ['film','ad','song','doc','montage','content']){const L=[],im={};W.unhist(((await CORE.idb.get('hs_hist_'+ns))||{}).raw,L,im);try{W.unhist(localStorage.getItem('hs_hist_'+ns),L,im)}catch(e){}
-    /* المفتوح دلوقتي محفوظ في مكانه */const o=await W.slot(ns),K=have.filter(x=>x.ns===ns).map(x=>W.mark(x.P,x.ts));if(o)K.push(W.mark(o,Infinity));
-    for(const {P,ts,old} of W.works(L,im,K)){if(!old&&!n1||o&&o.wid===P.wid||await read(ns,P.wid))continue;if(await W.put(ns,P,ts)===false)ok=false}}
+    const all=W.works(L,im),o=/* المفتوح دلوقتي محفوظ في مكانه */await W.slot(ns);
+    if(n1)for(const {P,ts,old} of all){if(old||o&&o.wid===P.wid||await read(ns,P.wid))continue;if(await W.put(ns,P,ts)===false)ok=false}
+    const old=all.filter(x=>x.old);if(!old.length)continue;const have=[o];for(const x of await W.list())if(x.ns===ns){const r=await W.rec(ns,x.wid);if(r)have.push(r.P)}
+    const cur=await W.olds(ns),ids=new Set(cur.map(x=>x.wid)),imgs=((mem[ns]||await pj(O(ns)+'.i'))||{}).imgs||{},add=[];
+    for(const {P,ts} of old){if(have.some(h=>W.eq(h,P)))continue;const t=CORE.histPack.pack(JSON.stringify(P),imgs),wid='wo'+CORE.histPack.id(t);if(!ids.has(wid)&&!await read(ns,wid)){ids.add(wid);add.push({ts,wid,t})}}
+    if(add.length&&!await W.oldPut(ns,cur.concat(add).sort((a,b)=>b.ts-a.ts),imgs))ok=false}
    if(ok)try{localStorage.setItem(F,g);localStorage.setItem(F2,g)}catch(e){}}};
  return W})();
 CORE.histPack=(function(){const RX=/"(data:[a-z]+\/[^"]{1500,})"/g,seen=new Map();
@@ -1222,7 +1231,7 @@ const deAB=v=>{if(!v||typeof v!=='object')return v;if(typeof v.__blob==='string'
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length+'.'+h.toString(36)};
 const EXT=[['ad-machine-pro-db','media','صور ماكينة الإعلانات'],['vss','f','ملفات تنفيذ بلقطات جاهزة'],['hs_db','kv','عينات الأصوات والتسجيلات والمراجع',/^(voice:|vrec:|mref:|bp_|dir_scene$)/],['hs_cs_imgs','i','صور المحتوى السريع']],
 /* المسموح في النسخة: شغل وإعدادات بس. حالة التشغيل والأقفال والمفاتيح السرية برّه، في الأخد وفي الاسترجاع */
-OPS=/^hs_(gptproj|wseed|dsig|trc|dirty|ov~|ts~|jr~|restored|gate|gdtrash|gdtry|gdseen|gd_tok|devid|gemkey|gemini_key|undo|media_|adm_in$|adm_ts$)/,keyOk=k=>/^hs_/.test(k)&&!OPS.test(k)||k==='agencyOS_v1'||k===GDK||EXTK.test(k),extOk=x=>EXT.some(y=>y[0]===x.n&&y[1]===x.s&&(!y[3]||y[3].test(String(x.k)))),EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
+OPS=/^hs_(gptproj|wseed|wmiss$|dsig|trc|dirty|ov~|ts~|jr~|restored|gate|gdtrash|gdtry|gdseen|gd_tok|devid|gemkey|gemini_key|undo|media_|adm_in$|adm_ts$)/,keyOk=k=>/^hs_/.test(k)&&!OPS.test(k)||k==='agencyOS_v1'||k===GDK||EXTK.test(k),extOk=x=>EXT.some(y=>y[0]===x.n&&y[1]===x.s&&(!y[3]||y[3].test(String(x.k)))),EXTK=/^vss-(project|lib|draft)$/,SMALL=4e6,TOTAL=6e7;
 const extOpen=(n,s,make)=>new Promise(r=>{try{const q=indexedDB.open(n,make?1:undefined);q.onupgradeneeded=()=>{if(make)q.result.createObjectStore(s);else{try{q.transaction.abort()}catch(e){}}};q.onerror=()=>r(null);q.onblocked=()=>r(null);q.onsuccess=()=>{const d=q.result;if(d.objectStoreNames.contains(s))r(d);else{d.close();r(null)}}}catch(e){r(null)}});
 const extAll=async(n,s,rx)=>{const d=await extOpen(n,s);if(!d)return [];try{return await new Promise((r,j)=>{const o=[],t=d.transaction(s),st=t.objectStore(s),q=st.getAllKeys();q.onsuccess=()=>{for(const k of q.result)if(!rx||rx.test(String(k))){const g=st.get(k);g.onsuccess=()=>o.push([k,g.result])}};t.oncomplete=()=>r(o);t.onerror=t.onabort=()=>j(t.error||new Error('read'))})}finally{d.close()}};
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
@@ -1262,10 +1271,10 @@ C.extCount=async(n,s)=>{const d=await extOpen(n,s);if(!d)return 0;try{return awa
 /* كلام صريح عن اللي مش جوه النسخة */
 C.backupLeft=(d,withMedia)=>{const o=[];if(!withMedia){if(d.big.length)o.push(d.big.length+' ملف كبير (فيديو أو صوت)');if(d.left)o.push(d.left+' ملف مونتاج')}for(const m of d.missing||[])o.push('«'+m+'» (مش موجود على الجهاز)');if(d.man&&d.man.workFiles)o.push(d.man.workFiles+' ملف في «ملفات العمل» (بتترفع من صفحتها)');return o};
 /* الرد بيقول الحقيقة: ok = اللي اتحفظ فعلًا، bad = أسماء اللي ما اتحفظش */
-const NMK=k=>k===CORE.GPTW?'أعمال معلّم الاستوديو':({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_hist_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8)):/^hs_work_/.test(k)?'عمل محفوظ في '+NMK('hs_'+k.split('_')[2]):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
+const NMK=k=>k===CORE.GPTW?'أعمال معلّم الاستوديو':({hs_film:'الأفلام',hs_ad:'الإعلانات',hs_song:'الأغاني',hs_doc:'الوثائقي',hs_montage:'المونتاج',hs_content:'المحتوى السريع',hs_ebda3:'إبداع',hs_series:'السلسلة',hs_lib:'مكتبة الإنتاج',hs_workflow:'متابعة العمل',hs_adm:'ماكينة الإعلانات',hs_misc:'متنوع',hs_hooks:'بنك الهوكات',hs_lessons:'الدروس',agencyOS_v1:'الوكالة'}[k]||(/^hs_(hist|oldw)_/.test(k)?'سجل نسخ '+NMK('hs_'+k.slice(8).replace(/\.i$/,'')):/^hs_work_/.test(k)?'عمل محفوظ في '+NMK('hs_'+k.split('_')[2]):/^vss-/.test(k)?'تنفيذ بلقطات جاهزة':/^hs_cs_/.test(k)?'مكتبات المحتوى السريع':'إعدادات الاستوديو'));
 const BIGK=/^hs_(film|ad|song|doc|montage|content|lib)$/;
 /* شكل كل نوع: العمل كائن، ولقطاته ووسائطه قوايم */
-const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o),shape=(k,o)=>/^hs_hist_/.test(k)?Array.isArray(o)||isO(o)&&(o.list===undefined||Array.isArray(o.list)):isO(o)&&(!BIGK.test(k)&&!/^hs_work_/.test(k)||(k==='hs_lib'?['chars','places','props','frames']:['shots','media','clips']).every(q=>o[q]==null||Array.isArray(o[q])))&&(k!=='hs_adm'||isO(o.P)&&Array.isArray(o.P.scenes))&&(!Array.isArray(o.shots)||o.shots.every(isO));
+const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o),shape=(k,o)=>/^hs_(hist|oldw)_/.test(k)?Array.isArray(o)||isO(o)&&(o.list===undefined||Array.isArray(o.list)):isO(o)&&(!BIGK.test(k)&&!/^hs_work_/.test(k)||(k==='hs_lib'?['chars','places','props','frames']:['shots','media','clips']).every(q=>o[q]==null||Array.isArray(o[q])))&&(k!=='hs_adm'||isO(o.P)&&Array.isArray(o.P.scenes))&&(!Array.isArray(o.shots)||o.shots.every(isO));
 /* فحص النسخة قبل ما تلمس أي شغل موجود: err = ماتنفعش خالص، bad = أجزاء تالفة هتتساب زي ما هي عندك */
 C.backupCheck=function(d){const R={err:'',bad:[],skip:new Set(),n:0};if(!d||typeof d!=='object'||d.type!=='hisham-studios-backup'){R.err='الملف ده مش نسخة احتياطية للاستوديو';return R}
  if(+d.v>4){R.err='النسخة دي من إصدار أحدث من الاستوديو. حدّث الاستوديو الأول';return R}if(!d.keys||typeof d.keys!=='object'||Array.isArray(d.keys)||d.ext!==undefined&&!Array.isArray(d.ext)){R.err='النسخة تالفة: محتواها ناقص';return R}
@@ -1333,7 +1342,7 @@ C.preInfo=async()=>{try{const m=await U.get('meta');return m&&m.st==='done'?m.ts
 C.preUndo=()=>G.alone(async()=>{try{return await G.undoIn()}catch(e){e.stuck=1;throw e}});
 const NOROOM='مفيش مساحة تكفي الاسترجاع. كل حاجة رجعت زي ما كانت، ومفيش شغل اتلمس';
 const write=async(d,Z)=>{const R={ok:0,bad:Z.bad.slice(),warn:Z.warn,miss:Z.miss||[]},K=Object.entries(d.keys).filter(([k])=>!Z.skip.has(k)),must=x=>{if(!x)throw new Error('room')};CORE.fly.clear();
- for(let [k,v] of K){if(k===CORE.GPTW){const m=CORE.gptMerge(v);v=m.v;R.kept=m.kept}const big=BIGK.test(k)||/^hs_(hist|work)_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_(hist|work)_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
+ for(let [k,v] of K){if(k===CORE.GPTW){const m=CORE.gptMerge(v);v=m.v;R.kept=m.kept}const big=BIGK.test(k)||/^hs_(hist|work|oldw)_/.test(k),ts=Date.now();if(big){must(await rput('hs_db','kv',k,{ts,raw:v}));lsAll(k).forEach(q=>G.del(q));if(!/^hs_(hist|work)_/.test(k))try{G.set(k,v);G.set('hs_ts~'+k,ts)}catch(e){G.del(k)}}else G.set(k,v);R.ok++}
  /* المسترجع أحدث من أي نسخة طوارئ في الماكينة */if(K.some(([k])=>k==='hs_adm'))G.set('hs_adm_ts',String(Date.now()));
  R.media=0;for(const x of Z.put){must(x.idb?await rput('hs_db','kv',x.idb,x.v):await rput(x.n,x.s,x.k,x.v));if(x.idb)R.media++;else R.ok++}return R};
 C.backupApply=async function(d,files,Z){Z=Z||await C.backupStage(d,files);if(Z.err)throw new Error(Z.err);return G.alone(async()=>{if(!await C.preSave(d,Z))throw new Error('مفيش مساحة لنسخة التراجع، فما لمستش أي حاجة. فضّي مساحة وجرّب تاني');
