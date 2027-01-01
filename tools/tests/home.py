@@ -35,9 +35,9 @@ async def main():
     p=await dev()
     # الرئيسية
     await p.goto(B+'index.html');await p.wait_for_timeout(1200)
-    v=await p.evaluate("[...document.querySelectorAll('main a')].filter(a=>a.offsetParent).map(a=>a.getAttribute('href'))");ok('أربع وجهات بس في الرئيسية',v==['#new','dashboard.html','library.html','#tools'],v)
+    v=await p.evaluate("[...document.querySelectorAll('main a')].filter(a=>a.offsetParent).map(a=>a.getAttribute('href'))");ok('الرئيسية: بداية، الأقسام الستة، أعمالي، المكتبة، الأدوات',v==['#new','film.html','ad.html','song.html','doc.html','content.html','montage.html','dashboard.html','library.html','#tools'],v)
     a=await p.evaluate("[...document.querySelectorAll('a')].map(a=>a.getAttribute('href'))");m=[x for x in OLD if x not in a];ok('كل روابط الرئيسية القديمة موجودة',not m,m)
-    i=await p.evaluate("['bkDrive','bkDriveIn','bkOut','bkIn','bkMedia','gptIn','gptSave','roleCard','dashDrive','mapCard','agClient','todayCard'].filter(x=>!document.getElementById(x))");ok('النسخ والإعدادات موجودين',not i,i)
+    i=await p.evaluate("['bkDrive','bkDriveIn','bkOut','bkIn','bkMedia','gptIn','gptSave','roleCard','dash','mapCard','agClient','todayCard'].filter(x=>!document.getElementById(x))");ok('النسخ والإعدادات موجودين',not i,i)
     await p.tap('a[href="#tools"]');await p.wait_for_timeout(300);t1=await p.evaluate("document.querySelector('[data-v=tools]').offsetParent!==null&&document.querySelector('[data-v=home]').hidden");await p.go_back();await p.wait_for_timeout(400);ok('زرار الرجوع بيرجّع من الأدوات للرئيسية',t1 and await p.evaluate("!document.querySelector('[data-v=home]').hidden"))
     await go(p,'index.html#bkCard');ok('رابط النسخة الاحتياطية القديم لسه بيوصل',await p.evaluate("document.getElementById('bkCard').offsetParent!==null"))
     await go(p,'index.html#new');await p.tap('#nGo');await p.wait_for_timeout(200);ok('من غير اسم: رسالة ومفيش انتقال','index' in p.url and 'اسم' in await p.inner_text('#nErr'))

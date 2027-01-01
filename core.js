@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro220';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro221';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -305,12 +305,28 @@ CORE.WK=(function(){const K=(ns,w)=>'hs_work_'+ns+'_'+w,M=(ns,w)=>'hs_wm_'+ns+'_
   async list(){const S=new Set();for(const k of await CORE.idb.keys())if(RX.test(k))S.add(k);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(RX.test(k))S.add(k)}
    const o=[];for(const k of S){const [,ns,w]=RX.exec(k);let m=localStorage.getItem(k)?null:await CORE.idb.get(M(ns,w));if(!m||m.gen!==gen()||!m.m||(m.m.flow||{}).v!==CORE.flow.V){const r=await read(ns,w);let P=null;try{P=JSON.parse(r.raw)}catch(e){}if(!P||P.wid!==w){CORE.log('work list',new Error(k));continue}m=meta(ns,P,r.ts);/* من غير ما يكتب فوق حفظ أحدث حصل دلوقتي */if(!r.ls)CORE.idb.setIf(M(ns,w),m,k,r.ts)}o.push({ns,wid:w,ts:m.ts,P:m.m,sig:m.sig})}return o},
   async del(ns,w){await CORE.idb.del(K(ns,w));await CORE.idb.del(M(ns,w));try{localStorage.removeItem(K(ns,w))}catch(e){}},
-  /* مرة واحدة: الأعمال اللي في سجل النسخ من قبل المخزن ده */
-  seed:async function(){const F='hs_wseed';if(localStorage.getItem(F)===gen())return;let ok=true;for(const ns of ['film','ad','song','doc','montage','content']){const L=[],im={},add=j=>{let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;if(Array.isArray(d))d.forEach(x=>x&&x.raw&&L.push({ts:x.ts,t:x.raw}));else{Object.assign(im,d.imgs||{});(d.list||[]).forEach(x=>x&&x.t&&L.push(x))}};
-    add(((await CORE.idb.get('hs_hist_'+ns))||{}).raw);try{add(localStorage.getItem('hs_hist_'+ns))}catch(e){}L.sort((a,b)=>b.ts-a.ts);const S=new Set();
-    /* المفتوح دلوقتي محفوظ في مكانه */try{S.add(CORE.widIn((await CORE.restoreBig('hs_'+ns))||localStorage.getItem('hs_'+ns)||''))}catch(e){}
-    for(const x of L){const w=CORE.widIn(x.t);if(!w||S.has(w))continue;S.add(w);let P=null;try{P=JSON.parse(CORE.histPack.open(x.t,im))}catch(e){continue}if(P.wid!==w||!CORE.hasWork(P)||await read(ns,w))continue;if(await W.put(ns,P,x.ts)===false)ok=false}}
-   if(ok)try{localStorage.setItem(F,gen())}catch(e){}}};
+  /* سجل نسخ (القديم قايمة، والجديد فيه صور لوحدها) لقايمة واحدة */
+  unhist(j,L,im){let d;try{d=JSON.parse(j||'null')}catch(e){return}if(!d)return;if(Array.isArray(d))d.forEach(x=>x&&x.raw&&L.push({ts:x.ts,t:x.raw}));else{Object.assign(im,d.imgs||{});(d.list||[]).forEach(x=>x&&x.t&&L.push(x))}},
+  /* بصمة عمل من غير رقم: اسمه وأول كلامه ولقطاته. عشان نسخ نفس العمل تبقى كارت واحد، وعملين مختلفين ما يتدمجوش */
+  mark(P,ts){const t=v=>typeof v==='string'||typeof v==='number'?String(v).replace(/\s+/g,' ').trim().slice(0,60):'',m=new Set(),add=(k,v)=>{v=t(v);if(v)m.add(k+v)};
+   for(const k of ['script','lyrics','idea','topic','cTopic','brief'])add('',P[k]);for(const k of ['shots','slides'])for(const s of Array.isArray(P[k])?P[k]:[])if(s)add('s:',s.desc||s.text);for(const x of Array.isArray(P.media)?P.media:[])if(x)add('m:',x.id);
+   return {n:t(P.wname)||t(P.title)||t(P.bName),m,ts:ts||0}},
+  alike(a,b){if(a.n&&b.n&&a.n!==b.n)return false;for(const x of a.m)if(b.m.has(x))return true;return !!a.n&&a.n===b.n&&(!a.m.size||!b.m.size)},
+  /* الأعمال اللي جوه نسخ: أحدث نسخة من كل عمل برقمه، وبعدها القديم من غير رقم (أحدث نسخة من كل عمل، برقم ثابت من محتواها).
+     known = أعمال موجودة: القديم اللي هو نسخة أقدم من واحد منهم ما بيتكررش */
+  works(L,im,known){const out=[],S=new Set(),G=(known||[]).slice(),rest=[],full=x=>{try{return JSON.parse(CORE.histPack.open(x.t,im))}catch(e){return null}};
+   for(const x of L.slice().sort((a,b)=>b.ts-a.ts)){let q;try{q=JSON.parse(x.t)}catch(e){continue}if(!q||typeof q!=='object'||Array.isArray(q))continue;if(!q.wid){rest.push([x,q]);continue}
+    if(S.has(q.wid))continue;S.add(q.wid);if(!CORE.hasWork(q))continue;const P=full(x);if(P){out.push({P,ts:x.ts});G.push(W.mark(q,x.ts))}}
+   for(const [x,q] of rest){const k=W.mark(q,x.ts);if(!k.n&&!k.m.size)continue;const g=G.find(g=>g.ts>=k.ts&&W.alike(g,k));if(g){k.m.forEach(v=>g.m.add(v));continue}
+    const P=full(x);if(!P)continue;P.wid='wo'+CORE.histPack.id(x.t);G.push(k);out.push({P,ts:x.ts,old:1})}
+   return out},
+  async slot(ns){try{return JSON.parse((await CORE.restoreBig('hs_'+ns))||localStorage.getItem('hs_'+ns)||'null')}catch(e){return null}},
+  /* مرة واحدة: الأعمال اللي في سجل النسخ من قبل المخزن ده. واللي من غير رقم (قبل html-pro213) بقت بتظهر كمان */
+  seed:async function(){const F='hs_wseed',F2='hs_wseed2',g=gen(),n1=localStorage.getItem(F)!==g;if(!n1&&localStorage.getItem(F2)===g)return;let ok=true;const have=await W.list();
+   for(const ns of ['film','ad','song','doc','montage','content']){const L=[],im={};W.unhist(((await CORE.idb.get('hs_hist_'+ns))||{}).raw,L,im);try{W.unhist(localStorage.getItem('hs_hist_'+ns),L,im)}catch(e){}
+    /* المفتوح دلوقتي محفوظ في مكانه */const o=await W.slot(ns),K=have.filter(x=>x.ns===ns).map(x=>W.mark(x.P,x.ts));if(o)K.push(W.mark(o,Infinity));
+    for(const {P,ts,old} of W.works(L,im,K)){if(!old&&!n1||o&&o.wid===P.wid||await read(ns,P.wid))continue;if(await W.put(ns,P,ts)===false)ok=false}}
+   if(ok)try{localStorage.setItem(F,g);localStorage.setItem(F2,g)}catch(e){}}};
  return W})();
 CORE.histPack=(function(){const RX=/"(data:[a-z]+\/[^"]{1500,})"/g,seen=new Map();
  const h=t=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
