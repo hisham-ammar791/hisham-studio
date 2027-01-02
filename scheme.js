@@ -14,38 +14,62 @@ const NOTV=new Set('تحت تاني تانية تليفون تليفونه يم�
 const verb1=f=>VB(f.split(/\s+/)[0]);
 X.verb1=verb1;
 const CAMF=/^(حرك[ةه] )?(ال)?كاميرا|^(ثابت[ةه]?|تقر[ّ]?ب( بطيء)?|تقريب|زووم|بان|تلت|تيلت|تتب[ّ]?ع|ابتعاد|لف[ّ]?[ةه] حوالين|دولي|رافع[ةه]|محمول[ةه])(\s|$)/;
-/* ---------- فهم حركة الكاميرا المكتوبة ---------- اللي اتفهم بيتحوّل لاختيار من القايمة، واللي ما اتفهمش بيتكتب زي ما هو ومعاه تنبيه. عمره ما يتحوّل «ثابتة» في السكات */
+/* ---------- فهم حركة الكاميرا المكتوبة ----------
+   1) كل جملة بنعرف مين اللي بيتحرك فيها: الكاميرا ولا حد تاني. 2) المنفي بيتشال قبل القراية. 3) أول حركة مكتوبة هي اللي بتتنفذ.
+   4) اللي اتفهم بيتحوّل لاختيار من القايمة، واللي ما اتفهمش بيتكتب زي ما هو ومعاه تنبيه. عمره ما يتحوّل «ثابتة» في السكات */
 const{fastOf,isCam}=(()=>{
-const AR='\u0621-\u064A',cn=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(new RegExp('ة(?![' +AR+'])','g'),'ه').replace(new RegExp('ى(?!['+AR+'])','g'),'ي').replace(/زووم/g,'زوم').toLowerCase(),
- W=s=>new RegExp('(^|[^'+AR+'a-z0-9])((?:و|ف)?(?:ال)?(?:'+s+'))(?![' +AR+'a-z0-9])'),CT='(?:ب|ه|ح)?ت',GAP='(?:\\s+[^\\s،,]+){0,2}?\\s+',GO='(?:'+CT+'(?:تحرك|مشي|روح|سير|نزلق|نسحب|زحف)|حركه|تحريك|دولي|انزلاق)',BK='(?:ل\\s?ورا|للورا|للخلف|الي الخلف)',FW='(?:لقدام|قدام|للامام|الي الامام)',ROUND=/(^|\s)(حول|حوالين|around)(\s|$)/;
-/* lr / ud: محتاجة اتجاه. s: كلمة عادية ممكن تكون عن حد مش الكاميرا، فلازم «الكاميرا» أو تكون أول الكلام */
-const CMV=[['dzoom','دولي\\s*زوم|dolly\\s*zoom|vertigo'],['crash','(?:تقريب|زوم)(?:\\s+ان)?\\s+(?:خاطف|مفاجئ|مفاجي|سريع)|(?:crash|whip|snap)\\s*zoom'],
- ['pull','زوم\\s*(?:اوت|'+BK+')|zoom\\w*\\s*out|dolly\\w*\\s*(?:out|back)|pull\\w*(?:[\\s-]*(?:out|back))?|'+CT+'(?:بتعد|بعد|تراجع)|ابتعاد|تراجع|moves?\\s+(?:back\\w*|away)'],['pull','(?:'+CT+'رجع|'+GO+')(?:'+GAP+'|\\s+)'+BK,'s'],
- ['tilt','تلت|تيلت|tilt\\w*'],['pan','بان|بانوراما|pan\\w*'],['lrgo',GO+'|'+CT+'لف|moves?|moving','s'],
- ['track',CT+'(?:تبع|تابع|لاحق)|تتبع|متابعه|ملاحقه|track\\w*|follow\\w*'],['track',GO+'(?:'+GAP+'|\\s+)(?:مع|ورا|خلف|جنب|بجانب)','s'],
- ['orbit','دوران|دائريه|لفه|orbit\\w*|360'],['orbit',CT+'(?:لف|دور)','s'],['hand','محموله?|مهزوزه?|ب?هزه|ب?اهتزاز|hand-?\\s?held|shaky'],['hand',CT+'هتز','s'],
- ['crane','رافعه|كرين|crane\\w*|jib'],['crane','(?:'+CT+'(?:رتفع|طلع)|rises?)(?:\\s+(?:لفوق|للاعلي|up))?','s'],
- ['push','(?:'+CT+'(?:قرب|قترب|تقدم)|تقريب|اقتراب|زوم(?:\\s+ان)?|push\\w*(?:[\\s-]*in)?|dolly\\w*\\s*in|zoom\\w*(?:\\s*in)?|moves?\\s+(?:forward|closer|in))'],['push','(?:'+GO+'(?:'+GAP+'|\\s+)'+FW+'|'+CT+'دخل)','s'],
- ['?',GO.replace('حركه|','')+'|dolly\\w*|slid\\w*|'+CT+'(?:نزل|هبط|طير|ميل|عدي|خترق|ندفع)|moves?|moving|descends?|flies','s']].map(x=>[x[0],W(x[1]),x[2]]).sort((a,b)=>!!a[2]-!!b[2]);
-const NEG=/(^|\s)(?:من غير|بدون|بلا|مفيش|ما فيش|without|no)\s+(.*)$/,STILL=W('ثابته?|ثبات|static|locked(?:-off)?|still'),FAST=W('بسرعه|سريعه?|خاطفه?|fast|quick\\w*|rapid\\w*'),CAMW=/كاميرا|camera/,
- GENW=new Set('كاميرا الكاميرا camera the a an حركه slow slowly steady smooth smoothly gentle ببطء بطيء بطيئه بهدوء هادي هاديه بسرعه سريع سريعه خاطف خاطفه fast quick quickly بنعومه ناعم ناعمه شويه خالص جدا في علي من الي ل مع حول حوالين ورا خلف جنب around on to toward towards of with and و لفوق لتحت فوق تحت up down لورا للخلف للورا لقدام للامام قدام forward back in out يمين شمال يسار اليمين الشمال اليسار لليمين للشمال لليسار left right right-to-left الشخصيه الشخصيات البطل الموضوع subject character لقطه shot واحده اللي بالراحه تدريجي تدريجيا بالتدريج نفس المسافه'.split(' '));
+const AR='\u0621-\u064A',cn=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(new RegExp('ة(?![' +AR+'])','g'),'ه').replace(new RegExp('ى(?!['+AR+'])','g'),'ي').replace(/زووم/g,'زوم').replace(/\s+/g,' ').trim().toLowerCase(),
+ W=s=>new RegExp('(^|[^'+AR+'a-z0-9])((?:و|ف)?(?:ال)?(?:'+s+'))(?![' +AR+'a-z0-9])'),CT='(?:ب|ه|ح)?ت',GAP='(?:\\s+[^\\s،,]+){0,2}?\\s+',GV=CT+'(?:تحرك|مشي|روح|سير|نزلق|نسحب|زحف)',GO='(?:'+GV+'|حركه|تحريك|دولي|انزلاق)',BK='(?:ل\\s?ورا|للورا|للخلف|الي الخلف)',FW='(?:لقدام|قدام|للامام|الي الامام)',ROUND=/(^|\s)(حول|حوالين|حواليه|حواليها|حواليهم|around)(\s|$)/,SELF=/(^|\s)(نفسه|نفسها|نفسهم|itself|himself|herself)(\s|$)/;
+/* نوع الكلمة: '' اسم حركة كاميرا صريح | v فعل ممكن يكون عن حد تاني | n اسم ممكن يكون غرض (لفة قماش، تلت رجالة): لازم اللي بعده كلام حركة | N نفس الكلام بس كل اللي بعده | g «تتحرك» من غير تفاصيل */
+let CM=null;const CMV=()=>CM||(CM=[...(C.DMOVES||[]).filter(x=>x[0]&&!/^(static|top|pov)$/.test(x[0])).map(x=>[x[0],cn(x[1]).replace(/[()]/g,'\\$&'),x[1].length]).sort((a,b)=>b[2]-a[2]).map(x=>[x[0],x[1],'L']),
+ ['dzoom','دولي\\s*زوم|dolly\\s*zoom|vertigo',''],['crash','(?:تقريب|زوم)(?:\\s+ان)?\\s+(?:خاطف|مفاجئ|مفاجي|سريع)|(?:crash|whip|snap)\\s*zoom',''],
+ ['pull','زوم\\s*(?:اوت|'+BK+')|zoom\\w*\\s*out|dolly\\w*\\s*(?:out|back)|pull\\w*[\\s-]*(?:out|back)|ابتعاد',''],['pull',CT+'(?:بتعد|بعد|تراجع)|تراجع|pull\\w*|moves?\\s+(?:back\\w*|away)|(?:'+CT+'رجع|'+GO+')(?:'+GAP+'|\\s+)'+BK,'v'],
+ ['tilt','تلت|تيلت|tilt\\w*','n'],['pan','بان|بانوراما|pan|pans|panning','n'],['lrgo',GO+'|'+CT+'لف|moves?|moving','v'],
+ ['track',GO+'(?:'+GAP+'|\\s+)(?:مع|ورا|خلف|جنب|بجانب)','v'],['track','تتبع|متابعه|ملاحقه|'+CT+'(?:تبعه?ا?|تابعه?ا?|لاحقه?ا?)|track\\w*|follow\\w*','v'],
+ ['orbit','دوران|لفه(?:\\s+دائريه)?|حركه دائريه|orbit\\w*|360','N'],['orbit',CT+'(?:لف|دور)','v'],['hand','محموله?|مهزوزه?|hand-?\\s?held|shaky','n'],['hand','ب?هزه|ب?اهتزاز','N'],['hand',CT+'هتز','v'],
+ ['crane','رافعه|كرين|crane\\w*|jib','N'],['crane','(?:'+CT+'(?:رتفع|طلع)|rises?)(?:\\s+(?:لفوق|للاعلي|up))?','v'],
+ ['push','زوم(?:\\s+ان)?|تقريب|اقتراب|push\\w*[\\s-]*in|dolly\\w*\\s*in|zoom\\w*(?:\\s*in)?',''],['push',CT+'(?:قرب|قترب|تقدم)|push\\w*|moves?\\s+(?:forward|closer|in)|'+GO+'(?:'+GAP+'|\\s+)'+FW+'|'+CT+'دخل','v'],
+ ['?',CT+'(?:نزل|هبط|طير|ميل|عدي|خترق|ندفع)|slid\\w*|descends?|flies','v'],['??',GV+'|moves?|moving|dolly\\w*','v']].map(x=>[x[0],W(x[1]),x[2]]));
+const MW='(?:[^\\s]+)',NEGS=[new RegExp('(^|\\s)((?:من غير|بدون|بلا|مفيش|ما فيش|without|no)\\s+(?:ما\\s+|اي\\s+|any\\s+)*(?:(?:ال)?كاميرا\\s+|(?:the\\s+)?camera\\s+)?(?:'+CT+'عمل\\s+|حركه\\s+(?=زوم|بان|تلت))?'+MW+'(?:\\s+(?:ولا|او|or)\\s+'+MW+')*)'),
+  new RegExp('(^|\\s)(و?(?:مش|مو|لا|لن|ولا|ما|غير|not|never|doesn.?t|don.?t|does not|do not|is not|isn.?t)\\s+(?!ثابت|static)'+CT+'?(?:['+AR+']{2,}|[a-z]+))(?=\\s|$)'),new RegExp('(^|\\s)(و?م(?:ب|ه)?ت['+AR+']{2,}ش)(?=\\s|$)')],
+ STILL=W('ثابته?|ثبات|static|locked(?:-off)?|still'),FAST=W('بسرعه|سريعه?|خاطفه?|fast|quick\\w*|rapid\\w*'),CAMW=/(^|\s)(?:و|ب|لل)?(?:ال)?(?:كاميرا|camera)(?=\s|$)/,
+ GENW=new Set('كاميرا الكاميرا camera the a an is are حركه slow slowly steady smooth smoothly gentle very ببطء بطيء بطيئه بهدوء هادي هاديه بسرعه سريع سريعه خاطف خاطفه fast quick quickly بنعومه ناعم ناعمه خفيف خفيفه شويه خالص جدا كامل كامله في علي من الي ل مع حول حوالين حواليه حواليها ورا خلف جنب around on from to toward towards of with and و لفوق لتحت للاعلي للاسفل فوق تحت up down لورا للخلف للورا لقدام للامام قدام forward back in out يمين شمال يسار اليمين الشمال اليسار لليمين للشمال لليسار left right الشخصيه الشخصيات البطل الموضوع subject character him her them لقطه shot واحده بالراحه تدريجي تدريجيا بالتدريج نفس المسافه متوسطه قريبه واسعه ثم'.split(' ')),gen=w=>!w||GENW.has(w)||/^char\d+$/.test(w),words=s=>s.replace(/[^\u0621-\u064Aa-z0-9 -]/g,' ').split(/\s+/).filter(Boolean),
+ VBX=new RegExp('^(?:ب|ه|ح)?[يت]['+AR+']{2,}$'),vb=w=>VBX.test(w)&&VB(w)&&!/^(?:تفصيل|تكوين|توازن|تصوير)/.test(w);
+const LEADN=/^(?:زوم|تقريب|اقتراب|ابتعاد|بان|تلت|تيلت|دولي|كرين|دوران|zoom|pan|tilt|dolly|crane|orbit|tracking)$/;
 const udOf=t=>{const L=[...t.matchAll(/(?:^|\s)(لفوق|للاعلي|لاعلي|لتحت|للاسفل|لاسفل|up|down)(?=\s|$)/g)],m=L.length?L[L.length-1][1]:(t.replace(/(^|\s)من (فوق|تحت)/g,' ').match(/(?:^|\s)(فوق|تحت)(?=\s|$)/)||[])[1];return !m?'':/فوق|علي|up/.test(m)?'U':'D'},
  lrOf=(t,strict)=>{const L=[...t.matchAll(/(?:^|\s)(?:لل|ل|(?:الي|ناحيه|جهه|to|towards?)\s+(?:the\s+)?(?:ال)?)(يمين|شمال|يسار|left|right)(?=\s|$)/g)],m=L.length?L[L.length-1][1]:(t.replace(/(^|\s)(?:علي|من|في|ع|on|from)\s+(?:the\s+)?(?:ال)?(?:يمين|شمال|يسار|left|right)/g,' | ').match(strict?/^\s*(?:ببطء\s+|بسرعه\s+)?(?:ال)?(يمين|شمال|يسار|left|right)(?=\s|$)/:/(?:^|\s)(?:ال)?(يمين|شمال|يسار|left|right)(?=\s|$)/)||[])[1];return !m?'':/يمين|right/.test(m)?'R':'L'};
-/* L = كلام الكاميرا، tag = الأسماء لأكواد → {H: الحركات بالترتيب, stat, notes: كلام مش حركة} */
-X.camRead=function(L,tag){const H=[],notes=[];let stat=false;
- L.flatMap(t=>String(t||'').split(/[،,؛;\n]|\.(?=\s|$)|\s+(?:ثم|وبعدين|وبعدها|then)\s+/)).map(x=>x.trim()).filter(Boolean).forEach(raw=>{let c=cn(tag?tag(raw):raw),hit=false,un=null;const neg=c.match(NEG);if(neg){if(/حرك|زوم|بان|تلت|هز|move|zoom|pan|shake/.test(neg[2]))stat=true;c=c.slice(0,neg.index)}
-  const moving=/(مش|غير|not)\s+(ثابته?|static)/.test(c);if(moving){c=c.replace(/(مش|غير|not)\s+(ثابته?|static)/,' ');un='?'}
-  let left=c;const loc=[];CMV.forEach(([k,rx,st])=>{const m=left.match(rx);if(!m)return;const at=m.index+m[1].length,pre=c.slice(0,at),post=left.slice(at+m[2].length),who=pre.lastIndexOf('char')>-1&&!CAMW.test(pre.slice(pre.lastIndexOf('char')));if(who)return;
-    if(st&&!loc.length&&!CAMW.test(pre)&&pre.trim()&&!X.SIZE.concat(X.ANG).some(q=>q[3].test(pre)))return;if(st&&/^\s*(?:حوالين |حول )?نفسه/.test(post))return;
-    let key=k;if(k==='tilt'){const d=udOf(post)||udOf(pre);key=d?'tilt'+d:'?tilt'}else if(k==='pan'){const d=lrOf(post)||lrOf(pre);key=d?'pan'+d:'?pan'}else if(k==='lrgo'){const d=!ROUND.test(post)&&lrOf(post,1);if(!d)return;key='pan'+d}
-    loc.push({k:key,at,raw,fast:FAST.test(c)});left=left.slice(0,at)+' '.repeat(m[2].length)+left.slice(at+m[2].length);hit=true});
-  if(un&&!loc.length)loc.push({k:'?',at:0,raw,fast:false}),hit=true;
-  /* حركة مفهومة وجنبها كلمة عامة: المفهومة تكفي */
-  const sure=loc.filter(x=>x.k[0]!=='?'),use=(sure.length?sure:loc.slice(0,1)).sort((a,b)=>a.at-b.at);use.forEach(x=>{x.more=left.replace(/[^\u0621-\u064Aa-z0-9 -]/g,' ').split(/\s+/).some(w=>w&&!GENW.has(w)&&!X.SIZE.concat(X.ANG).some(q=>q[3].test(w)))});H.push(...use);
-  if(!hit){if(STILL.test(c))stat=true;else if(!neg||neg.index>1)notes.push(raw)}});
- return{H,stat,notes}};
+/* «منى تفتح الباب والكاميرا تلف شمال»: كل فاعل في جملة، وكل حركة في جملة */
+X.camSeg=t=>String(t||'').replace(/\s+و(?=(?:ال)?كاميرا(?:\s|$))/g,'\n').replace(/\s+(?:بينما|while|and)\s+(?=(?:the\s+|ال)?(?:كاميرا|camera))/gi,'\n').replace(/\s+و(?=ال[\u0621-\u0652]+\s+(?:ب|ه|ح)?[يت][\u0621-\u0652]{2,}(?:\s|$))/g,'\n');
+const seg=t=>X.camSeg(t).split(/([،,؛;\n]|\.(?=\s|$)|\s+(?:ثم|وبعدين|وبعدها|و?بعد كد[هة]|then)\s+|\s+و\s*(?=CHAR\d)|\s+و(?=(?:ب|ه|ح)?ت[\u0621-\u0652]{2,}(?:\s|$))|\s+(?:وهي|وهو|وهم)\s+|\s+(?:و|مع\s+)(?=(?:بان|زووم|زوم|تلت|تيلت|دولي|كرين|لف[ّ]?ة|دوران|هزة|تقريب|pan|zoom|tilt)(?:\s|$)))/);
+/* L = كلام الكاميرا، tag = الأسماء لأكواد → H الحركات بالترتيب، stat مكتوب إنها ثابتة، neg حركات منفية، notes كلام مش حركة، acts أفعال شخصيات مكتوبة وسط كلام الكاميرا، doubt حركة حد تاني */
+X.camRead=function(L,tag){const H=[],notes=[],acts=[],doubt=[],neg=[];let stat=false;
+ const moves=(c,inh,join)=>{/* مين بيتحرك: cam | other | '' */const loc=[];let left=c,who='';const cw=c.match(CAMW),ch=c.search(/char\d+/),ws=words(c),vi=ws.findIndex((w,k)=>k&&vb(w));
+   if(cw&&(ch<0||cw.index<=ch)&&(vi<0||ws.slice(0,vi).some(w=>CAMW.test(w))))who='cam';else if(ch>-1&&c.slice(0,ch).trim().split(' ').every(gen))who='other';else if(vi>0&&!LEADN.test(ws[0])&&!ws.slice(0,vi).every(gen)&&!X.SIZE.concat(X.ANG).some(q=>q[3].test(ws.slice(0,vi).join(' '))&&ws.slice(0,vi).length<2))who='other';
+   const own=who,sub=who||inh;
+   CMV().forEach(([k,rx,ty])=>{const m=left.match(rx);if(!m)return;const at=m.index+m[1].length,pre=c.slice(0,at),post=left.slice(at+m[2].length),lead=words(pre).every(gen)||X.SIZE.concat(X.ANG).some(q=>q[3].test(pre));
+     if(own==='other'&&ty!=='L')return;if(ty==='v'&&(inh==='other'&&own!=='cam'||own!=='cam'&&!lead&&!loc.length))return;
+     if((ty==='n'||ty==='N')&&own!=='cam'&&!lead&&!loc.length)return;const pw=words(post);if(ty==='n'&&pw.length&&!gen(pw[0]))return;if(ty==='N'&&pw.length&&!ROUND.test(post)&&!pw.every(gen))return;
+     let key=k;if(SELF.test(post)){if(sub!=='cam')return;key='?'}else if(k==='tilt'){const d=udOf(post)||udOf(pre);key=d?'tilt'+d:'?tilt'}else if(k==='pan'){const d=lrOf(post)||lrOf(pre);key=d?'pan'+d:'?pan'}else if(k==='lrgo'){const d=!ROUND.test(post)&&lrOf(post,1);if(!d)return;key='pan'+d}
+     if(!loc.some(x=>x.k===key))loc.push({k:key,at});left=left.slice(0,at)+' '.repeat(m[2].length)+left.slice(at+m[2].length)});
+   return{loc:loc.some(x=>x.k!=='??')?loc.filter(x=>x.k!=='??'):loc,left,who}};
+ L.forEach(src=>{let sub='',last=null;const S=seg(tag?tag(src).replace(/(\S)(CHAR\d)/g,'$1 $2'):String(src||''));
+  S.forEach((raw,k)=>{if(k%2)return;raw=String(raw||'').trim();if(!raw)return;const join=k?S[k-1]:'',he=/وه[يوم]/.test(join);let c=cn(raw),had=false,un=false;
+   NEGS.forEach(rx=>{let m,g=0;while((m=c.match(rx))&&g++<4){const x=moves(' '+m[2].replace(/^و?(?:من غير|بدون|بلا|مفيش|ما فيش|مش|مو|لا|لن|ولا|ما|غير|without|no|not|never)\s+/,'').replace(/^و?م(?=(?:ب|ه)?ت)/,'').replace(/ش(?=\s|$)/,'')+' ','cam','').loc;if(x.length||/حرك|هز|move|shak/.test(m[2])){had=true;const g2=x.filter(q=>q.k!=='??');if(g2.length)neg.push(...g2.map(q=>q.k));if(!g2.length)stat=true}
+     if(/(?:^|\s)(?:مش|غير|not)\s+(?:ثابت|static)/.test(m[2])){un=true}c=c.replace(m[2],' '.repeat(m[2].length));if(CAMW.test(m[2])&&!CAMW.test(c)&&!sub)sub='cam'}});
+   if(/(^|\s)(?:مش|غير|not)\s+(?:ثابته?|static)/.test(c)){un=true;c=c.replace(/(^|\s)(?:مش|غير|not)\s+(?:ثابته?|static)/,' ')}
+   const inh=he?'other':sub,r=moves(c,inh,join);if(he)sub='other';else if(r.who)sub=r.who;
+   if(un&&!r.loc.length)r.loc.push({k:'?',at:0});
+   if(r.loc.length){r.loc.sort((a,b)=>a.at-b.at).forEach(x=>H.push({k:x.k,raw,fast:FAST.test(c),more:/(^|\s)(?:ل|لل|ال)?(?:يمين|شمال|يسار|left|right)(?=\s|$)/.test(c)&&!/^\??pan|^\?/.test(x.k)||words(r.left).some(w=>!gen(w)&&!X.SIZE.concat(X.ANG).some(q=>q[3].test(w)))||/char\d/.test(r.left)}));last=H[H.length-1];return}if(!he)last=null;
+   if(STILL.test(c)){stat=true;if(words(c).every(w=>gen(w)||STILL.test(w)||/^تماما$/.test(w)))return}
+   const w=words(c);if(/^char\d+$/.test(w[0])&&vb(w[1]||'')){acts.push(raw);return}
+   if(had&&w.every(x=>gen(x)||/^ان$/.test(x)))return;
+   /* فعل حركة بس عن حد تاني، واسمه مش شخصية متسجلة */
+   if((sub==='other'||inh==='other')&&!/char\d/.test(c)&&moves('كاميرا '+c.replace(CAMW,' ').split(' ').slice(w.findIndex(x=>vb(x))).join(' '),'cam','').loc.some(x=>x.k!=='??'))doubt.push(raw);
+   /* «وهي بتجري» تكملة للي قبلها */
+   if(he&&last){last.raw+=' '+join.trim()+' '+raw;last.more=true}else if(he&&notes.length)notes.push(notes.pop()+' '+join.trim()+' '+raw);else notes.push(raw)})});
+ return{H,stat,notes,acts,doubt,neg}};
 const fastOf=e=>e.replace(/^slow, steady |^slow smooth |^slow /,'fast '),LEADC=/^(?:و)?(?:حركه\s+)?(?:كاميرا|الكاميرا|زوم|دولي|دوران|كرين|the camera|camera)(?=\s|$)|^(?:(?:very |slow|fast|smooth|gentle|quick|steady)(?:ly)?[\s,-]+)*(?:camera|dolly|zoom|pan|tilt|tracking|orbit|crane|handheld|static|push[\s-]?in|pull[\s-]?(?:out|back)|crash zoom)(?![a-z])/,
- isCam=x=>CAMF.test(String(x).replace(/^و/,''))||LEADC.test(cn(x))&&!/نفسه/.test(cn(x));
+ isCam=x=>{const c=cn(x);if(/^و?(?:من غير|بدون|بلا|مفيش|ما فيش|مش|without|no|not)\s/.test(c)){const r=X.camRead([x]);return !r.H.length&&(r.stat||r.neg.length>0)&&!r.acts.length}if(!(CAMF.test(String(x).replace(/^و/,''))||LEADC.test(c))||SELF.test(c)&&!CAMW.test(c))return false;return CAMW.test(c)||STILL.test(c)||X.camRead([x]).H.length>0};
 return{fastOf,isCam}})();
 X.split=function(t){t=String(t||'').replace(/\r/g,'').trim();if(!blank(t))return [];
  const a=t.split(/\n+|\s*\/\s*|\s*[؛;!]\s*|\.(?=\s|$)|(?:^|\s)[\d٠-٩]{1,2}\s*[).\-]\s+|\s+(?:ثم|وبعدين|وبعدها|وبعد كد[هة]|بعد كد[هة])\s+/),o=[];
@@ -112,7 +136,7 @@ const LBA={SCENE:'المشهد',SIZE:'حجم اللقطة',ANGLE:'الزاوية
 HDA={FORMAT:'المدة والمقاس',STYLE:'الستايل','CAST + WARDROBE':'الشخصيات واللبس',PLACE:'المكان',LIGHT:'الإضاءة',PROPS:'الأغراض',PRODUCT:'المنتج','APPROVED LOOK':'الشكل المعتمد',CONTINUITY:'الاستمرارية',REFERENCES:'الصور المرجعية'};
 let DIC=null;const dic=()=>DIC||(DIC=[...X.SIZE,...X.ANG,...X.POS,...(C.DMOVES||[]),...(C.DLENS||[]),...(C.DEMO||[])].filter(x=>x[0]&&x[2]).map(x=>[x[2],x[1]]).concat([
  ['ACTION (one at a time, in this order):','الأفعال بالترتيب:'],['DIALOGUE: none. Nobody speaks, mouths stay closed.','الحوار: مفيش، محدش بيتكلم'],['DIALOGUE (Egyptian Arabic, spoken exactly as written, only the named speaker moves their lips):','الحوار:'],['SUNG LINE (exact words in the original language; the visible singer lip-syncs only if they are written as singing):','الغنا:'],
- [X.CUTB,'تقف قبل التلامس بلحظة'],[X.CUTA,'تبدأ بعد التلامس بلحظة، والتلامس نفسه مش باين'],['the impact is heard exactly on the cut','الضربة بتتسمع على القطع'],['The impact is heard exactly on the cut','الضربة بتتسمع على القطع'],['. This one move only, slow and even','، حركة واحدة بس وبهدوء'],['. This one move only, fast but controlled','، حركة واحدة بس وبسرعة'],['. This one camera move only','، حركة واحدة بس'],...(C.DMOVES||[]).filter(x=>/^slow/.test(x[2])).map(x=>[fastOf(x[2]),x[1].replace(' بطيء','')+' سريع']),['static camera, no pan, tilt, zoom or shake','ثابتة تمامًا'],
+ [X.CUTB,'تقف قبل التلامس بلحظة'],[X.CUTA,'تبدأ بعد التلامس بلحظة، والتلامس نفسه مش باين'],['the impact is heard exactly on the cut','الضربة بتتسمع على القطع'],['The impact is heard exactly on the cut','الضربة بتتسمع على القطع'],['. This one move only, slow and even','، حركة واحدة بس وبهدوء'],['. This one move only, fast but controlled','، حركة واحدة بس وبسرعة'],['. This one camera move only','، حركة واحدة بس'],['. This one move only','، حركة واحدة بس'],['. The camera stays still','، والكاميرا ثابتة'],...(C.DMOVES||[]).filter(x=>/^slow/.test(x[2])).map(x=>[fastOf(x[2]),x[1].replace(' بطيء','')+' سريع']),['static camera, no pan, tilt, zoom or shake','ثابتة تمامًا'],
  ['is the main subject','هو الأساسي في الكادر'],['comes into the frame during the shot','يدخل الكادر أثناء اللقطة'],['looks at the camera','بيبص للكاميرا'],['looks straight ahead','بيبص قدامه'],['looks down at what is in their hands','بيبص على اللي في إيده'],['looks at','بيبص لـ'],['is sitting','قاعد'],
  ['one continuous take','لقطة واحدة متصلة'],['shots with clean cuts','لقطات بينها قطع'],['seconds in total','ثانية'],['exactly','بالظبط'],['seconds','ثواني'],['real-time speed','سرعة طبيعية'],['vertical 9:16','طولي 9:16'],['vertical 4:5','طولي 4:5'],['horizontal 16:9','عرضي 16:9'],['square 1:1','مربع 1:1'],
  ['same art style as the attached reference images','نفس ستايل الصور المرفقة'],['same as the attached references','زي الصور المرفقة'],['exactly as in the attached reference image','زي صورته المرفقة بالظبط'],['exactly the light of the attached place image','زي صورة المكان بالظبط'],['DIRECTOR NOTE (TOP PRIORITY, WINS OVER EVERYTHING):','⚠️ رأيك (أولوية أولى):'],['NEVER CHANGES:','🔒 ثوابت:'],['IDENTITY (EXACT WORDS):','🧬 وصف الهوية:'],['. The clothes written here replace the clothes in the reference image','. اللبس المكتوب هنا بيغلب لبس الصورة المرجعية'],['Clothes: as in the attached reference image, with only this change:','اللبس: زي صورته المرفقة، والتغيير ده بس:'],['Not wearing here:','من غير:'],['as in the attached reference image','زي صورته المرفقة'],['Clothes:','اللبس:'],['Others:','شخصيات تانية:'],['Wardrobe here:','اللبس هنا:'],
@@ -261,8 +285,9 @@ const FACE=/بيبص|يبص|ينظر|بتبص|تبص|باصص|باصة|نظر|ع
 const near=(t,tag,rx,n)=>{const k=new RegExp(tag+'(?!\\d)[^.؛/]{0,'+(n||45)+'}','g');let m;while((m=k.exec(t))){const x=m[0].slice(tag.length).split(/CHAR\d+\s+(?=\S*(?:ي|ت))/)[0];if(rx.test(x))return x}return ''};
 /* «فهيم يطلع المسدس ودكتور اتش يرفع إيده» = سطرين */
 const byName=(L,tag)=>L.flatMap(f=>{const w=f.split(' '),o=[];let c=[];w.forEach((x,k)=>{if(k&&/^و/.test(x)){const t=tag((x==='و'?'':x.slice(1)+' ')+w.slice(k+1).join(' ')).trim().split(/\s+/);if(/^CHAR\d+$/.test(t[0])&&VB(t[1])){o.push(c.join(' '));c=x==='و'?[]:[x.slice(1)];return}}c.push(x)});o.push(c.join(' '));return o.filter(Boolean)});
-function actSrc(s,tag){const sp=t=>byName(X.split(t),tag),raw=sp(s.act),mv=sp(s.move),camS=new Set();/* «الكاميرا تتقدم وتلف يمين»: التكملة تبع الكاميرا */mv.forEach((x,k)=>{if(isCam(x)||k&&camS.has(mv[k-1])&&!/^CHAR/.test(x)&&/^(ب|ه|ح)?ت/.test(x)&&X.camRead(['الكاميرا '+x],tag).H.length)camS.add(x)});const camOnly=x=>camS.has(x),mc=mv.filter(camOnly).map(x=>isCam(x)?x:'الكاميرا '+x),ma=raw.length&&s.size?[]:mv.filter(x=>!camOnly(x)&&(!raw.length||x.split(' ').slice(0,3).some(VB)));let L=raw.slice(),fromDesc=false;ma.forEach(x=>{if(!L.some(y=>y===x||y.includes(x)||x.includes(y)))L.push(x)});
+function actSrc(s,tag){const sp=t=>byName(X.split(t),tag),raw=sp(s.act),mv=sp(X.camSeg(s.move)),camS=new Set();/* «الكاميرا تتقدم وتلف يمين»: التكملة تبع الكاميرا */mv.forEach((x,k)=>{if(isCam(x)||k&&camS.has(mv[k-1])&&!/^CHAR/.test(x)&&/^(ب|ه|ح)?ت/.test(x)&&X.camRead(['الكاميرا '+x],tag).H.length)camS.add(x)});const camOnly=x=>camS.has(x),mc=mv.filter(camOnly).map(x=>isCam(x)?x:'الكاميرا '+x),ma=raw.length&&s.size?[]:mv.filter(x=>!camOnly(x)&&(!raw.length||x.split(' ').slice(0,3).some(VB)));let L=raw.slice(),fromDesc=false;ma.forEach(x=>{if(!L.some(y=>y===x||y.includes(x)||x.includes(y)))L.push(x)});
  if(!L.length){const d=sp(s.desc),v=d.filter(f=>{const w=f.split(' ');return VB(w[0])||VB(w[1])||VB(w[2])||VB(w[3])});if(v.length){L=v;fromDesc=v.length===d.length}}
+ /* «متوسطة، منى تفتح الباب» في خانة الكاميرا: ده فعل، مكانه مع الأفعال */const VK=x=>{const w=tag(x).trim().split(/\s+/);return w[0]+' '+String(w[1]||'').replace(/^[بهح](?=[يت])/,'')};X.camRead([s.cam,...mc],tag).acts.forEach(x=>{if(!L.some(y=>VK(y)===VK(x)))L.push(x)});
  return{L,cam:mc,fromDesc,drop:mv.filter(x=>!camOnly(x)&&!/CHAR/.test(x)&&!L.some(y=>y===x||y.includes(x)||x.includes(y))&&X.camRead([x]).H.length)}}
 const SAY=/^\s*([^:：«"]{2,32}?)\s*[:：]\s*(.+)$/;
 function lines(s){const t=blank(s.lyric);if(!t||/^بدون/.test(t))return [];return t.split(/\n+|\s+\/\s+/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(SAY);return m?{n:m[1].trim(),t:m[2].trim()}:{n:'',t:x}})}
@@ -276,17 +301,20 @@ X.wearRef=(P,c,i)=>{const f=fit(P,c);return f.ref&&!f.only?'text':f.only||f.add.
 /* ---------- كل بيانات اللقطة ---------- */
 function model(P,i){const s=P.shots[i],K=cast(P,s),tag=tagger(P,K.all.concat(K.chars.filter(c=>!K.all.some(a=>a.id===c.id)))),tags=K.chars.map(tagOf),src=actSrc(s,tag),A=X.acts(src.L,tag,tags),camT=[s.cam,src.cam.join('، ')].join(' '),
  size=by(X.SIZE,s.size)||find(X.SIZE,String(s.cam||'').replace(/تقر[ّ]?يب/g,' ')),ang=by(X.ANG,s.ang)||find(X.ANG,s.cam),dm=C.DMOVES.find(x=>x[0]&&x[0]===s.dmove)||null,ln=C.DLENS.find(x=>x[0]&&x[0]===s.dlens)||null,all=one(tag(txtOf(s)));
- const DM=C.DMOVES.filter(x=>x[0]),cr=X.camRead([s.cam,...src.cam],tag),lab=DM.slice().sort((a,b)=>b[1].length-a[1].length).find(x=>camT.includes(x[1])),soft=lab&&/^(top|pov|static)$/.test(lab[0]),h0=cr.H[0]||null,sure=h0&&h0.k[0]!=='?'?by(DM,h0.k):null,
-  /* القايمة الأول، وبعدها اسم حركة مكتوب زي القايمة، وبعدها اللي اتفهم من الكلام */
-  mv=dm||(lab&&!soft?lab:sure||(h0?null:lab)),mvRaw=!dm&&!mv&&h0?h0.raw:'',fast=!!(mv&&h0&&h0.k===mv[0]&&h0.fast&&!dm&&mv[0]!=='crash'),
-  camW=[],keys=[...new Set(cr.H.filter(x=>x.k[0]!=='?').map(x=>x.k))],nm=k=>(by(DM,k)||[,k])[1];
+ const DM=C.DMOVES.filter(x=>x[0]),cr=X.camRead([s.cam,...src.cam],tag),h0=cr.H[0]||null,known=k=>k[0]!=='?',lab=h0?null:DM.find(x=>x[0]==='static'&&camT.includes(x[1]))||(cr.stat?null:DM.find(x=>/^(top|pov)$/.test(x[0])&&camT.includes(x[1]))||null),
+  /* القايمة الأول، وبعدها أول حركة مكتوبة */
+  mv=dm||(h0?(known(h0.k)?by(DM,h0.k):null):lab),mvRaw=!dm&&h0&&!known(h0.k)?h0.raw:'',fast=!!(mv&&h0&&!dm&&h0.fast&&mv[0]!=='crash'),
+  camW=[],nm=h=>known(h.k)?(by(DM,h.k)||[,h.k])[1].replace(h.fast?' بطيء':'\u0000',' سريع'):h.raw,names=[...new Set(cr.H.map(nm))],AS='»، ماشي بالقايمة.';
  if(mvRaw)camW.push(h0.k==='?pan'?'حركة «'+mvRaw+'» من غير اتجاه. اكتب يمين ولا شمال، أو اختار من «حركة الكاميرا».':h0.k==='?tilt'?'حركة «'+mvRaw+'» من غير اتجاه. اكتب لفوق ولا لتحت، أو اختار من «حركة الكاميرا».':'حركة الكاميرا «'+mvRaw+'» مش في القايمة، فكتبتها زي ما هي. لو ليها شبيه اختاره من «حركة الكاميرا».');
- else if(dm&&keys.length&&!keys.includes(dm[0]))camW.push('القايمة فيها «'+dm[1]+'» والمكتوب «'+keys.map(nm).join('، ')+'». ماشي بالقايمة.');
- else if(!dm&&keys.length>1)camW.push('مكتوب أكتر من حركة كاميرا ('+keys.map(nm).join('، ')+'). اللقطة بتاخد حركة واحدة: «'+(mv?mv[1]:'')+'». لو عايز التانية اعمل لها لقطة.');
+ if(dm){const bad=cr.H.filter(h=>h.k==='??'?dm[0]==='static'||h.more:h.k!==dm[0]),q='القايمة فيها «'+dm[1]+'» والمكتوب «';
+  if(bad.length)camW.push(q+names.join('، ')+AS);else if(cr.neg.includes(dm[0]))camW.push(q+'من غير '+dm[1]+AS);else if(cr.stat&&!cr.H.length&&!/^(static|top)$/.test(dm[0]))camW.push(q+'كاميرا ثابتة'+AS);else if(cr.H.some(h=>h.fast)&&/^slow/.test(dm[2]))camW.push(q+'بسرعة'+AS)}
+ else if(names.length>1)camW.push('مكتوب أكتر من حركة كاميرا ('+names.join('، ')+'). اللقطة بتاخد حركة واحدة: «'+names[0]+'». لو عايز التانية اعمل لها لقطة.');
  if(!dm&&src.drop.length)camW.push('«'+src.drop.join('، ')+'» في خانة الحركة ما دخلتش البرومبت. لو دي الكاميرا اكتب قبلها «الكاميرا»، أو اختارها من «حركة الكاميرا».');
+ if(cr.doubt.length)camW.push('«'+cr.doubt.join('، ')+'» فهمتها حركة حد في المشهد، مش الكاميرا. لو دي الكاميرا اكتب قبلها «الكاميرا».');
  /* ملاحظة الكاميرا: الكلام اللي مش حركة، ومعاه هدف الحركة لو مكتوب («على وشه») */
- const left=cr.notes.flatMap(x=>x.split(/\s+مع\s+/)).map(x=>x.trim()).filter(x=>x&&!X.SIZE.some(q=>q[3].test(x))&&!X.ANG.some(q=>q[3].test(x))&&(!dm||!x.includes(dm[1]))&&(!lab||!x.includes(lab[1])));
- if(mv&&h0&&h0.k===mv[0]&&h0.more&&keys.length<2)left.push(h0.raw);
+ const left=cr.notes.flatMap(x=>X.SIZE.concat(X.ANG).some(q=>q[3].test(x))?x.split(/\s+مع\s+/):[x]).map(x=>x.trim()).filter(x=>x&&!X.SIZE.some(q=>q[3].test(x))&&!X.ANG.some(q=>q[3].test(x))&&(!dm||!x.includes(dm[1]))&&(!lab||!x.includes(lab[1])));
+ if(mv&&h0&&h0.k===mv[0]&&h0.more&&names.length<2)left.unshift(dm&&h0.fast?h0.raw.replace(/\s*(بسرع[ةه]|سريع[ةه]?|fast|quickly|quick)(?=\s|$)/gi,''):h0.raw);
+ camW.forEach((x,k)=>{camW[k]=x.replace(/CHAR\d+/g,q=>(K.all.concat(K.chars).find(c=>tagOf(c)===q)||{name:q}).name)});
  const pos=s.pos||{},gz=s.gz||{},emo=s.emo||{},nmTag=n=>one(tag(n)).replace(/^(إلى|على|بـ)\s+/,''),SD=/(?:على|علي|في|ع)\s+(?:ال)?(يمين|شمال|يسار)/;
  const F=K.chars.map(c=>{const q=by(X.POS,pos[c.name]);if(q)return tagOf(c)+' '+q[2];const m=near(all,tagOf(c),SD,32).match(SD);return m?tagOf(c)+(m[1]==='يمين'?' on the right of the frame':' on the left of the frame'):''});
  const Z=K.chars.map(c=>{const v=blank(gz[c.name]);if(v){const t=v==='cam'?'the camera':v==='fwd'?'straight ahead':v==='down'?'down at what is in their hands':'';return tagOf(c)+(v==='fwd'||v==='down'?' looks ':' looks at ')+(t||nmTag(v))}return near(all,tagOf(c),FACE)?'*':''});
@@ -321,7 +349,7 @@ const TALK=/(^|\s)(و|ف)?(ب)?(يقول|تقول|يتكلم|تتكلم|يرد|�
 const CROWD=/زباين|زبائن|ناس|جمهور|حشد|كومبارس|زحم[ةه]|مار[ةه]\b|أطفال|طلاب/;
 function body(m,img){const{P,s,i,tag,K}=m,o={},star=L=>L.filter(x=>x&&x!=='*').join('; ');
  o.scene=m.src.fromDesc&&!img?'':one(tag(s.desc));o.size=m.size?m.size[2]:'';o.angle=m.ang?m.ang[2]:'';o.frame=star(m.F)||(K.chars.length===1?tagOf(K.chars[0])+' is the main subject':'');o.lens=m.ln?m.ln[2]:'';o.camNote=one(tag(m.left.join('، ')));
- o.move=m.mv?(m.fast?fastOf(m.mv[2]):m.mv[2])+(m.mv[0]==='static'?'':m.fast?'. This one move only, fast but controlled':'. This one move only, slow and even'):m.mvRaw?one(tag(m.mvRaw))+'. This one camera move only':'static camera, no pan, tilt, zoom or shake';o.emo=star(m.E);o.gaze=star(m.Z);
+ o.move=m.mv?(m.fast?fastOf(m.mv[2]):m.mv[2])+(m.mv[0]==='static'?'':m.mv[0]==='top'?'. The camera stays still':m.mv[0]==='crash'?'. This one move only':m.fast?'. This one move only, fast but controlled':'. This one move only, slow and even'):m.mvRaw?one(tag(m.mvRaw))+'. This one camera move only':'static camera, no pan, tilt, zoom or shake';o.emo=star(m.E);o.gaze=star(m.Z);
  const H=(s.hout||'').trim(),HI=(s.hin||'').trim(),after=s.hit==='after',before=s.hit==='before';
  o.start=[after?X.CUTA:'',one(tag(s.start)),HI?'already in motion: '+one(tag(HI)):''].filter(Boolean).join('. ');
  o.acts=m.A.L;if(before&&m.hitAt>=0)o.acts=o.acts.slice(0,m.hitAt+1);

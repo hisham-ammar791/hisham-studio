@@ -29,8 +29,20 @@ jobs:
       tests: ${{ steps.l.outputs.tests }}
     steps:
       - uses: actions/checkout@v4
+      # الأسماء حروف صغيرة وأرقام و_ بس، وعددها ما يقلّش عن MIN: اختبار اتمسح بالغلط بيوقف الفحص.
+      # ضفت اختبار؟ زوّد MIN. مسحت اختبار عن قصد؟ قلّله في نفس طلب الدمج.
       - id: l
-        run: echo "tests=$(ls tools/tests/*.py | xargs -n1 basename | grep -v '^fake_drive.py$' | sed 's/\.py$//' | python3 -c 'import sys,json;print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+        env:
+          MIN: 18
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, pathlib, re, sys
+          names = sorted(f.stem for f in pathlib.Path('tools/tests').glob('*.py') if f.stem != 'fake_drive')
+          bad = [n for n in names if not re.fullmatch(r'[a-z0-9_]+', n)]
+          if bad: sys.exit(f'bad test file name: {bad}')
+          if len(names) < int(os.environ['MIN']): sys.exit(f"only {len(names)} tests, expected at least {os.environ['MIN']}")
+          print('tests=' + json.dumps(names))
+          PY
   tests:
     needs: list
     runs-on: ubuntu-latest
@@ -48,4 +60,18 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install playwright==1.63.0
       - run: python -m playwright install --with-deps chromium
-      - run: python tools/tests/${{ matrix.test }}.py
+      - env:
+          TEST: ${{ matrix.test }}
+        run: python "tools/tests/${TEST}.py"
+  # علامة واحدة تلخّص الكل: دي اللي تتحط «Required» في إعدادات حماية main
+  all-checks:
+    needs: [check, list, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          R: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$R"
+          [ "$R" = "success success success" ]
