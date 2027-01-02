@@ -62,6 +62,7 @@ ol{padding-right:20px;margin:6px 0;line-height:1.9;font-size:14px;color:#cbd5e1}
  <label>طرق الدفع</label><input id="f_pay" placeholder="كاش عند الاستلام، فودافون كاش…">
  <button class="b" data-a="save">💾 حفظ</button>
  <button class="b" data-a="link">🔗 رابط بإعداداتك لموبايل الصيدلية</button>
+ <div id="undoBox" style="display:none"><button class="b" data-a="undo">↩️ رجّع الإعدادات اللي قبل الرابط</button></div>
 </div>
 
 <div class="c">
@@ -143,7 +144,11 @@ function render(){
  $('wal').value=p?('https://wa.me/'+(p.startsWith('0')?'2'+p:p)+'?text='+encodeURIComponent('أهلًا، عايز أستفسر عن دواء')):''}
 function fill(){$('f_name').value=S.name;$('f_from').value=S.from;$('f_to').value=S.to;$('f_phone').value=S.phone;$('f_addr').value=S.addr;$('f_deliv').checked=!!S.deliv;$('f_dtime').value=S.dtime;$('f_dfee').value=S.dfee;$('f_darea').value=S.darea;$('f_pay').value=S.pay}
 function read(){S.name=$('f_name').value.trim();S.from=$('f_from').value||'10:00';S.to=$('f_to').value||'02:00';S.phone=$('f_phone').value.trim();S.addr=$('f_addr').value.trim();S.deliv=$('f_deliv').checked;S.dtime=$('f_dtime').value.trim();S.dfee=$('f_dfee').value.trim();S.darea=$('f_darea').value.trim();S.pay=$('f_pay').value.trim()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+/* إعدادات جاية من بره: الخانات المعروفة بس، وكل خانة بنوعها */
+function clean(r){const o=Object.assign({},DEF,{ov:{}});if(!r||typeof r!=='object')return o;Object.keys(DEF).forEach(k=>{if(k!=='ov'&&typeof r[k]===typeof DEF[k])o[k]=r[k]});
+ ['from','to'].forEach(k=>{if(!/^\d{1,2}:\d{2}$/.test(o[k]))o[k]=DEF[k]});T().forEach(x=>{const v=r.ov&&r.ov[x[0]];if(typeof v==='string')o.ov[x[0]]=v});return o}
+const PK='hs_wa_pharm_prev';function prevUi(){let p=null;try{p=localStorage.getItem(PK)}catch(e){}$('undoBox').style.display=p?'block':'none'}
 function cp(t){
  const done=()=>toast('✓ اتنسخ');
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fb)}else fb();
@@ -162,10 +167,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='reset'){delete S.ov[k];save();render()}
  else if(a==='copyall'){const s=T().map(x=>'▪️ '+x[1]+'  (/'+x[2]+')\n'+val(x[0],x[3])).join('\n\n———\n\n');cp(s)}
  else if(a==='copywal'){const v=$('wal').value;if(v)cp(v);else toast('اكتب رقم واتساب أولًا')}
+ else if(a==='undo'){const p=localStorage.getItem(PK);if(!p||!confirm('ترجّع الإعدادات اللي كانت قبل الرابط؟'))return;try{const c=JSON.stringify(S);S=clean(JSON.parse(p));if(save()){localStorage.setItem(PK,c);fill();render();toast('↩️ رجعت')}}catch(e){toast('⚠️ مقدرتش أرجّعها')}}
  else if(a==='link'){read();save();const l=shareLink();cp(l);toast('✓ الرابط اتنسخ، ابعته لموبايل الصيدلية')}});
 // استيراد الإعدادات من الرابط (موبايل الصيدلية)
 try{const m=/#c=([^&]+)/.exec(location.hash);if(m){const r=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
- if(r&&typeof r==='object'){S=Object.assign({},DEF,r,{ov:r.ov||{}});save();history.replaceState(null,'',location.pathname);setTimeout(()=>toast('✓ اتحمّلت إعدادات الصيدلية'),300)}}}catch(e){}
+ history.replaceState(null,'',location.pathname);if(r&&typeof r==='object'&&!Array.isArray(r)){const N=clean(r),old=localStorage.getItem(KEY),same=old&&JSON.stringify(clean(S))===JSON.stringify(N),n=Object.keys(S.ov).length;
+  /* على الجهاز ده إعدادات؟ اسأل الأول، واحتفظ بالقديم عشان يرجع */
+  if(same)setTimeout(()=>toast('✓ نفس الإعدادات اللي هنا'),300);
+  else if(!old||confirm('الرابط فيه إعدادات «'+(N.name||'صيدلية')+'».\n\nتستبدل بيها إعدادات «'+(S.name||'الصيدلية')+'» اللي على الجهاز ده'+(n?' و'+n+' رد معدّل':'')+'؟ (تقدر ترجّع القديمة)')){let ok=true;if(old)try{localStorage.setItem(PK,old)}catch(e){ok=false}
+   if(ok){const b=S;S=N;if(!save()){S=b;ok=false}}setTimeout(()=>toast(ok?'✓ اتحمّلت إعدادات الصيدلية':'⚠️ المساحة مليانة، وإعداداتك زي ما هي'),300)}
+  else setTimeout(()=>toast('إعداداتك زي ما هي'),300)}}}catch(e){setTimeout(()=>toast('⚠️ الرابط ناقص أو غلط، وإعداداتك زي ما هي'),300)}prevUi();
 fill();render();setInterval(()=>{const o=isOpen(),e=$('stat');e.className='st '+(o?'on':'off');e.textContent=o?'🟢 مفتوحين':'🔴 مقفولين (مواعيدنا '+fmt(S.from)+' – '+fmt(S.to)+')'},60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

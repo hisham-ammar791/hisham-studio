@@ -25,14 +25,20 @@ for f in pages + scripts:
     if f not in files:
         problems.append(f'{f} is not in sw.js FILES (will not work offline)')
 
-def node_check(code, label):
-    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as t:
+def node_check(code, label, ext='.js'):
+    with tempfile.NamedTemporaryFile('w', suffix=ext, delete=False, encoding='utf-8') as t:
         t.write(code)
     r = subprocess.run(['node', '--check', t.name], capture_output=True, text=True)
     os.unlink(t.name)
     if r.returncode:
         problems.append(f'syntax error in {label}: ' + ' | '.join(r.stderr.strip().splitlines()[:3]))
 
+# ملفات الفولدرات الفرعية (game/*.js): لازم تبقى في sw.js وصياغتها سليمة. فيها import/export فبتتفحص كـ module
+subs = sorted(j for j in glob.glob('*/*.js') if j.split('/')[0] not in ('vendor', 'tools'))
+for j in subs:
+    if j not in files:
+        problems.append(f'{j} is not in sw.js FILES (will not work offline)')
+    node_check(open(j, encoding='utf-8').read(), j, '.mjs')
 for j in scripts + ['sw.js']:
     node_check(open(j, encoding='utf-8').read(), j)
 for h in pages:
@@ -49,7 +55,23 @@ for j in scripts + pages:
     if re.search(r"generativelanguage[^'\"`]*[?&]key=|BASE\+[^;]*[?&]key=", text):
         problems.append(f'{j}: Gemini key placed in the URL (use the x-goog-api-key header)')
 
+# ملف اتغيّر عن main؟ يبقى لازم رقم النسخة وCACHE يزيدوا، وإلا الموبايلات ممكن ما تاخدش التحديث
+def base(f):
+    r = subprocess.run(['git', 'show', 'origin/main:' + f], capture_output=True, text=True, encoding='utf-8')
+    return r.stdout if r.returncode == 0 else ''
+get = lambda rx, t: (re.search(rx, t, re.S) or [None, ''])[1]
+C_, V_, S_ = r"CACHE = '([^']+)'", r"CORE\.VER='([^']+)'", r'const SUMS = \{(.*?)\};'
 core = open('core.js', encoding='utf-8').read()
+old = base('sw.js')
+if not old:
+    print('note: origin/main not available, version bump not checked')
+    if os.environ.get('GITHUB_ACTIONS'):
+        problems.append('origin/main is not available in CI, so the version bump was not checked')
+elif get(S_, old) != get(S_, sw):
+    num = lambda t: int((re.findall(r'\d+$', t) or ['0'])[0])
+    for name, rx, a, b in (('sw.js CACHE', C_, old, sw), ('CORE.VER', V_, base('core.js'), core)):
+        if num(get(rx, b)) <= num(get(rx, a)):
+            problems.append(f'files changed but {name} was not raised above main ({get(rx, a)})')
 ver = re.search(r"CORE\.VER='([^']+)'", core)
 print('core version:', ver.group(1) if ver else '?', '| sw cache:', re.search(r"CACHE = '([^']+)'", sw).group(1))
 if problems:
