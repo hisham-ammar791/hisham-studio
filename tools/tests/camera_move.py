@@ -42,6 +42,7 @@ DOT=[('منى تقرب من الباب',N,['CHAR2 تقرب من الباب']),('
 DOT+=[(t,N,[]) for t in ('الكاميرا ماتعملش زووم','الكاميرا ما تعملش زووم','الكاميرا ما تعملش بان يمين','الكاميرا ما بتعملش زووم ولا بان','الكاميرا مش بتعمل زووم','مش عايز زووم','اللقطة مفيهاش زووم','الكاميرا ماتقربش من منى','الكاميرا ما بتلفش يمين','الكاميرا مش محتاجة تتحرك','camera does not zoom or pan')]
 DOT+=[('الكاميرا ما تعملش زووم وتلف يمين',(RR,False),[]),('الكاميرا مش بتلف شمال وبتقرب من الباب',(PUSH,False),[])]
 SIZED=[('منى تفتح الباب والكاميرا تلف شمال',L,['CHAR2 تفتح الباب']),('الكاميرا تلف شمال ومنى تفتح الباب',L,['CHAR2 تفتح الباب']),('منى تفتح الباب',ST,['CHAR2 تفتح الباب']),('سالم بيرفع العلبة لفوق والكاميرا تقرب',PUSH,[])]
+CONT=[('الكاميرا تقرب ببطء وتثبت على وشه',PUSH,'تثبت على وشه'),('الكاميرا تبتعد ببطء وتكشف المكان',PULL,'تكشف المكان'),('الكاميرا تبتعد ببطء ثم تكشف المكان',PULL,'تكشف المكان'),('الكاميرا ثابتة وتركز على العلبة',ST,'تركز على العلبة')]
 TARGET=[('الكاميرا تقرب من العلبة ثم تلف شمال',PUSH,'العلبة','شمال',('تقرّب','بان')),('الكاميرا تقرب من منى وتلف حوالين سالم',PUSH,'CHAR2','CHAR1',('تقرّب','لفّة')),('الكاميرا تقرب من منى ثم تقرب من سالم',PUSH,'CHAR2','CHAR1',('من منى','من سالم')),('الكاميرا تتبع سالم وبعدين تتبع منى',TR,'CHAR1','CHAR2',('سالم','منى'))]
 NOTCAM=['لفة قماش على الترابيزة','باب دوار في الخلفية','تلت رجالة داخلين','موبايل محمول في إيده']
 TWO=[('الكاميرا تتقدم ثم تلت لفوق',('تقرّب','تلت')),('الكاميرا تتقدم ثم تنزل لتحت',('تقرّب','تنزل لتحت')),('الكاميرا بتقرب بسرعة وبعد كده تلف شمال',('تقرّب سريع','بان'))]
@@ -77,6 +78,18 @@ async def main():
         for t,want,more in SIZED:
             for a in ((t,''),('',t)):
                 r=await go(p,*a,'','m');ok(f'{ns}: حجم متختار من القايمة: «{t}»: الفعل ما بيضيعش ولا بيتكرر',mv_is(r['mv'],want) and acts_are(r,*more),[r['mv'],r['acts'],r['w']])
+        # مراجعة Dot التالتة على d7cf002
+        for t,want,note in CONT:
+            for a in ((t,''),('',t)):
+                for z in ('','m'):
+                    r=await go(p,*a,'',z);ok(f'{ns}: «{t}» (حجم «{z}»): التكملة تبع الكاميرا، مش فعل للشخصية',mv_is(r['mv'],want) and acts_are(r) and note in r['note'],[r['mv'],r['acts'],r['note'],r['w']])
+        for a1,a2 in (('سالم يرفع إيده اليمين','سالم يرفع إيده الشمال'),('سالم يفتح الباب الأول','سالم يفتح الباب التاني'),('سالم يقوم','سالم يقعد')):
+            for z in ('','m'):
+                r=await p.evaluate("a=>{const s=CORE._page.st.get().shots[0],o=s.act;s.act=a[0];const r=go('',a[1],'',a[2]);s.act=o;return r}",[a1,a2,z]);ok(f'{ns}: «{a1}» و«{a2}» (حجم «{z}»): فعلين مش تكرار',r['acts'].split('\n')==['1. '+a1.replace('سالم','CHAR1')+'.','2. '+a2.replace('سالم','CHAR1')+'.'],r['acts'])
+        r=await go(p,'','الكاميرا ثابتة وتفتح منى الباب','','m');ok(ns+': فاعل جديد بعد الكاميرا: فعل للشخصية','تفتح' in r['acts'] and 'CHAR2' in r['acts'] and mv_is(r['mv'],ST),[r['mv'],r['acts'],r['note']])
+        r=await p.evaluate("()=>{const s=CORE._page.st.get().shots[0],o=s.act;s.act='منى تفتح الباب، سالم يقوم';const r=go('','منى تفتح الباب','','m');s.act=o;return r}");ok(ns+': نفس الفعل في الخانتين: مرة واحدة',r['acts'].count('تفتح الباب')==1,r['acts'])
+        # تعديل الأفعال من شاشة المراجعة: حركة الكاميرا بتفضل، والفعل القديم ما بيرجعش
+        r=await p.evaluate("()=>{const s=CORE._page.st.get().shots[0],o=s.act;go('','الكاميرا تقرب ببطء وتثبت على وشه ومنى تفتح الباب','','m');CORE.sch.review([0],()=>{});document.querySelector('#schSh [data-ea]').value='سالم يقعد';document.querySelector('#schSh [data-rv=save]').click();const t=PR.shotP(0),q=document.getElementById('schSh');q&&q.remove();const r={act:s.act,move:s.move,t};s.act=o;return r}");ok(ns+': تعديل الأفعال من المراجعة بيسيب حركة الكاميرا بس',r['act']=='سالم يقعد' and 'تقرب' in r['move'] and 'تثبت' in r['move'] and 'تفتح' not in r['t'],r)
         for t,want,tg,no,names in TARGET:
             for a in ((t,''),('',t)):
                 for dm in ('',want):
@@ -112,4 +125,4 @@ async def main():
     await br.close()
 try: asyncio.run(main())
 finally: srv.terminate()
-print(sum(R),'/',len(R));sys.exit(0 if len(R)>600 and all(R) else 1)
+print(sum(R),'/',len(R));sys.exit(0 if len(R)>700 and all(R) else 1)
