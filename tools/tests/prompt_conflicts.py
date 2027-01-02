@@ -70,6 +70,20 @@ async def main():
     # البوابة بالضغط الحقيقي
     p=await page('film');await J(p,"()=>{const P=CORE._page.st.get(),s=P.shots[0];T('zz');Object.assign(s,{dur:12,size:'wide',ang:'eye'});window.__n=0;const b=document.createElement('button');b.dataset.schall='1';b.id='tB';b.textContent='x';b.style.cssText='position:fixed;top:0;left:0;z-index:99999;width:60px;height:40px';document.body.appendChild(b)}")
     await p.click('#tB');await p.wait_for_timeout(400);t=await p.evaluate("()=>document.body.innerText");n0='مدة اللقطة 12 ث' in t;await p.click('[data-q=go]');await p.wait_for_timeout(200);n1=await p.locator('[data-q=go]').count();await J(p,"()=>{const q=[...document.querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value==='fit'));q.value='fit'}");await p.click('[data-q=ok]');await p.wait_for_timeout(400);d=await J(p,"()=>CORE._page.st.get().shots[0].dur");ok('البوابة: بيسأل، و«كمّل» ما بتعديش، و«خلّيها 5» بتتطبق',n0 and n1==1 and d==5,(n0,n1,d))
+    # المجمّع: 3+3 على Flow = 6 مسموحة، وزاوية الكاميرا ناقصة. والإرسال المنفرد لسه بيقف
+    p=await page('film');await J(p,"()=>{const P=CORE._page.st.get();T('flow');P.shots.forEach(s=>Object.assign(s,{dur:3,size:'wide',ang:''}));[['schall','1','tB',0]].forEach(([k,v,id,x])=>{const b=document.createElement('button');b.dataset[k]=v;b.id=id;b.textContent='x';b.style.cssText='position:fixed;top:0;left:'+x+'px;z-index:9;width:60px;height:40px';document.body.appendChild(b)})}")
+    body=lambda:p.evaluate("()=>document.body.innerText");clk=lambda s:p.evaluate("s=>document.querySelector(s).click()",s)
+    await p.click('#tB');await p.wait_for_timeout(300);t1=await p.locator('[data-q=go]').count();a=await p.evaluate("()=>document.querySelector('[data-q=go]').parentElement.innerText");seen=[a]
+    for _ in range(4):
+        if not await p.locator('[data-q=go]').count(): break
+        await clk('[data-q=go]');await p.wait_for_timeout(250)
+        if await p.locator('[data-q=go]').count(): seen.append(await p.evaluate("()=>document.querySelector('[data-q=go]').parentElement.innerText"))
+    d=await J(p,"()=>CORE._page.st.get().shots.map(s=>s.dur)");tx=await p.evaluate("()=>document.body.innerText+[...document.querySelectorAll('textarea')].map(x=>x.value).join()")
+    ok('المجمّع 3+3 على Flow: بيسأل عن الزاوية بس، و«كمّل» بتعدي والمدد زي ما هي',t1==1 and len(seen)==2 and all('زاوية الكاميرا' in x and 'مدة اللقطة' not in x for x in seen) and d==[3,3] and '6 seconds in total' in tx,(seen,d))
+    p=await page('film');await J(p,"()=>{const P=CORE._page.st.get();T('flow');P.shots.forEach(s=>Object.assign(s,{dur:3,size:'wide',ang:''}));const S=CORE.sch;window.R1=[];const g=S.gaps;S.ask([0],()=>R1.push('done'))}")
+    await clk('[data-q=go]');await p.wait_for_timeout(200);ok('لقطة لوحدها 3 ث على Flow: لسه بتقف',await p.locator('[data-q=go]').count()==1 and await p.evaluate("()=>R1.length")==0)
+    p=await page('film');await J(p,"()=>{const P=CORE._page.st.get();T('flow');P.shots.forEach((s,k)=>Object.assign(s,{dur:k?12:3,size:'wide',ang:''}));const b=document.createElement('button');b.dataset.schall='1';b.id='tB';b.textContent='x';b.style.cssText='position:fixed;top:0;left:0;z-index:9;width:60px;height:40px';document.body.appendChild(b)}")
+    await p.click('#tB');await p.wait_for_timeout(300);await clk('[data-q=go]');await p.wait_for_timeout(200);a=await p.evaluate("()=>document.querySelector('[data-q=go]').parentElement.innerText");await clk('[data-q=go]');await p.wait_for_timeout(200);ok('المجمّع ولقطة أطول من الحد: لسه بتقف','مدة اللقطة 12' in a and await p.locator('[data-q=go]').count()==1,a)
     ok('مفيش أخطاء JS',not errs,errs);await br.close()
 try: asyncio.run(main())
 finally: srv.terminate()
