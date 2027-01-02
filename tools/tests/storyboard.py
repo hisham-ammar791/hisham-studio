@@ -117,6 +117,28 @@ async def main():
         await up(p,'full:0',[F('sc.png',c=(200,200,2))]);await p.wait_for_timeout(300);await js(p,"()=>WF.idle()");await p.reload();await p.wait_for_timeout(1800)
         z=[await js(p,BIG,k) for k in ('img','endImg','scene')];n=await js(p,"()=>CORE.origs.size");ok(ns+': صورة اللقطة والنهاية والمشهد: الأصل 1080×1920 محفوظ بعد القفل والفتح',z==[[1080,1920]]*3 and n==0,(z,n))
     r=await js(p,"async()=>{const w=CORE._page.st.get().wid,L=await WF.files(w);return L.filter(f=>f.cat==='img'&&f.full).map(f=>f.role).sort()}");ok('والملفات ظاهرة في «ملفات العمل» بدورها',r==['end','scene','start'],r)
+    # ---------- مراجعة Dot على 815c027 ----------
+    # 1) الترتيب اتغيّر وهو مستني WF.capture جوه own()
+    HOLD="()=>{const o=WF.capture;WF.capture=async()=>{const r=await o();await new Promise(x=>{window.__cap=x});return r}}"
+    for warm in (1,0):
+        p=await page('film.html');await p.wait_for_timeout(1500 if warm else 0);await js(p,HOLD)
+        if not warm: await js(p,"()=>CORE._page.st.get().shots.forEach(s=>delete s.sid)")
+        await up(p,'full:0',[F('x.png')]);await js(p,"()=>{CORE._page.st.get().shots.reverse()}");await js(p,"()=>window.__cap()");await p.wait_for_timeout(900);v=await js(p,V);d=await js(p,"()=>CORE._page.st.get().shots.map(s=>s.desc)");ok('المشاهد اتبدّلت وهو مستني الحفظ: الصورة لمشهدها'+('' if warm else ' (من غير أرقام لقطات)'),v[1][0] and not v[0][0] and 'الصالة' in d[1],[bool(x[0]) for x in v])
+    p=await page('film.html');await p.wait_for_timeout(1500);await js(p,HOLD);await up(p,'board',[F('b.png',1000,900)]);await js(p,"()=>{CORE._page.st.get().shots.reverse()}");await js(p,"()=>window.__cap()");await p.wait_for_timeout(900);v=await js(p,V);t=await js(p,toast);ok('المشاهد اتبدّلت واللوحة مستنية: ما بتتحطش وبيقول',not v[0][0] and not v[1][0] and 'اتغيّر' in t,t)
+    await js(p,"()=>{window.__cap=null}");await up(p,'frames:0',[F('a.png')]);await js(p,"()=>{CORE._page.st.get().shots.reverse()}");await js(p,"()=>window.__cap()");await p.wait_for_timeout(600);t=await p.inner_text('#sbMap');ok('الكادرات: المعاينة لنفس المشهد بعد التبديل','(مشهد 2)' in t and 'لقطة 2' in t,t)
+    await p.click('[data-mpx]');await js(p,"()=>{window.__cap=null;const b=document.createElement('button');b.dataset.sb='ok:0';document.body.appendChild(b);b.click();b.remove()}");await p.wait_for_timeout(400);await js(p,"()=>{CORE._page.st.get().shots.reverse()}");await js(p,"()=>window.__cap()");await p.wait_for_timeout(600);v=await js(p,V);ok('الاعتماد: لنفس المشهد بعد التبديل',[x[1] for x in v]==['','ok'],v)
+    # 2) تبديل المكان بين لقطتين في مشهد واحد
+    p=await page('film.html');await js(p,"""()=>{const P=CORE._page.st.get();P.shots.forEach(s=>{s.sc=1;s.desc='سالم واقف'});CORE.shotCast=(Q,s)=>({chars:[],places:CORE.lib.places.filter(x=>x.id===(window.__sw?{s1:'p2',s2:'p1'}:{s1:'p1',s2:'p2'})[s.sid])})}""");await click(p,'ok:0');await p.wait_for_timeout(600);r=[await st0(p)];await js(p,"()=>{window.__sw=1}");r.append(await st0(p));await js(p,"()=>{window.__sw=0}");r.append(await st0(p));ok('مرجع المكان اتبدّل بين لقطتين: راجعه',r==['ok','old','ok'],r)
+    # 3) تبديل العمل بعد الرفع على طول: أصل A بيتحفظ لـA
+    FULL="async w=>(await WF.files(w)).filter(f=>f.full&&f.cat==='img').map(f=>[f.role,f.sid||'',f.size])"
+    for ns in ('film','ad','song','doc'):
+        for what in ('img','endimg','full:0','one:0:0'):
+            p=await page(ns+'.html');await p.wait_for_timeout(1500);w=await js(p,"()=>CORE._page.st.get().wid");await js(p,"""([w,swap])=>{window.__sw=0;const o=CORE.shrinkImg;CORE.shrinkImg=async(f,m)=>{const r=await o(f,m);setTimeout(()=>{(0,eval)('('+swap+')')()},0);return r};
+             const a=document.getElementById('app')||document.body,i=document.createElement('input');i.type='file';i.id='tQ';if(w==='img'||w==='endimg')i.dataset[w]='0';else i.dataset.sbup=w;(w==='img'?a:document.body).appendChild(i)}""",[what,SWAP]);f=F('q.png',c=(9,9,9));await p.set_input_files('#tQ',[f]);await p.wait_for_timeout(2500)
+            r=await js(p,FULL,w);o=await js(p,FULL,'wOTHER1');cur=await js(p,IMGS);role={'img':'start','endimg':'end','full:0':'scene','one:0:0':'start'}[what];ok(ns+' '+what+': بدّل العمل فورًا بعد الرفع: أصل A محفوظ في A',cur==['wOTHER1',0,0] and r==[[role,'' if role=='scene' else 's1',len(f['buffer'])]] and o==[],(cur,r,o))
+    # رسالة النجاح بعد التأكيد بس
+    p=await page('film.html');await p.wait_for_timeout(1500);await js(p,"()=>{const o=WF.add;WF.add=async(b,m)=>{if(m.full)await new Promise(x=>{window.__add=x});return o(b,m)}}");await up(p,'full:0',[F('x.png')]);t0=await js(p,toast);await js(p,"()=>window.__add()");await p.wait_for_timeout(700);t1=await js(p,toast);ok('«اتحطت ✓» بعد ما الأصل يتحفظ فعلًا، مش قبله','اتحطت صورة المشهد' not in t0 and 'اتحطت صورة المشهد' in t1,(t0,t1))
+    p=await page('film.html');await p.wait_for_timeout(1500);await js(p,"()=>{const o=WF.add;WF.add=async(b,m)=>m.full?null:o(b,m)}");await up(p,'full:0',[F('x.png')]);await p.wait_for_timeout(500);t=await js(p,toast);ok('الأصل ما اتحفظش: بيقول، ومن غير ✓','الأصل ما اتحفظش' in t and '✓' not in t,t)
     ok('مفيش أخطاء JS',not errs,errs);await br.close()
 try: asyncio.run(main())
 finally: srv.terminate()

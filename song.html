@@ -225,7 +225,7 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(['voice','clip','genre','visual'].includes(t.dataset.f)||t.dataset.f==='parts')render();return}
  if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const at=CORE.liveShot(P.shots[+t.dataset.vid]),d=await lastFrame(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
- if(t.dataset.img!==undefined&&t.files[0]){const at=CORE.liveShot(P.shots[+t.dataset.img]),d=await shrink(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
+ if(t.dataset.img!==undefined&&t.files[0]){const at=CORE.liveShot(P.shots[+t.dataset.img]),d=await shrink(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;const sid=CORE.sidOf(q);st.save();render();CORE.keepOrig([[d,{role:'start',sid}]],'اتحطت الصورة ✓')}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
  if(a==='agentAll'){startAgent();return}
  if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{const e=document.getElementById('castCard');e&&e.scrollIntoView({block:'start'})},60);return}

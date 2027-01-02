@@ -67,7 +67,7 @@ function cmd(k,id){const x=lib(k,id);if(!x)return '';const st=typeof visName==='
  return `اعمل صورة مرجع واضحة للغرض «${x.name}» لوحده على خلفية رمادية سادة.\n${st}الوصف: ${x.desc||''}\n${no}`}
 async function setRef(k,id,file){const x=lib(k,id),v=await C.shrinkImg(file,1024);if(!x||!v){C.toast('الصورة ما اتقرتش');return}
  /* لو الشخصية شغالة بنسخة لبس في العمل ده، الصورة تروح للنسخة */
- const P=p(),vr=k==='chars'&&C.verOf&&C.verOf(x,(C.selOf(P).ver||{})[id]);if(!x.img)x.img=v;else if(vr)vr.img=v;else x.img=v;C.libSave();sv();const n=plan().refs.length;rr();C.toast('✓ «'+x.name+'» بقت مرجع في كل لقطاتها'+(n?' • فاضل '+n:' • كل المراجع جاهزة'),4000)}
+ const P=p(),vr=k==='chars'&&C.verOf&&C.verOf(x,(C.selOf(P).ver||{})[id]);if(!x.img)x.img=v;else if(vr)vr.img=v;else x.img=v;C.libSave();sv();const n=plan().refs.length;rr();C.keepOrig([[v,{role:'ref',label:x.name||''}]],'✓ «'+x.name+'» بقت مرجع في كل لقطاتها'+(n?' • فاضل '+n:' • كل المراجع جاهزة'),4000)}
 /* اختيار من ملفات العمل */
 async function fromFiles(done,sid){await WF.capture();const id=p().wid;if(!id){C.toast('لسه مفيش ملفات للعمل ده');return}const w=await WF.work(id),L=WF.named(w,(await WF.files(id)).filter(f=>f.cat==='img'&&!f.gone)).sort((a,b)=>(b.sid===sid)-(a.sid===sid)||b.t-a.t);if(!L.length){C.toast('ملفات العمل لسه مفيهاش صور',3500);return}
  const o=sheet(`<div style="display:flex;align-items:center"><b style="flex:1">🗂️ اختار من صور العمل</b><button class="b" data-x style="margin:0">✕</button></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">${L.map(f=>`<button data-fp="${f.id}" style="background:#0b1220;border:1px solid #334155;border-radius:10px;padding:0;overflow:hidden;color:#fff;font:inherit;font-size:12px"><img src="${f.th}" alt="" style="width:100%;height:100px;object-fit:cover;display:block">${f.no?'لقطة '+f.no+'<br>':''}${esc(f.label||WF.ROLE[f.role]||'')}</button>`).join('')}</div>`);
@@ -80,6 +80,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-puse
  if(d.rcmd){const [k,id]=d.rcmd.split(':'),t=cmd(k,id);C.copy(t,/\[/.test(t)?'⚠️ اتنسخ، وفيه وصف ناقص بين [ ] كمّله قبل ما تبعته':'اتنسخ أمر الصورة ✓ الصقه في ChatGPT');return}
  if(d.rgo!==undefined){const i=+d.rgo,P=p();if(typeof goFocus==='function')goFocus(i);else{P.sendMode=false;P.grid=false;sv();rr();setTimeout(()=>{const c=document.querySelector('[data-need="'+i+'"]');c&&c.scrollIntoView({block:'center'})},150)}return}
  if(d.rpk){const a=d.rpk.split(':');if(isNaN(+a[0])){fromFiles(f=>setRef(a[0],a[1],f));return}const i=+a[0],s=p().shots[i],x=N.need(i)[+a[1]];if(!x)return;if(x.ref){fromFiles(f=>setRef(x.k,x.id,f),s.sid);return}
-  const at=C.liveShot(s);fromFiles(async f=>{const v=await C.shrinkImg(f,1024),s=at();if(!v)return;if(!s){C.toast(C.SWAP,6000);return}if(x.fix==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('✓ اتحطت في لقطة '+lbl(i))},s.sid)}});
+  const at=C.liveShot(s);fromFiles(async f=>{const v=await C.shrinkImg(f,1024),s=at();if(!v)return;if(!s){C.toast(C.SWAP,6000);return}if(x.fix==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}const sid=C.sidOf(s);sv();rr();C.keepOrig([[v,{role:x.fix==='end'?'end':'start',sid}]],'✓ اتحطت في لقطة '+lbl(i))},s.sid)}});
 rr();
 })();

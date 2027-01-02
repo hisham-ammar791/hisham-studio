@@ -92,6 +92,14 @@ async function capture(P,ns){if(!P||!has(P))return;/* نقل ملفات شغال
  const cast=[];try{(C.castChars?C.castChars(P):[]).forEach(x=>cast.push([x,1]));(C.castPlaces?C.castPlaces(P):[]).forEach(x=>cast.push([x,0]))}catch(e){}
  for(const [x,ch] of cast)if(x&&x.img){await put(x.img,{role:'ref',label:x.name||''});if(ch){const v=await C.idb.get('voice:'+x.id),h=v&&v.blob&&'v'+x.id+v.blob.size;if(h&&!hs.has(['','voice',x.name||'',h].join('|')))if(await WF.add(v.blob,{w:P.wid,cat:'aud',role:'voice',label:x.name||'',name:v.name||'',h,priv:1}))n++}}
  if(n)boxes(true)}catch(e){C.log&&C.log('files.capture',e)}finally{busy=null;const q=again;again=null;if(q)capture(q[0],q[1])}})();return busy}
+/* حفظ أصل صورة واحدة في عملها. العمل بيتحدد وقت النداء، فلو اتفتح عمل تاني بعدها الحفظ بيكمّل للأول.
+   true اتحفظ واتقرا من المخزن | false ما اتحفظش | null مفيش أصل نحفظه */
+WF.keep=async function(P,ns,d,o){const g=C.origs&&C.origs.get(d);if(!g)return null;const name=(P.wname||'').trim();while(WF.hold||busy)await(WF.hold||busy);let end;busy=new Promise(r=>{end=r});
+ try{const w=P.wid,h=H(d);if(!await WF.recover(w))return false;if(!await WF.work(w))await WF.putWork({id:w,ns,t0:Date.now(),t:Date.now(),name,aspect:P.aspect||'',script:'',shots:[]});
+  const E=(await WF.files(w)).filter(f=>f.h===h&&f.role===o.role&&(f.sid||'')===(o.sid||'')&&(f.label||'')===(o.label||''));let r=E.find(f=>f.full&&!f.gone);
+  if(!r){r=E.find(f=>!f.gd&&!f.gone);if(r){await WF.putBlob(r.id,g);await WF.patch(r.id,x=>{x.full=1;x.size=g.size;x.type=g.type})}else r=await WF.add(g,Object.assign({w,cat:'img',h,full:1},o))}
+  const b=r&&await WF.blob(r.id);return !!b&&b.size===g.size}catch(e){C.log('files.keep',e);return false}
+ finally{busy=null;end();boxes(true);const q=again;again=null;if(q)capture(q[0],q[1])}};
 /* الأصل بجودته لصورة محفوظة خفيفة في العمل المفتوح */
 WF.orig=async d=>{const w=PG()&&PG().st.get().wid,h=H(d),ok=L=>L.find(x=>x.h===h&&x.full&&!x.gone),f=w&&ok(await WF.files(w))||ok(await WF.allFiles())/* نسخة من العمل: ملفاتها عند الأصل */;return f?WF.blob(f.id):null};
 WF.capture=()=>{const g=PG();return g?capture(g.st.get(),g.ns):Promise.resolve()};

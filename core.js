@@ -610,6 +610,11 @@ C.shrinkImg=(file,max)=>new Promise(r=>{const im=new Image(),u=URL.createObjectU
 C.origs=new Map();const srcOf=new WeakMap();
 /* الصورة بتاخد لحظة لحد ما تتقري. قبلها: const at=C.liveShot(s)، وبعدها at() بترجّع نفس اللقطة في نفس العمل، أو null لو العمل اتبدّل أو اللقطة اتمسحت */
 C.liveShot=s=>{const g=C._page,P=g.st.get(),w=P.wid,sid=s&&s.sid;return ()=>{const Q=g.st.get(),L=Q&&Q.shots||[];if(!s||w&&Q.wid!==w||!w&&Q!==P)return null;return L.includes(s)?s:sid&&L.find(x=>x.sid===sid)||null}};
+/* حفظ الأصل: عملية لوحدها مربوطة بالعمل واللقطة (أو المشهد) من لحظة ما الصورة اتحطت، فتبديل العمل ما بيلغيهاش. رسالة النجاح بعد التأكيد بس
+   L = [[الصورة, {role, sid أو sc أو label}]] */
+C.keepOrig=async(L,msg,ms)=>{const g=C._page,P=g.st.get();if(!P.wid)P.wid=C.uid('w');const R=await Promise.all(L.map(([d,o])=>window.WF&&WF.keep?WF.keep(P,g.ns,d,o):null)),bad=R.filter(x=>x===false).length,no=R.filter(x=>x===null).length;
+ C.toast(bad?'⚠️ الصورة اتحطت بنسخة خفيفة، بس الأصل'+(bad>1?' ('+bad+')':'')+' ما اتحفظش. فضّي مساحة وارفعها تاني':no?msg+' (نسخة خفيفة بس: الأصل أكبر من 40 ميجا أو نوعه مش مدعوم)':msg,bad||no?7000:ms);return !bad};
+C.sidOf=s=>s.sid||(s.sid=C.uid('s'));
 C.SWAP='⚠️ العمل اتبدّل والصورة بتترفع، فما اتحطتش في أي مكان. افتح عملها وارفعها تاني';
 C.fullOf=async f=>{const d=f&&srcOf.get(f);if(!d)return f;try{const b=C.origs.get(d)||(window.WF&&WF.orig?await WF.orig(d):null);if(!b)return f;const t=b.type||'image/jpeg';return new File([b],f.name.replace(/\.[a-z0-9]+$/i,'')+'.'+t.split('/')[1].replace('jpeg','jpg'),{type:t})}catch(e){C.log&&C.log('full image',e);return f}};
 const T={chars:['👤 الشخصيات','شخصية'],places:['📍 الأماكن','مكان'],props:['🧰 الأشياء والصور','شيء أو صورة'],frames:['🖼️ مراجع الكادر','مرجع كادر']};
@@ -2340,7 +2345,7 @@ C.frameBox=function(P,i){const s=(P.shots||[])[i];if(!s)return '';const e=s.fm==
  <label class="b" style="display:inline-block;margin-top:6px">🖼️ ${s.endImg?'غيّر':'ارفع'} صورة النهاية<input type="file" accept="image/*" data-endimg="${i}" hidden></label>${s.endImg?` <button class="b r" data-efx="${i}">✕ شيلها</button>`:''}`:''}</div>`};
 document.addEventListener('change',async e=>{const t=e.target,P=gP();if(!P||!P.shots)return;
  if(t.dataset&&t.dataset.sf==='fm'){const s=P.shots[+t.dataset.si];if(s){s.fm=t.value;sv();rr()}return}
- if(t.dataset&&t.dataset.endimg!==undefined&&t.files&&t.files[0]){const at=C.liveShot(P.shots[+t.dataset.endimg]),v=await C.shrinkImg(t.files[0],1024),s=at();t.value='';if(!v){C.toast('الصورة ما اتقرتش');return}if(!s){C.toast(C.SWAP,6000);return}s.endImg=v;sv();rr();C.toast('اتحطت صورة النهاية ✓')}});
+ if(t.dataset&&t.dataset.endimg!==undefined&&t.files&&t.files[0]){const at=C.liveShot(P.shots[+t.dataset.endimg]),v=await C.shrinkImg(t.files[0],1024),s=at();t.value='';if(!v){C.toast('الصورة ما اتقرتش');return}if(!s){C.toast(C.SWAP,6000);return}s.endImg=v;const sid=C.sidOf(s);sv();rr();C.keepOrig([[v,{role:'end',sid}]],'اتحطت صورة النهاية ✓')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tst],[data-ef],[data-efc],[data-efx]');if(!b)return;const P=gP();if(!P||!P.shots)return;
  if(b.dataset.tst!==undefined){const s=P.shots[+b.dataset.tst];s.test=!s.test;sv();rr();return}
  if(b.dataset.efx!==undefined){if(!confirm('تشيل صورة النهاية؟'))return;delete P.shots[+b.dataset.efx].endImg;sv();rr();return}
@@ -2546,7 +2551,7 @@ const sigOf=(P,L,bare)=>hh(JSON.stringify([P.genre||'',P.visual||'',P.customVisu
 /* شكل شخصيات وأماكن المشهد ده بس: الكلام واللبس في كل لقطة، والصورة المرجع نفسها، والشكل المقفول. المكتبة لسه بتتحمّل؟ '' يعني ما بنحكمش دلوقتي */
 let libOk=false;C.libReady&&C.libReady().then(()=>{libOk=true;if(gP()&&(gP().sb||{}).scenes)rr()});
 const imK=new Map(),im=t=>{t=String(t||'');if(!t)return '';let k=imK.get(t);if(!k){if(imK.size>80)imK.clear();k=hh(t);imK.set(t,k)}return k};
-const castSig=(P,L)=>{if(!libOk||!C.lib)return '';const S=new Set();L.forEach(i=>{const r=C.shotCast(P,P.shots[i]);r.chars.forEach(c=>S.add(JSON.stringify(['c',c.id,who1(P,c),im(c.img)])));r.places.forEach(x=>S.add(JSON.stringify(['p',x.id,x.name||'',x.desc||'',x.light||'',x._ov||'',im(x.img)])))});
+const castSig=(P,L)=>{if(!libOk||!C.lib)return '';const S=new Set();L.forEach(i=>{const r=C.shotCast(P,P.shots[i]),q=P.shots[i].sid||i;/* كل مرجع مربوط بلقطته */r.chars.forEach(c=>S.add(JSON.stringify(['c',q,c.id,who1(P,c),im(c.img)])));r.places.forEach(x=>S.add(JSON.stringify(['p',q,x.id,x.name||'',x.desc||'',x.light||'',x._ov||'',im(x.img)])))});
  return hh(JSON.stringify([[...S].sort(),C.castLost(P).map(String).sort(),C.lockTxt?C.lockTxt(P):'']))};
 function view(P){const G=groups(P),S=SB(P).scenes,sh=P.shots||[],R=G.map(()=>({x:{},st:''}));
  if(!S.some(x=>x&&x.sh))G.forEach((_,k)=>{const x=S[k];if(x&&(x.crop||x.full||x.ok))R[k]={x,st:x.ok?'chk':''}});
@@ -2560,6 +2565,8 @@ async function own(){const P0=gP(),w0=P0&&P0.wid,W=window.WF;if(W&&W.capture)try
 const idsOf=(P,k)=>(groups(P)[k]||[]).map(i=>P.shots[i].sid);
 /* مكان المشهد دلوقتي بلقطاته (الترتيب ممكن يكون اتغيّر). -1 = لقطاته نفسها اتغيّرت */
 const findK=(P,ids)=>{const j=JSON.stringify(ids);return groups(P).findIndex((_,k)=>JSON.stringify(idsOf(P,k))===j)};
+/* بيتنده قبل أول await: بيمسك لقطات المشهد نفسها. اللي بيرجع بيقول مكانه دلوقتي، أو -1 */
+const pin=(P,k)=>{const S=(groups(P)[k]||[]).map(i=>P.shots[i]),I=S.map(s=>s.sid);return Q=>S.length?findK(Q,S.map((s,j)=>I[j]||s.sid)):-1};
 const same=(P,w)=>{const Q=gP();return !!Q&&Q.wid===w?Q:null};
 function rec(P,k){const L=idsOf(P,k);let x=view(P)[k].x;if(!x.sh){x={id:C.uid('c')};P.sb.scenes.push(x)}P.sb.scenes.forEach(y=>{if(y!==x)y.sh=(y.sh||[]).filter(q=>!L.includes(q))});x.sh=L;return x}
 /* الشخصيات من نفس محرك أوامر الفيديو (scheme.js): الملامح واللبس المختار للعمل ورأيك والثوابت والهوية */
@@ -2666,14 +2673,14 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};le
  if(d.sbf){SW(P)[d.sbf]=t.value;sv();rr();return}
  if(!d.sbup||!t.files||!t.files.length)return;const [a,k,one]=d.sbup.split(':'),fs=[...t.files].sort((x,y)=>(x.lastModified-y.lastModified)||x.name.localeCompare(y.name,undefined,{numeric:true}));t.value='';
  if(a==='music'){if(anMusic)URL.revokeObjectURL(anMusic);anMusic=URL.createObjectURL(fs[0]);rr();C.toast('🎵 الموسيقى هتشتغل مع العرض ✓');return}
- if(a==='one'){const sl=slots(P,+k).filter(s=>s.kind!=='cont')[+one];if(!sl)return;const at=C.liveShot(P.shots[sl.i]),v=await C.shrinkImg(fs[0],1024),s=at();if(!v){C.toast('الصورة ما اتقرتش');return}if(!s){C.toast(C.SWAP,6000);return}if(sl.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}sv();rr();C.toast('اتحطت صورة '+(+one+1)+' ✓');return}
+ if(a==='one'){const sl=slots(P,+k).filter(s=>s.kind!=='cont')[+one];if(!sl)return;const at=C.liveShot(P.shots[sl.i]),v=await C.shrinkImg(fs[0],1024),s=at();if(!v){C.toast('الصورة ما اتقرتش');return}if(!s){C.toast(C.SWAP,6000);return}if(sl.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}const sid=C.sidOf(s);sv();rr();C.keepOrig([[v,{role:sl.kind,sid}]],'اتحطت صورة '+(+one+1)+' ✓');return}
  /* المشهد بيتثبّت بلقطاته قبل قراية الصورة، وبيتراجع بعدها */
- if(a==='board'){P=await own();if(!P){C.toast(C.SWAP,6000);return}const w=P.wid,map=()=>JSON.stringify(groups(gP()).map((_,j)=>idsOf(gP(),j))),m=map();let L;try{L=await cut(P,fs[0])}catch(err){C.toast('⚠️ الصورة ما اتقرتش');return}
-  P=same(P,w);if(!P){C.toast(C.SWAP,6000);return}if(map()!==m){C.toast('⚠️ تقسيم المشاهد اتغيّر واللوحة بتترفع، فما اتحطتش. ارفعها تاني',6000);return}
+ if(a==='board'){const pins=groups(P).map((_,j)=>pin(P,j)),moved=()=>groups(gP()).length!==pins.length||pins.some((f,j)=>f(gP())!==j);P=await own();if(!P){C.toast(C.SWAP,6000);return}const w=P.wid,MV='⚠️ ترتيب أو تقسيم المشاهد اتغيّر واللوحة بتترفع، فما اتحطتش. ارفعها تاني';if(moved()){C.toast(MV,6000);return}let L;try{L=await cut(P,fs[0])}catch(err){C.toast('⚠️ الصورة ما اتقرتش');return}
+  P=same(P,w);if(!P){C.toast(C.SWAP,6000);return}if(moved()){C.toast(MV,6000);return}
   PG().st.snap&&PG().st.snap('قبل لوحة المشاهد',true);SW(P).scenes=L.map((im,j)=>({id:C.uid('c'),sh:idsOf(P,j),crop:im,ok:false}));sv();open=true;rr();C.toast('✂️ اتقطعت '+L.length+' صورة ✓ راجعها واعتمد',3500);return}
- if(a==='full'){P=await own();if(!P){C.toast(C.SWAP,6000);return}const w=P.wid,ids=idsOf(P,+k),v=await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}
-  P=same(P,w);if(!P){C.toast(C.SWAP,6000);return}const q=findK(P,ids);if(q<0){C.toast('⚠️ لقطات المشهد اتغيّرت والصورة بتترفع، فما اتحطتش. ارفعها تاني',6000);return}SW(P);const x=rec(P,q);x.full=v;x.ok=false;delete x.chk;sv();rr();C.toast('اتحطت صورة المشهد ✓ راجعها واعتمدها');return}
- if(a==='frames'){const g0=sigOf(P,groups(P)[+k]||[],1);P=await own();if(!P){C.toast(C.SWAP,6000);return}if(sigOf(P,groups(P)[+k]||[],1)!==g0){C.toast('⚠️ المشهد اتغيّر. ارفع الكادرات تاني',5000);return}mapUp(P,+k,fs)}});
+ if(a==='full'){const at=pin(P,+k);P=await own();if(!P){C.toast(C.SWAP,6000);return}const w=P.wid,v=await C.shrinkImg(fs[0],1024);if(!v){C.toast('الصورة ما اتقرتش');return}
+  P=same(P,w);if(!P){C.toast(C.SWAP,6000);return}const q=at(P);if(q<0){C.toast('⚠️ لقطات المشهد اتغيّرت والصورة بتترفع، فما اتحطتش. ارفعها تاني',6000);return}SW(P);const x=rec(P,q);x.full=v;x.ok=false;delete x.chk;sv();rr();C.keepOrig([[v,{role:'scene',sc:x.id}]],'اتحطت صورة المشهد ✓ راجعها واعتمدها');return}
+ if(a==='frames'){const at=pin(P,+k);P=await own();if(!P){C.toast(C.SWAP,6000);return}const q=at(P);if(q<0){C.toast('⚠️ المشهد اتغيّر. ارفع الكادرات تاني',5000);return}mapUp(P,q,fs)}});
 /* معاينة قبل الحفظ: كل صورة قدامها لقطتها ونوعها، وبيعدّلهم بنفسه. مفيش حاجة بتتحط قبل «احفظ» */
 function mapUp(P,k,fs){const wid=P.wid,sh=P.shots,need=slots(P,k).filter(s=>s.kind!=='cont').map(s=>({sid:sh[s.i].sid,kind:s.kind,had:!!(s.kind==='end'?sh[s.i].endImg:sh[s.i].img),t:'لقطة '+(s.i+1)+' '+(s.kind==='end'?'نهاية':'بداية')}));if(!need.length){C.toast('المشهد ده كله تكملة من اللي قبله، مش محتاج صور');return}
  const U=fs.map(f=>URL.createObjectURL(f)),o=document.createElement('div');o.id='sbMap';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:flex-end';
@@ -2686,14 +2693,14 @@ function mapUp(P,k,fs){const wid=P.wid,sh=P.shots,need=slots(P,k).filter(s=>s.ki
   if(dup){E.textContent='فيه صورتين رايحين لـ«'+need[+dup[1]].t+'». سيب واحدة بس.';return}if(!M.length){E.textContent='ما اخترتش مكان لأي صورة.';return}
   g.disabled=true;g.textContent='⏳ بحفظ…';const V=[];for(const [j,q] of M)V.push([need[+q],await C.shrinkImg(fs[j],1024)]);
   const Q=gP();if(!Q||Q.wid!==wid){close();C.toast(C.SWAP,6000);return}
-  PG().st.snap&&PG().st.snap('قبل كادرات مشهد '+(k+1),true);let n=0;V.forEach(([w,v])=>{const s=v&&Q.shots.find(x=>x.sid===w.sid);if(!s)return;if(w.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}n++});
-  close();sv();rr();C.toast(n<V.length?'⚠️ اتحطت '+n+' من '+V.length+'، والباقي ما اتقرتش':'🎞️ اتحطت '+n+' صورة في لقطات المشهد '+(k+1)+' ✓',3500)};
+  PG().st.snap&&PG().st.snap('قبل كادرات مشهد '+(k+1),true);let n=0;const K=[];V.forEach(([w,v])=>{const s=v&&Q.shots.find(x=>x.sid===w.sid);if(!s)return;K.push([v,{role:w.kind,sid:w.sid}]);if(w.kind==='end')s.endImg=v;else{s.img=v;s.imgMode='new'}n++});
+  close();sv();rr();C.keepOrig(K,n<V.length?'⚠️ اتحطت '+n+' من '+V.length+'، والباقي ما اتقرتش أو لقطته اتمسحت':'🎞️ اتحطت '+n+' صورة في لقطات المشهد '+(k+1)+' ✓',3500)};
  document.body.appendChild(o)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-sb]');if(!b)return;e.preventDefault();let P=gP();if(!P)return;const [a,k]=b.dataset.sb.split(':');
  if(a==='board'){C.sendPkg(boardP(P),castFiles(P));return}
  if(a==='anim'){animatic(P);return}
- if(a==='ok'){/* الاعتماد للي هو شايفه: لو المشهد اتغيّر في اللحظة دي، ما بيتعتمدش */const L0=groups(P)[+k]||[],g0=sigOf(P,L0,1);if(C.libReady)try{await C.libReady();libOk=true}catch(e){}if(gP()!==P)return;P=await own();if(!P)return;if(sigOf(P,groups(P)[+k]||[],1)!==g0){rr();C.toast('⚠️ المشهد اتغيّر. راجعه واعتمده تاني',5000);return}
-  const on=view(P)[+k].st==='ok',x=rec(P,+k);delete x.chk;if(on)x.ok=false;else{x.ok=true;x.sig=sigOf(P,groups(P)[+k]);x.cs=castSig(P,groups(P)[+k])}sv();rr();return}
+ if(a==='ok'){/* الاعتماد للي هو شايفه: لو المشهد اتغيّر في اللحظة دي، ما بيتعتمدش */const at=pin(P,+k),L0=groups(P)[+k]||[],g0=sigOf(P,L0,1);if(C.libReady)try{await C.libReady();libOk=true}catch(e){}if(gP()!==P)return;P=await own();if(!P)return;const k2=at(P);if(k2<0||sigOf(P,groups(P)[k2],1)!==g0){rr();C.toast('⚠️ المشهد اتغيّر. راجعه واعتمده تاني',5000);return}
+  const on=view(P)[k2].st==='ok',x=rec(P,k2);delete x.chk;if(on)x.ok=false;else{x.ok=true;x.sig=sigOf(P,groups(P)[k2]);x.cs=castSig(P,groups(P)[k2])}sv();rr();return}
  const {x,st}=view(P)[+k];
  if(a==='redraw'){C.sendPkg(redrawP(P,+k),[C.dataFile(x.crop,'scene-'+(+k+1)),...castFiles(P)].filter(Boolean));return}
  if(a==='frames'){const im=x.full||x.crop;if(st!=='ok'&&!confirm(st==='old'?'المشهد اتغيّر بعد الاعتماد. تبعت أمر الكادرات بالصورة القديمة برضه؟':'المشهد لسه ما اتعتمدش. تبعت أمر الكادرات برضه؟'))return;const need=slots(P,+k).filter(s=>s.kind!=='cont');if(!need.length){C.toast('المشهد ده كله تكملة من اللي قبله، مش محتاج صور');return}
