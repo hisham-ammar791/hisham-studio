@@ -295,9 +295,23 @@ const ONE=`
 function parse(t){const b=C.between(t)||t,sec={},order=[];let cur=null;
  b.split('\n').forEach(l=>{const m=l.match(/^\s*#{2,3}\s*(.+?)\s*$/);if(m){cur=m[1].replace(/\*\*/g,'').trim();if(Object.hasOwn(sec,cur)){if(sec[cur].length)sec[cur].push('')}else{order.push(cur);sec[cur]=[]}return}if(cur)sec[cur].push(l)});
  order.forEach(k=>sec[k]=sec[k].join('\n').replace(/\*\*/g,'').trim());return {sec,order}}
-/* نفس القسم بأسماء مختلفة: «النبضات» = «النبضات الزمنية» = «3. النبضات» */
-const SEC=[/بطاقة/,/نبضات/,/مراجع/,/لقطات.*(الاختبار|اختبار)/,/لقطات.*نهائيه|نهائيه/,/لقطات.*مهمه|اطارات/,/تثبيت/,/خريطه/,/ناقد/,/^ال?فريق/,/ال?فكره|هوك/],nk=k=>k.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}]/gu,''),sk=k=>{const s=k.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/^[^\p{L}]+/u,'');return SEC.findIndex(r=>r.test(s))};
-const sameSec=(k,L)=>{const one=a=>a.length===1?a[0]:null,n=nk(k),i=sk(k);return L.find(x=>x===k)||one(L.filter(x=>nk(x)===n))||(i>=0?one(L.filter(x=>sk(x)===i)):n.length>3?one(L.filter(x=>nk(x).includes(n)||n.includes(nk(x)))):null)};
+/* أسماء كل قسم المعروفة بس. اسم مش في القايمة = قسم جديد، من غير تخمين. والقسم بيتحفظ دايمًا باسمه المعتمد */
+const SEC={'بطاقة العمل':'البطاقة|بطاقة المشروع|بطاقة الفيلم|بطاقة الإعلان','الفكرة والهوك':'الفكرة|الهوك|الهوك والفكرة','النبضات الزمنية':'النبضات|نبضات|نبضات العمل|الخط الزمني','الفريق':'فريق العمل','المراجع المطلوبة':'المراجع|الصور المرجعية','اللقطات المهمة والإطارات':'اللقطات المهمة|الإطارات|اللقطات والإطارات','لقطات الاختبار':'لقطة الاختبار|الاختبار','التثبيت':'الثوابت|قفل التثبيت','خريطة التنفيذ':'الخريطة|خارطة التنفيذ|خطوات التنفيذ','تقييم الناقد':'الناقد|رأي الناقد|تقييم النقاد','اللقطات النهائية':'اللقطات النهائية للاستوديو'};
+const nk=k=>k.replace(/[([].*$|[:：|].*$/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}]/gu,''),SN=new Map(Object.entries(SEC).flatMap(([t,a])=>[t,...a.split('|')].map(x=>[nk(x),t]))),std=k=>SN.get(nk(k))||k,sameSec=(k,L)=>L.find(x=>x===k)||L.find(x=>nk(std(x))===nk(std(k))||!!nk(k)&&nk(x)===nk(k));
+/* اللي قبل أول عنوان (النوع والمدة ساعات بيتكتبوا هناك) بيتحفظ مع الخطة، عشان الرجوع يرجّعه */
+const preOf=t=>{const i=String(t||'').search(/^\s*#{2,3}\s/m);return i>0?String(t).slice(0,i).replace(/===[^=\n]*===/g,'').trim().slice(0,1500):''},planRaw=()=>S.plan?[S.plan.pre||''].concat(S.plan.order.map(k=>k+'\n'+S.plan.sec[k])).join('\n'):'';
+if(S.plan&&S.plan.pre===undefined)S.plan.pre=preOf(S.raw);/* خطط قديمة محفوظة قبل كده */
+/* الأقسام اللي فيها كلام، بأسمائها المعتمدة. رجّع كمان الاسم اللي اتكتب في الرد */
+function canon(P){const o={order:[],sec:{},as:{}};P.order.forEach(k=>{if(!P.sec[k])return;const t=std(k);if(o.order.includes(t)){o.sec[t]+='\n\n'+P.sec[k];return}o.order.push(t);o.sec[t]=P.sec[k];if(t!==k&&nk(t)!==nk(k))o.as[t]=k});return o}
+/* تطبيق رد على الخطة: القسم اللي في الرد بيتحدّث مكانه، والغايب أو الفاضي بيفضل من القديمة */
+function usePlan(text,keepKind){const P=canon(parse(text)),pre=preOf(text);if(!P.order.length){alert('العناوين في الرد فاضية. خطتك زي ما هي.');return ''}
+ const O=S.plan&&S.plan.order&&S.plan.order.length?S.plan:null;if(!O){S.plan={order:P.order,sec:P.sec,pre};S.done={};S.kindFix='';return '✨ الخطة جاهزة ✓'}
+ const N={sec:Object.assign({},O.sec),order:O.order.slice(),pre:O.pre||''},hit=new Map(),nw=[];P.order.forEach(k=>{const o=sameSec(k,O.order);if(o){N.sec[o]=hit.has(o)?N.sec[o]+'\n\n'+P.sec[k]:P.sec[k];hit.set(o,P.as[k]||k)}else{nw.push(k);N.order.push(k);N.sec[k]=P.sec[k]}});
+ N.order=N.order.map(k=>{const t=std(k);if(t!==k&&!N.order.includes(t)){N.sec[t]=N.sec[k];delete N.sec[k];return t}return k});
+ const miss=O.order.filter(k=>!hit.has(k)&&O.sec[k]),all=!miss.length,li=L=>L.map(x=>'• '+x).join('\n'),ren=[...hit].filter(([o,k])=>nk(o)!==nk(k)).map(([o,k])=>'«'+k+'» هيتحط مكان «'+std(o)+'»');
+ if(all)N.pre=pre;if(!nw.length&&O.order.every(k=>!hit.has(k)||N.sec[std(k)]===O.sec[k]||N.sec[k]===O.sec[k])&&N.pre===(O.pre||'')){C.toast('دي نفس الخطة اللي عندك ✓');return ''}
+ if(!confirm((miss.length||nw.length?'هيتحدّث '+hit.size+' قسم من خطتك'+(hit.size?':\n'+li([...hit.keys()].map(std)):'')+(miss.length?'\n\nمش في الرد، وهيفضلوا زي ما هم:\n'+li(miss):'')+(nw.length?'\n\nأقسام جديدة هتتضاف:\n'+li(nw):'')+'\n\nنكمّل؟':'تستبدل الخطة الحالية بالرد ده؟')+(ren.length?'\n'+li(ren)+'\n':'')+' (تقدر ترجّع القديمة)'))return '';
+ keepPrev();if(all||find(O,/خريطة/)!==find(N,/خريطة/))S.done={};if(all&&!keepKind)S.kindFix='';S.plan=N;return all?'✨ الخطة اتبدّلت ✓ القديمة ترجع من «↩️ رجّع الخطة القديمة»':'✓ اتحدّث '+hit.size+' قسم، والباقي زي ما هو'}
 /* نسخة واحدة للرجوع: الخطة وعلاماتها والنوع اللي اخترته */
 const keepPrev=()=>{S.prevPlan=planTxt();S.prevSnap=JSON.stringify({plan:S.plan,done:S.done,kindFix:S.kindFix||'',kind:$('kind').value})};
 const find=(P,re)=>{const k=P.order.find(x=>re.test(x));return k?P.sec[k]:''};
@@ -321,7 +335,7 @@ function refs(P){const t=find(P,/المراجع/);if(!t)return {chars:[],places:
    if(!name||/في الخلفية|مش في الفوكس/.test(desc)&&cur==='chars'&&desc.length<40)return;if(out[cur].some(x=>x.name===name))return;out[cur].push({name,desc})})});
  return out}
 function info(){if(!S.plan)return null;const P=S.plan,card=find(P,/بطاقة/),lock=find(P,/التثبيت/);
- const raw=$('raw').value,kind=S.kindFix||kindOf(field(card,'النوع'))||kindGuess(raw+'\n'+$('idea').value)||$('kind').value,pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
+ const raw=planRaw(),kind=S.kindFix||kindOf(field(card,'النوع'))||kindGuess(raw+'\n'+$('idea').value)||$('kind').value,pr=field(card,'المنتج'),all=raw+'\n'+$('idea').value;
  const sug=kindOf(field(card,'النوع'))||kindGuess(raw+'\n'+$('idea').value);
  return {P,card,kind,sug,genre:mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600)),emo:mapOf(EMO,field(card,'الإحساس')),visual:mapOf(VIS,field(lock,'الشكل'))||mapOf(VIS,all.slice(0,1500))||((mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))&&mapOf(GEN,field(card,'النوع')+' '+all.slice(0,600))!=='comedy')?'cine':''),sec:+$('sec').value||numOf(field(card,'المدة'))||secAny(all),aspect:$('aspect').value||((field(card,'المقاس').match(/\d+:\d+/)||[])[0]||aspAny(all)||'9:16'),
   product:$('product').value.trim()||(/^بدون/.test(pr)?'':pr),aud:$('aud').value.trim()||field(card,'الجمهور'),
@@ -350,7 +364,7 @@ function render(){const box=$('planBox');if(!S.plan||!S.plan.order.length){box.i
  const fs=$('fixSend'),fc=$('fixCopy'),fa=$('fixApply'),fu=$('fixUndo');
  if(fs)fs.onclick=()=>{const t=fixPrompt();if(t)C.send(t)};if(fc)fc.onclick=()=>{const t=fixPrompt();if(t)C.copy(t,'اتنسخ أمر التعديل ✓ الصقه في Gemini أو ChatGPT')};
  if(fa)fa.onclick=()=>{const t=$('newPlanR').value;if(!t.trim()){alert('الصق الخطة المعدّلة الأول');return}const P=parse(t);if(P.order.length<4||!P.order.some(k=>/النبضات/.test(k))){alert('الرد مش خطة كاملة (مفيهوش عناوين «## …» كفاية). اطلب منه الخطة كاملة بنفس الصيغة.');return}
-  if(!confirm('تستبدل الخطة الحالية بالمعدّلة؟ (تقدر ترجّع القديمة)'))return;keepPrev();S.plan=P;S.done={};S.newPlanR='';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();C.toast('🛠️ اتبدّلت الخطة بالمعدّلة ✓ جاهزة للتنفيذ',3500)};
+  const m=usePlan(t,1);if(!m)return;S.newPlanR='';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();C.toast('🛠️ '+m,3500)};
  if(fu)fu.onclick=()=>{let Z=null;try{Z=JSON.parse(S.prevSnap||'null')}catch(x){}const old=Z&&Z.plan||parse(S.prevPlan);if(!old.order.length)return;S.plan=old;S.prevPlan='';S.done=Z&&Z.done||{};if(Z){S.kindFix=Z.kindFix;if(Z.kind)$('kind').value=S.kind=Z.kind}delete S.prevSnap;try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();C.toast('↩️ رجعت الخطة القديمة')};
  const sb=$('sugBtn');if(sb)sb.onclick=()=>{S.kindFix=sb.dataset.k;$('kind').value=sb.dataset.k;save();render();C.toast('اتغيّر النوع ✓')};const kf=$('kindFix');if(kf)kf.onchange=()=>{if(kf.value){S.kindFix=kf.value;$('kind').value=kf.value;save();render();C.toast('اتغيّر النوع ✓')}};const g=$('go');if(g)g.onclick=go;const pk=$('pickKind');if(pk)pk.onclick=()=>{const d=$('kind').closest('details');if(d)d.open=true;$('kind').scrollIntoView({block:'center',behavior:'smooth'});$('kind').focus()};$('cpPlan').onclick=()=>C.copy(planTxt(),'اتنسخت الخطة ✓');
  $('critic').onclick=()=>C.send(criticPrompt())}
@@ -386,7 +400,7 @@ ${c.trim().slice(0,6000)}
 """`}
 function planTxt(){if(!S.plan)return '';return ($('wname').value.trim()?'# '+$('wname').value.trim()+'\n\n':'')+S.plan.order.map(k=>'## '+k+'\n'+S.plan.sec[k]).join('\n\n')}
 function go(){const I=info();if(!I)return;if(!NS[I.kind]){alert('اختار «نوع العمل» الأول (فيلم ولا إعلان…)');return}const v=k=>$(k).value.trim(),idea=[find(I.P,/الفكرة/),find(I.P,/النبضات/)].filter(Boolean).join('\n\nالنبضات:\n').slice(0,2500)||v('idea');
- const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt(),genre:I.genre||undefined,lang:/صامت|بدون حوار|بلا حوار|silent/i.test(planTxt()+' '+$('raw').value)?'silent':undefined,satire:(I.genre&&I.genre!=='comedy')?'none':undefined,visual:I.visual||undefined,emo:I.emo||undefined,refs:refs(I.P)};
+ const D={idea,topic:idea,title:v('wname'),sec:I.sec||undefined,aspect:I.aspect,kind:'video',bName:I.product,bAudience:I.aud,lock:I.lock,plan:planTxt(),genre:I.genre||undefined,lang:/صامت|بدون حوار|بلا حوار|silent/i.test(planRaw())?'silent':undefined,satire:(I.genre&&I.genre!=='comedy')?'none':undefined,visual:I.visual||undefined,emo:I.emo||undefined,refs:refs(I.P)};
  {const sh=find(I.P,/النهائية/);if(/لقطة\s*[\d٠-٩]/.test(sh))D.shots=sh.trim()}
  try{localStorage.setItem('hs_ebda3_go',JSON.stringify({ns:I.kind,name:v('wname'),data:D}))}catch(e){alert('المساحة مليانة، الخطة ما اتنقلتش');return}
  location.href=NS[I.kind][2]+'?from=ebda3'}
@@ -420,14 +434,7 @@ $('devUse').onclick=()=>{const t=$('devR').value.trim();if(!t){alert('الصق �
 const need=()=>{if(!$('idea').value.trim()){alert('اكتب الفكرة الأول');$('idea').focus();return false}save();return true};
 $('copy').onclick=()=>{if(need())C.copy(prompt(),'اتنسخ أمر الفريق ✓ الصقه في Gemini أو ChatGPT')};
 $('send').onclick=()=>{if(need())C.send(prompt())};
-$('read').onclick=()=>{const t=$('raw').value;if(!t.trim()){alert('الصق رد الفريق الأول');return}const P=parse(t);if(!P.order.length){alert('مش لاقي عناوين «## …» في الرد. استخدم أمر الفريق من هنا.');return}let m='✨ الخطة جاهزة ✓';const full=P.order.filter(k=>P.sec[k]);if(!full.length){alert('العناوين في الرد فاضية. خطتك زي ما هي.');return}
- /* فيه خطة قديمة: القسم اللي في الرد بيتحدّث مكانه، والغايب أو الفاضي بيفضل من القديمة. والقديمة كلها بترجع من «↩️ رجّع الخطة القديمة» */
- const O=S.plan&&S.plan.order&&S.plan.order.length?S.plan:null;if(O){const N={sec:Object.assign({},O.sec),order:O.order.slice()},hit=new Set(),nw=[];
-  full.forEach(k=>{const o=sameSec(k,O.order);if(o&&!hit.has(o)){hit.add(o);N.sec[o]=P.sec[k]}else if(o)N.sec[o]+='\n\n'+P.sec[k];else{nw.push(k);N.order.push(k);N.sec[k]=P.sec[k]}});
-  const miss=O.order.filter(k=>!hit.has(k)&&O.sec[k]),li=L=>L.map(x=>'• '+x).join('\n');if(!nw.length&&O.order.every(k=>N.sec[k]===O.sec[k])){C.toast('دي نفس الخطة اللي عندك ✓');return}
-  if(!confirm((miss.length||nw.length?'هيتحدّث '+hit.size+' قسم من خطتك.'+(miss.length?'\n\nمش في الرد، وهيفضلوا زي ما هم:\n'+li(miss):'')+(nw.length?'\n\nأقسام جديدة هتتضاف:\n'+li(nw):'')+'\n\nنكمّل؟':'تستبدل الخطة الحالية بالرد ده؟')+' (تقدر ترجّع القديمة)'))return;
-  keepPrev();if(find(O,/خريطة/)!==find(N,/خريطة/))S.done={};if(!miss.length){S.done={};S.kindFix=''}S.plan=miss.length||nw.length?N:P.order.length===full.length?P:N;m=miss.length?'✓ اتحدّث '+hit.size+' قسم، والباقي زي ما هو':'✨ الخطة اتبدّلت ✓ القديمة ترجع من «↩️ رجّع الخطة القديمة»'}
- else{S.plan={order:full,sec:P.sec};S.done={};S.kindFix=''}save();render();C.toast(m,4000);setTimeout(()=>$('planBox').scrollIntoView({block:'start',behavior:'smooth'}),80)};
+$('read').onclick=()=>{const t=$('raw').value;if(!t.trim()){alert('الصق رد الفريق الأول');return}const P=parse(t);if(!P.order.length){alert('مش لاقي عناوين «## …» في الرد. استخدم أمر الفريق من هنا.');return}const m=usePlan(t);if(!m)return;save();render();C.toast(m,4000);setTimeout(()=>$('planBox').scrollIntoView({block:'start',behavior:'smooth'}),80)};
 function agentUi(){const k=C.gemKey&&C.gemKey();$('agent').style.display=k?'':'none';$('agHint').innerHTML=k?'الفريق ممكن يشتغل هنا على طول، أو ابعت الأمر لأي تطبيق والصق الرد.':'ابعت الأمر لـ Gemini أو ChatGPT، والصق الرد تحت.'}
 agentUi();
 $('agent').onclick=async()=>{if(!need())return;const b=$('agent');b.disabled=true;try{const o=await C.gemRun([prompt()],m=>{b.textContent=String(m).split('\n')[0]});$('raw').value=o;save();$('read').click()}catch(e){C.toast('⚠️ '+e.message,5000)}b.disabled=false;b.textContent='🤖 الفريق يخطط دلوقتي (Gemini)'};

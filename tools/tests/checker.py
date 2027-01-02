@@ -26,6 +26,7 @@ try:
     # مراجعة Dot على cfcf98a5
     case('استيراد ملف مش موجود في game/app.js',lambda:add('game/app.js',"\nimport './nope.js';\n"),'game/app.js imports a missing file: game/nope.js')
     case('استيراد اسم مش متصدّر',lambda:add('game/app.js',"\nimport {nopeName} from './verbs.js';\n"),'nopeName')
+    case('استيراد متغير داخلي مش متصدّر',lambda:add('game/app.js',"\nimport {grid as gg} from './engine.js';\n"),'grid')
     case('ملف غلط في فولدر أعمق',lambda:(os.makedirs(os.path.join(W,'game/deep/er')),wr('game/deep/er/x.js','const = 1;(')),'syntax error in game/deep/er/x.js')
     case('سكريبت قصير غلط في صفحة',lambda:wr('index.html',rd('index.html').replace('</body>','<script>const = 1</script></body>')),'syntax error in index.html')
     case('بيانات JSON في صفحة مش بتتحسب سكريبت',lambda:wr('index.html',rd('index.html').replace('</body>','<script type="application/json">{"a":1}</script></body>')),None)

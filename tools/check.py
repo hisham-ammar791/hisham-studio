@@ -46,11 +46,18 @@ def imports(code, label, folder):
         if not os.path.exists(path):
             problems.append(f'{label} imports a missing file: {path}')
             continue
-        target = open(path, encoding='utf-8').read()
-        for n in (re.search(r'\{(.*?)\}', names, re.S) or [None, ''])[1].split(','):
-            n = n.split(' as ')[0].strip()
-            if n and not re.search(r'(?<![\w$])' + re.escape(n) + r'(?![\w$])', target):
-                problems.append(f'{label} imports {n}, which is not in {path}')
+# ربط حقيقي من غير تشغيل: node بيتأكد إن كل اسم مستورد متصدّر فعلًا من ملفه
+LINK = r'''const vm=require('vm'),fs=require('fs'),p=require('path'),M=new Map();
+const get=f=>{if(!M.has(f))M.set(f,new vm.SourceTextModule(fs.readFileSync(f,'utf8'),{identifier:f}));return M.get(f)};
+(async()=>{for(const f of process.argv.slice(1)){M.clear();try{await get(p.resolve(f)).link((s,r)=>{if(!/^\./.test(s))throw new Error('external import '+s);return get(p.resolve(p.dirname(r.identifier),s.split('?')[0]))})}catch(e){console.log(f+' | '+String(e.message).split('\n')[0])}}})()'''
+def link(mods):
+    if not mods: return
+    r = subprocess.run(['node', '--no-warnings', '--experimental-vm-modules', '-e', LINK, '--'] + mods, capture_output=True, text=True, encoding='utf-8')
+    if r.returncode:
+        problems.append('module link check did not run: ' + (r.stderr.strip().splitlines() or ['?'])[-1])
+    for l in r.stdout.splitlines():
+        problems.append('bad import in ' + l)
+link([j for j in subs if re.search(r'(?:^|[;\n])\s*(?:import|export)\b', open(j, encoding='utf-8').read())])
 for j in subs + scripts:
     imports(open(j, encoding='utf-8').read(), j, os.path.dirname(j))
 for j in scripts + ['sw.js']:

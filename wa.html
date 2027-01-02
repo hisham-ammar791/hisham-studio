@@ -149,8 +149,8 @@ function save(){return put(S,PREV)}
 /* الإعدادات بتتبدّل بعد ما الحفظ ينجح بس: يا الجديد ومعاه القديم، يا مفيش تغيير */
 function swap(N){const o=JSON.parse(JSON.stringify(S));if(!put(N,o))return false;S=N;PREV=o;return true}
 /* إعدادات جاية من بره: الخانات المعروفة بس، وكل خانة بنوعها. اللي ناقص بيفضل زي ما هو على الجهاز */
-function clean(r,b){const o=Object.assign({},b||DEF,{ov:Object.assign({},(b||DEF).ov)}),T1=/^\d{1,2}:\d{2}$/;let n=0;Object.keys(DEF).forEach(k=>{if(k!=='ov'&&typeof r[k]===typeof DEF[k]&&(!['from','to'].includes(k)||T1.test(r[k]))){o[k]=r[k];n++}});
- if(r.ov&&typeof r.ov==='object'){o.ov={};T().forEach(x=>{const v=r.ov[x[0]];if(typeof v==='string')o.ov[x[0]]=v});n++}return n?o:null}
+function clean(r,b){const o=Object.assign({},b||DEF,{ov:Object.assign({},(b||DEF).ov)}),T1=/^([01]?\d|2[0-3]):[0-5]\d$/;let n=0;Object.keys(DEF).forEach(k=>{if(k!=='ov'&&typeof r[k]===typeof DEF[k]&&(!['from','to'].includes(k)||T1.test(r[k]))){o[k]=r[k];n++}});
+ if(r.ov&&typeof r.ov==='object'){/* رابط كامل من الزرار: ردوده هي الكل. رابط ناقص: بيعدّل اللي فيه بس */if(Object.keys(DEF).every(k=>k in r))o.ov={};T().forEach(x=>{const v=r.ov[x[0]];if(typeof v==='string')o.ov[x[0]]=v});n++}return n?o:null}
 function prevUi(){$('undoBox').style.display=PREV?'block':'none'}
 function cp(t){
  const done=()=>toast('✓ اتنسخ');

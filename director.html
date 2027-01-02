@@ -2441,17 +2441,22 @@ $('bldList').onclick=async e=>{const b=e.target.closest('[data-b]');if(!b||scBus
  if(k==='play'){const n=bShotAt(i);if(SC.shots[n]&&SC.shots[n].state){await scOpen(n);seeMove()}else bRun(n);return}
  if(k==='del')BD[i].splice(+b.dataset.j,1);else{if(BD[i].length&&!confirm('امسح لقطة '+(i+1)+'؟'))return;BD.splice(i,1);if(!BD.length)BD=[[]]}bRun(bShotAt(i))};
 if(!MH&&!HO){bDraw();CORE.libReady().then(bDraw)}else $('bld').style.display='none';
+/* نسخة المشهد القديم بتتكتب على الجهاز قبل «جهّز المشهد»، فلو التطبيق اتقفل في النص بيرجع أول ما تفتحه. keep: ما كانش فيه تقسيم قديم، فالجديد يفضل عشان يتصلّح */
+const SCZ='dir_scene_bak',sceneBack=(Z,w,keep)=>{BD=JSON.parse(Z.bd);bSave();if(!keep)SC=JSON.parse(Z.sc);else{SC.shots.forEach(x=>{x.state=null});SC.cur=-1}scLoad(JSON.parse(Z.s));scSave();scDraw();bDraw();scSay(w)};
+/* اللوحة متعدّلة بإيدك؟ مقارنة باللوحة الفاضية */
+const handMade=()=>{const g=o=>JSON.stringify([o.actors.map(a=>[a.name,a.x,a.z,a.rot,a.pose,a.h,a.head,a.hold||'',a.on||'',Object.keys(a.j||{}).length]),['az','h','d','tx','ty','tz'].map(k=>o.cam[k]),o.place,(o.props||[]).length,(o.rooms||[]).length]);return !!(S.snapA||S.snapB||S.fr||S.mref)||g(S)!==g(fresh())};
 let goBusy=0;$('scGo').onclick=async()=>{if(scBusy||runBusy||goBusy)return;if(!$('scTxt').value.trim()){toast('اكتب الموقف الأول');return}/* السؤال قبل أي تغيير: «إلغاء» بيسيب كل حاجة زي ما هي، وخطواتك بتتمسح بعد ما التقسيم الجديد ينجح بس */
- const had=SC.shots.length>0||bUsed();if(had&&!confirm('التقسيم القديم ولقطاته'+(bUsed()?' والخطوات اللي رتّبتها بإيدك':'')+' هيتمسحوا. نكمّل؟'))return;
- scStore();const Z={bd:JSON.stringify(BD),sc:JSON.stringify(SC),s:JSON.stringify(S)},back=w=>{BD=JSON.parse(Z.bd);bSave();SC=JSON.parse(Z.sc);scLoad(JSON.parse(Z.s));scSave();scDraw();bDraw();scSay(w)};goBusy=1;
- try{if(!CORE.gemKey()){/* رد ChatGPT ممكن ييجي مترقّم */$('scTxt').value=$('scTxt').value.replace(/```\w*/g,'').replace(/^\s*(?:\d+\s*[.)\-]|[-*•])\s*/gm,'').replace(/\*\*/g,'').trim()}$('scTxt').value=scFix($('scTxt').value);const where=await scPlace($('scTxt').value),before=SC.shots;await scSplit();
-  if(SC.shots===before||!SC.shots.length){if(had)back('❌ التقسيم ما نفعش، فرجّعت مشهدك القديم زي ما كان. عدّل الكلام وجرّب تاني.');return}
+ const man=handMade(),had=SC.shots.length>0||bUsed()||man;if(had&&!confirm((SC.shots.length||bUsed()?'التقسيم القديم ولقطاته'+(bUsed()?' والخطوات اللي رتّبتها بإيدك':'')+' هيتمسحوا.':'اللوحة اللي رتّبتها بإيدك (الشخصيات والكاميرا والصور) هتتبدّل.')+' نكمّل؟'))return;
+ scStore();const Z={bd:JSON.stringify(BD),sc:JSON.stringify(SC),s:JSON.stringify(S),txt:$('scTxt').value},keep=!SC.shots.length&&!bUsed(),back=w=>{sceneBack(Z,w,keep);return CORE.idb.del(SCZ)};goBusy=1;
+ try{if(!await CORE.idb.set(SCZ,Z)&&had){scSay('⚠️ المساحة مليانة، فما بدأتش عشان مشهدك الحالي ما يضيعش. فضّي مساحة وجرّب تاني.');return}
+  if(!CORE.gemKey()){/* رد ChatGPT ممكن ييجي مترقّم */$('scTxt').value=$('scTxt').value.replace(/```\w*/g,'').replace(/^\s*(?:\d+\s*[.)\-]|[-*•])\s*/gm,'').replace(/\*\*/g,'').trim()}$('scTxt').value=scFix($('scTxt').value);const where=await scPlace($('scTxt').value),before=SC.shots;await scSplit();
+  if(SC.shots===before||!SC.shots.length){const w=$('scSt').textContent;await back(had?'❌ التقسيم ما نفعش، فرجّعت مشهدك القديم زي ما كان. عدّل الكلام وجرّب تاني.':w);return}
   /* القديم بيتساب لحد ما التجهيز ينجح. ما نجحش خالص: بيرجع لوحده. نجح بعضه: إنت تقرر */
   await scOpen(SC.shots.length-1,1);const bad=SC.shots.findIndex(x=>!x.state);
-  if(had&&bad===0){const w=(SC.shots[0].err||'').split('\n')[0];back('❌ التجهيز ما نجحش'+(w?' ('+w.replace(/^(❌|⚠️)\s*/,'')+')':'')+'، فرجّعت مشهدك القديم زي ما كان. عدّل الكلام وجرّب تاني.');return}
-  if(had&&bad>0&&!confirm('اتجهّز '+bad+' لقطة من '+SC.shots.length+'، ولقطة '+(bad+1)+' ما اتنفّذتش.\n\nموافق = كمّل بالجديد وصلّحها.\nإلغاء = رجّع مشهدك القديم.')){back('↩️ رجّعت مشهدك القديم زي ما كان.');return}
-  BD=[[]];bSave();bDraw();if(where)scSay($('scSt').textContent+'\n'+where)}
- catch(e){CORE.log&&CORE.log('scene go',e);if(had)back('⚠️ حصل خطأ، فرجّعت مشهدك القديم زي ما كان.');else scSay('⚠️ حصل خطأ. جرّب تاني.')}finally{goBusy=0}};$('scTxt').onchange=()=>{SC.text=$('scTxt').value;scSave()};
+  if(bad===0){const w=(SC.shots[0].err||'').split('\n')[0],e=$('scSt').textContent;await back(had?'❌ التجهيز ما نجحش'+(w?' ('+w.replace(/^(❌|⚠️)\s*/,'')+')':'')+'، فرجّعت مشهدك القديم زي ما كان. عدّل الكلام وجرّب تاني.':e);return}
+  if(had&&bad>0&&!confirm('اتجهّز '+bad+' لقطة من '+SC.shots.length+'، ولقطة '+(bad+1)+' ما اتنفّذتش.\n\nموافق = كمّل بالجديد وصلّحها.\nإلغاء = رجّع مشهدك القديم.')){await back('↩️ رجّعت مشهدك القديم زي ما كان.');return}
+  await CORE.idb.del(SCZ);BD=[[]];bSave();bDraw();if(where)scSay($('scSt').textContent+'\n'+where)}
+ catch(e){CORE.log&&CORE.log('scene go',e);await back('⚠️ حصل خطأ، فرجّعت مشهدك زي ما كان. جرّب تاني.')}finally{goBusy=0}};$('scTxt').onchange=()=>{SC.text=$('scTxt').value;scSave()};
 $('scList').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b||scBusy||runBusy)return;const k=b.dataset.sc,i=+b.dataset.i,x=SC.shots[i];
  if(k==='all'){scOpen(SC.shots.length-1,1);return}if(k==='open'){scOpen(i).then(()=>{if(SC.cur===i)seeMove()});return}scStore();
  if(k==='redo'){if(SC.shots.slice(i).some(q=>q.state)&&!confirm('لقطة '+(i+1)+' واللي بعدها هيتجهّزوا من جديد، وتعديلاتك فيهم هتروح. نكمّل؟'))return;const keep=i?null:x.state;scDrop(i);if(keep){const o=JSON.parse(keep);if(o.snapA)o.actors=o.snapA.actors;scLoad(o)}scOpen(i);return}
@@ -2462,7 +2467,7 @@ $('scList').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b||scBusy||run
   if(st0){const o=JSON.parse(st0);if(o.snapA)o.actors=o.snapA.actors;scLoad(o)}scDrop(from)}
  scSave();scDraw()};
 $('newShot').addEventListener('click',()=>{if(SC.cur>=0){scStore();SC.cur=-1;scSave();setTimeout(scDraw,0)}},true);
-if(HO||MH)$('scBar').style.display='none';else CORE.idb.get(SCK).then(o=>{if(o&&Array.isArray(o.shots)&&o.shots.length&&!SC.shots.length){SC=o;$('scTxt').value=o.text||'';$('scBar').open=true;scDraw()}else if(o&&o.text)$('scTxt').value=o.text});
+if(HO||MH)$('scBar').style.display='none';else CORE.idb.get(SCZ).then(async Z=>{if(Z&&Z.s&&!goBusy){await CORE.libReady();sceneBack(Z,'↩️ التطبيق اتقفل وسط التجهيز، فرجّعت مشهدك القديم زي ما كان. كلامك الجديد لسه مكتوب فوق.',0);$('scTxt').value=Z.txt||'';$('scBar').open=true;await CORE.idb.del(SCZ);return}return CORE.idb.get(SCK).then(o=>{if(o&&Array.isArray(o.shots)&&o.shots.length&&!SC.shots.length){SC=o;$('scTxt').value=o.text||'';$('scBar').open=true;scDraw()}else if(o&&o.text)$('scTxt').value=o.text})}).catch(e=>{CORE.log&&CORE.log('scene load',e)});
 
 /* 📚 مكان جاهز من المكتبة: الماكيت يتحط والدمى تقف جواه */
 /* مكان محفوظ من المكتبة على اللوحة */
