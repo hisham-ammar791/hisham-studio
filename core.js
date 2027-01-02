@@ -1,6 +1,6 @@
 /* core.js — القلب المشترك للاستوديوهات الجديدة (صغير وآمن: ما بيلمسش الاستوديو القديم) */
 (function(){
-const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro227';
+const CORE=window.CORE={},G=window.HSG;Object.defineProperty(CORE,'_frozen',{get:()=>G.frozen,set:v=>{G.frozen=v}});/* بيخلص لما أي استرجاع مقطوع يتعالج */CORE.storageReady=G.ready;CORE.VER='html-pro228';
 CORE.FIGHTRULE='لو فيه معركة أو خناقة أو مطاردة: كل لقطة فيها من 2 لـ4 ثواني، فعل واحد، شخصين متحركين بالكتير، والقطع قبل التلامس.';
 const $=CORE.$=id=>document.getElementById(id);
 CORE.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1842,7 +1842,11 @@ C.durPrompt=ctx=>`أنت مخرج ومونتير محترف. اقرا العمل
 const C=window.CORE,esc=C.esc,TK='hs_target';
 /* مواصفات Flow وSeedance: اتراجعت 25 ديسمبر 2026 (Flow من صفحة مساعدة جوجل، وSeedance من أدلة منشورة). عدّلها هنا لو اتغيرت */
 const flowSub=()=>{try{return localStorage.getItem('hs_flow_sub')==='1'}catch(e){return false}};
-const sdNotes=(v,s)=>'\nSEEDANCE '+v+': one continuous shot, one camera move only.'+(v==='2.5'?' Timeline: [0-'+Math.max(4,Math.min(30,Math.round(+(s&&s.dur)||5)))+'s], real-time speed.':'')+' If there is spoken dialogue, it is Egyptian Arabic, spoken exactly as written, with matching lip movement. No subtitles, no captions, no on-screen text, no watermark, no duplicated people.'+(v==='2.5'&&s&&s.vrecOn&&s.vrec?' SPEECH: @Audio1 is the exact recorded line. The visible speaker lip-syncs to it, mouth opens and closes with its timing, lips closed when it is silent. Use it as the only speech, do not add or change words.':'');
+const sdQ=s=>{try{return C.sch&&C.sch.sayLang?C.sch.sayLang(s):null}catch(e){return null}};
+/* التسجيل: من نفس قرار الحوار. راوي من بره = صوت بس، ومحدش بيحرك بقه */
+C.vrecSay=(s,a)=>{const q=sdQ(s),off=q?q.off:C._page&&C._page.ns==='doc'?'all':'',only=' Use it as the only speech, do not add or change words.';return ' SPEECH: '+a+' is the exact recorded '+(off==='all'?'narration. It is an off-screen voice only: nobody on screen speaks or moves their lips.':off?'speech. The visible speaker lip-syncs only to their own lines in it; the narrator lines in it are an off-screen voice and nobody moves their lips to them.':'line. The visible speaker lip-syncs to it, mouth opens and closes with its timing, lips closed when it is silent.')+only};
+const sdSay=s=>{const q=sdQ(s),l=q&&q.l||'Egyptian Arabic';return q&&q.off==='all'?' The spoken words are an off-screen narrator in '+l+', spoken exactly as written: nobody on screen moves their lips.':' If there is spoken dialogue, it is '+l+', spoken exactly as written, with matching lip movement'+(q&&q.off?' for the visible speaker only; the narrator is off screen':'')+'.'};
+const sdNotes=(v,s)=>'\nSEEDANCE '+v+': one continuous shot, one camera move only.'+(v==='2.5'?' Timeline: [0-'+C.shotSec(s)+'s], real-time speed.':'')+sdSay(s)+' No subtitles, no captions, no on-screen text, no watermark, no duplicated people.'+(v==='2.5'&&s&&s.vrecOn&&s.vrec?C.vrecSay(s,'@Audio1'):'');
 const SD=(id,name,max,refs,audio,v)=>[id,name,max,{id,name,max,min:4,lang:'en',start:true,end:true,refs,audio,neg:'line',sd:v,notes:'',nf:s=>sdNotes(v,s),get url(){const t=C.myPlats().find(u=>/toolshus/i.test(u.name||''));return t&&t.url||''}}];
 C.VTARGETS=[['flow','Google Flow (Veo 3.1 Lite)',8],['flowo','Google Flow (Omni Flash 1.2)',10],SD('sd25','Seedance 2.5',30,30,true,'2.5'),SD('sd20','Seedance 2.0',15,9,false,'2.0'),['kling','Kling',10],['higgs','Higgsfield',10],['grok','Grok Imagine',15],['any','تطبيق تاني',15]];
 C.ITARGETS=[['any','أي مولّد صور'],['gemini','Nano Banana (Gemini)'],['mj','Midjourney'],['grok','Grok Imagine (صور)'],['higgs','Higgsfield (Soul)']];
@@ -1859,9 +1863,9 @@ const savePlats=l=>{try{localStorage.setItem(UK,JSON.stringify(l))}catch(e){}};
 C.allV=()=>C.VTARGETS.slice(0,-1).concat(C.myPlats().map(u=>[u.id,'⭐ '+u.name,+u.max||10,u]),[C.VTARGETS[C.VTARGETS.length-1]]);
 C.vt=()=>{const t=C.allV().find(x=>x[0]===C.target().v)||C.VTARGETS[0];return t[0]==='flowo'&&flowSub()?[t[0],t[1],15]:t};
 /* المدد المسموحة: قايمة أرقام، أو من/إلى */
-C.durRule=()=>{const v=C.target().v,t=C.vt();return v==='flow'?{list:[4,6,8]}:v==='flowo'?{min:3,max:t[2]}:t[3]&&t[3].sd?{min:4,max:t[2]}:null};
-C.durSnap=d=>{const r=C.durRule();if(!r)return d;if(r.list)return r.list.find(x=>d<=x)||d;return Math.max(r.min,Math.round(d))};
-C.durText=()=>{const r=C.durRule();return !r?'':r.list?r.list.join(' أو ')+' ثواني بس':'من '+r.min+' لـ'+r.max+' ثانية بأرقام صحيحة'};
+C.durRule=()=>{const v=C.target().v,t=C.vt();return v==='flow'?{list:[4,6,8]}:v==='flowo'?{min:3,max:t[2]}:t[3]&&t[3].sd?{min:4,max:t[2]}:t[3]?{min:1,max:t[2],free:1}:null};
+C.durSnap=d=>{const r=C.durRule();if(!r)return d;if(r.free)return d;if(r.list)return r.list.find(x=>d<=x)||d;return Math.max(r.min,Math.round(d))};
+C.durText=()=>{const r=C.durRule();return !r?'':r.list?r.list.join(' أو ')+' ثواني بس':r.free?'لحد '+r.max+' ثانية بالكتير':'من '+r.min+' لـ'+r.max+' ثانية بأرقام صحيحة'};
 /* تقدير نقط Flow (ديسمبر 2026): Lite بـ10 للقطة، Omni بـ3 للثانية على 720p و1 على 360p، والثواني بعد العاشرة بالضعف */
 C.flowCost=(d,low)=>{const v=C.target().v;if(v==='flow')return 10;if(v!=='flowo')return 0;const s=Math.min(d,15);return (Math.min(s,10)+2*Math.max(0,s-10))*(low?1:3)};
 C.vPlat=()=>C.vt()[3]||null;
@@ -1892,23 +1896,43 @@ C.platBox=function(editId){let o=document.getElementById('platBox');if(o)o.remov
 /* ملفات حزمة الفيديو حسب المنصة: صورة البداية، والنهاية، والمراجع، وعينات الصوت */
 /* اللقطة دي بتكمّل من نهاية اللي قبلها؟ قرار واحد للستوري بورد والعرض التجريبي والصور وأمر الفيديو (نفس imgNeed بتاعة الصفحة) */
 C.newScene=(P,i)=>{const s=(P.shots||[])[i],v=(P.shots||[])[i-1];if(!s||!v)return '';if(+s.sc>0&&+v.sc>0&&+s.sc!==+v.sc)return 'مشهد جديد';try{const pl=x=>{const L=C.shotCast(P,x).places;return L.length===1?String(L[0].id).split('#')[0]:''},a=pl(s),b=pl(v);if(a&&b&&a!==b)return 'مكان جديد'}catch(e){}return ''};
-C.contPrev=(P,i)=>{const s=(P.shots||[])[i],v=(P.shots||[])[i-1];if(!s||!v||v.fm!=='end')return false;if(s.contLock||s.imgMode==='last')return true;if(s.imgMode==='new')return false;return typeof window.imgNeed==='function'&&C._page&&C._page.st.get()===P?!window.imgNeed(i).n:!C.newScene(P,i)};
-C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[],notes=[],pv=sh[i-1],pe=!!(s&&!s.img&&pv&&pv.endImg&&C.contPrev(P,i));const im=s&&(s.img||(pe?pv.endImg:'')||C.frameImg(s.frame));if(pe)notes.push('CONTINUITY: the start frame is the approved end frame of the previous shot; continue from it exactly.');
- const own=s&&s.fm==='end'&&s.endImg;
+C.contPrev=(P,i)=>{const v=(P.shots||[])[i-1];return !!v&&v.fm==='end'&&C.contLink(P,i)};
+/* الصورة دي آخر كادر متسحب من فيديو اللقطة اللي قبلها فعلًا؟ البصمة بتتسجل وقت السحب، فأي صورة تانية تتحط مكانها ما بتتحسبش */
+C.markLast=s=>{s.imgBy=C.histPack.id(s.img)};C.isLast=s=>!!(s&&s.img&&s.imgBy&&s.imgBy===C.histPack.id(s.img));
+/* مصدر بداية اللقطة: قرار واحد للبرومبت والمرفقات والمؤشر. own صورتها | last آخر كادر متسحب | prev نهاية اللي قبلها المعتمدة | wait مستنية آخر كادر | frame مرجع كادر | none */
+C.startSrc=(P,i)=>{const s=(P.shots||[])[i],v=(P.shots||[])[i-1];if(!s)return {k:'none',im:''};if(s.img)return {k:C.isLast(s)?'last':'own',im:s.img};if(v&&v.endImg&&C.contPrev(P,i))return {k:'prev',im:v.endImg};
+ const need=typeof window.imgNeed==='function'&&C._page&&C._page.st.get()===P?window.imgNeed(i).n:!C.contLink(P,i);if(!need)return {k:'wait',im:''};const f=C.frameImg(s.frame);return f?{k:'frame',im:f}:{k:'none',im:''}};
+C.startBadge=(P,i)=>{const k=C.startSrc(P,i).k;return k==='own'?'✅ ليها صورة بداية خاصة بيها':k==='last'?'🔗 بدايتها آخر كادر من اللقطة اللي قبلها ✓':k==='prev'?'🔗 بتبدأ من صورة نهاية اللقطة اللي قبلها ✓':''};
+/* مدة اللقطة أطول من حد المنصة؟ بيرجّع الحد. «تطبيق تاني» حدّه مش معروف */
+C.shotSec=s=>Math.max(1,+(s&&s.dur)||4);
+/* المدة دي المنصة بتعملها؟ قرار واحد: أقصى حد، وأقل حد، والمدد المسموحة. بيرجّع null أو {to: أقرب مدة تنفع, over} */
+C.durFit=d=>{const t=C.vt(),r=C.durRule();if(t[0]==='any')return null;if(d>t[2])return {to:t[2],over:1};if(!r||r.free)return null;return (r.list?r.list.includes(d):d>=r.min&&Number.isInteger(d))?null:{to:Math.min(t[2],C.durSnap(d)),over:0}};
+C.durBad=s=>{const d=C.shotSec(s);return !s||s.durOk===C.vt()[0]+'|'+d?null:C.durFit(d)};
+/* سطر البداية في الأوامر القديمة ولقطات الطاقم: من startSrc برضه */
+C.startTxt=(P,i,n,lock)=>{const own=C.startSrc(P,i).k==='own',ok=C.startOk();
+ if(own)return ok&&(!n||lock)?'صورة البداية المرفقة هي أول كادر في اللقطة بالظبط: ابدأ منها بنفس الأماكن والإضاءة.\n':'';
+ if(!ok)return !n||lock?'اللقطة بتكمّل على طول من نهاية اللقطة السابقة: نفس الأماكن والوضعيات والإضاءة.\n':'';
+ return (n?'':'صورة البداية المرفقة هي آخر كادر من اللقطة السابقة: كمّل منها بالظبط بنفس الأماكن والإضاءة.\n')+(lock?'CONTINUITY LOCK: this shot starts from the exact last frame of the previous shot'+(i===0?' (or of the previous episode)':'')+', attached as the first frame. The very first frame must be pixel-identical to it: same position of every character and object, same pose, same location, same camera angle and framing, same lighting and colors. Change nothing at the start; only continue the motion from that frame.\n':'')};
+C.startOk=()=>{const u=C.vPlat();return !(u&&u.start===false)};C.endOk=()=>{const u=C.vPlat();return !(u&&u.end===false)};
+C.contLink=(P,i)=>{const s=(P.shots||[])[i],v=(P.shots||[])[i-1];if(!s||!v)return false;if(s.contLock||s.imgMode==='last')return true;if(s.imgMode==='new')return false;return typeof window.imgNeed==='function'&&C._page&&C._page.st.get()===P?!window.imgNeed(i).n:!C.newScene(P,i)};
+C.videoFiles=async function(P,i){const sh=P.shots||[],s=sh[i],u=C.vPlat(),out=[],notes=[],src=C.startSrc(P,i),im=s&&src.im,pe=src.k==='prev';if(pe&&C.startOk())notes.push('CONTINUITY: the start frame is the approved end frame of the previous shot; continue from it exactly.');
+ const own=s&&s.fm==='end'&&C.endOk()&&s.endImg;
+ /* الصورة المرجع بتحكم الوش والشعر والجسم. اللبس المكتوب للقطة بيغلب لبس الصورة */
+ const wr=c=>{try{return C.sch&&C.sch.wearRef?C.sch.wearRef(P,c,i):''}catch(e){return ''}},idT=c=>({text:'same face, hair and body. Do NOT copy its clothes: the clothes written in the prompt are the right ones',part:'same face, hair, body and clothes, except the clothes change written in the prompt, which wins'})[wr(c)]||'same face, hair and clothes';
  if(u&&u.sd){/* Seedance: صورة بداية ونهاية بس، أو وضع المراجع بوسوم @Image/@Audio. الاتنين مع بعض مش مدعومين */
   if(own&&im){out.push(C.dataFile(im,'image1-start'),C.dataFile(s.endImg,'image2-end'));notes.push('FIRST FRAME = @Image1, LAST FRAME = @Image2. Start exactly on @Image1 and land exactly on @Image2.');return {files:out,notes}}
   const rc=C.shotCast(P,s),L=[];if(im)L.push([im,'the exact opening frame: start the shot from it, same framing, light and colors']);
   if(own)L.push([s.endImg,'the target look of the last moment']);
-  rc.chars.filter(c=>c.img).forEach(c=>L.push([c.img,'the identity of '+c.name+' only: same face, hair and clothes. Ignore its background'+(c.sheet&&!c._ver?'. It is a sheet of ONE person shown three times (large face, front, back): draw them once':'')]));rc.places.filter(x=>x.img).forEach(x=>L.push([x.img,'the location '+x.name+' only: same layout, light and colors. Ignore any people in it']));
+  rc.chars.filter(c=>c.img).forEach(c=>L.push([c.img,'the identity of '+c.name+' only: '+idT(c)+'. Ignore its background'+(c.sheet&&!c._ver?'. It is a sheet of ONE person shown three times (large face, front, back): draw them once':'')]));rc.places.filter(x=>x.img).forEach(x=>L.push([x.img,'the location '+x.name+' only: same layout, light and colors. Ignore any people in it']));
   L.slice(0,+u.refs||9).forEach((r,k)=>{out.push(C.dataFile(r[0],'image'+(k+1)));notes.push('@Image'+(k+1)+' is '+r[1]+'.')});
   if(u.audio){let n=0;for(const c of rc.chars){const v=await C.idb.get('voice:'+c.id);if(v&&v.blob&&n<10&&!(s&&s.vrecOn)){n++;out.push(new File([v.blob],'audio'+n+'.'+((v.name||'').split('.').pop()||'mp3'),{type:v.type||'audio/mpeg'}));notes.push('@Audio'+n+' is the voice of '+c.name+': use its timbre for this character only.')}}}
   if(notes.length>1)notes.push('Upload the files in this exact order so the @ numbers match.');return {files:out,notes}}
  if(!u){if(im)out.push(C.dataFile(im,'start-shot'+(i+1)));if(own){out.push(C.dataFile(s.endImg,'end-shot'+(i+1)));notes.push('END FRAME: the attached image named end-shot'+(i+1)+' is the exact LAST frame; the shot must land on it exactly.')}return {files:out,notes}}
  if(u.start!==false&&im){out.push(C.dataFile(im,'start-shot'+(i+1)));notes.push('START FRAME: the first attached image is the exact first frame.')}
  if(own){out.push(C.dataFile(s.endImg,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it and land on it exactly.')}
- const nx=sh[i+1],ne=nx&&(nx.img||C.frameImg(nx.frame));if(!own&&u.end&&ne){out.push(C.dataFile(ne,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it.')}
+ /* بداية اللي بعدها = نهاية دي بس لو بتكمّل منها في نفس المشهد والمكان */const nx=sh[i+1],ne=nx&&C.contLink(P,i+1)&&!C.newScene(P,i+1)?nx.img:'';if(!own&&u.end&&ne){out.push(C.dataFile(ne,'end-shot'+(i+1)));notes.push('END FRAME: the next attached image is the exact last frame; move naturally from the first frame to it.')}
  const rc=C.shotCast(P,s),refs=[...rc.chars.filter(c=>c.img).map(c=>[c.img,c.name]),...rc.places.filter(x=>x.img).map(x=>[x.img,x.name])].slice(0,+u.refs||0);
- if(refs.length){refs.forEach(r=>out.push(C.dataFile(r[0],'ref-'+r[1])));notes.push('REFERENCES: the remaining attached images are the approved master references for: '+refs.map(r=>r[1]).join(', ')+'. Keep each identical.')}
+ if(refs.length){refs.forEach(r=>out.push(C.dataFile(r[0],'ref-'+r[1])));notes.push('REFERENCES: the remaining attached images are the approved master references for: '+refs.map(r=>r[1]).join(', ')+'. Keep each identical.');const W=rc.chars.filter(c=>wr(c)&&refs.some(r=>r[0]===c.img));if(W.length)notes.push('CLOTHES EXCEPTION (wins over every "keep identical" line above): '+W.map(c=>'for '+c.name+', the reference is for '+idT(c)).join('; ')+'.')}
  if(u.audio){for(const c of rc.chars){const v=await C.idb.get('voice:'+c.id);if(v&&v.blob){out.push(new File([v.blob],'voice-'+c.name+'.'+((v.name||'').split('.').pop()||'mp3'),{type:v.type||'audio/mpeg'}));notes.push('VOICE: the attached audio "voice-'+c.name+'" is the voice of '+c.name+'; use it for this character and sync the lips.')}}}
  return {files:out,notes}};
 
@@ -1916,7 +1940,7 @@ const NEG=/^ممنوع:\s*/m;
 function splitNeg(t){const m=t.match(/^ممنوع:[^\n]*$/m);if(!m)return [t,''];return [t.replace(m[0]+'\n','').replace(m[0],''),m[0].replace(NEG,'')]}
 /* أمر الفيديو */
 C.fitVideo=function(t,s){const v=C.target().v,u=C.vPlat();
- if(u){let a=t,n='';if(u.neg==='field'){[a,n]=splitNeg(t)}const mx=+u.max||10;return a+(s&&+s.dur>mx?'\nالمدة القصوى في المنصة دي '+mx+' ثانية: اختصر الحركة لتناسبها.':'')+(u.nf?u.nf(s):(u.notes||'').trim()?'\n'+u.notes.trim():'')+(n?'\n\nNegative prompt: '+n:'')}
+ if(u){let a=t,n='';if(u.neg==='field'){[a,n]=splitNeg(t)}return a+(u.nf?u.nf(s):(u.notes||'').trim()?'\n'+u.notes.trim().replace('Keep every character identical to the attached references.','Keep every face, hairstyle and body identical to the attached references; clothes are the ones written for this shot.'):'')+(n?'\n\nNegative prompt: '+n:'')}
  if(v==='kling'){const [a,n]=splitNeg(t);return a+(n?'\n\nNegative prompt: '+n:'')}
  if(v==='higgs')return t+'\nالكاميرا بتتحرك بالحركة المكتوبة فوق، والأمر بيوصف اللي بيحصل أثناءها.';
  if(v==='grok')return t+'\nحركة واحدة واضحة. اوصف الصوت والمؤثرات والجو مع الحركة. حافظ تمامًا على شكل الشخصيات ولبسهم والمكان زي صورة البداية.';
@@ -2250,8 +2274,8 @@ C.dollPose=function(P,i,w){const s=P&&(P.shots||[])[i],d=s&&s.dolls;let t=d&&(w=
  return '\n🎬 الوضعية من لوحة الإخراج (التزم بيها بالظبط). صورة الدمى المرفقة هي المرجع في '+kp+' بس، مش في الشكل أو اللبس:\n'+t+'\nممنوع تظهر دمى أو أحزمة ملونة أو أسماء في الصورة.\n'};
 C.dollMot=function(P,i){const s=P&&(P.shots||[])[i],d=s&&s.dolls;return d&&d.mot?'\n🎬 الحركة من لوحة الإخراج:\n'+(dollOff(s).move&&d.mvEn?d.mot.split(d.mvEn+' ').join('').replace(/^MOVE: .*\n/mg,''):d.mot)+'\n':''};
 C.dollFile=function(s,w){const d=s&&s.dolls,u=d&&d[w];return u?C.dataFile(u,'pose-mannequins-'+(w==='b'?'end':'start')):null};
-C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';
- return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+((s.endDesc||'').trim()?' («'+s.endDesc.trim()+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
+C.frameTxt=function(P,i){const s=(P.shots||[])[i];if(!s||s.fm!=='end')return '';const de=(s.endDesc||'').trim();if(s.endImg&&!C.endOk())return de?'إطار النهاية: اللقطة تخلص على الوضع ده: «'+de+'». الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n':'';
+ return 'إطار النهاية: اللقطة لازم تخلص بالظبط على صورة النهاية'+(s.endImg?' المرفقة':'')+(de?' («'+de+'»)':'')+'. الحركة من أول كادر لآخر كادر طبيعية ومتصلة، بنفس الشخصيات واللبس والمكان والإضاءة.\n'};
 let myPR=null;const _w=C.wrapPR;
 C.wrapPR=function(PR,getP){const a=PR.shotP,b=PR.imgP;
  if(a)PR.shotP=i=>a(i)+'\n'+C.frameTxt(getP(),i)+C.lockTxt(getP())+C.dollMot(getP(),i)+C.mrefTxt(getP(),i);
@@ -2656,14 +2680,14 @@ function boardP(P){const G=groups(P),n=G.length,g=grid(n,P);
 الترتيب من الشمال لليمين ومن فوق لتحت، وبين كل كادر والتاني خط أبيض رفيع ثابت. في الركن الشمال اللي فوق في كل كادر رقمه بس (1، 2، 3…) في دايرة بيضا صغيرة.${g.emp?' آخر '+g.emp+' خانة تفضل بيضا فاضية.':''}
 كل كادر = أهم لحظة في المشهد بتاعه:
 ${G.map((L,k)=>L.length===1?`كادر ${k+1}: `+shotLine(P,L[0]):`كادر ${k+1} (اختار أهم لحظة من الآتي بالترتيب):\n`+L.map(i=>'- '+shotLine(P,i)).join('\n')).join('\n')}
-${styleTxt(P)}${castTxt(P,allS(P),lbBoard(P))}${C.lockTxt?C.lockTxt(P):''}نفس العالم والإضاءة والألوان والشكل البصري في كل الكادرات.
+${styleTxt(P)}${castTxt(P,allS(P),lbBoard(P))}${C.lockTxt?C.lockTxt(P):''}نفس العالم والشكل البصري وأسلوب الألوان في كل الكادرات. الإضاءة والوقت (نهار أو ليل) زي المكتوب لكل كادر، مش موحدين على اللوحة كلها.
 ممنوع أي كتابة أو حروف أو لوجو تانية غير رقم الكادر في الدايرة. الشاشات منورة وفاضية، والساعات من غير أرقام.`}
 function redrawP(P,k){return `أعد رسم صورة الستوري بورد المرفقة بجودة كاملة وحادة، بنفس الشكل البصري بالظبط.
 حافظ بالظبط على: التكوين، وزاوية الكاميرا، والكادر، وأماكن الشخصيات ووضعياتها، واتجاه النظر، والأشياء وأماكنها، واتجاه الإضاءة، والألوان.
 ${styleTxt(P)}${castTxt(P,groups(P)[k]||[],lbShot)}المقاس ${P.aspect||'9:16'}. زوّد التفاصيل بس: متضيفش ومتشيلش ومتحرّكش أي حاجة، ما عدا دايرة رقم الكادر: شيلها.
 ${NOTXT}`}
 /* الكادرات المطلوبة لمشهد: بداية لكل لقطة، ونهاية لـ«بداية ونهاية»، والتكملة من غير صورة */
-function slots(P,k){const sh=P.shots||[],out=[];(groups(P)[k]||[]).forEach(i=>{const s=sh[i];if(C.contPrev(P,i))out.push({i,kind:'cont'});else out.push({i,kind:'start'});if(s.fm==='end')out.push({i,kind:'end'})});return out}
+function slots(P,k){const sh=P.shots||[],out=[];(groups(P)[k]||[]).forEach(i=>{const s=sh[i];if(C.contPrev(P,i)&&C.startSrc(P,i).k!=='own')out.push({i,kind:'cont'});else out.push({i,kind:'start'});if(s.fm==='end')out.push({i,kind:'end'})});return out}
 function framesP(P,k){const sh=P.shots||[],L=slots(P,k).filter(x=>x.kind!=='cont');
  return `ارسم كادرات المشهد ${k+1}، كل كادر في صورة منفصلة بجودة كاملة ومقاس ${P.aspect||'9:16'}، بالترتيب ده (صورة لكل بند، من غير ما تجمعهم في صورة واحدة):
 ${L.map((x,j)=>{const s=sh[x.i];return `صورة ${j+1}: لقطة ${x.i+1} (${+s.dur||4} ث) — ${x.kind==='end'?'إطار النهاية: '+tagT(P,s.endDesc||s.end||'آخر لحظة في اللقطة'):'إطار البداية: '+shotLine(P,x.i)+(s.start?' | وضع البداية: '+tagT(P,s.start):'')}`}).join('\n')}
@@ -2793,7 +2817,7 @@ C.dirTxt=function(P,s,mode){if(!s)return '';const o=[],m=en(C.DMOVES,s.dmove),l=
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||t.dataset.de==null)return;const pg=C._page;if(!pg)return;const P=pg.st.get(),[i,n]=t.dataset.de.split('|'),s=P.shots&&P.shots[+i];if(!s)return;s.emo=Object.assign({},s.emo||{});if(t.value)s.emo[n]=t.value;else delete s.emo[n];pg.st.save()});
 
 /* ⏱️ مدد اللقطات حسب التطبيق المختار (C.durRule) */
-C.durFix=function(P){const r=C.durRule();if(!r)return '';const sh=P.shots||[],mx=C.vt()[2],ok=d=>r.list?r.list.includes(d):d>=r.min&&d<=mx&&Number.isInteger(d),nm=C.vt()[1],v=C.target().v;
+C.durFix=function(P){const r=C.durRule();if(!r)return '';const sh=P.shots||[],mx=C.vt()[2],ok=d=>!C.durFit(d),nm=C.vt()[1],v=C.target().v;
  const bad=sh.map((s,i)=>({i,d:+s.dur||0})).filter(x=>!ok(x.d)),fix=bad.filter(x=>x.d<=mx),big=bad.filter(x=>x.d>mx),nt=sh.reduce((a,s)=>{const d=+s.dur||0;return a+(d<=mx?C.durSnap(d):d)},0);
  const sub=v==='flowo'?`<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" data-flowsub ${flowSubOn()?'checked':''} style="width:22px;height:22px">عندي اشتراك Google AI (اللقطة لحد 15 ث بدل 10)</label>`:'';
  const cost=sh.length&&C.flowCost(1)?`<div class="m">💰 تقدير نقط Flow لو كل لقطة نجحت من أول مرة: <b>${sh.reduce((a,s)=>a+C.flowCost(+s.dur||0),0)}</b>${v==='flowo'?' على 720p، أو <b>'+sh.reduce((a,s)=>a+C.flowCost(+s.dur||0,1),0)+'</b> على 360p':''}. السعر ممكن يتغير، راجعه في Flow.</div>`:'';

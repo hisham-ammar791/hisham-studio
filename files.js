@@ -112,7 +112,7 @@ document.addEventListener('change',e=>{const d=e.target.dataset||{},F=[...(e.tar
  if(d.vid!==undefined&&+d.vid>0){drop(F.slice(0,1),+d.vid-1)}
  if(d.wfup!==undefined){const i=+d.wfup;drop(F,i).then(async n=>{if(n)C.toast('✓ اتحط '+(n===1?'الملف':n+' ملفات')+' في لقطة '+(i+1));
   /* فيديو جديد واللقطة اللي بعدها من غير صورة: آخر كادر يبقى بدايتها زي زرار الرفع الأصلي */
-  const P=PG().st.get(),v=F.find(f=>WF.catOf(f)==='vid'),nx=P.shots[i+1];if(v&&nx&&!nx.img&&nx.imgMode!=='new'&&typeof window.lastFrame==='function'){const at=C.liveShot(nx),x=await window.lastFrame(v),nq=at();if(x&&nq&&!nq.img){nq.img=x;nq.imgMode='last';PG().st.save();C._rerender&&C._rerender();C.toast('✓ آخر كادر بقى بداية لقطة '+(i+2),4000)}}})}},true);
+  const P=PG().st.get(),v=F.find(f=>WF.catOf(f)==='vid'),nx=P.shots[i+1];if(v&&nx&&!nx.img&&nx.imgMode!=='new'&&typeof window.lastFrame==='function'){const at=C.liveShot(nx),x=await window.lastFrame(v),nq=at();if(x&&nq&&!nq.img){nq.img=x;nq.imgMode='last';C.markLast(nq);PG().st.save();C._rerender&&C._rerender();C.toast('✓ آخر كادر بقى بداية لقطة '+(i+2),4000)}}})}},true);
 /* ---------- شريط ملفات تحت كل لقطة ---------- */
 let cache=null;const IC={vid:'🎞️',aud:'🎙️',mus:'🎵',img:'🖼️'};
 async function boxes(fresh){const a=app(),g=PG();if(!a||!g)return;const P=g.st.get(),B=[...a.querySelectorAll('[data-a="done"][data-i],[data-a="doneNext"][data-i]')];if(!B.length)return;

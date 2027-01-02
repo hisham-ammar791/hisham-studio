@@ -134,7 +134,7 @@ function camKind(c){c=c||'';return /قريب|close/i.test(c)?'close':/واسع|�
 function imgNeed(i){const sh=p().shots,s=sh[i];if(!s)return {n:true,why:''};if(s.contLock&&i>0)return {n:false,why:'استمرارية تامة'};if(s.imgMode==='new')return {n:true,why:'اخترت صورة جديدة'};if(s.imgMode==='last')return {n:false,why:'اخترت آخر كادر'};
  if(i===0)return {n:true,why:'أول لقطة'};const pr=sh[i-1],ns=CORE.newScene(p(),i);if(ns)return {n:true,why:ns};if((s.frame||'')!==(pr.frame||''))return {n:true,why:'مرجع كادر مختلف'};if((s.look||'').trim())return {n:true,why:'تغيير في الشكل'};
  const a=camKind(s.cam),b=camKind(pr.cam);if(a&&b&&a!==b)return {n:true,why:'زاوية الكاميرا اتغيرت'};return {n:false,why:'نفس الكادر بيكمل'}}
-function imgBadge(i){const k=imgNeed(i);return k.n?`<div class="m" style="color:#7dd3fc;margin-top:6px">🖼️ محتاج صورة بداية جديدة (${k.why})</div>`:`<div class="m" style="color:#86efac;margin-top:6px">🔗 خد آخر كادر من فيديو اللقطة ${i} واستخدمه صورة البداية (${k.why})</div>`}
+function imgBadge(i){const k=imgNeed(i);const sb=CORE.startBadge(p(),i);if(sb)return `<div class="m" style="color:#86efac;margin-top:6px">${sb}</div>`;return k.n?`<div class="m" style="color:#7dd3fc;margin-top:6px">🖼️ محتاج صورة بداية جديدة (${k.why})</div>`:`<div class="m" style="color:#86efac;margin-top:6px">🔗 خد آخر كادر من فيديو اللقطة ${i} واستخدمه صورة البداية (${k.why})</div>`}
 PR.imgP=function(i){const P=p(),s=P.shots[i],LK=lookAt(i),F=s.frame&&CORE.castFrames(P).find(f=>f.id===s.frame);
  return `Generate ONE still image: the exact first frame of shot ${i+1}. Aspect ratio ${P.aspect}.
 الشكل البصري: ${visName()} — ${visRules()}
@@ -143,7 +143,7 @@ ${singerLine()}${F?'مرجع الكادر المرفق «'+F.name+'»: نفس أ
 الإضاءة: ${s.light}
 ${CORE.lessonsTxt()}ممنوع: أي نصوص أو حروف أو علامات مائية، أو تغيير شكل الشخصيات عن الوصف الثابت، أو أيدي وأصابع مشوهة.`};
 {const fr=f=>i=>f(i)+'\n'+CORE.FRAME(p().aspect);PR.shotP=fr(PR.shotP);PR.imgP=fr(PR.imgP)}
-{const _sp=PR.shotP;PR.shotP=i=>{const k=imgNeed(i);return _sp(i)+'\n'+(k.n?'':'صورة البداية المرفقة هي آخر كادر من اللقطة السابقة: كمّل منها بالظبط بنفس الأماكن والإضاءة.\n')+(p().shots[i]&&p().shots[i].contLock&&i>0?'CONTINUITY LOCK: this shot starts from the exact last frame of the previous shot, attached as the first frame. The very first frame must be pixel-identical to it: same position of every character and object, same pose, same location, same camera angle and framing, same lighting and colors. Change nothing at the start; only continue the motion from that frame.\n':'')+CORE.lessonsTxt()}}
+{const _sp=PR.shotP;PR.shotP=i=>{const k=imgNeed(i);return _sp(i)+'\n'+CORE.startTxt(p(),i,k.n,p().shots[i]&&(i>0&&p().shots[i].contLock))+CORE.lessonsTxt()}}
 {const fx=f=>i=>{let t=f(i);if(lookAt(i)){t=t.replace(/(استمر من نفس [^\n]*?)\.?\n/,'$1، مع تطبيق تغيير الشكل المذكور فوق.\n').replace(/ممنوع:[^\n]*/,m=>m.replace(/\.?\s*$/,'')+' (ما عدا التغيير المقصود في الشكل المذكور فوق).')}return t};PR.shotP=fx(PR.shotP);PR.imgP=fx(PR.imgP)}
 {const _d1=PR.shotP,_d2=PR.imgP;PR.shotP=i=>_d1(i)+CORE.dirTxt(p(),p().shots[i],'v');PR.imgP=i=>_d2(i)+CORE.dirTxt(p(),p().shots[i],'i')}
 CORE.wrapPR(PR,p);
@@ -224,7 +224,7 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.cl!==undefined){const s=P.shots[+t.dataset.cl];if(s){s.contLock=t.checked;if(t.checked)s.imgMode='last';st.save();render()}return}
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(['voice','clip','genre','visual'].includes(t.dataset.f)||t.dataset.f==='parts')render();return}
- if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const at=CORE.liveShot(P.shots[+t.dataset.vid]),d=await lastFrame(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
+ if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const at=CORE.liveShot(P.shots[+t.dataset.vid]),d=await lastFrame(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;q.imgMode='last';CORE.markLast(q);st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
  if(t.dataset.img!==undefined&&t.files[0]){const at=CORE.liveShot(P.shots[+t.dataset.img]),d=await shrink(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;const sid=CORE.sidOf(q);st.save();render();CORE.keepOrig([[d,{role:'start',sid}]],'اتحطت الصورة ✓')}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
  if(a==='agentAll'){startAgent();return}
@@ -243,7 +243,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='del'){if(confirm('تمسح اللقطة '+(i+1)+'؟')){st.snap('قبل حذف لقطة',true);P.shots.splice(i,1);st.save();render()}return}
  if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;if(j<0||j>=P.shots.length)return;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];st.save();render();return}
  if(a==='kfSend'){const s=P.shots[i],fr=s.frame&&CORE.frameImg(s.frame);CORE.sendPkg(PR.imgP(i),[...CORE.refFiles(P,s),fr&&CORE.dataFile(fr,'frame'),CORE.dollFile&&CORE.dollFile(s,'a')]);return}
- if(a==='pkgSend'){const s=P.shots[i],im=s.img||CORE.frameImg(s.frame);if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);CORE.videoFiles(P,i).then(v=>{const fs=v.files.length?v.files:[...(im?[CORE.dataFile(im,'start-shot'+(i+1))]:[]),...CORE.refFiles(P,s)];CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),fs,true)});return}
+ if(a==='pkgSend'){const s=P.shots[i],im=CORE.startSrc(P,i).im;if(!im&&!imgNeed(i).n)toast('خد آخر كادر من فيديو اللقطة '+i+' وارفقه مع الأمر',4000);CORE.videoFiles(P,i).then(v=>{/* منصة معروفة: اللي videoFiles قررته بس، حتى لو فاضي */const fs=v.files.length||CORE.vPlat()?v.files:CORE.refFiles(P,s);CORE.sendPkg(PR.shotP(i)+(v.notes.length?'\n'+v.notes.join('\n'):''),fs,true)});return}
  if(a==='lesson'){const t=prompt('اكتب الغلطة اللي حصلت في اللقطة '+(i+1)+' عشان الأوامر الجاية تتجنبها:');if(t)CORE.addLesson(t);return}
  if(a==='shotEn'){CORE.copy(PR.shotEn(i),'اتنسخ أمر الترجمة ✓ الصقه في أي تطبيق ذكاء');return}
  const send=a.endsWith('!');if(send)a=a.slice(0,-1);const [fn,arg]=a.split(':');if(!PR[fn])return;
