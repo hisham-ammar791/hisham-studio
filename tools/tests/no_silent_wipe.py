@@ -48,6 +48,12 @@ async def main():
         # بيانات قديمة ملوثة محفوظة أصلًا على الجهاز
         d=json.dumps({'clients':{'c1':bad['clients']['z']},'current':'c1'});d2=json.loads(d);d2['clients']['c1'].update(seg='',team=[[1,2]]);p=await page('agency.html',True,"()=>localStorage.setItem('agencyOS_v1',%s)"%json.dumps(json.dumps(d2)));await p.wait_for_timeout(500);ok('وكالة، بيانات ملوثة محفوظة من قبل: ما بتشتغلش',not await p.evaluate("window.__x||0"),await p.evaluate("window.__x||0"))
         p=await page('agency.html');s=await p.evaluate(S0);await p.evaluate("()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='agencyOS_v1')throw new DOMException('full','QuotaExceededError');return o.call(this,k,v)}}");r=await p.evaluate(IMP,json.dumps({'clients':{'q':{'name':'جديد'}}}));ok('وكالة، مساحة مليانة: القديم سليم ومفيش «اتضاف»',r['saved']==s and r['n']==['عميلي الحقيقي'] and 'مليانة' in r['t'],r)
+        # مراجعة Dot على cfcf98a5 (6): نافذتين على نفس الجهاز
+        p=await page('agency.html');await p.evaluate(S0);q=await p.context.new_page();q.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await q.goto(B+'agency.html');await q.wait_for_timeout(700)
+        await q.evaluate("()=>{window.addEventListener('storage',e=>e.stopImmediatePropagation(),true)}");await p.evaluate("()=>{C().notes='تعديل أحدث من A';save()}");r=await q.evaluate(IMP,json.dumps({'clients':{'q':{'name':'جديد'}}}));ok('وكالة، نافذتين: استيراد من B ما بيمسحش تعديل A','تعديل أحدث من A' in r['saved'] and 'جديد' in r['saved'],r)
+        await p.evaluate("()=>{C().notes='تعديل تاني من A';save()}");s=await p.evaluate("localStorage.agencyOS_v1");ok('وكالة، نافذتين: حفظ A بعدها ما بيمسحش العميل المستورد','تعديل تاني من A' in s and 'جديد' in s,s)
+        await q.evaluate("()=>{db.current=Object.keys(db.clients).find(k=>db.clients[k].name==='جديد');delClient()}");s=await p.evaluate("localStorage.agencyOS_v1");ok('وكالة، نافذتين: المسح من B بيتمسح هو بس','جديد' not in s and 'تعديل تاني من A' in s,s)
+        await p.bring_to_front();await p.evaluate("()=>{window.dispatchEvent(new Event('focus'))}");await p.evaluate("()=>{C().notes='تالت';save()}");s=await p.evaluate("localStorage.agencyOS_v1");ok('وكالة، نافذتين: العميل الممسوح ما بيرجعش من A','جديد' not in s and 'تالت' in s,s)
         p=await page('agency.html');t=await p.evaluate("()=>{C().name='عيادة النور';C().cPri='#123456';C().fHead='Changa';save();renderAll();return document.getElementById('preview').innerHTML}");ok('وكالة، المعاينة العادية زي ما هي','عيادة النور' in t and ('#123456' in t or 'rgb(18, 52, 86)' in t) and 'Changa' in t,t)
     await sec('وكالة',agency)
 
@@ -60,6 +66,15 @@ async def main():
         p=await page(L({'name':'تانية','from':'bad','deliv':'x','zz':1,'ov':{'price':'جديد','evil':'x','ask':5}}),True,I);g=await p.evaluate(G);ok('واتساب، موافقة: اتبدلت بالخانات المعروفة بس',g['name']=='تانية' and g['from']=='10:00' and g['deliv'] is True and 'zz' not in g and g['ov']=={'price':'جديد'},g)
         await p.locator('[data-a=undo]').click();await p.wait_for_timeout(300);g=await p.evaluate(G);ok('واتساب، زرار الرجوع بيرجّع القديمة بردودها',g['name']=='صيدليتي' and g['ov']=={'price':'ردي الخاص'},g)
         p=await page(L({'name':'تانية'}));g=await p.evaluate(G);ok('واتساب، موبايل جديد: بتتحمّل من غير سؤال',p.dl==[] and g['name']=='تانية' and not await p.locator('[data-a=undo]').is_visible(),[p.dl,g])
+        # مراجعة Dot على cfcf98a5 (7)
+        FULL="()=>{const o=Storage.prototype.setItem;window.__o=o;Storage.prototype.setItem=function(k,v){if(k==='hs_wa_pharm')throw new DOMException('full','QuotaExceededError');return o.call(this,k,v)}}"
+        p=await page(L({'name':'B','ov':{'price':'رد B'}}),True,I);ctx=p.context;await p.add_init_script('('+FULL+')()');await p.goto('about:blank');await p.goto(B+L({'name':'C'}));await p.wait_for_timeout(700);nm=await p.evaluate("()=>({nm:document.getElementById('nm').textContent,f:document.getElementById('f_name').value})")
+        await p.locator('[data-a=undo]').click();await p.wait_for_timeout(200);x=await p.evaluate("()=>{let t='';navigator.clipboard.writeText=x=>{t=x;return Promise.resolve()};document.querySelector('[data-a=copyall]').click();return [t.includes('رد B'),t.includes('ردي الخاص'),document.querySelector('textarea[data-k=price]').value,document.getElementById('f_name').value]}")
+        ok('واتساب، مساحة مليانة: الشاشة والنسخ على B مع بعض','B' in nm['nm'] and nm['f']=='B' and x==[True,False,'رد B','B'],[nm,x])
+        p2=await ctx.new_page();p2.on('dialog',lambda d:asyncio.ensure_future(d.accept()));await p2.goto(B+'wa.html');await p2.wait_for_timeout(500);await p2.locator('[data-a=undo]').click();await p2.wait_for_timeout(200);g=await p2.evaluate(G);ok('واتساب، بعد الفشل الرجوع لـA لسه موجود',g['name']=='صيدليتي' and g['ov']=={'price':'ردي الخاص'},g)
+        u=await p2.evaluate("()=>{let t='';navigator.clipboard.writeText=x=>{t=x;return Promise.resolve()};document.querySelector('[data-a=link]').click();return JSON.parse(decodeURIComponent(escape(atob(t.split('#c=')[1]))))}");ok('واتساب، الرابط ما فيهوش النسخة القديمة',sorted(u)==sorted(['name','from','to','phone','addr','deliv','dtime','dfee','darea','pay','ov']),u)
+        p=await page(L({'name':'ناقص'}),True,I);g=await p.evaluate(G);ok('واتساب، رابط ناقص: الخانات اللي مش فيه تفضل زي ما هي',g['name']=='ناقص' and g['phone']=='010' and g['ov']=={'price':'ردي الخاص'},g)
+        p=await page(L({'x':1}),True,I);g=await p.evaluate(G);ok('واتساب، رابط مالوش علاقة: مفيش سؤال ولا تغيير',p.dl==[] and g['name']=='صيدليتي',[p.dl,g])
         p=await page('wa.html#c=%%%bad',True,I);g=await p.evaluate(G);ok('واتساب، رابط مكسور: مفيش حاجة تتغير',g['name']=='صيدليتي',g)
         old=await page('wa.html',True,I);u=await old.evaluate("()=>{let t='';navigator.clipboard.writeText=x=>{t=x;return Promise.resolve()};document.querySelector('[data-a=link]').click();return t}");p=await page(u.split('/')[-1]);g=await p.evaluate(G);ok('واتساب، رابط من الزرار: بيوصل كامل',g['name']=='صيدليتي' and g['phone']=='010' and g['ov']=={'price':'ردي الخاص'},[u,g])
     await sec('واتساب',wa)
@@ -75,12 +90,24 @@ async def main():
         r=await p.evaluate(RD,F.replace('نص طويل','نص تاني'));ok('إبداع، رد كامل: بيستبدل بعد سؤال',r['s']['2. السيناريو']=='نص تاني' and r['d']=={} and len(p.dl)==2,[r,p.dl])
         await p.evaluate("()=>document.getElementById('fixUndo').click()");r=await p.evaluate("()=>{const S=JSON.parse(localStorage.hs_ebda3);return [S.plan.sec['2. السيناريو'],S.plan.sec['3. النبضات'],S.done['0']]}");ok('إبداع، «رجّع الخطة القديمة»: بترجع بعلاماتها',r==['نص طويل','نبضات جديدة',True],r)
         n=len(p.dl);cur=await p.evaluate("()=>planTxtOut=JSON.parse(localStorage.hs_ebda3).plan.order.map(k=>'## '+k+'\\n'+JSON.parse(localStorage.hs_ebda3).plan.sec[k]).join('\\n')");r=await p.evaluate(RD,cur);ok('إبداع، نفس الخطة تاني: مفيش سؤال ولا مسح علامات',len(p.dl)==n and r['d'].get('0'),[p.dl,r])
+        # مراجعة Dot على cfcf98a5 (3)
+        F2='## بطاقة العمل\\nالنوع: فيلم\\n## النبضات الزمنية\\nقديمة\\n## المراجع المطلوبة\\nمراجع\\n## خريطة التنفيذ\\n1. افتح الأفلام'
+        async def s2(): 
+            p=await page('ebda3.html');await p.evaluate(RD,F2);return p
+        p=await s2();r=await p.evaluate(RD,'## النبضات\\nجديدة');ok('إبداع، نفس القسم باسم مختصر: بيتحدّث مكانه',r['o']==['بطاقة العمل','النبضات الزمنية','المراجع المطلوبة','خريطة التنفيذ'] and r['s']['النبضات الزمنية']=='جديدة',r)
+        p=await s2();r=await p.evaluate(RD,'## النبضات\\nأول\\n## النبضات\\nتاني');ok('إبداع، عنوان مكرر: الاتنين يتجمعوا من غير خطأ','أول' in r['s']['النبضات الزمنية'] and 'تاني' in r['s']['النبضات الزمنية'] and len(r['o'])==4,r)
+        p=await s2();r=await p.evaluate(RD,'## بطاقة العمل\\nالنوع: إعلان\\n## النبضات\\nج\\n## خريطة التنفيذ\\n1. س\\n## ملاحظات الإنتاج\\nجديد');ok('إبداع، ناقص بنفس عدد العناوين: الغايب يفضل والجديد يتضاف',r['s'].get('المراجع المطلوبة')=='مراجع' and r['s'].get('ملاحظات الإنتاج')=='جديد' and len(r['o'])==5 and 'المراجع' in p.dl[-1] and 'ملاحظات الإنتاج' in p.dl[-1],[r,p.dl])
+        p=await s2();r=await p.evaluate(RD,'## النبضات\\n\\n## المراجع المطلوبة\\nمراجع 2');ok('إبداع، عنوان فاضي: ما بيمسحش القديم',r['s']['النبضات الزمنية']=='قديمة' and r['s']['المراجع المطلوبة']=='مراجع 2',r)
+        p=await s2();n=len(p.dl);r=await p.evaluate(RD,'## النبضات\\n\\n');ok('إبداع، كله فاضي: مفيش تغيير',r['s']['النبضات الزمنية']=='قديمة',r)
+        p=await s2();await p.evaluate("()=>{const k=document.getElementById('kindFix');k.value='song';k.onchange()}");a=await p.evaluate("()=>[JSON.parse(localStorage.hs_ebda3).kindFix,document.getElementById('kind').value]");await p.evaluate(RD,F2.replace('قديمة','تانية'));await p.evaluate("()=>document.getElementById('fixUndo').click()");b=await p.evaluate("()=>[JSON.parse(localStorage.hs_ebda3).kindFix,document.getElementById('kind').value]");ok('إبداع، الرجوع بيرجّع النوع اللي اخترته',a==b and a[0]=='song',[a,b])
     await sec('إبداع',ebda)
 
     # ---------- ردود المحتوى ----------
     async def rep():
         p=await page('content.html');r=await p.evaluate("""()=>{const go=(a)=>{const b=document.createElement('button');b.dataset.a=a;document.body.appendChild(b);b.click();b.remove()};rpF=WADEF[0][0];go('rpAdd');const l=REP.get();l[0].text='عندنا فرعين';l.push({cat:RDEF[0][0],title:'رد قديم من غير علامة',text:'مهم'});const k=l.findIndex(x=>x.title===RDEF[0][1]);l[k].text='اتعدّل';REP.set(l);go('rpReset');const o=REP.get();return {mine:o.find(x=>x.title==='سؤال عن الفروع'),old:o.some(x=>x.title==='رد قديم من غير علامة'),back:o.find(x=>x.title===RDEF[0][1]).text===RDEF[0][2],n:o.length,want:WADEF.length+RDEF.length+2}}""")
-        ok('ردود، «رجّع الأصلية»: ردودك الجديدة والقديمة تفضل',r['mine'] and r['mine']['text']=='عندنا فرعين' and r['old'],r);ok('ردود، الأصلية رجعت من غير تكرار',r['back'] and r['n']==r['want'],r)
+        ok('ردود، «رجّع الأصلية»: ردودك الجديدة والقديمة تفضل',r['mine'] and r['mine']['text']=='عندنا فرعين' and r['old'],r);ok('ردود، الأصلية رجعت، ونسختك المعدّلة جنبها',r['back'] and r['n']==r['want']+1,r)
+        # مراجعة Dot على cfcf98a5 (5): رد شخصي من 229 بنفس عنوان رد أصلي
+        r=await p.evaluate("""()=>{const go=a=>{const b=document.createElement('button');b.dataset.a=a;document.body.appendChild(b);b.click();b.remove()};localStorage.removeItem('hs_cs_replies');const l=REP.get();l.unshift({cat:WADEF[0][0],title:WADEF[0][1],text:'ترحيبي أنا'});REP.set(l);go('rpReset');const a=REP.get();go('rpReset');const b=REP.get();return [a.filter(x=>x.text==='ترحيبي أنا').length,a.filter(x=>x.text===WADEF[0][2]).length,a.length===b.length]}""");ok('ردود، رد شخصي قديم بعنوان أصلي: بيفضل، ومن غير تكرار',r==[1,1,True],r)
         p.acc=False;r=await p.evaluate("()=>{const a=localStorage.hs_cs_replies,b=document.createElement('button');b.dataset.a='rpReset';document.body.appendChild(b);b.click();return a===localStorage.hs_cs_replies}");ok('ردود، إلغاء: مفيش حاجة تتغير',r)
     await sec('ردود',rep)
 
@@ -97,6 +124,27 @@ async def main():
             await p.wait_for_timeout(300)
             if await ev(p,"!scBusy&&SC.shots.length>0&&!SC.shots[0].lines.includes('سالم يقوم')"): break
         r=await ev(p,"[BD.length,BD[0].length,SC.shots.length,SC.shots[0].lines.join()]");ok('لوحة، موافقة وتقسيم ناجح: القديم اتبدّل',len(p.dl)==1 and r[:2]==[1,0] and r[2]>0 and 'إتش' in r[3],[p.dl,r])
+        # مراجعة Dot على cfcf98a5 (4): التقسيم «نجح» بس التجهيز فشل
+        p=await page('director.html');a=await ev(p,SET);await ev(p,"$('scTxt').value='لقطة للمكان من الخارج';$('scGo').click();1");await p.wait_for_timeout(800)
+        for _ in range(60):
+            if await ev(p,"!scBusy&&!runBusy&&!window.__goBusy"): break
+            await p.wait_for_timeout(300)
+        await p.wait_for_timeout(700);b=await ev(p,NOW);sa,sb=json.loads(a[2]),json.loads(b[2]);ok('لوحة، التجهيز فشل: الخطوات والتقسيم واللوحة رجعوا',a[0]==b[0] and a[1]==b[1] and sa['actors']==sb['actors'] and sa.get('place')==sb.get('place'),[a[:2],b[:2]])
+        ok('لوحة، بعد الفشل: بيقولك، وكلامك الجديد لسه مكتوب','رجّع' in await ev(p,"$('scSt').textContent") and 'الخارج' in await ev(p,"$('scTxt').value"),await ev(p,"$('scSt').textContent"))
+        await p.reload();await p.wait_for_timeout(1500);ok('لوحة، بعد إعادة الفتح: القديم محفوظ',(await ev(p,"localStorage.getItem(BK)"))==a[0] and 'سالم يقوم' in await ev(p,"JSON.stringify(SC.shots)"))
+        for acc in (True,False):
+            p=await page('director.html');a=await ev(p,SET);await ev(p,"window.__n=0;{const q0=runDolls;runDolls=async(...x)=>++window.__n>1?false:q0(...x)};1")# اللقطة التانية بتفشل;p.acc=True
+            await ev(p,"$('scTxt').value='دكتور إتش يقوم. عمو فهيم يضرب دكتور إتش. دكتور إتش يقعد';$('scGo').click();1")
+            for _ in range(40):
+                await p.wait_for_timeout(50)
+                if p.dl: break
+            p.acc=acc
+            for _ in range(80):
+                await p.wait_for_timeout(300)
+                if len(p.dl)>1: break
+                if await ev(p,"!scBusy&&!goBusy"): break
+            await p.wait_for_timeout(900);b=await ev(p,NOW);ok('لوحة، نص التجهيز نجح، '+('كمّل بالجديد' if acc else 'رجّع القديم'),len(p.dl)==2 and ((b[0]=='[[]]' and 'إتش' in b[1]) if acc else (a[0]==b[0] and a[1]==b[1])),[p.dl,b[:2]])
+        p=await page('director.html');await ev(p,"$('scTxt').value='لقطة للمكان من الخارج';$('scGo').click();1");await p.wait_for_timeout(4000);ok('لوحة، مفيش قديم والتجهيز فشل: التقسيم يفضل عشان يتعدّل',p.dl==[] and await ev(p,"SC.shots.length")==1,p.dl)
     await sec('لوحة',board)
 
     # ---------- التنفيذ ----------
@@ -113,6 +161,30 @@ async def main():
         p=await start(False,T);a=await p.evaluate("()=>JSON.stringify(P.shots)");await p.evaluate(SP,'كلام مختلف خالص | x |');b=await p.evaluate("()=>JSON.stringify(P.shots)");ok('تنفيذ، نص جديد وإلغاء: كل اللقطات والملفات زي ما هي',len(p.dl)==1 and a==b and await p.evaluate(DB)==8,[p.dl,b])
         p=await start(True,T);r=await p.evaluate(SP,'الجملة الأولى عن فيتامين سي | vitamin |');ok('تنفيذ، موافقة على شيل لقطات: ملفاتها بس تتمسح',len(p.dl)==1 and 'النوم' in p.dl[0] and 'فيتامين' not in p.dl[0] and r==[['الجملة الأولى عن فيتامين سي','img0','voice0',3,False]] and await p.evaluate(DB)==2,[p.dl,r])
         p=await start(True,T);await p.evaluate("async()=>{const t=document.querySelector('#shots textarea');t.value='الجملة الأولى متعدّلة';t.onchange();await new Promise(r=>setTimeout(r,200))}");ok('تنفيذ، تعديل الكلام جوه اللقطة: التسجيل يفضل وعليه تنبيه',await p.evaluate("()=>!!files['a'+P.shots[0].id]&&P.shots[0].old===1&&P.shots[0].audioDur===3"))
+        # مراجعة Dot على cfcf98a5 (1): لقطات متشابهة الكلام
+        im=lambda r:[x[1]+'/'+x[2] for x in r]
+        p=await start(True,'تمام | pharmacy | دكتور\nتمام | street | عم فهيم');r=await p.evaluate(SP,'تمام | street night | عم فهيم\nتمام | pharmacy interior | دكتور');ok('تنفيذ، كلام متشابه واتعكس مع تعديل البحث: كل ملف مع لقطته',im(r)==['img1/voice1','img0/voice0'] and p.dl==[],[r,p.dl])
+        p=await start(True,' | city | دكتور\n | city | عم فهيم');r=await p.evaluate(SP,' | city night | عم فهيم\n | city night | دكتور');ok('تنفيذ، صامتتين بنفس البحث واتعكسوا: كل ملف مع لقطته',im(r)==['img1/voice1','img0/voice0'],r)
+        p=await start(True,'تمام | pharmacy | دكتور\nتمام | street | عم فهيم');r=await p.evaluate(SP,'تمام | pharmacy | عم فهيم\nتمام | street | دكتور');ok('تنفيذ، الأدلة متعارضة: ما بيخمنش في السكوت',await p.locator('#pickSh').count()==1 or 'راجع' in await p.evaluate("$('msg').textContent"),await p.evaluate("$('msg').textContent"))
+        D3='تمام | a | \nتمام | a | \nتمام | a | '
+        p=await start(True,D3);a=await p.evaluate("()=>JSON.stringify(P.shots)");await p.evaluate(SP,'تمام | a | \nتمام | a | ');ok('تنفيذ، لقطة من 3 متطابقين اتشالت: بيسأل ومفيش حاجة اتغيّرت لسه',await p.locator('#pickSh').count()==1 and await p.evaluate("()=>JSON.stringify(P.shots)")==a and await p.evaluate(DB)==6 and p.dl==[],p.dl)
+        await p.locator('#pickSh [data-pk=x]').click();ok('تنفيذ، إلغاء الاختيار: كله زي ما هو',await p.evaluate("()=>JSON.stringify(P.shots)")==a and await p.evaluate(DB)==6 and await p.locator('#pickSh').count()==0)
+        await p.evaluate("()=>split()");await p.locator('#pickSh [data-pk=ok]').click();ok('تنفيذ، لازم يختار الأول',await p.locator('#pickSh').count()==1 and await p.evaluate(DB)==6)
+        ss=p.locator('#pickSh select');await ss.nth(0).select_option(index=3);await ss.nth(1).select_option(index=3);await p.locator('#pickSh [data-pk=ok]').click();ok('تنفيذ، نفس القديمة للقطتين: مرفوض',await p.locator('#pickSh').count()==1)
+        await ss.nth(1).select_option(index=1);await p.locator('#pickSh [data-pk=ok]').click();await p.wait_for_timeout(400);r=await p.evaluate("async()=>{const o=[];for(const s of P.shots)o.push(await files['m'+s.id].text());return o}");ok('تنفيذ، اختيارك بيتنفّذ، والباقي بيسأل قبل مسحه',r==['img2','img0'] and len(p.dl)==1 and await p.evaluate(DB)==4,[r,p.dl])
+        p=await start(True,' |  | \n |  | ');r=await p.evaluate(SP,' | sea | \n | desert | ');ok('تنفيذ، صامتتين اتكتب لهم كلمات بحث في مكانهم: الملفات مكانها، ومعاها تنبيه',im(r)==['img0/voice0','img1/voice1'] and 'راجع' in await p.evaluate("$('msg').textContent"),[r,await p.evaluate("$('msg').textContent")])
+        FZ=await p.evaluate("""()=>{let z=5;const R=n=>{z=(z+0x6D2B79F5)|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)%n},N=['','تمام','أهلا بك يا دكتور','الجملة عن النوم المبكر','الجملة عن الأكل الصحي'],Q=['','city','street night','pharmacy inside','sea'],X=['','دكتور','عم فهيم','انتبه'],bad=[];let n=0,ask=0,near=0;
+          for(let k=0;k<4000;k++){const m=2+R(4),seen=new Set(),old=[];while(old.length<m){const o={n:N[R(5)],q:Q[R(5)],s:X[R(4)]},y=JSON.stringify(o);if(seen.has(y)||!o.n&&!o.q&&!o.s)continue;seen.add(y);old.push(Object.assign({id:'z'+k+'_'+old.length},o))}old.forEach(o=>files['m'+o.id]=1);
+           const idx=old.map((_,i)=>i);for(let i=m-1;i>0;i--){const j=R(i+1);[idx[i],idx[j]]=[idx[j],idx[i]]}
+           /* كل لقطة ممكن تتعدّل كلمة في خانة واحدة، مع ترتيب جديد */
+           const rows=idx.map(i=>{const o=old[i],r={n:o.n,q:o.q,s:o.s},f='nqs'[R(3)];if(R(2)&&r[f]&&r[f].includes(' ')){const w=r[f].split(' ');w[R(w.length)]='zz'+R(9);r[f]=w.join(' ')}return r});
+           const M=matchShots(rows,old);n++;if(M.amb.length)ask++;if(M.near.length)near++;const A=new Set(M.amb.map(a=>a.i));M.to.forEach((o,i)=>{if(!A.has(i)&&!M.near.includes(i)&&o&&o!==old[idx[i]])bad.push(JSON.stringify([old.map(x=>[x.n,x.q,x.s]),rows,i]))});old.forEach(o=>delete files['m'+o.id])}
+          return [n,ask,near,bad.length,bad.slice(0,3)]}""");ok(f'تنفيذ، فحص عشوائي ({FZ[0]} حالة، سأل في {FZ[1]}): مفيش ملف راح للقطة غلط في السكوت',FZ[0]==4000 and FZ[3]==0 and FZ[1]<400,FZ)
+        # (2): التسجيل القديم ما بيتسلّمش من غير تأكيد
+        p=await start(True,'أهلا بك | hi | ');await p.evaluate("()=>{const t=document.querySelector('#shots textarea');t.value='أهلا وسهلا';t.onchange();window.__z=0;const o=URL.createObjectURL;URL.createObjectURL=b=>{if(b.type==='application/zip')window.__z++;return o(b)}}")
+        await p.evaluate("()=>$('approve').onclick()");ok('تنفيذ، تسجيل على كلام قديم: الاعتماد بيقف ويقول السبب',not await p.evaluate("P.approved") and 'التسجيل' in await p.evaluate("$('msg').textContent"),await p.evaluate("$('msg').textContent"))
+        await p.evaluate("async()=>{P.approved=true;await exportZip()}");ok('تنفيذ، وحتى لو معتمد: التصدير بيقف',await p.evaluate("window.__z")==0 and 'التسجيل' in await p.evaluate("$('msg').textContent"))
+        await p.evaluate("()=>{P.approved=false;render()}");await p.get_by_role('button',name='التسجيل لسه مناسب').click();await p.evaluate("async()=>{$('approve').onclick();await exportZip()}");ok('تنفيذ، بعد «لسه مناسب»: الاعتماد والتصدير شغالين',await p.evaluate("P.approved") and await p.evaluate("window.__z")==1,await p.evaluate("$('msg').textContent"))
         p=await page('execute.html');await p.evaluate("()=>{$('script').value='واحد | a |\\nاتنين | b |';split()}");r=await p.evaluate(SP,'تلاتة | c |');ok('تنفيذ، لقطات من غير ملفات: مفيش سؤال زيادة',p.dl==[] and len(r)==1,[p.dl,r])
         p=await page('execute.html');r=await p.evaluate(SP,'\n'.join(f'جملة رقم {i} عن موضوع {i%7} | q{i} |' for i in range(150)));t=await p.evaluate("t=>{const a=performance.now();$('script').value=t;split();return performance.now()-a}",'\n'.join(f'جملة رقم {i} عن الموضوع {i%7} | q{i} |' for i in range(150)));ok('تنفيذ، 150 لقطة اتعدلوا كلهم: أقل من 8 ثواني',t<8000,t)
     await sec('تنفيذ',execu)

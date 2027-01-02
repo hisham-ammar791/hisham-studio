@@ -34,18 +34,34 @@ def node_check(code, label, ext='.js'):
         problems.append(f'syntax error in {label}: ' + ' | '.join(r.stderr.strip().splitlines()[:3]))
 
 # ملفات الفولدرات الفرعية (game/*.js): لازم تبقى في sw.js وصياغتها سليمة. فيها import/export فبتتفحص كـ module
-subs = sorted(j for j in glob.glob('*/*.js') if j.split('/')[0] not in ('vendor', 'tools'))
+subs = sorted(j.replace(os.sep, '/') for j in glob.glob('*/**/*.js', recursive=True) if j.split(os.sep)[0] not in ('vendor', 'tools', 'node_modules'))
 for j in subs:
     if j not in files:
         problems.append(f'{j} is not in sw.js FILES (will not work offline)')
     node_check(open(j, encoding='utf-8').read(), j, '.mjs')
+# كل import محلي لازم ملفه يكون موجود، والأسماء المطلوبة موجودة فيه
+def imports(code, label, folder):
+    for names, ref in re.findall(r'''(?:^|[;\n])\s*import\s*(?:([^'"();]*?)\s*from\s*)?["'](\.[^"']+)["']''', code) + [('', r) for r in re.findall(r'''\bimport\(\s*["'](\.[^"']+)["']''', code)]:
+        path = os.path.normpath(os.path.join(folder, ref.split('?')[0])).replace(os.sep, '/')
+        if not os.path.exists(path):
+            problems.append(f'{label} imports a missing file: {path}')
+            continue
+        target = open(path, encoding='utf-8').read()
+        for n in (re.search(r'\{(.*?)\}', names, re.S) or [None, ''])[1].split(','):
+            n = n.split(' as ')[0].strip()
+            if n and not re.search(r'(?<![\w$])' + re.escape(n) + r'(?![\w$])', target):
+                problems.append(f'{label} imports {n}, which is not in {path}')
+for j in subs + scripts:
+    imports(open(j, encoding='utf-8').read(), j, os.path.dirname(j))
 for j in scripts + ['sw.js']:
     node_check(open(j, encoding='utf-8').read(), j)
 for h in pages:
     text = open(h, encoding='utf-8').read()
-    for i, m in enumerate(re.finditer(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', text, re.S)):
-        if len(m.group(1).strip()) > 20:
-            node_check(m.group(1), f'{h} script #{i}')
+    for i, m in enumerate(re.finditer(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', text, re.S)):
+        kind = (re.search(r'type=["\']?([^"\'\s>]+)', m.group(1)) or [None, ''])[1].lower()
+        if m.group(2).strip() and kind in ('', 'module', 'text/javascript', 'application/javascript'):
+            node_check(m.group(2), f'{h} script #{i}', '.mjs' if kind == 'module' else '.js')
+            imports(m.group(2), f'{h} script #{i}', '')
     for r in set(re.findall(r'(?:src|href)=["\']([^"\'#?:$]+\.(?:js|html|png|woff2|webmanifest|pdf))["\']', text)):
         if not os.path.exists(r.lstrip('./')):
             problems.append(f'{h} refers to a missing file: {r}')

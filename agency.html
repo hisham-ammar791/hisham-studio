@@ -318,20 +318,27 @@ function cleanClient(x){const o=blank(),pair=(L,n,d)=>Array.from({length:n},(_,i
  o.comps=rows(x.comps,["n","l","o","a","s","w","r","d"]);o.log=rows(x.log,["m","rec","ad","oth","w"]);o.waste=pair(x.waste,WASTE.length,WASTE.map(w=>[w[1],w[2]]));o.team=pair(x.team,TEAM.length,TEAM.map(()=>[0,0]));
  if(x.compl&&typeof x.compl==="object")o.compl=COMPL.map((_,i)=>!!x.compl[i]);
  for(const k of CK)if(k in o&&!hexOk(o[k]))delete o[k];for(const k of ["fHead","fBody"])if(k in o&&!FONTS.includes(o[k]))delete o[k];if(o.seg&&!Object.hasOwn(SEG,o.seg))o.seg="other";return o}
-function load(){try{const s=localStorage.getItem(KEY);if(s)db=JSON.parse(s)}catch(e){}if(!isObj(db)||!isObj(db.clients))db={clients:{},current:null};if(!db.current||!Object.hasOwn(db.clients,db.current)||!isObj(db.clients[db.current])){const k=Object.keys(db.clients).find(k=>isObj(db.clients[k]));if(k)db.current=k;else newClient(true)}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}}
+function load(){try{const s=localStorage.getItem(KEY);if(s)db=JSON.parse(s);seen=s||''}catch(e){seen=''}if(!isObj(db)||!isObj(db.clients))db={clients:{},current:null};if(!db.current||!Object.hasOwn(db.clients,db.current)||!isObj(db.clients[db.current])){const k=Object.keys(db.clients).find(k=>isObj(db.clients[k]));if(k)db.current=k;else newClient(true)}}
+/* نفس الصفحة مفتوحة في نافذتين: قبل أي حفظ بنقرا آخر نسخة، وما بنكتبش غير العميل المفتوح هنا */
+let seen=null;const disk=()=>{try{const s=localStorage.getItem(KEY),d=s?JSON.parse(s):null;return isObj(d)&&isObj(d.clients)?{s,d}:{s,d:null}}catch(e){return {s:null,d:null}}};
+function merge(){const k=disk();if(seen===null||k.s===seen||!k.d)return;const me=db.clients[db.current];db.clients=Object.assign({},k.d.clients);if(me)db.clients[db.current]=me;seen=k.s}
+function save(){merge();try{const s=JSON.stringify(db);localStorage.setItem(KEY,s);seen=s;return true}catch(e){return false}}
+/* رجعت للنافذة دي أو النافذة التانية حفظت: خد آخر نسخة واعرضها */
+function sync(){const k=disk();if(seen===null||k.s===seen||!k.d)return false;const cur=db.current;db=k.d;seen=k.s;if(Object.hasOwn(db.clients,cur))db.current=cur;if(!isObj(db.clients[db.current]))db.current=Object.keys(db.clients).find(x=>isObj(db.clients[x]))||null;if(!db.current)newClient(true);renderAll(true);return true}
+window.addEventListener("storage",e=>{if(e.key===KEY)sync()});window.addEventListener("focus",sync);window.addEventListener("pageshow",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 function C(){return db.clients[db.current]}
 function blank(){return{name:"عميل جديد",comps:[],waste:WASTE.map(w=>[w[1],w[2]]),team:TEAM.map(()=>[0,0]),log:[]}}
-function newClient(silent){const id="c"+Date.now();db.clients[id]=blank();db.current=id;save();if(!silent){renderAll();toast("عميل جديد")}}
-function delClient(){if(Object.keys(db.clients).length<2)return toast("لا يمكن حذف آخر عميل");if(!confirm("حذف هذا العميل؟"))return;delete db.clients[db.current];db.current=Object.keys(db.clients)[0];save();renderAll()}
+function newClient(silent){if(!silent)sync();let id="c"+Date.now();while(Object.hasOwn(db.clients,id))id+="1";db.clients[id]=blank();db.current=id;save();if(!silent){renderAll();toast("عميل جديد")}}
+function delClient(){sync();if(Object.keys(db.clients).length<2)return toast("لا يمكن حذف آخر عميل");const gone=db.current,nm=C().name;if(!confirm("حذف «"+nm+"»؟"))return;sync();if(Object.keys(db.clients).length<2||!Object.hasOwn(db.clients,gone))return;delete db.clients[gone];db.current=Object.keys(db.clients)[0];save();renderAll()}
 function exportData(){const b=new Blob([JSON.stringify(db,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="agency-data.json";a.click()}
 /* الاستيراد بيضيف بس: ما بيمسحش ولا بيعدّل عميل موجود. بيفحص الملف كله الأول، وبعد سؤالك يحفظ، وبعد الحفظ يعرض */
-function importData(inp){const f=inp.files[0];inp.value="";if(!f)return;const r=new FileReader();r.onerror=()=>toast("مقدرتش أقرا الملف");r.onload=()=>{const old=db;try{
+function importData(inp){const f=inp.files[0];inp.value="";if(!f)return;const r=new FileReader();r.onerror=()=>toast("مقدرتش أقرا الملف");r.onload=()=>{sync();let old=db;try{
   let d;try{d=JSON.parse(r.result)}catch(e){d=null}if(!isObj(d)||!isObj(d.clients)){toast("ملف غير صالح، وعملاءك زي ما هم");return}
   const ids=Object.keys(d.clients),L=ids.filter(k=>isObj(d.clients[k])).map(k=>[k,cleanClient(d.clients[k])]),bad=ids.length-L.length;if(!L.length){toast("مفيش عملاء في الملف");return}
   const str=c=>{const s=v=>isObj(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,s(v[k])])):Array.isArray(v)?v.map(s):v;return JSON.stringify(s(c))},have=new Set(Object.values(old.clients).filter(isObj).map(c=>str(cleanClient(c)))),add=L.filter(x=>!have.has(str(x[1])));
   if(!add.length){toast("العملاء دول موجودين عندك بالفعل ✓");return}
   if(!confirm("الملف فيه "+L.length+" عميل"+(bad?" (و"+bad+" تالف مش هيدخل)":"")+". أضيف "+add.length+" جنب عملاءك؟\nعملاءك الحاليين مش هيتغيّروا."))return;
+  sync();old=db;/* نافذة تانية ممكن تكون عدّلت وهو بيقرا السؤال */
   const names=new Set(Object.values(old.clients).filter(isObj).map(c=>c.name)),cl=Object.assign({},old.clients);let first="",n=0;
   for(const [k,c] of add){let id=/^c\d+$/.test(k)&&!Object.hasOwn(cl,k)?k:"";while(!id||Object.hasOwn(cl,id))id="c"+(Date.now()+n++);if(names.has(c.name))c.name+=" (مستورد)";cl[id]=c;first=first||id}
   db={clients:cl,current:first};if(!save()){db=old;toast("المساحة مليانة. ما اتضافش حاجة");return}renderAll();toast("اتضاف "+add.length+" عميل ✓")}catch(e){db=old;save();try{renderAll()}catch(x){}toast("حصل خطأ، وعملاءك زي ما هم")}};r.readAsText(f)}
@@ -541,7 +548,7 @@ function renderPreview(){const c=C();if(!c)return;const g=k=>hexOk(c[k])?c[k]:$$
  $("contrast").innerHTML=`<label>فحص وضوح القراءة (التباين)</label><div class="res">${line("النص على الخلفية",r1,4.5)}${line("نص أبيض على اللون الأساسي",r2,4.5)}${line("عناوين بالأساسي على الخلفية",r3,3)}</div><p class="hint">المطلوب 4.5 للنص العادي و3 للعناوين الكبيرة، حتى تُقرأ الإعلانات بوضوح على الموبايل.</p>`}
 function $$(k){const e=document.querySelector(`[data-k="${k}"]`);return e?e.value:"#000000"}
 
-function renderAll(){renderSel();bindFields();renderSeg();renderCompl();renderComps();autoSegFilter();renderPreview();renderWaste();renderTeam();renderLog();save();calc()}
+function renderAll(look){renderSel();bindFields();renderSeg();renderCompl();renderComps();autoSegFilter();renderPreview();renderWaste();renderTeam();renderLog();if(!look)save();calc()}
 initIdeas();initIdentity();load();renderAll();
 </script>
 <script src="mapbtn.js"></script>

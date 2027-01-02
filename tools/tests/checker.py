@@ -23,6 +23,12 @@ try:
     case('غلطة في game/verbs.js بتوقف الفحص',lambda:add('game/verbs.js','\nconst = 1;('),'syntax error in game/verbs.js')
     case('غلطة في game/app.js بتوقف الفحص',lambda:add('game/app.js','\n}}}'),'syntax error in game/app.js')
     case('غلطة في core.js بتوقف الفحص',lambda:add('core.js','\n}}}'),'syntax error in core.js')
+    # مراجعة Dot على cfcf98a5
+    case('استيراد ملف مش موجود في game/app.js',lambda:add('game/app.js',"\nimport './nope.js';\n"),'game/app.js imports a missing file: game/nope.js')
+    case('استيراد اسم مش متصدّر',lambda:add('game/app.js',"\nimport {nopeName} from './verbs.js';\n"),'nopeName')
+    case('ملف غلط في فولدر أعمق',lambda:(os.makedirs(os.path.join(W,'game/deep/er')),wr('game/deep/er/x.js','const = 1;(')),'syntax error in game/deep/er/x.js')
+    case('سكريبت قصير غلط في صفحة',lambda:wr('index.html',rd('index.html').replace('</body>','<script>const = 1</script></body>')),'syntax error in index.html')
+    case('بيانات JSON في صفحة مش بتتحسب سكريبت',lambda:wr('index.html',rd('index.html').replace('</body>','<script type="application/json">{"a":1}</script></body>')),None)
     case('ملف لعبة جديد مش في sw.js',lambda:wr('game/zz.js','export default 1'),'game/zz.js is not in sw.js')
     case('ملف اتغيّر من غير رفع النسخة',lambda:add('game/verbs.js','\n// x\n'),'CACHE was not raised',False)
     case('CACHE اترفع وCORE.VER لأ',lambda:(add('game/verbs.js','\n// x\n'),up('sw.js',CA)),'CORE.VER was not raised',False)
