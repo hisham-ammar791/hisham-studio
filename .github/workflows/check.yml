@@ -1,18 +1,50 @@
 name: check
-# يشغّل tools/check.py على كل طلب دمج وكل رفع على main:
-# أخطاء صياغة، ملفات ناقصة في sw.js، ملفات مذكورة وغير موجودة، ومفتاح Gemini في الرابط.
+# على كل طلب دمج وكل رفع على main:
+# 1) tools/check.py: أخطاء صياغة، ملفات ناقصة في sw.js، ملفات مذكورة وغير موجودة، ومفتاح Gemini في الرابط.
+# 2) كل اختبارات tools/tests على متصفح من غير واجهة: بيانات وهمية، ومن غير نت ولا حسابات.
+#    أي ملف جديد في tools/tests بيتشغّل لوحده (ما عدا fake_drive.py، ده مساعد).
 on:
   pull_request:
   push:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: python3 tools/check.py
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.l.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "tests=$(ls tools/tests/*.py | xargs -n1 basename | grep -v '^fake_drive.py$' | sed 's/\.py$//' | python3 -c 'import sys,json;print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+  tests:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.list.outputs.tests) }}
+    name: tests / ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.63.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tools/tests/${{ matrix.test }}.py
