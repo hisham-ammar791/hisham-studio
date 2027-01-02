@@ -46,4 +46,4 @@ async def main():
     ok('مفيش أخطاء JavaScript',not errs,errs[:3]);await br.close()
 try: asyncio.run(main())
 finally: srv.kill()
-print(sum(R),'/',len(R));sys.exit(0 if all(R) else 1)
+print(sum(R),'/',len(R));sys.exit(0 if R and all(R) else 1)

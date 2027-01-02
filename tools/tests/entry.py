@@ -132,4 +132,4 @@ async def main():
     ok('مفيش أخطاء JS',not errs,errs);await br.close()
 try: asyncio.run(main())
 finally: srv.terminate()
-print(f'{sum(R)}/{len(R)}');sys.exit(0 if all(R) else 1)
+print(f'{sum(R)}/{len(R)}');sys.exit(0 if R and all(R) else 1)

@@ -120,16 +120,50 @@ function parse(text){return text.split('\n').map(l=>l.trim()).filter(l=>l&&!l.st
 const estimate=t=>Math.max(2,Math.round(t.split(/\s+/).filter(Boolean).length/2.3*10)/10);
 const duration=s=>s.audioDur||estimate(s.n);
 function unapprove(){if(P.approved){P.approved=false;$('msg').textContent='تغيّر الاسكريبت، اعتمده من جديد.'}}
-function split(){
- const rows=parse($('script').value);
- const old=[...P.shots];
- P.shots=rows.map(r=>{
-  const i=old.findIndex(o=>o.n===r.n);
-  if(i>-1){const o=old.splice(i,1)[0];if(o.q!==r.q){o.results=[];o.pick=0}return Object.assign(o,r)}
-  return Object.assign({id:uid(),results:[],pick:0,host:!P.shots.length&&false,audioDur:0,isNew:true},r)});
- P.shots.forEach(s=>delete s.isNew);
+/* ربط سطور النص الجديد باللقطات القديمة. الدليل: التعليق وكلمات البحث ونص الشاشة مع بعض، والمكان مرجّح ضعيف.
+   مفيش دليل كافي؟ amb: هشام بيختار بنفسه. near: اتربطت بالمكان بس، فبنقوله يراجعها */
+function matchShots(rows,prev){
+ const to=new Array(rows.length).fill(null),old=[...prev],same=prev.length===rows.length,at=new Map(prev.map((o,i)=>[o,i])),has=o=>!!(files['a'+o.id]||chosen(o)),amb=[],near=[],
+  C=new Map(),W=x=>{let w=C.get(x);if(!w)C.set(x,w=x.toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').split(/[^\p{L}\p{N}]+/u).map(x=>x.replace(/^(?:و?ال|لل)(?=..)/,'')).filter(Boolean));return w},
+  sim=(a,b)=>{if(a===b)return a?1:0;const A=W(a),B=W(b);if(!A.length||!B.length)return 0;const c=B.slice();let n=0;A.forEach(w=>{const k=c.indexOf(w);if(k>-1){c.splice(k,1);n++}});return 2*n/(A.length+B.length)},
+  use=(i,o)=>{to[i]=o;old.splice(old.indexOf(o),1)},key=x=>JSON.stringify([x.n,x.q,x.s]);
+ /* 1) متطابقين تمامًا. متكررين وناقص منهم واحد: مش معروف مين اللي اتشال */
+ const G=new Map();rows.forEach((r,i)=>{const k=key(r);G.has(k)?G.get(k).push(i):G.set(k,[i])});
+ for(const [k,I] of G){const O=old.filter(o=>key(o)===k);if(!O.length)continue;if(I.length<O.length&&O.some(has))I.forEach(i=>amb.push({i,c:O}));else I.slice(0,O.length).forEach((i,n)=>use(i,O[n]))}
+ const held=new Set(amb.flatMap(a=>a.c)),skip=new Set(amb.map(a=>a.i));
+ /* 2) الباقي: أحسن لقطة للسطر، والسطر أحسن سطر ليها، وبفرق واضح عن اللي بعده */
+ const ev=(r,o,i)=>{const n=sim(r.n,o.n),q=sim(r.q,o.q),s=sim(r.s,o.s),mute=!r.n&&!o.n,pos=same&&at.get(o)===i;
+  return n>=.5||mute&&(q>=.5||s===1)||pos&&(mute||q===1)?{v:3*n+1.5*q+1.5*s,pos}:null};
+ const M=new Map(),cell=(i,o)=>{let m=M.get(o);if(!m)M.set(o,m=new Map());if(!m.has(i))m.set(i,ev(rows[i],o,i));return m.get(i)},tot=x=>x.v+(x.pos?.3:0),
+  gap=(L,x,f)=>{let b=Infinity;for(const y of L)if(y!==x)b=Math.min(b,f(x)-f(y));return b};
+ for(let go=true;go;){go=false;const I=rows.map((_,i)=>i).filter(i=>!to[i]&&!skip.has(i)),O=old.filter(o=>!held.has(o)),pairs=[];
+  for(const i of I)for(const o of O){const e=cell(i,o);if(e)pairs.push({i,o,v:e.v,t:tot(e)})}
+  const byI=new Map(),byO=new Map();pairs.forEach(p=>{(byI.get(p.i)||byI.set(p.i,[]).get(p.i)).push(p);(byO.get(p.o)||byO.set(p.o,[]).get(p.o)).push(p)});
+  for(const L of byI.values()){const p=L.reduce((a,b)=>b.t>a.t?b:a);if(gap(L,p,x=>x.t)<.25||gap(byO.get(p.o),p,x=>x.t)<.25)continue;
+   if(has(p.o)&&(!p.v||gap(L,p,x=>x.v)<.25||gap(byO.get(p.o),p,x=>x.v)<.25))near.push(p.i);use(p.i,p.o);go=true}}
+ rows.forEach((r,i)=>{if(to[i]||skip.has(i))return;const c=old.filter(o=>!held.has(o)&&cell(i,o));if(!c.length)return;if(c.some(has))amb.push({i,c});else use(i,c[0])});
+ return {to,amb,near}}
+/* «أنهي لقطة قديمة؟»: لكل سطر ملتبس قايمة بصورها. لحد ما يدوس «طبّق» مفيش حاجة بتتغير */
+function askShots(rows,M){const u=[],box=el('div',{id:'pickSh'});box.style.cssText='position:fixed;inset:0;z-index:50;background:#000b;overflow:auto;padding:14px';
+ const c=el('div',{className:'card'},el('h2',{textContent:'أنهي لقطة قديمة؟'}),el('div',{className:'muted',textContent:'فيه لقطات متشابهة ليها صور أو تسجيلات، ومش واضح كل سطر بتاع مين. اختار لكل سطر لقطته القديمة.'}));
+ const all=[...new Set(M.amb.flatMap(a=>a.c))],no=o=>P.shots.indexOf(o)+1,S=[];
+ all.forEach(o=>{const m=(chosen(o)||{}).blob,d=el('div',{className:'muted',textContent:`القديمة ${no(o)}: ${[o.n,o.q,o.s].filter(Boolean).join(' • ')||'صامتة'}${files['a'+o.id]?' 🎙️':''}${chosen(o)?' 🖼️':''}`});if(m&&/^(image|video)/.test(m.type)){const x=URL.createObjectURL(m);u.push(x);const v=el(m.type.startsWith('video')?'video':'img',{src:x,muted:true});v.style.cssText='display:block;max-height:110px;max-width:60%;border-radius:8px;margin:4px 0';d.append(v)}c.append(d)});
+ M.amb.forEach(a=>{const s=el('select',{});s.append(el('option',{value:'',textContent:'— اختار —'}),...a.c.map(o=>el('option',{value:o.id,textContent:`القديمة ${no(o)}`})),el('option',{value:'-',textContent:'لقطة جديدة (من غير ملفات)'}));S.push(s);c.append(el('label',{textContent:`سطر ${a.i+1}: ${[rows[a.i].n,rows[a.i].q,rows[a.i].s].filter(Boolean).join(' • ')||'صامت'}`}),s)});
+ const er=el('div',{className:'warn'}),ok=el('button',{className:'primary',textContent:'✓ طبّق'}),x=el('button',{textContent:'إلغاء'});ok.dataset.pk='ok';x.dataset.pk='x';
+ const end=()=>{u.forEach(URL.revokeObjectURL);box.remove()};x.onclick=()=>{end();$('msg').textContent='ما اتغيّرش حاجة. لقطاتك وملفاتها زي ما هي.'};
+ ok.onclick=()=>{const v=S.map(s=>s.value),r=v.filter(y=>y&&y!=='-');if(v.includes('')){er.textContent='اختار لكل السطور الأول.';return}if(new Set(r).size!==r.length){er.textContent='اخترت نفس اللقطة القديمة لسطرين.';return}
+  M.amb.forEach((a,k)=>{M.to[a.i]=a.c.find(o=>o.id===v[k])||null});end();applySplit(rows,M)};
+ c.append(er,ok,x);box.append(c);document.body.append(box)}
+function split(){const b=$('pickSh');if(b)b.remove();const rows=parse($('script').value),M=matchShots(rows,P.shots);if(M.amb.length){askShots(rows,M);return}applySplit(rows,M)}
+/* مفيش ملف بيتمسح من غير سؤال */
+function applySplit(rows,M){const to=M.to,old=P.shots.filter(o=>!to.includes(o));
+ const pic=o=>!!(files['m'+o.id]||o.lib&&files['L'+o.lib]),lost=old.filter(o=>pic(o)||files['a'+o.id]);
+ if(lost.length&&!confirm('اللقطات دي مش في النص الجديد، وليها صور أو تسجيلات:\n'+lost.map(o=>'• '+(o.n||o.q||'لقطة صامتة').slice(0,60)+(files['a'+o.id]?' 🎙️':'')+(pic(o)?' 🖼️':'')).join('\n')+'\n\nموافق = تتمسح هي وملفاتها (ملفات المكتبة بتفضل في المكتبة).\nإلغاء = مفيش حاجة تتغير.')){$('msg').textContent='ما اتغيّرش حاجة. لقطاتك وملفاتها زي ما هي.';return}
+ P.shots=rows.map((r,i)=>{const o=to[i];if(!o)return Object.assign({id:uid(),results:[],pick:0,audioDur:0},r);
+  if(o.q!==r.q){o.results=[];o.pick=0}if(o.n!==r.n&&files['a'+o.id])o.old=1;return Object.assign(o,r)});
  old.forEach(o=>{delFile('m'+o.id);delFile('a'+o.id)});
  P.script=$('script').value;P.approved=false;try{localStorage.removeItem('vss-draft')}catch(e){}save();render();
+ const nr=M.near.filter(i=>to[i]).map(i=>i+1);if(nr.length)$('msg').textContent='⚠️ راجع صور وتسجيلات لقطة '+nr.join('، ')+': اتربطت بمكانها في الترتيب، لأن كلامها متشابه.';
 }
 const syncScript=()=>{P.script=P.shots.map(s=>[s.n,s.q,s.s].join(' | ')).join('\n');$('script').value=P.script};
 
@@ -207,20 +241,24 @@ function wav(buf){
  for(let i=0;i<n;i++){let x=0;for(let c=0;c<ch;c++)x+=data[c][i];x=Math.max(-1,Math.min(1,x/ch));v.setInt16(44+i*2,x*32767,true)}
  return new Blob([v],{type:'audio/wav'});
 }
-async function setAudio(s,blob){
+/* said: كلام اللقطة وقت ما التسجيل أو الرفع بدأ. لو اتغيّر لحد ما خلص، التسجيل بيتعلّم «على كلام قديم» */
+const AT=new WeakMap();
+async function setAudio(s,blob,said=s.n,rec){const k=(AT.get(s)||0)+1;AT.set(s,k);
  try{
   const ctx=new (window.AudioContext||window.webkitAudioContext)();
-  const buf=await ctx.decodeAudioData(await blob.arrayBuffer());ctx.close();
-  putFile('a'+s.id,wav(buf));s.audioDur=Math.round(buf.duration*1000)/1000;save();render();
+  const buf=await ctx.decodeAudioData(await blob.arrayBuffer());ctx.close();const w=wav(buf);
+  if(!P.shots.includes(s)){if(rec)addLib(new File([w],'تسجيل '+(said||'لقطة').slice(0,30)+'.wav',{type:'audio/wav'}));$('msg').textContent='⚠️ اللقطة دي اتشالت. التسجيل موجود في «مكتبتي».';return}
+  if(AT.get(s)!==k)return;/* تسجيل أحدث وصل قبله */
+  putFile('a'+s.id,w);s.audioDur=Math.round(buf.duration*1000)/1000;if(s.n===said)delete s.old;else{s.old=1;unapprove()}save();render();
  }catch(e){$('msg').textContent='تعذر قراءة ملف الصوت.'}
 }
 async function record(s,btn){
  if(recorder){recorder.stop();return}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const parts=[];recorder=new MediaRecorder(stream);
+  const parts=[],said=s.n;/* الكلام وقت بداية التسجيل */recorder=new MediaRecorder(stream);
   recorder.ondataavailable=e=>parts.push(e.data);
-  recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const type=recorder.mimeType;recorder=null;setAudio(s,new Blob(parts,{type}))};
+  recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const type=recorder.mimeType;recorder=null;setAudio(s,new Blob(parts,{type}),said,1)};
   recorder.start();btn.textContent='⏹ إيقاف التسجيل';
  }catch(e){$('msg').textContent='المتصفح لم يسمح بالميكروفون. ارفع ملف صوت بدلاً من التسجيل.'}
 }
@@ -238,8 +276,8 @@ function render(){
   const c=el('div',{className:'card shot'},el('h2',{textContent:`لقطة ${i+1} — ${duration(s)} ث`}));
   [['n','التعليق',2],['q','كلمات البحث (إنجليزي)',1],['s','النص على الشاشة',1]].forEach(([k,name,rows])=>{
    const t=el('textarea',{rows,value:s[k]});
-   t.onchange=()=>{s[k]=t.value.replace(/[\n|]+/g,' ').trim();if(k==='q'){s.results=[];s.pick=0}
-    if(k==='n'){delFile('a'+s.id);s.audioDur=0}unapprove();syncScript();save();render()};
+   t.onchange=()=>{const v=t.value.replace(/[\n|]+/g,' ').trim();if(v===s[k])return;s[k]=v;if(k==='q'){s.results=[];s.pick=0}
+    if(k==='n'&&files['a'+s.id])s.old=1;unapprove();syncScript();save();render()};
    c.append(el('label',{textContent:name}),t)});
   const m=chosen(s);
   if(m){
@@ -267,7 +305,9 @@ function render(){
   const rec=el('button',{textContent:`🎙 سجّل التعليق (${P.voice}، ${P.tone})`});rec.onclick=()=>record(s,rec);
   bar.append(rec,fileBtn('🔊 ارفع صوت','audio/*',f=>{addLib(f,false);setAudio(s,f)}));
   c.append(bar);
-  if(files['a'+s.id])c.append(el('audio',{controls:true,src:blobURL(files['a'+s.id])}));
+  if(files['a'+s.id]){c.append(el('audio',{controls:true,src:blobURL(files['a'+s.id])}));
+   if(s.old){const b=el('button',{textContent:'✓ التسجيل لسه مناسب'}),d=el('button',{textContent:'🗑 امسح التسجيل'});b.onclick=()=>{delete s.old;save();render()};d.onclick=()=>{delFile('a'+s.id);s.audioDur=0;delete s.old;save();render()};
+    c.append(el('div',{className:'warn',textContent:'⚠️ التسجيل ده على الكلام القديم. سجّل تاني، أو أكّد إنه لسه مناسب.'}),b,d)}}
   const move=d=>{const j=i+d;[P.shots[i],P.shots[j]]=[P.shots[j],P.shots[i]];unapprove();syncScript();save();render()};
   const up=el('button',{textContent:'⬆',disabled:i===0}),down=el('button',{textContent:'⬇',disabled:i===P.shots.length-1});
   up.onclick=()=>move(-1);down.onclick=()=>move(1);c.append(up,down);
@@ -318,7 +358,10 @@ function srt(key){let t=0,n=0,out='';
  return out}
 const ext=b=>({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'}[b.type]||'bin');
 async function exportZip(){
- if(!P.approved)return;
+ if(!P.approved||oldVoice())return;
+ /* الملف كله لازم يطلع من نفس النسخة: أي تعديل وهو بيتجهّز بيوقفه */
+ const sig=()=>JSON.stringify([P.approved,P.title,P.music||'',P.srcNotes||'',P.shots.map(s=>[s.id,s.n,s.q,s.s,s.audioDur,s.pick,s.lib||'',(chosen(s)||{}).url||''])]),voi=()=>P.shots.map(s=>[files['a'+s.id],(chosen(s)||{}).blob]),s0=sig(),v0=voi(),
+  moved=()=>{if(sig()===s0&&voi().every((x,i)=>x[0]===v0[i][0]&&x[1]===v0[i][1]))return false;render();if(!oldVoice())$('msg').textContent='⚠️ عدّلت حاجة والملف بيتجهّز، فوقّفته. راجع واعتمد ونزّل تاني.';return true};
  $('export').disabled=true;
  const entries=[],sources=[],missing=[],table=[];
  for(let i=0;i<P.shots.length;i++){
@@ -340,15 +383,18 @@ async function exportZip(){
   ['sources.txt',sources.join('\n')+'\n'+(P.srcNotes?'\nمصادر الصور من البحث:\n'+P.srcNotes+'\n':'')],['missing.txt',missing.join('\n')||'لا يوجد نواقص'],
   ['project.json',JSON.stringify(P,null,2)]);
  if(P.music&&files['L'+P.music]){const mb=files['L'+P.music],nm=(LIB.find(x=>x.id===P.music)||{}).name||'';entries.push([`music/${nm.replace(/[\\/:*?"<>|]/g,'')||'music.mp3'}`,mb])}
- const a=el('a',{href:URL.createObjectURL(await zip(entries)),download:(P.title.replace(/[\\/:*?"<>|]/g,'')||'episode')+'.zip'});
+ if(moved())return;const Z=await zip(entries);if(moved())return;
+ const a=el('a',{href:URL.createObjectURL(Z),download:(P.title.replace(/[\\/:*?"<>|]/g,'')||'episode')+'.zip'});
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  $('export').disabled=false;
  $('msg').textContent=missing.length?`نزل الملف. راجع missing.txt (${missing.length} ملاحظة).`:'نزل الملف كاملاً ✅';
 }
 
 /* ---------- init ---------- */
-$('split').onclick=split;
-$('approve').onclick=()=>{P.approved=true;save();render();$('msg').textContent='تم الاعتماد. اضغط «نفّذ».'};
+$('split').onclick=()=>split();
+/* تسجيل على كلام قديم ما بيتعتمدش ولا بيتصدّر غير لما يتبدّل أو يتأكد */
+function oldVoice(){const L=P.shots.map((s,i)=>s.old&&files['a'+s.id]?i+1:0).filter(Boolean);if(!L.length)return false;$('msg').textContent='⚠️ التسجيل في لقطة '+L.join('، ')+' على الكلام القديم. سجّل تاني أو دوس «✓ التسجيل لسه مناسب» تحت اللقطة.';return true}
+$('approve').onclick=()=>{if(oldVoice())return;P.approved=true;save();render();$('msg').textContent='تم الاعتماد. اضغط «نفّذ».'};
 $('run').onclick=run;
 function deepPrompt(){
  const rows=P.shots.map((s,i)=>`${String(i+1).padStart(2,'0')}. ${s.n}${s.q?` | keywords: ${s.q}`:''}${s.s?` | on-screen text: ${s.s}`:''}`);
