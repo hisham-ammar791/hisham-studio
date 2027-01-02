@@ -10,7 +10,7 @@ function need(i){const P=p(),sh=P.shots||[],s=sh[i];if(!s)return [];
  if(!u||u.start!==false){
   const k=imgNeed(i),x={t:'صورة البداية',en:'the exact FIRST frame of the shot',img:s.img||''};
   if(!x.img&&i===0&&P.cont&&s.imgMode!=='new'){x.img=P.cont;x.t+=' (آخر كادر من الحلقة السابقة)'}
-  if(!x.img&&pv&&pv.fm==='end'&&pv.endImg&&s.imgMode!=='new'){x.img=pv.endImg;x.t+=' (نهاية لقطة '+lbl(i-1)+')'}
+  if(!x.img&&pv&&pv.endImg&&C.contPrev(P,i)){x.img=pv.endImg;x.t+=' (نهاية لقطة '+lbl(i-1)+')'}
   if(!x.img&&s.frame&&C.frameImg(s.frame)){x.img=C.frameImg(s.frame);x.t+=' (مرجع الكادر)'}
   if(!x.img){if(!k.n&&i>0){x.fix='vid';x.t+=' (آخر كادر من لقطة '+lbl(i-1)+')';x.wait=!pv.done;x.why=pv.done?'ارفع فيديو لقطة '+lbl(i-1)+' وآخر كادر هيتاخد لوحده':'لقطة '+lbl(i-1)+' لسه ما اتولدتش. ولّدها الأول وارفع الفيديو بتاعها هنا'}
    else{x.fix='img';x.why='لسه ما اتولدتش. ولّدها بأمر الصورة وارفعها هنا'}}
@@ -51,8 +51,8 @@ function warn(i){const M=miss(i);if(!M.length)return Promise.resolve(true);retur
 
 const copyCmd=(t,m)=>(C.vArabic()?C.copy:C.copyEn)(t,m);
 const nameOf=(x,i)=>('لقطة '+lbl(i)+' - '+x.no+' - '+(x.n||x.t.replace(/ \(.*/,''))).replace(/[\\/:*?"<>|]/g,' ').trim();
-async function save(x,i){let f;if(x.aud){const s=p().shots[i],r=await C.idb.get('vrec:'+s.vrec.id);f=r&&r.blob&&new File([r.blob],nameOf(x,i)+'.wav',{type:'audio/wav'})}else f=C.dataFile(x.img,nameOf(x,i));if(!f)return false;const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
-async function copyImg(x){const png=(async()=>{const im=new Image();im.src=x.img;await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return new Promise(r=>c.toBlob(r,'image/png'))})();
+async function save(x,i){let f;if(x.aud){const s=p().shots[i],r=await C.idb.get('vrec:'+s.vrec.id);f=r&&r.blob&&new File([r.blob],nameOf(x,i)+'.wav',{type:'audio/wav'})}else f=await C.fullOf(C.dataFile(x.img,nameOf(x,i)));if(!f)return false;const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
+async function copyImg(x){const png=(async()=>{const im=new Image(),f=await C.fullOf(C.dataFile(x.img,'x')),u=f&&URL.createObjectURL(f);im.src=u||x.img;await im.decode();if(u)setTimeout(()=>URL.revokeObjectURL(u),9000);const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return new Promise(r=>c.toBlob(r,'image/png'))})();
  try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast('✓ اتنسخت الصورة: '+x.t,3000)}catch(e){toast('المتصفح ما نسخش الصورة. احفظها بـ💾',4000)}}
 const order=L=>{if(!L.length)return '';const sd=(C.vPlat()||{}).sd;let a=0;return '\n\nATTACHED FILES (in upload order):\n'+L.map(x=>x.aud?(sd?'@Audio'+(++a):'Audio')+' = '+x.en+'.':(sd?'@Image':'Image ')+x.no+' = '+x.en+'.').join('\n')};
 let busy=false;

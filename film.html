@@ -144,7 +144,7 @@ function emoOf(v){const o={};if(!v||!CORE.DEMO)return o;const cast=((CORE.castCh
 /* ---------- صورة البداية + الاستمرار ---------- */
 function camKind(c){c=c||'';return /قريب|close/i.test(c)?'close':/واسع|عام|wide/i.test(c)?'wide':/متوسط|medium/i.test(c)?'mid':/كتف/.test(c)?'ots':''}
 function imgNeed(i){const sh=p().shots,s=sh[i];if(!s)return {n:true,why:''};if(s.contLock&&i>0)return {n:false,why:'استمرارية تامة'};if(i===0&&p().contLock&&p().cont&&s.imgMode!=='new')return {n:false,why:'استمرارية تامة من الحلقة السابقة'};if(s.imgMode==='new')return {n:true,why:'اخترت صورة جديدة'};if(s.imgMode==='last')return {n:false,why:'اخترت آخر كادر'};
- if(i===0)return {n:true,why:'أول لقطة'};const pr=sh[i-1];if((s.frame||'')!==(pr.frame||''))return {n:true,why:'مرجع كادر مختلف'};if((s.look||'').trim())return {n:true,why:'تغيير في الشكل'};
+ if(i===0)return {n:true,why:'أول لقطة'};const pr=sh[i-1],ns=CORE.newScene(p(),i);if(ns)return {n:true,why:ns};if((s.frame||'')!==(pr.frame||''))return {n:true,why:'مرجع كادر مختلف'};if((s.look||'').trim())return {n:true,why:'تغيير في الشكل'};
  const a=camKind(s.cam),b=camKind(pr.cam);if(a&&b&&a!==b)return {n:true,why:'زاوية الكاميرا اتغيرت'};return {n:false,why:'نفس الكادر بيكمل'}}
 /* 🎞️ بداية ونهاية تلقائي: اللقطة اللي فيها تحوّل أو ماتش كت، أو اللي بعدها بتكمّل منها */
 function autoFM(){const P=p(),sh=P.shots||[];let n=0;sh.forEach((s,i)=>{if(s.fm)return;const nx=sh[i+1],cont=nx&&nx.imgMode!=='new'&&!imgNeed(i+1).n,mc=/ماتش|match/i.test([s.cam,s.desc,s.move].join(' '));
@@ -358,7 +358,7 @@ function syncFocus(){if(p().step===2&&p().focus!=null)execView();const P=p(),on=
 window.addEventListener('popstate',()=>{const P=p();if(P.focus!=null)toBoard()});
 /* ---------- التفاعل ---------- */
 function lastFrame(file){return new Promise(r=>{const v=document.createElement('video'),u=URL.createObjectURL(file);v.muted=true;v.playsInline=true;v.preload='auto';const done=x=>{URL.revokeObjectURL(u);r(x)};v.onerror=()=>done('');v.onloadedmetadata=()=>{v.currentTime=Math.max(0,(v.duration||1)-0.05)};v.onseeked=()=>{try{const k=Math.min(1,1080/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.9))}catch(e){done('')}};v.src=u})}
-function shrink(file){return new Promise(r=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>r('');im.src=u})}
+/* نسخة خفيفة للعمل، والأصل بجودته بيروح «ملفات العمل» */function shrink(file){return CORE.shrinkImg(file,1024)}
 /* رد الفريق: لو فيه لقطات بتتوزع على كل خانات اللقطات (والصور والمراجع بتفضل)، والباقي يروح للسيناريو */
 function keepOld(sh){const P=p();sh.forEach((x,k)=>{const o=P.shots[k];if(!o)return;['img','frame','done','fm','endImg','endDesc','test','imgMode','lookKeep','contLock','refC','refP'].forEach(f=>{if(o[f]!==undefined)x[f]=o[f]});
  if(!x.dmove&&o.dmove)x.dmove=o.dmove;if(!x.dlens&&o.dlens)x.dlens=o.dlens;if(!Object.keys(x.emo||{}).length&&o.emo)x.emo=o.emo});return sh}
@@ -390,8 +390,8 @@ document.addEventListener('change',async e=>{const t=e.target,P=p();
  if(t.dataset.sk!==undefined){const s=P.shots[+t.dataset.sk];if(s){s.lookKeep=t.checked;st.save();render()}return}
  if(t.dataset.ch){const id=t.dataset.ch;P.charIds=P.charIds.filter(x=>x!==id);if(t.checked)P.charIds.push(id);st.save();return}
  if(t.dataset.f&&t.tagName==='SELECT'){P[t.dataset.f]=t.value;st.save();if(t.dataset.f==='placeSel'&&t.value!==''){const x=OLD.places[+t.value];P.place=(x.name||'')+': '+(x.ar||'');st.save()}if(['voice','genre','visual','parts','placeSel'].includes(t.dataset.f))render();return}
- if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const d=await lastFrame(t.files[0]);if(d){P.shots[+t.dataset.vid].img=d;P.shots[+t.dataset.vid].imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
- if(t.dataset.img!==undefined&&t.files[0]){const d=await shrink(t.files[0]);if(d){P.shots[+t.dataset.img].img=d;st.save();render()}else toast('الصورة ما اتقرتش')}});
+ if(t.dataset.vid!==undefined&&t.files[0]){toast('بسحب آخر كادر…',2500);const at=CORE.liveShot(P.shots[+t.dataset.vid]),d=await lastFrame(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;q.imgMode='last';st.save();render();toast('✓ آخر كادر اتحط صورة بداية للقطة '+(+t.dataset.vid+1),4000)}else toast('الفيديو ما اتقراش');return}
+ if(t.dataset.img!==undefined&&t.files[0]){const at=CORE.liveShot(P.shots[+t.dataset.img]),d=await shrink(t.files[0]),q=at();if(d&&!q)toast(CORE.SWAP,6000);else if(d){q.img=d;const sid=CORE.sidOf(q);st.save();render();CORE.keepOrig([[d,{role:'start',sid}]],'اتحطت الصورة ✓')}else toast('الصورة ما اتقرتش')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a;const P=p(),i=+b.dataset.i;
  if(a==='agentAll'){startAgent();return}
  if(a==='castGo'){P.step=0;P.sendMode=false;st.save();render();setTimeout(()=>{CORE.reveal(document.getElementById('castCard'))},60);return}
