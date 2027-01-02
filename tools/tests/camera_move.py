@@ -9,7 +9,7 @@ def ok(n,c,e=''): R.append(bool(c));print(('PASS ' if c else 'FAIL ')+n,str(e)[:
 SET="""async()=>{await CORE.libReady();const C=CORE,P=C._page.st.get();C.lib.chars.push({id:'a1',name:'سالم',look:'راجل طويل',costume:'قميص أبيض',img:''},{id:'a2',name:'منى',look:'ست قصيرة',costume:'فستان أخضر',img:''});
  P[C.flow.T[C._page.ns][0]]='نص';P.lang='eg';P.cast={chars:['a1','a2'],places:[],props:[],frames:[],ver:{},ov:[]};
  P.shots=[{sid:'s1',dur:6,desc:'سالم واقف ومنى جنبه',cam:'متوسطة من قدام',act:'سالم يرفع العلبة',light:'نهار',lyric:'سالم: المضاد ده بيموت الفيروس'},{sid:'s2',dur:6,desc:'منى واقفة',cam:'متوسطة من قدام',act:'منى تفتح الباب',light:'نهار'}];
- window.go=(cam,move,dm)=>{const s=P.shots[0];s.cam='متوسطة من قدام'+(cam?'، '+cam:'');s.move=move||'';s.dmove=dm||'';const t=PR.shotP(0),g=k=>(t.match(new RegExp('^'+k+': (.*)$','m'))||['',''])[1];const acts=((t.split('ACTION (one at a time, in this order):\\n')[1]||'').match(/^(?:\\d+\\. .*\\n?)+/)||[''])[0].trim();return{t,acts,mv:g('MOVE'),note:g('CAMERA NOTE'),size:g('SIZE'),w:C.sch.warns(P,0).join(' | '),ar:C.sch.toAr(t)}};C._page.st.save();return 1}"""
+ window.go=(cam,move,dm,size)=>{const s=P.shots[0];s.size=size||'';s.cam='متوسطة من قدام'+(cam?'، '+cam:'');s.move=move||'';s.dmove=dm||'';const t=PR.shotP(0),g=k=>(t.match(new RegExp('^'+k+': (.*)$','m'))||['',''])[1];const acts=((t.split('ACTION (one at a time, in this order):\\n')[1]||'').match(/^(?:\\d+\\. .*\\n?)+/)||[''])[0].trim();return{t,acts,mv:g('MOVE'),note:g('CAMERA NOTE'),size:g('SIZE'),w:C.sch.warns(P,0).join(' | '),ar:C.sch.toAr(t)}};C._page.st.save();return 1}"""
 PUSH,PULL,L,RR,TU,TD,TR,OR,CR,HA,ST='push','pull','panL','panR','tiltU','tiltD','track','orbit','crane','hand','static'
 SLOW,FAST=' This one move only, slow and even',' This one move only, fast but controlled';EN={}
 def mv_is(line,key,fast=False):
@@ -38,6 +38,11 @@ DOT=[('منى تقرب من الباب',N,['CHAR2 تقرب من الباب']),('
  ('من غير ما الكاميرا تتحرك',N,[]),('الكاميرا من غير ما تعمل بان',N,[]),('الكاميرا ثابتة تمامًا ومش بتقرب',N,[]),('الكاميرا مش بتقرب',N,[]),('الكاميرا ما بتتحركش',N,[]),('الكاميرا مبتقربش',N,[]),('camera does not move',N,[]),
  ('الكاميرا من غير هزة تتقدم ببطء',(PUSH,False),[]),('الكاميرا بتتحرك لليمين من غير زووم',(RR,False),[]),('الكاميرا تعمل بان من اليمين للشمال',(L,False),[]),('الكاميرا خلف الباب',N,[]),('الكاميرا ثابتة من فوق لتحت',N,[]),
  ('تقريب خاطف على العلبة',('crash',False),[]),('الكاميرا بتبعد عن الشباك بسرعة',(PULL,True),[]),('الكاميرا بتقرب بسرعة وبعد كده تلف شمال',(PUSH,True),[]),('الكاميرا تتقدم ثم تلت لفوق',(PUSH,False),[]),('الكاميرا تتقدم ثم تنزل لتحت',(PUSH,False),[]),('الكاميرا ورا سالم بتتبعه',(TR,False),[])]
+# مراجعة Dot التانية على 44b7834
+DOT+=[(t,N,[]) for t in ('الكاميرا ماتعملش زووم','الكاميرا ما تعملش زووم','الكاميرا ما تعملش بان يمين','الكاميرا ما بتعملش زووم ولا بان','الكاميرا مش بتعمل زووم','مش عايز زووم','اللقطة مفيهاش زووم','الكاميرا ماتقربش من منى','الكاميرا ما بتلفش يمين','الكاميرا مش محتاجة تتحرك','camera does not zoom or pan')]
+DOT+=[('الكاميرا ما تعملش زووم وتلف يمين',(RR,False),[]),('الكاميرا مش بتلف شمال وبتقرب من الباب',(PUSH,False),[])]
+SIZED=[('منى تفتح الباب والكاميرا تلف شمال',L,['CHAR2 تفتح الباب']),('الكاميرا تلف شمال ومنى تفتح الباب',L,['CHAR2 تفتح الباب']),('منى تفتح الباب',ST,['CHAR2 تفتح الباب']),('سالم بيرفع العلبة لفوق والكاميرا تقرب',PUSH,[])]
+TARGET=[('الكاميرا تقرب من العلبة ثم تلف شمال',PUSH,'العلبة','شمال',('تقرّب','بان')),('الكاميرا تقرب من منى وتلف حوالين سالم',PUSH,'CHAR2','CHAR1',('تقرّب','لفّة')),('الكاميرا تقرب من منى ثم تقرب من سالم',PUSH,'CHAR2','CHAR1',('من منى','من سالم')),('الكاميرا تتبع سالم وبعدين تتبع منى',TR,'CHAR1','CHAR2',('سالم','منى'))]
 NOTCAM=['لفة قماش على الترابيزة','باب دوار في الخلفية','تلت رجالة داخلين','موبايل محمول في إيده']
 TWO=[('الكاميرا تتقدم ثم تلت لفوق',('تقرّب','تلت')),('الكاميرا تتقدم ثم تنزل لتحت',('تقرّب','تنزل لتحت')),('الكاميرا بتقرب بسرعة وبعد كده تلف شمال',('تقرّب سريع','بان'))]
 LIST=[('من غير ما الكاميرا تتحرك',PUSH),('الكاميرا ثابتة',OR),('الكاميرا تتحرك موازية للحيطة',ST),('الكاميرا تلف يمين ثم تتقدم',PUSH),('الكاميرا مش بتقرب',PUSH),('الكاميرا تنزل لتحت',PUSH)]
@@ -69,6 +74,15 @@ async def main():
                 r=await go(p,*a);ok(f'{ns}: «{t}» غرض مش كاميرا، ومن غير تنبيه كداب',mv_is(r['mv'],ST) and not r['w'] and (not a[0] or t in r['note']),[r['mv'],r['note'],r['w']])
         for a in (('الكاميرا تدور حوالين نفسها',''),('','الكاميرا تدور حوالين نفسها')):
             r=await go(p,*a);ok(ns+': لف الكاميرا حوالين نفسها: زي ما هي وتنبيه',r['mv']=='الكاميرا تدور حوالين نفسها. This one camera move only' and 'مش في القايمة' in r['w'],[r['mv'],r['w']])
+        for t,want,more in SIZED:
+            for a in ((t,''),('',t)):
+                r=await go(p,*a,'','m');ok(f'{ns}: حجم متختار من القايمة: «{t}»: الفعل ما بيضيعش ولا بيتكرر',mv_is(r['mv'],want) and acts_are(r,*more),[r['mv'],r['acts'],r['w']])
+        for t,want,tg,no,names in TARGET:
+            for a in ((t,''),('',t)):
+                for dm in ('',want):
+                    r=await go(p,*a,dm);ok(f'{ns}: «{t}» ({dm or "مكتوب"}): هدف الأولى باقي، والتانية في التنبيه بس',mv_is(r['mv'],want) and tg in r['note'] and no not in r['note'] and all(n in r['w'] for n in names),[r['mv'],r['note'],r['w']])
+        r=await go(p,'الكاميرا ما تعملش زووم','',PUSH);ok(ns+': القايمة تقريب والمكتوب منفي: تنبيه','ماشي بالقايمة' in r['w'],r['w'])
+        r=await go(p,'بان يمين وبعدين بان يمين','');ok(ns+': نفس الحركة مرتين: مرة واحدة من غير تنبيه',mv_is(r['mv'],RR) and not r['w'],[r['mv'],r['w']])
         for t,names in TWO:
             for a in ((t,''),('',t)):
                 r=await go(p,*a);ok(f'{ns}: «{t}»: الأولى بس، والتانية في التنبيه','أكتر من حركة' in r['w'] and all(n in r['w'] for n in names) and not any(n in r['mv'] for n in ('تنزل','tilt')) ,[r['mv'],r['w']])
@@ -98,4 +112,4 @@ async def main():
     await br.close()
 try: asyncio.run(main())
 finally: srv.terminate()
-print(sum(R),'/',len(R));sys.exit(0 if len(R)>400 and all(R) else 1)
+print(sum(R),'/',len(R));sys.exit(0 if len(R)>600 and all(R) else 1)
