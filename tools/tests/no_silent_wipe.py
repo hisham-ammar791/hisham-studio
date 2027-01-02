@@ -121,6 +121,14 @@ async def main():
         for a1,a2 in (('## الفكرة والهوك\\nفيلم واقعي 30 ثانية','## الفكرة\\nأنيمي 60 ثانية'),('فيلم واقعي 30 ثانية\\n## الفكرة والهوك\\nفكرة','أنيمي 60 ثانية\\n## الفكرة والهوك\\nفكرة جديدة')):
             p=await s3(a1);d0=await p.evaluate(GO);await p.evaluate(RD,a2);d1=await p.evaluate(GO);await p.evaluate("()=>document.getElementById('fixUndo').click()");d2=await p.evaluate(GO);ok('إبداع، الرجوع بيرجّع المدة والشكل الفعليين',(d0['sec'],d1['sec'],d2['sec'])==(30,60,30) and d0.get('visual')==d2.get('visual')!=d1.get('visual') and d0==d2,[[x['sec'],x.get('visual')] for x in (d0,d1,d2)])
         p=await s3();r=await p.evaluate(RD,'## النبضات\\nن جديدة');d=await p.evaluate(GO);ok('إبداع، رد ناقص ما بيغيّرش المدة والنوع','ن جديدة' in d['idea'] and 'الفكرة الأصلية' in d['idea'],d.get('idea'))
+        # مراجعة Dot على d6ccbc1a (1): خطط محفوظة من 229، المواصفات فوق العناوين بس
+        OLD="()=>{const sec={'الفكرة والهوك':'فكرة قديمة','النبضات الزمنية':'ن'};return {wname:'قديمة',kind:'film',raw:'فيلم صامت واقعي 30 ثانية 16:9\\n## الفكرة والهوك\\nفكرة قديمة\\n## النبضات الزمنية\\nن',plan:{order:Object.keys(sec),sec},done:{}}}"
+        chk=lambda d:(d.get('sec'),d.get('aspect'),d.get('lang'),d.get('visual'))==(30,'16:9','silent','real')
+        p=await page('ebda3.html');await p.evaluate("o=>{CORE.gdConnect=async()=>true;CORE.gdList=async()=>[{id:'f1',name:'قديمة',modifiedTime:new Date().toISOString(),appProperties:{}}];CORE.gdOld=async()=>[];CORE.gdTwin=()=>String();CORE.gdLoad=async()=>o;CORE.gdClaim=async()=>true}",await p.evaluate(OLD))
+        await p.evaluate("()=>document.getElementById('dOpen').click()");await p.wait_for_timeout(600);await p.locator('#dList [data-op]').first.click();await p.wait_for_timeout(600);d=await p.evaluate(GO);ok('إبداع، خطة 229 من Drive: المدة والمقاس والصمت والشكل يوصلوا',chk(d) and 'فكرة قديمة' in d['idea'],d)
+        await p.evaluate(RD,'أنيمي 60 ثانية 9:16\\n## الفكرة والهوك\\nجديدة\\n## النبضات\\nن2');await p.evaluate("()=>document.getElementById('fixUndo').click()");d=await p.evaluate(GO);ok('إبداع، خطة 229 من Drive، تعديل ورجوع: المواصفات الأصلية رجعت',chk(d),d)
+        p=await page('ebda3.html',True,"()=>localStorage.setItem('hs_ebda3',JSON.stringify(("+OLD+")()))");d=await p.evaluate(GO);ok('إبداع، خطة 229 محفوظة على الجهاز: نفس المواصفات',chk(d),d)
+        p=await page('ebda3.html',True,"()=>{const o=("+OLD+")();o.prevPlan='## الفكرة والهوك\\nالأقدم\\n## النبضات\\nن';localStorage.setItem('hs_ebda3',JSON.stringify(o))}");await p.evaluate("()=>document.getElementById('fixUndo').click()");d=await p.evaluate(GO);ok('إبداع، رجوع محفوظ من 229: المواصفات تفضل زي 229',chk(d) and 'الأقدم' in d['idea'],d)
     await sec('إبداع',ebda)
 
     # ---------- ردود المحتوى ----------
@@ -175,6 +183,11 @@ async def main():
         ok('لوحة، وسط التجهيز فعلًا',await ev(p,"scBusy")==1);await p.reload();await p.wait_for_timeout(2200);r=await ev(p,"[localStorage.getItem(BK),JSON.stringify(SC.shots),S.actors[0].x,$('scSt').textContent,$('scTxt').value]");ok('لوحة، التطبيق اتقفل وسط التجهيز: القديم بيرجع والكلام الجديد مكتوب',r[0]==a[0] and 'سالم يقوم' in r[1] and r[2]==1.3 and 'اتقفل' in r[3] and 'إتش يقعد' in r[4],r)
         await p.reload();await p.wait_for_timeout(1500);ok('لوحة، والرجوع بيحصل مرة واحدة','اتقفل' not in await ev(p,"$('scSt').textContent") and 'سالم يقوم' in await ev(p,"JSON.stringify(SC.shots)"))
         p=await page('director.html');await ev(p,SET);await ev(p,"$('scTxt').value='دكتور إتش يقوم. دكتور إتش يقعد.';$('scGo').click();1");await p.wait_for_timeout(5000);await p.reload();await p.wait_for_timeout(1500);r=await ev(p,"[localStorage.getItem(BK),JSON.stringify(SC.shots)]");ok('لوحة، نجاح وبعده إعادة فتح: الجديد يفضل',r[0]=='[[]]' and 'إتش' in r[1],r[0])
+        # مراجعة Dot على d6ccbc1a (2): تفاصيل مكتوبة بالإيد من غير تحريك حاجة
+        p=await page('director.html');await p.wait_for_timeout(1200);ok('لوحة جديدة ما اتلمستش: مفيش سؤال زيادة',await ev(p,"save(),handMade()")==False)
+        for n,js in (('تفصيل الوضع الأخير',"$('endX').value='his hand shakes';$('endX').oninput()"),('خطوة حركة',"{const e=document.querySelector('[data-k=react][data-f=x]');e.value='falls slowly';e.oninput()}"),('كلام إضافي',"S.extra='أحمد يبتسم';save()"),('إضاءة',"S.light.side=12;save()"),('رسم بالإيد',"S.sketch.strokes.push({p:[[.1,.1,.5],[.2,.2,.5]]});save()"),('وصف المكان',"S.placeDesc='سطح بيت';save()"),('المدة',"S.dur=9;save()")):
+            p=await page('director.html',False);await ev(p,js+";1");a=json.loads(await ev(p,"JSON.stringify(S)"));await ev(p,"$('scTxt').value='دكتور إتش يقوم. دكتور إتش يقعد.';$('scGo').click();1");await p.wait_for_timeout(700);b=json.loads(await ev(p,"JSON.stringify(S)"));ok('لوحة، '+n+' بالإيد بس: بيسأل، والإلغاء بيسيبه',len(p.dl)==1 and all(a[k]==b[k] for k in ('steps','extra','light','placeDesc','dur','actors')),p.dl)
+        p=await page('director.html',False);await ev(p,"S.showNames=!S.showNames;S.thirds=!S.thirds;S.sel='a2';S.ratio='16:9';save();1");ok('لوحة، اختيارات العرض والمقاس: مش بتتحسب تعديل',await ev(p,"handMade()")==False)
     await sec('لوحة',board)
 
     # ---------- التنفيذ ----------

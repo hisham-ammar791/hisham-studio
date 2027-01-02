@@ -2443,8 +2443,9 @@ $('bldList').onclick=async e=>{const b=e.target.closest('[data-b]');if(!b||scBus
 if(!MH&&!HO){bDraw();CORE.libReady().then(bDraw)}else $('bld').style.display='none';
 /* نسخة المشهد القديم بتتكتب على الجهاز قبل «جهّز المشهد»، فلو التطبيق اتقفل في النص بيرجع أول ما تفتحه. keep: ما كانش فيه تقسيم قديم، فالجديد يفضل عشان يتصلّح */
 const SCZ='dir_scene_bak',sceneBack=(Z,w,keep)=>{BD=JSON.parse(Z.bd);bSave();if(!keep)SC=JSON.parse(Z.sc);else{SC.shots.forEach(x=>{x.state=null});SC.cur=-1}scLoad(JSON.parse(Z.s));scSave();scDraw();bDraw();scSay(w)};
-/* اللوحة متعدّلة بإيدك؟ مقارنة باللوحة الفاضية */
-const handMade=()=>{const g=o=>JSON.stringify([o.actors.map(a=>[a.name,a.x,a.z,a.rot,a.pose,a.h,a.head,a.hold||'',a.on||'',Object.keys(a.j||{}).length]),['az','h','d','tx','ty','tz'].map(k=>o.cam[k]),o.place,(o.props||[]).length,(o.rooms||[]).length]);return !!(S.snapA||S.snapB||S.fr||S.mref)||g(S)!==g(fresh())};
+/* اللوحة متعدّلة بإيدك؟ كل حاجة في اللوحة قصاد اللوحة الفاضية، ما عدا اختيارات العرض والرسم اللي الأداة بترسمه لوحدها (ref) */
+const handMade=()=>{const skip=['sel','selProp','showNames','thirds','safe','ratio','sketch'],nil=v=>v==null||v===''||v===0||v===false||typeof v==='object'&&!Object.keys(v).length,f=fresh(),k=S.sketch||{};
+ return Object.keys(Object.assign({},f,S)).some(x=>!skip.includes(x)&&!(nil(S[x])&&nil(f[x]))&&JSON.stringify(S[x])!==JSON.stringify(f[x]))||k.live===false||(k.strokes||[]).concat(k.labels||[]).some(x=>!x.ref)};
 let goBusy=0;$('scGo').onclick=async()=>{if(scBusy||runBusy||goBusy)return;if(!$('scTxt').value.trim()){toast('اكتب الموقف الأول');return}/* السؤال قبل أي تغيير: «إلغاء» بيسيب كل حاجة زي ما هي، وخطواتك بتتمسح بعد ما التقسيم الجديد ينجح بس */
  const man=handMade(),had=SC.shots.length>0||bUsed()||man;if(had&&!confirm((SC.shots.length||bUsed()?'التقسيم القديم ولقطاته'+(bUsed()?' والخطوات اللي رتّبتها بإيدك':'')+' هيتمسحوا.':'اللوحة اللي رتّبتها بإيدك (الشخصيات والكاميرا والصور) هتتبدّل.')+' نكمّل؟'))return;
  scStore();const Z={bd:JSON.stringify(BD),sc:JSON.stringify(SC),s:JSON.stringify(S),txt:$('scTxt').value},keep=!SC.shots.length&&!bUsed(),back=w=>{sceneBack(Z,w,keep);return CORE.idb.del(SCZ)};goBusy=1;
